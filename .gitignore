@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ship-solution run timings (the skill writes it as it runs)
+.ship-solution-progress.md
