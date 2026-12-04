@@ -49,7 +49,8 @@ Each launch is one process:
 
 - the server on `127.0.0.1` on a free port, and the pywebview window on it at `/#<token>`;
 - closing the window stops the server, the agent session and the terminals;
-- the launch token lives in the process's memory only.
+- the launch token lives in the process's memory only, and on the clipboard when the owner uses Copy
+  browser link.
 
 Both copies read `~/.praxora/config.toml` and see the same projects folder, so the trial worktree sits
 inside the projects folder beside Stoa. Each launch has its own token and its own chat session.
@@ -62,14 +63,15 @@ opens a VS Code Remote-SSH window on the box instead.
 
 ### The owner's trial
 
-- **Before `v0.6.0`:** Dev on a Stoa checkout; there is no Stable yet.
-- **Once `v0.6.0` is Stable:**
-  1. `owner-trial` creates a trial branch of Stoa in a separate worktree inside the projects folder;
-  2. Dev opens that worktree;
-  3. the owner runs the phase's Manual (owner) checks;
-  4. `owner-trial` removes the worktree.
+Every trial, from v0.4 on:
 
-  Stoa's main branch is worked on only from Stable.
+1. `owner-trial` creates a trial branch of Stoa in a separate worktree inside the projects folder;
+2. Dev opens that worktree;
+3. the owner runs the phase's Manual (owner) checks;
+4. `owner-trial` removes the worktree and deletes the trial branch; it is never merged.
+
+Before `v0.6.0` there is no Stable, and Stoa's main branch is worked on in VS Code; from `v0.6.0` on, only
+from Stable.
 
 ### After a release
 
@@ -87,9 +89,10 @@ The run monitor watches the delivery pipeline, not the application.
 
 - **v0.3:** it runs on the host beside the repository: `tracking/dashboard/` on `127.0.0.1:8420`. Its event
   logs are in `tracking/runs/`, gitignored.
-- **v0.15:** Praxora's own page shows the open project's runs in its Run panel, live; the dashboard keeps
+- **v0.14:** Praxora's own page shows the open project's runs in its Run panel, live; the dashboard keeps
   the charts until v3.1.
-- **v6.1:** the monitor runs on the box, and the Mac reaches it through the same SSH tunnel.
+- **v6.1:** the monitor runs on the box. The Run panel shows its runs; the dashboard is reached with its
+  own tunnel, `ssh -N -L 8420:127.0.0.1:8420 <box>`.
 
 ## v6.1: the Linux box, the containers and the applications
 
@@ -133,12 +136,12 @@ first start.
 | Switched by | the owner: `praxora-deploy stable vA.B.C` | `praxora-deploy dev`, before a trial |
 
 ```toml
-# ~/.praxora/config.toml on the box; the applications on the Mac read the same keys
+# ~/.praxora/config.toml, on the box and on the Mac (CONTRACTS.md)
 projects_dir = "~/praxora-projects"
 
 [environments.stable]
 port = 8700
-host = "<ssh alias of the box>"     # the Mac's applications only
+host = "<ssh alias of the box>"     # the Mac's application tunnels to it; the server puts it in links
 
 [environments.dev]
 port = 8701
@@ -157,7 +160,10 @@ tools extends the image.
 
 **The process:**
 - **User.** The container runs as the box user's uid and gid, so every file the agent or a terminal
-  creates belongs to the owner.
+  creates belongs to the owner, and with `HOME` at the box user's home path, so `~` is the same folder
+  inside and outside.
+- **Environment.** `PRAXORA_ENV` (`stable` or `dev`) in the compose file names the environment; the server
+  takes its port and `host` from it. It is not a secret; the token is never in the environment.
 - **Address.** The server listens on `0.0.0.0` inside the container, because Docker forwards a published
   port only to that address, and the compose file publishes it on the box's `127.0.0.1` only.
 - **Lifetime.** The container restarts unless it was stopped, and it keeps running when the window closes:

@@ -77,11 +77,12 @@ git services run against a temporary git repository.
   browser; all state lives on the server.
 - **Localhost and the launch token.** The server binds to `127.0.0.1` only; the token generated at each
   launch guards every `/api/*` route and every socket. It reaches the page only in the URL fragment
-  (`/#<token>`), never in a query string, and never goes into a log, argv or a commit.
+  (`/#<token>`), never in a query string, and never goes into a log, argv or a commit; the window's Copy
+  browser link puts it on the clipboard only when the owner asks.
 - **The update notice.** The owner may edit the project in VS Code or the terminal while Praxora runs. A view
   never updates by itself after a change: the server sends the change set over `/ws/events`, and the page
-  waits for the owner's Update (ARCHITECTURE §Change detection). The chat and the Run panel (v0.15) are live:
-  they only add what a turn or a run writes.
+  waits for the owner's Update (ARCHITECTURE §Change detection). The chat, the Decisions queue (v0.12) and the
+  Run panel (v0.14) are live: they show a turn, a question or a run as it happens.
 - **The path rule.** Every path parameter is resolved against the project root and rejected if it leaves
   it.
 - **The access table.** A route writes to the project and runs git only as
@@ -116,17 +117,21 @@ ARCHITECTURE.md, CONTRACTS.md and the test that pins it, in the same commit.
 project-independent plugin (ROADMAP §v1).
 
 - **Issues:** each ROADMAP phase `vA.B` becomes `specification/implementation/vA.B-issues.md`. Issue ids are
-  `PRAX-###`, numbered globally and never reset. `docs/FRICTION.md` lines become issues of the next phase.
+  `PRAX-###`, numbered globally and never reset. A `docs/FRICTION.md` line inside the next phase's scope
+  becomes one of its issues; any other line is carried to a named phase, and each line is marked with the
+  issue that fixes it or the phase it went to.
 - **Implementation:** `/execute-issues` runs a phase's issues in waves by the issues file's dependency
   table: the issues of a wave run at once, each in a forked subagent with the full context in its own git
   worktree, and their commits are merged one at a time with the gates rerun on the result. Each issue is
   one commit. Each phase is then reviewed, and the fix-now findings are fixed.
-- **Releases:** phase `vA.B` ships as `A.B.0` (tag `vA.B.0`); post-release fixes bump the last digit
-  (`A.B.1`, …). From `v0.6.0` on, the latest tag is **Stable**, the copy the owner works
-  with; switching it is the owner's step
-  (`uv tool install --force git+ssh://git@github.com/ichMaster/praxora@vA.B.C`).
+- **Releases:** phase `vA.B` ships as `A.B.0` (tag `vA.B.0`); post-release fixes bump the last digit of the
+  latest release (`0.9.0` → `0.9.1`, whichever phase they fix). From `v0.6.0` on, the latest tag is
+  **Stable**, the copy the owner works with; switching it is the owner's step (`uv tool install --force
+  git+ssh://git@github.com/ichMaster/praxora@vA.B.C`; from v6.1 `praxora-deploy stable vA.B.C` on the Linux
+  box).
 - **GitHub only.** `/ship-phase <selector>` (a phase `vA.B`, a version `vA`, or a range) runs
-  `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build on Stoa** →
+  `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build** (on Stoa for the
+  application phases) →
   `/review-and-fix-issues` → `/release-version` for each phase, then `/harden-findings` at the end of the
   run. There is no offline flow: the work needs `gh` logged in and the GitHub remote.
 - **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase` or

@@ -24,7 +24,8 @@ The **invocation of whatever ran this skill** carries the consent:
 - `scope` is an optional filter: a phase (`vA.B`), a version (`vA`), a range (`v0.5-v0.8`), or omitted for
   **all** `specification/implementation/*code-review*.md` reports.
 - `--release` cuts the patch release automatically once the fixes land: the next `A.B.C` on the latest
-  released phase the fixes touch (e.g. `0.8.0` → `0.8.1`, tag `v0.8.1`). Without it, finish by
+  release, whichever phases the fixes touch (e.g. `VERSION` `0.9.0` → `0.9.1`, tag `v0.9.1`); versions
+  never go back, so a fix to v0.7 code also ships as `0.9.1`. Without it, finish by
   **recommending** `/release-version`. Never bump a version without explicit consent.
 
 Examples: `/harden-findings` · `/harden-findings v0` · `/harden-findings v0.5-v0.8 --release`
@@ -55,8 +56,8 @@ For each finding, in order:
    repository.
 3. **Validate:** lint and tests green. Commit only passing code.
 4. **Commit** one focused change, `fix(<area>): … (code review #N)`, with the running model's
-   `Co-Authored-By` trailer. A **contract change** carries the ARCHITECTURE.md update and the pinning test
-   in the same commit.
+   `Co-Authored-By` trailer. A **contract change** carries the ARCHITECTURE.md and CONTRACTS.md updates and
+   the pinning test in the same commit.
 5. **Update the source report in place:**
    - Flip the finding's Status to `✅ FIXED — <commit>`.
    - Extend its **"Fixes applied"** section with the change, the test and the verification.
@@ -73,7 +74,7 @@ report, and raise it with the user. Prefer fixing; hold only when a clean landin
 1. Re-run the full automated gates once after the sweep. They must be green and deterministic.
 2. Commit the report updates (`docs: harden findings`) and push if a remote exists.
 3. **Release:** if `--release` was passed, or the user confirms when asked, invoke `/release-version` for
-   the patch bump on the latest released phase the fixes touch. Otherwise recommend the command and stop.
+   the patch bump on the latest release. Otherwise recommend the command and stop.
 
 ### Step 3: Report to chat
 
@@ -97,6 +98,7 @@ Summarize:
 - **Green before, green after.** Start green, commit only passing code, and end with a full green run.
 - **Update the same review docs in place**: Status, "Fixes applied", "Architecture impact". No new
   parallel documents.
-- **Contracts stay recorded.** A contract change updates ARCHITECTURE.md and its test in the same commit.
+- **Contracts stay recorded.** A contract change updates ARCHITECTURE.md, CONTRACTS.md and its test in the
+  same commit.
 - **Stop on failure.** A red gate on any fix halts the sweep. Report what landed and what remains; never
   paper over it.

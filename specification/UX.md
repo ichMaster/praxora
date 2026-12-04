@@ -13,8 +13,9 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
 - **It shows what the server sends.** The page keeps no state the server does not have, and it works the
   same in the Praxora window and in an ordinary browser.
 - **Nothing changes under the owner's eyes.** After any change to the project, a view already shown keeps what
-  it shows until the owner presses Update on the update notice (UC-15). The chat and the Run panel (v0.15)
-  follow a turn and a run as they happen; they only add to what they show.
+  it shows until the owner presses Update on the update notice (UC-15). The chat, the Decisions queue (v0.12)
+  and the Run panel (v0.14) follow a turn, a question and a run as they happen; they change nothing else on
+  the screen.
 - **Content is never raw HTML.** Agent replies, files and diffs are shown as text, highlighted code or
   rendered Markdown.
 - **No editor and no git buttons.** A file opens in VS Code for a manual edit. Git changes are made
@@ -25,17 +26,19 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
 
 - **Projects** (v0.4): the first screen of every window. The projects in the projects folder, Open, and
   Add from GitHub.
+- **The window menu** (v0.4): **Copy browser link** puts the page's address, with its token, on the
+  clipboard, so the same page opens in a browser.
 - **The project window** (v0.4): after a project is opened, for the rest of the window's life.
   - **The header**, always visible: the project's name and current branch; the permission mode, marked
     clearly when it is Bypass permissions (v0.6); the update notice when there is one (v0.7); the
     connection state when the server cannot be reached.
   - **The panels**, one shown at a time: Chat, Files, Commits and Terminal (v0.4, empty until their phases),
-    Documents (v0.12), Decisions (v0.13), Roadmap (v0.14), Run (v0.15). Switching panels keeps what each one
+    Documents (v0.11), Decisions (v0.12), Roadmap (v0.13), Run (v0.14). Switching panels keeps what each one
     shows: the conversation, the open file, the scroll position, the running shells.
-- **Links between panels:** a file path in the chat opens the file in Files (v0.12); the Open button of a tool
-  card that wrote a Markdown document opens it (v0.12); a question the agent asks opens in Decisions (v0.13);
-  an artifact in the Roadmap opens in Documents or Commits (v0.14); an issue in the Run panel opens its commit
-  in Commits, and a phase its issues file in Documents (v0.15).
+- **Links between panels:** a file path in the chat opens the file in Files (v0.11); the Open button of a tool
+  card that wrote a Markdown document opens it (v0.11); a question the agent asks opens in Decisions (v0.12);
+  an artifact in the Roadmap opens in Documents or Commits (v0.13); an issue in the Run panel opens its commit
+  in Commits, and a phase its issues file in Documents (v0.14).
 
 ## Use cases
 
@@ -158,8 +161,8 @@ and the permission mode is not Bypass permissions.
 
 **Variations**
 - A rule for this session: later calls the rule covers run without a prompt until the session ends.
-- A rule for this project: it is also saved in the project's `.claude/settings.local.json`, and that file
-  change shows in the update notice.
+- A rule for this project: it is also saved in the project's `.claude/settings.local.json`, which the card
+  names. Git usually ignores that file, so it does not show in the update notice.
 - Several prompts at once, from several subagents: each waits under its own card and is answered on its
   own, in any order.
 - The page reloads while a prompt waits: the prompt is shown again; the call still waits.
@@ -217,7 +220,7 @@ and the permission mode is not Bypass permissions.
 **Starts when** the owner types `@` in the prompt box.
 
 1. A list opens with the project's files that match what is typed after `@`, the best match first. Files
-   that `.gitignore` hides are not in it.
+   that git ignores are not in it.
 2. The owner chooses a file with the keyboard or the pointer.
 3. The file's path, relative to the project root, takes the place of what was typed.
 
@@ -240,7 +243,7 @@ and the permission mode is not Bypass permissions.
 
 **Starts when** the owner opens the Files panel.
 
-1. The panel shows the top folder of the project. Files that `.gitignore` hides are not shown.
+1. The panel shows the top folder of the project. Files that git ignores are not shown.
 2. Opening a folder shows its entries; folders open one at a time.
 3. Choosing a file shows it read-only, with syntax highlighting and line numbers.
 
@@ -328,8 +331,8 @@ another program, a commit, a checkout, a tag.
 
 #### UC-17 See what changed since the last commit (v0.8)
 
-1. **Working tree** in the Commits panel shows the uncommitted changes as a diff, file by file: what the
-   agent, or the owner, has done since the last commit.
+1. **Working tree** in the Commits panel shows the uncommitted changes as a diff, file by file, new files
+   included: what the agent, or the owner, has done since the last commit.
 2. The owner commits through the chat or a terminal.
 3. The update notice lists the new commit. After Update the working tree is empty, and the commit is at
    the top of the history.
@@ -367,7 +370,7 @@ another program, a commit, a checkout, a tag.
 
 ### Documents
 
-#### UC-20 Open a spec document or report (v0.12)
+#### UC-20 Open a spec document or report (v0.11)
 
 **Starts when** the owner opens the Documents panel.
 
@@ -378,7 +381,7 @@ another program, a commit, a checkout, a tag.
 
 **Result:** any spec document or report is two clicks away.
 
-#### UC-21 Review one phase's documents (v0.12)
+#### UC-21 Review one phase's documents (v0.11)
 
 1. The owner chooses **By roadmap phase**, then a phase.
 2. The phase's issues file, execution report and review are shown side by side.
@@ -388,7 +391,7 @@ another program, a commit, a checkout, a tag.
 
 **Result:** what was planned, what was done and what the review found, in one view.
 
-#### UC-22 Open a document the agent wrote (v0.12)
+#### UC-22 Open a document the agent wrote (v0.11)
 
 1. A tool card that wrote or edited a Markdown document has **Open**; it opens the document rendered in
    Files.
@@ -398,7 +401,7 @@ another program, a commit, a checkout, a tag.
 
 ### Decisions
 
-#### UC-23 Answer a question the agent asks (v0.13)
+#### UC-23 Answer a question the agent asks (v0.12)
 
 **Starts when** the agent asks the owner to decide (the `request_decision` tool).
 
@@ -414,7 +417,7 @@ another program, a commit, a checkout, a tag.
 **Result:** the decision is recorded with its author, and the two decision files show as uncommitted
 changes.
 
-#### UC-24 Record a decision (v0.13)
+#### UC-24 Record a decision (v0.12)
 
 **Starts when** the owner wants to keep a decision made in the conversation or elsewhere.
 
@@ -430,7 +433,7 @@ changes.
 
 **Result:** the decision is in the history and in `specification/DECISIONS.md`, committed with the work.
 
-#### UC-25 Find a past decision (v0.13)
+#### UC-25 Find a past decision (v0.12)
 
 1. The history lists the decided and superseded decisions.
 2. Filters by document and by status narrow it.
@@ -440,7 +443,7 @@ changes.
 
 ### Roadmap
 
-#### UC-26 See how far the roadmap is (v0.14)
+#### UC-26 See how far the roadmap is (v0.13)
 
 **Starts when** the owner opens the Roadmap panel.
 
@@ -456,7 +459,7 @@ changes.
 
 **Result:** the state of the roadmap, read from the repository with no manual input.
 
-#### UC-27 Find a phase whose Status line is wrong (v0.14)
+#### UC-27 Find a phase whose Status line is wrong (v0.13)
 
 1. A phase whose Status line disagrees with its artifacts is marked: completed without a tag, or a tag
    with a planned Status line.
@@ -467,7 +470,7 @@ changes.
 
 ### Run
 
-#### UC-28 Watch a pipeline run (v0.15)
+#### UC-28 Watch a pipeline run (v0.14)
 
 **Starts when** a pipeline run is under way in the open project, started from the chat or a terminal, and
 the owner opens the Run panel.
@@ -483,7 +486,8 @@ the owner opens the Run panel.
    what it shows, and no other view changes.
 
 **Variations**
-- The run waits for the owner (the owner's trial, a red gate): the step shows as held, with the reason.
+- The run waits for the owner (the owner's trial, a fork's question): the step or the issue shows as
+  held, with the reason. A red gate that stops the run shows its step as failed, with the reason.
 - An issue is sent back to the next wave: its node shows the reason (a conflict or a red gate) and the
   attempt.
 - The project has no runs folder: the empty state names `tracking/runs/` and says that runs appear there
@@ -494,7 +498,7 @@ the owner opens the Run panel.
 
 **Result:** the owner sees where the run is and what it has done without leaving the window.
 
-#### UC-29 Look back at a finished run (v0.15)
+#### UC-29 Look back at a finished run (v0.14)
 
 1. The owner selects a run in the list.
 2. The panel shows its final header, KPI row and tree: what each phase released, which issues failed or
@@ -525,7 +529,7 @@ written with their phases.
 - **Spec** (v2): the specification flow step by step, with each step's documents, whether they exist and
   when they last changed; from v3 the step running now; from v4 the approvals, each document's status and
   the pending change proposals.
-- **Run in full** (v3): the Run panel of v0.15 gets the dashboard's charts (the burn-down, the velocity,
+- **Run in full** (v3): the Run panel of v0.14 gets the dashboard's charts (the burn-down, the velocity,
   where the time went, the failures, the tests and the review findings), the history across runs and the
   reconcile report. The Roadmap panel then shows its live steps and issues too.
 - **Decisions in full** (v4): the queue is also fed by permission prompts, approvals and waivers.

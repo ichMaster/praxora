@@ -16,8 +16,9 @@ One loop over the codebase: **review → recommend → fix → record.**
 The recommendations and the results live in **one document**.
 
 Under `/ship-phase` it runs **after** the owner has tried the phase build (the order: build → the owner's
-trial → review and fixes → release). A finding from the owner's trial, or a line in `docs/FRICTION.md`, is
-an input to the review. The fixes ship with the release, never on their own.
+trial → review and fixes → release). A finding from the owner's trial, or a line in `docs/FRICTION.md`, is an
+input to the review; a friction line it fixes is marked with the fix commit. The fixes ship with the release,
+never on their own.
 
 This skill fixes only small, in-scope, high-value findings. It **never** bumps the version or cuts a
 release (that stays with `/release-version`), and it never pulls deferred or larger work forward without
@@ -30,7 +31,8 @@ flagging it.
 ```
 
 - `/review-and-fix-issues v0.5`: review what the phase delivered (through its tag `v0.5.0` if released).
-- `/review-and-fix-issues server`: scope the review to one component (`app` / `server` / `web` / `tests`).
+- `/review-and-fix-issues server`: scope the review to one component (`app` / `tracking` / `server` / `web` /
+  `tests`).
 - `/review-and-fix-issues`: review the **current branch**, i.e. everything built so far.
 
 ## Instructions
@@ -61,7 +63,7 @@ defects, not restatements of what works.
 - **The path rule:**
   - Is every path parameter resolved against the project root before use? Try `..`, an absolute path, a
     symlink that points out, an encoded separator.
-  - Do the `documents.yaml` patterns (v0.12) stay inside the project?
+  - Do the `documents.yaml` patterns (v0.11) stay inside the project?
 - **Projects (v0.4):**
   - Can a clone URL or a project name reach git as an option, or put a folder outside the projects
     folder? Is a URL that is not GitHub's refused?
@@ -109,7 +111,8 @@ defects, not restatements of what works.
 - **The run monitor (v0.3):** do `tracker/` and `hooks/` import only the standard library? Can `emit` or a
   hook fail a pipeline step or block a tool call? Do forks in worktrees write to the main tree's log? Are
   credential-shaped values redacted?
-- **Files (v0.7):** are nested `.gitignore` rules honored? What happens on a binary or very large file?
+- **Files (v0.7):** are git's ignore rules honored (nested `.gitignore` files, `.git/info/exclude`, the
+  global excludes)? What happens on a binary or very large file?
 - **Change detection (v0.7):** does the rescan find a change the watcher missed? Does a view ever update
   before the owner's `update`? Is the baseline moved only by `update`, and is the change set sent again
   on reconnect? Is a change marked as the agent's only when it matches a tool call? Does a large project
@@ -119,12 +122,12 @@ defects, not restatements of what works.
 - **Terminals (v0.9):** is resize applied? When a socket drops, is the same shell kept, and its
   scrollback sent to the page that reconnects? Do two terminals stay apart, does `DELETE` kill only its
   own shell, and is every shell killed when the window closes?
-- **Documents, decisions, roadmap (v0.12–v0.14):**
+- **Documents, decisions, roadmap (v0.11–v0.13):**
   - Are `decisions.jsonl` writes append-only and atomic, and are ids never renumbered?
   - Is `DECISIONS.md` only ever generated, never edited by hand?
   - Does `request_decision` block only its own turn?
   - Does a malformed `ROADMAP.md` or issues file degrade the panel instead of crashing it?
-- **The Run panel (v0.15):** can a `run_id` reach a folder outside the runs folder? Does a malformed line,
+- **The Run panel (v0.14):** can a `run_id` reach a folder outside the runs folder? Does a malformed line,
   or a log being written, break the panel? Does the server ever write the runs folder? Is `run` sent at
   most once a second per run? Does `app/` import from `tracking/` anything but the tracker's reducer?
 - **Secrets and logging:** do the launch token or Claude credentials appear in logs, argv, exceptions or
@@ -160,7 +163,7 @@ Decide **FIX NOW vs DEFER** honestly:
   path that escapes the project, a git write, script injected into the page, a process or port left
   behind, a crash that kills the chat socket.
 - **DEFER →** means larger work, or work a later phase already owns. Give the home: a later phase
-  (`v0.2`…`v0.15`, or a version `v1`…`v7`), `backlog` (no phase owns it) or `cleanup (/simplify)`. Do
+  (`v0.2`…`v0.14`, or a version `v1`…`v7`), `backlog` (no phase owns it) or `cleanup (/simplify)`. Do
   **not** pull it forward.
 
 Commit the doc as the plan (`docs: vA.B code review`) **and push it** if a remote exists. The review is worth
@@ -176,7 +179,7 @@ For each **FIX NOW** finding, in criticality order:
 3. **Validate:** lint and tests green. Commit only passing code.
 4. **Commit** one focused change per finding: `fix(<area>): … (code review #N)`, with the running model's
    `Co-Authored-By` trailer. **Then push.** Never leave a landed fix unpushed.
-5. **A contract change** updates ARCHITECTURE.md and the pinning test in the **same** commit.
+5. **A contract change** updates ARCHITECTURE.md, CONTRACTS.md and the pinning test in the **same** commit.
 
 If a fix turns out bigger than "fix now" (it touches a contract broadly or needs a design decision),
 **stop and re-classify it as DEFER** in the doc, with the reason, and move on. Don't half-land it.
@@ -191,8 +194,9 @@ Edit the doc **in place**:
 - **"Architecture impact" note:** add one for any fix that **changed a documented contract or
   design-relevant behavior**, and make sure ARCHITECTURE.md reflects it. The next
   `/generate-issues` reads these notes.
-- **"Suggested next actions":** update them. Fixes on an already-released phase suggest a patch release
-  (`/release-version A.B.1`); deferred items are carried into their phase.
+- **"Suggested next actions":** update them. Fixes on an already-released phase suggest a patch release on the
+  latest release, whichever phase the fixes touch (`VERSION` `0.9.0` → `/release-version 0.9.1`); deferred
+  items are carried into their phase.
 
 Commit the update (`docs: vA.B code review — fixes applied`) **and push**.
 
@@ -204,8 +208,9 @@ Summarize:
 - which were **fixed** (with commits) and which **deferred** (with homes);
 - the final gate status.
 
-If fixes landed on an already-released phase, suggest `/release-version A.B.<next>`, but do **not** run
-it. Offer a deeper pass with `/code-review high` for confirmation.
+If fixes landed on an already-released phase, suggest a patch on the latest release (`VERSION` `0.9.0` →
+`/release-version 0.9.1`), but do **not** run it. Offer a deeper pass with `/code-review high` for
+confirmation.
 
 ## Important Rules
 
@@ -214,8 +219,8 @@ it. Offer a deeper pass with `/code-review high` for confirmation.
 - **Every fix ships a regression test**, with the Agent SDK faked and git on a temporary repository. No test
   calls the network or a paid API.
 - **Green before, green after.** Commit only code that passes the gates.
-- **Record architecture deltas.** A contract change updates ARCHITECTURE.md and its test in the same
-  commit, and gets an "Architecture impact" note.
+- **Record architecture deltas.** A contract change updates ARCHITECTURE.md, CONTRACTS.md and its test in
+  the same commit, and gets an "Architecture impact" note.
 - **Never release.** No version bump, no tag.
 - **Never leave work unpushed** (when a remote exists). This skill can stop mid-way, so "the next step will
   push it" is not a safe assumption.

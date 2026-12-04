@@ -43,8 +43,8 @@ that calls it, is that confirmation.
 4. **No downgrade:** refuse if the target is less than or equal to the current version (compare as the
    `A.B.C` tuple; phases release in roadmap order).
 5. **Phase releases** (`A.B.0`): check the phase's execution report
-   (`specification/implementation/vA.B-execution-report.md`) has no failed, skipped or `awaiting owner`
-   issues. Its manual DoD checks must be confirmed by the owner. If they aren't, stop and say what is
+   (`specification/implementation/vA.B-execution-report.md`) has no failed, blocked, remaining or `awaiting
+   owner` issues. Its manual DoD checks must be confirmed by the owner. If they aren't, stop and say what is
    missing; the owner can waive it explicitly, and the waiver goes into the release notes.
 
 ### Step 2: Generate the changelog (if not provided)
@@ -52,7 +52,8 @@ that calls it, is that confirmation.
 1. Collect the commits since the last tag (`git log --oneline <tag>..HEAD`), or all commits if there is no
    tag.
 2. Summarize them as concise bullets: group related commits and reference the phase and `PRAX-###` ids.
-3. Show the changelog to the user and ask for confirmation.
+3. Show the changelog to the user and ask for confirmation; under `/ship-phase` or
+   `/harden-findings --release`, show it without asking.
 
 ### Step 3: Update the version files
 
@@ -63,7 +64,9 @@ Touch only files that exist, except `VERSION` and `RELEASE.txt`, which are creat
    project version; otherwise the next `uv run` rewrites the lock and dirties the tree.
 3. **`README.md`:** update it only if it already carries a version string. Never add one.
 4. **`CLAUDE.md`:** update the `Latest release:` line under **Project status**, e.g.
-   `Latest release: v0.5.0 (phase v0.5 — Chat: text only).`
+   `Latest release: v0.5.0 (phase v0.5 — Chat: text only).` For a phase release, also update the rest of
+   that section, what is built and the next phase (`The next phase is v0.6.`), and the same sentences at
+   the top of ROADMAP.md §Status.
 5. **`specification/ROADMAP.md`:** for a phase release, set the phase's Status line and its row in the
    **Status** table:
 
@@ -146,7 +149,7 @@ Released v<version>
   Commit: <short hash>
   Tag:    v<version>
   Pushed: yes / no (no remote)
-    Stable: v<version> is the new Stable / none before v0.6.0
+  Stable: v<version> is the new Stable / none before v0.6.0
   Files updated:
     - VERSION
     - pyproject.toml, uv.lock
@@ -159,10 +162,11 @@ Released v<version>
 
 - **Never downgrade.** Refuse a target less than or equal to the current version.
 - **Clean tree first.** If there are uncommitted changes, ask before proceeding.
-- **Phase releases need a complete phase.** No failed, skipped or `awaiting owner` issues, and the manual
-  DoD confirmed by the owner (or explicitly waived, and noted).
+- **Phase releases need a complete phase.** No failed, blocked, remaining or `awaiting owner` issues, and the
+  manual DoD confirmed by the owner (or explicitly waived, and noted).
 - **Annotated tags only** (`git tag -a`).
 - **Version metadata only.** This skill touches `VERSION`, `pyproject.toml`, `uv.lock`, `RELEASE.txt`,
   `README.md`, CLAUDE.md's status line and the phase's Status in ROADMAP.md, never application code.
-- **Confirm the changelog** when it is auto-generated.
+- **Confirm the changelog** when it is auto-generated, except under `/ship-phase` or
+  `/harden-findings --release`.
 - **Plain-text release notes** in `RELEASE.txt`.

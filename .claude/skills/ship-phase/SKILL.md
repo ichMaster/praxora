@@ -1,6 +1,6 @@
 ---
 name: ship-phase
-description: Full GitHub-backed delivery pipeline over ROADMAP phases. Takes one selector or a comma-separated LIST of phases/versions/ranges (e.g. v0.7, v0, v0.5-v0.8). The list names TARGETS - missing earlier phases are added automatically, the set is de-duplicated, sorted into roadmap order, and already-released phases are skipped. Per phase - generate-issues (with reconcile), upload-issues, execute-issues (the issues in parallel waves by the dependency table, each in a forked subagent with the full context and its own worktree), the OWNER TRIES the build on Stoa, review-and-fix-issues, then release-version A.B.0. At the END of the run a HARDEN sweep runs BY DEFAULT (opt out with --no-harden). Gated; stops on failure; pauses only for the owner's trial and owner-run steps.
+description: Full GitHub-backed delivery pipeline over ROADMAP phases. Takes one selector or a comma-separated LIST of phases/versions/ranges (e.g. v0.7, v0, v0.5-v0.8). The list names TARGETS - missing earlier phases are added automatically, the set is de-duplicated, sorted into roadmap order, and already-released phases are skipped. Per phase - generate-issues (with reconcile), upload-issues, execute-issues (the issues in parallel waves by the dependency table, each in a forked subagent with the full context and its own worktree), the OWNER TRIES the build (on Stoa for the application phases), review-and-fix-issues, then release-version A.B.0. At the END of the run a HARDEN sweep runs BY DEFAULT (opt out with --no-harden). Gated; stops on failure; pauses only for the owner's trial and owner-run steps.
 ---
 
 # Skill: Ship Phase — the full delivery pipeline
@@ -23,7 +23,8 @@ for each PHASE vA.B in PLAN (in order):
     3. execute-issues vA.B::phase   (waves by the dependency table: one fork per issue, each with the full
                                      context in its own worktree → merge one commit per issue → gates on
                                      the merged result → push → close the code issues)
-    4. OWNER TRIES it               ← the only pause: the phase's Manual (owner) DoD, confirmed or waived
+    4. OWNER TRIES it               ← the owner's pause: the Manual (owner) DoD, confirmed or waived
+                                      (plus any owner step agreed at the start of step 3)
     5. review-and-fix-issues vA.B   (review → ranked doc → fix-now fixes → same doc)
     6. release-version A.B.0        ← RELEASE PER PHASE (tag vA.B.0); from v0.6.0 the new Stable
     → REPORT the phase to chat
@@ -35,20 +36,26 @@ This skill is a **thin orchestrator**. It sequences the sub-skills, adds the gat
 hardening, and releases per phase; each sub-skill keeps its own discipline.
 
 > **This pipeline releases.** Invoking `/ship-phase` is the explicit opt-in to the automated per-phase
-> releases (real tags and pushes) and to the HARDEN sweep. `/release-version`'s own rules still hold: it
-> never downgrades and it confirms the changelog. To build without releasing, use the individual skills.
+> releases (real tags and pushes) and to the HARDEN sweep. `/release-version` still never downgrades. The
+> sub-skills' routine confirmations (the upload, the wave plan, the changelog) are skipped: the plan confirmed
+> at the start covers them. The owner steps that issues depend on are agreed at the start of
+> `execute-issues`. To build without releasing, use the individual skills.
 
 > **The order** (ARCHITECTURE.md §Testing and CI — a dev version that behaves well on its trial branch is
 > tagged and becomes Stable):
 > 1. the phase's code is built (its code issues closed, gates green);
-> 2. **the owner tries it** — once `v0.6.0` is Stable, with Dev on a Stoa trial branch in a separate
->    worktree; before that on a Stoa checkout — and confirms or waives the phase's Manual (owner) DoD;
+> 2. **the owner tries it** where the phase's Manual (owner) DoD says — for v0.4–v0.13, with Dev on a Stoa
+>    trial branch in a separate worktree, deleted afterwards; v0.1 is the static page opened in a browser,
+>    v0.2–v0.3 have no application to try, and v0.14 is tried on this repository's own runs — and confirms
+>    or waives the phase's Manual (owner) DoD;
 > 3. **code review and fixes** (`review-and-fix-issues`);
 > 4. **release** — the tag, which from `v0.6.0` on is the new Stable (the owner switches it with
->    `uv tool install --force …@vA.B.C`).
+>    `uv tool install --force …@vA.B.C`; from v6.1 `praxora-deploy stable vA.B.C` on the box).
 >
-> A fix found later — in the owner's trial, in daily use (`docs/FRICTION.md`), or by HARDEN — ships as a
-> patch `A.B.C` through the same order where it applies: fix → review → release.
+> A fix found in the owner's trial ships in the phase's own `A.B.0`. A gap found in daily use is a line in
+> `docs/FRICTION.md` and becomes an issue of a following phase. HARDEN's fixes ship as one patch on the
+> latest release, with no review or trial of their own: each is a review finding with its regression test,
+> and moving Stable to the patch stays the owner's step.
 
 ## Usage
 
@@ -66,7 +73,7 @@ A **selector** is a phase (`v0.7`, or a bare `0.7`), a version (`v0` = all its p
   default), or no forks at all.
 
 > **The list is a target, not the whole plan.** The roadmap is cumulative: the Files panel (v0.7) needs the
-> skeleton and the chat (v0.4–v0.6), and v0.12 cannot be built before v0.11. So missing earlier phases are
+> skeleton and the chat (v0.4–v0.6), and v0.9 cannot be built before v0.8. So missing earlier phases are
 > **added automatically**, and anything already released is skipped. On a repo released through `v0.8.0`,
 > `/ship-phase v0.9` does exactly one phase's work.
 >
@@ -101,14 +108,15 @@ A **selector** is a phase (`v0.7`, or a bare `0.7`), a version (`v0` = all its p
    - The automated gates are green, or `n/a` before v0.2 lands `pyproject.toml`. Never start on a red
      suite.
 8. **Flag the owner's work up front.** Every phase's DoD has **Manual (owner)** checks; in v0.1 the owner
-   makes the mocks in Claude Design, and v0.11 is a week of the owner's own use. Tell the user at confirmation
-   that the run **will pause** for them.
+   makes the mocks in Claude Design before the static page is generated from them. Tell the user at
+   confirmation that the run **will pause** for them.
 9. **Confirm the plan once.** Show:
    - the ordered phase list, grouped by version;
    - the filled-in phases, any reordering and the skips;
    - whether HARDEN runs;
    - how `execute-issues` runs: in waves of at most N forks, or sequentially;
-   - the expected owner pauses.
+   - the expected owner pauses: the trials, and the owner steps other issues depend on, which
+     `execute-issues` agrees with the owner at its start.
 
    Then run. Don't re-confirm before each sub-step; pause only for the blockers in the rules below.
 
@@ -140,12 +148,14 @@ sub-skill through the **Skill tool** and follow its instructions fully.
 3. **`execute-issues vA.B::phase`** runs the code issues in waves by the issues file's dependency table.
    The issues of a wave run at once, each in a forked subagent that carries the full context and works in
    its own git worktree; their commits are merged one per issue, the gates run again on the merged result,
-   and the issues are pushed and closed. The owner's checks it collects and the phase's `ops` issue (the
-   owner's trial) stay open for step 4.
-4. **The OWNER TRIES it.** Give the owner the phase's Manual (owner) DoD and the checks `execute-issues`
-   collected as one short checklist, with the commit to try, and wait for their word: each check confirmed, or
-   waived. Fix what the trial finds first (one commit each, gates green) before the review. Then close the
-   `ops` issue and write `vA.B-execution-report.md`.
+   and the issues are pushed. An issue without owner checks is closed; one with Manual (owner) checks stays
+   open as `awaiting owner`, and the `ops` issues wait, for step 4.
+4. **The OWNER TRIES it.** This is `execute-issues` Step 3, run here. Give the owner the phase's Manual
+   (owner) DoD and the checks `execute-issues` collected as one short checklist, with the commit to try, and
+   wait for their word: each check confirmed, or waived. Fix what the trial finds first (one `fix(<area>): …
+   (owner trial, PRAX-###)` commit each, gates green) before the review. Then finish `execute-issues` as its
+   Steps 3 and 5 say: close each issue whose checks are confirmed or waived, the `ops` issues included, and
+   write, commit and push `vA.B-execution-report.md`.
 5. **`review-and-fix-issues vA.B`** writes the ranked review doc, fixes only the FIX NOW items (with
    regression tests) and records them in that same doc.
 6. **`release-version A.B.0`** bumps the version, updates the phase's Status in ROADMAP.md, tags `vA.B.0`
@@ -155,8 +165,10 @@ sub-skill through the **Skill tool** and follow its instructions fully.
 
 - upload only after generate wrote the file;
 - execute only after the issues exist;
-- the owner's trial only after every code issue is closed and the gates are green;
-- review only after the owner has tried the build (confirmed or waived) and every issue is closed;
+- the owner's trial only after every code issue is merged with green gates (closed, or open as
+  `awaiting owner`);
+- review only after the owner has tried the build (each check confirmed or waived), every issue is closed
+  and the execution report is committed;
 - release only after the review's fix-now items are committed and the gates are green;
 - start the next phase only after this one is released.
 
@@ -170,7 +182,7 @@ After each release, report:
 
 - the `PRAX-###` range → GitHub numbers;
 - the execution commit range and the gate status;
-- the manual checks the owner confirmed or waived, and on which Stoa branch;
+- the manual checks the owner confirmed or waived, and where they were tried;
 - the review findings (fixed now / deferred, with homes);
 - any "Architecture impact" notes;
 - the release tag, and whether it is the new Stable.
@@ -198,8 +210,8 @@ outcome, anything that stopped early and what remains, and what's next.
 - **The order is fixed:** build → the owner's trial → review and fixes → release.
 - **Release per phase (`A.B.0`)**, after it is built, tried by the owner, reviewed and fix-now-fixed.
   Never batch phases into one release; never release mid-phase.
-- **Later fixes are patches** (`A.B.1`, …) — reviewed and released the same way; nothing is hand-built
-  outside the pipeline.
+- **HARDEN's fixes are one patch** on the latest release, with no review or trial of their own; nothing is
+  hand-built outside the pipeline.
 - **Next phase only after the previous one is released.** This strict order is what makes reconciliation
   meaningful. Only the issues inside a phase run in parallel, as `execute-issues` plans its waves.
 - **HARDEN runs once at the end of the run, by default.** Invoking the skill is the consent; `--no-harden`

@@ -36,7 +36,8 @@ Acceptance criteria.
 
 ### Step 2: Confirm with the user
 
-Show the target repository, the number of issues, and the full list of labels. Ask for confirmation.
+Show the target repository, the number of issues, and the full list of labels. Ask for confirmation,
+except under `/ship-phase`, whose plan, confirmed at its start, covers it.
 
 ### Step 3: Create labels (if missing)
 
@@ -48,9 +49,9 @@ gh label create "v0.5::phase"  --color "0E8A16" --description "Phase v0.5 — Ch
 gh label create "v0.5::size:S" --color "28A745" --description "Small — one function or file" 2>/dev/null || true
 gh label create "v0.5::size:M" --color "FFC107" --description "Medium — a feature across a few files" 2>/dev/null || true
 gh label create "v0.5::size:L" --color "DC3545" --description "Large — a new component or a contract change" 2>/dev/null || true
-# one per area used in this phase: app, server, web, config, tests, docs, ops
+# one per area used in this phase: app, tracking, server, web, config, tests, docs, ops
 gh label create "v0.5::area:server" --color "1D76DB" 2>/dev/null || true
-gh label create "v0.5::area:ops"    --color "D93F0B" --description "Owner performs: a trial on Stoa or own use" 2>/dev/null || true
+gh label create "v0.5::area:ops"    --color "D93F0B" --description "Owner performs: the trial or another owner step" 2>/dev/null || true
 ```
 
 ### Step 4: Create issues one by one
@@ -83,7 +84,7 @@ After each one, show the result and move straight on; don't wait for confirmatio
    **ID:** {PRAX-###}
    **Size:** {S/M/L}
    **Phase:** {vA.B}
-   **Area:** {app/server/web/config/tests/docs/ops}
+   **Area:** {app/tracking/server/web/config/tests/docs/ops}
    ```
 
 3. Create it:

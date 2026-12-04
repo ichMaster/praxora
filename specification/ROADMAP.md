@@ -7,27 +7,29 @@ plugin, first as a view of the flow; its statuses arrive with the event log (v3)
 (v4) (decided 2026-12-04). The farm comes late on purpose: it adds speed, while decisions and validation are
 what the product is for.
 
-**Versioning (`A.B.C`).** `A` = roadmap version (v0→0 … v7→7), `B` = phase within it, `C` = a
-post-release fix on that phase. Roadmap phase `vA.B` → release `A.B.0`, tag `vA.B.0`; a fix after it bumps
-`C`. Releases are cut per phase. Never bump a version without explicit confirmation.
+**Versioning (`A.B.C`).** `A` = roadmap version (v0→0 … v7→7), `B` = phase within it, `C` = a post-release fix
+on that phase. Roadmap phase `vA.B` → release `A.B.0`, tag `vA.B.0`; a fix after it bumps `C`. Releases are
+cut per phase. Never bump a version without explicit confirmation; invoking `/release-version`, `/ship-phase`
+or `/harden-findings --release` is that confirmation.
 
 Many DoD items need the running application, a real Claude session or Stoa: those are **Manual (owner)**
 checks. The owner performs or confirms them, and only then do they count as passed. Everything automated
 runs against a fake SDK client and a temporary git repository (no network, no paid calls).
 
-v0 follows the original Prototype Specification
+v0 descends from the original Prototype Specification, kept frozen for history only
 ([history/Praxora-Prototype-Specification.md](history/Praxora-Prototype-Specification.md)): its phase 1,
-"Replace VS Code", is v0.4–v0.11, one phase per step; its phases 2, 3 and 4 are v0.12, v0.13 and v0.14. v0.15
+"Replace VS Code", is v0.4–v0.10, one phase per step, and its last step, a week of own use, is v0's success
+criterion rather than a phase; its phases 2, 3 and 4 are v0.11, v0.12 and v0.13. v0.14
 has no counterpart there: it brings the run monitor of v0.3 into the page. Three phases come before all of
-them and build no application code: the design mocks (v0.1), the testing strategy (v0.2) and the run monitor
-(v0.3).
+them: the design mocks with the static page made from them (v0.1), the testing strategy (v0.2) and the run
+monitor (v0.3).
 
 ---
 
 ## Status
 
 Nothing is built yet: the repository holds the specification and the delivery skills. The next phase is
-v0.1.
+v0.1. When a version's phases are written in full, its `vA.x` row below becomes one row per phase.
 
 | Phase | Title | Status | Release |
 |---|---|---|---|
@@ -41,11 +43,10 @@ v0.1.
 | v0.8 | Commits | ⏳ planned | — |
 | v0.9 | Terminal | ⏳ planned | — |
 | v0.10 | Chat: comfort | ⏳ planned | — |
-| v0.11 | A week of own use | ⏳ planned | — |
-| v0.12 | Documents | ⏳ planned | — |
-| v0.13 | Decision tracker, simplified | ⏳ planned | — |
-| v0.14 | Execution tracker | ⏳ planned | — |
-| v0.15 | Run panel | ⏳ planned | — |
+| v0.11 | Documents | ⏳ planned | — |
+| v0.12 | Decision tracker, simplified | ⏳ planned | — |
+| v0.13 | Execution tracker | ⏳ planned | — |
+| v0.14 | Run panel | ⏳ planned | — |
 | v1.x | Pipeline plugin (phases outlined; written in full before the version starts) | ⏳ planned | — |
 | v2.x | Specification flow, visualized | ⏳ planned | — |
 | v3.x | Tracking | ⏳ planned | — |
@@ -58,14 +59,17 @@ v0.1.
 
 ## v0 — Prototype: a desktop application for one project
 
-A desktop application for daily work on one project. v0.1–v0.3 prepare it without application code: the
-approved design mocks, the testing strategy, and the run monitor that records and shows every later run of the
-delivery pipeline. v0.4–v0.11 replace VS Code and the Claude Code extension; v0.12–v0.14 add document access,
-a simplified decision tracker and a roadmap execution tracker; v0.15 shows the pipeline's runs in the page.
-The application itself contains no pipeline automation and no agent farm.
+A desktop application for daily work on one project. v0.1–v0.3 prepare it before the server exists: the
+approved design mocks and the static page made from them, the testing strategy, and the run monitor that
+records and shows every later run of the delivery pipeline. v0.4–v0.10 replace VS Code and the Claude Code
+extension; v0.11–v0.13 add document access, a simplified decision tracker and a roadmap execution tracker;
+v0.14 shows the pipeline's runs in the page. The application itself contains no pipeline automation and no
+agent farm.
 
-**Success criterion (v0.11):** the owner works in it for a full week and opens VS Code only to edit code by
-hand.
+**Success criterion:** once v0.10 is released, the owner works in it for a full week and opens VS Code only
+to edit code by hand, and one Stoa roadmap phase is shipped entirely from the application. It is not a
+phase, and nothing pauses for it: the work goes on, and every gap the owner meets is a line in
+`docs/FRICTION.md` that becomes an issue of a following phase. Every phase generates code.
 
 **Out of scope for v0:**
 - Editing code in the application.
@@ -80,21 +84,23 @@ hand.
 - Git write operations from the interface.
 - Search across the project, and a settings screen.
 
-**Development on Stoa** (ARCHITECTURE §Testing and CI): Stoa is the only test project from v0.5. Until v0.6 is
-released, development happens in VS Code. From `v0.6.0` on, Stable is the daily tool, and each phase's Manual
-(owner) checks run Dev on a Stoa trial branch in a separate worktree ([DEPLOYMENT.md](DEPLOYMENT.md)). A v0
-phase is accepted when Stoa has been taken through it (the DoD of v0.11, v0.12, v0.13 and v0.14); v0.15 is
+**Development on Stoa** (ARCHITECTURE §Testing and CI): Stoa is the only test project: it is in the projects
+folder, with its specification, from v0.2, when `owner-trial` is built, and the application opens it from
+v0.4. From v0.4 on, each phase's Manual (owner) checks run Dev on a Stoa trial branch in a separate worktree,
+deleted afterwards ([DEPLOYMENT.md](DEPLOYMENT.md)). Until v0.6 is released, development happens in VS Code;
+from `v0.6.0` on, Stable is the daily tool. The application phases, v0.4–v0.13, are accepted on Stoa; v0.14 is
 accepted on this repository's own runs, because Stoa records none before v1.
 
 ### v0.1 — Design mocks
 
 **Status:** ⏳ planned.
 
-**Goal:** every v0 screen has an approved mock before the page is built.
+**Goal:** every v0 screen has an approved mock, and the page exists as static code made from it before the
+server is built.
 
-An owner-run phase: the owner makes the mocks in Claude Design. The layout follows the format
-matrix-agora used for its panel: a brief, the delivered handoff as the source of truth for the look, and a
-README with the adoption notes.
+The owner makes the mocks in Claude Design; the phase then generates the page from them, as static code
+with no server behind it. The layout follows the format matrix-agora used for its panel: a brief, the
+delivered handoff as the source of truth for the look, and a README with the adoption notes.
 
 **Tasks:**
 - `specification/design/brief.md`: the brief for Claude Design, written from [UX.md](UX.md): what
@@ -109,14 +115,21 @@ README with the adoption notes.
   from UX.md and which one wins, and what the page does not take from it (for example, a prototype that
   loads libraries from a CDN is a reference only).
 - UX.md updated where the owner accepts a change the design brings.
+- The static page, generated from the handoff in `app/web/`: `index.html`, `style.css` with the design's
+  colours, type and spacing, and `app.js`. Every v0 screen of UX.md is laid out with its states, on sample
+  data written into the page; there is no server and no request. Plain HTML, CSS and JavaScript, no
+  framework, no build step and no CDN. v0.4 connects it to the server.
 
 **DoD:**
 - (Manual, owner) Every v0 screen in UX.md, with its states, has a mock in the handoff.
 - (Manual, owner) The owner approves the handoff; its README names it the source of truth for the page's
   look.
 - UX.md and the handoff agree, or the README's adoption notes say which one wins.
+- (Manual, owner) The static page, opened from the file in a browser, shows every v0 screen and state as
+  the handoff does.
 
-**Tests:** none (no code); the gates are `n/a`.
+**Tests:** none automated yet: the gates are `n/a` until v0.2 lands `pyproject.toml`; the owner checks the
+static page against the handoff.
 
 ### v0.2 — Testing strategy
 
@@ -131,7 +144,7 @@ run on.
 **Tasks:**
 - `specification/TESTING.md`: the strategy. The test layers (unit, contract, integration over a temporary
   git repository and a temporary projects folder, the page) and what each one covers; what is faked (the
-  Agent SDK through a fake client, GitHub through a local repository, the VS Code launch, the clock); the
+  Agent SDK through a fake client, GitHub through a local repository, the clock); the
   shared fixtures; where tests live and how they are named; the gates; how the page is tested (browser
   tests or owner checks only, decided here); the Manual (owner) checks and the trial on a Stoa trial
   branch; and the structure of the per-phase testing document.
@@ -140,9 +153,10 @@ run on.
   - `test-plan`, **Test plan**: each DoD item and each Tests line of the phase becomes an automated test
     (layer, fixture, file) or an owner check. It runs before `generate-issues`, which gives each issue
     its tests from the plan.
-  - `owner-trial`, **Owner trial**: creates the Stoa trial branch and its worktree inside the projects
-    folder, prints the Manual (owner) checklist, records each answer (confirmed, failed or waived, with a
-    note) and removes the worktree afterwards. `ship-phase` runs it as its owner's-trial step.
+  - `owner-trial`, **Owner trial**: creates the Stoa trial branch and its worktree inside the projects folder,
+    prints the Manual (owner) checklist, records each answer (confirmed, failed or waived, with a note), then
+    removes the worktree and deletes the trial branch, which is never merged. `ship-phase` runs it as its
+    owner's-trial step.
   - `test-audit`, **Audit**: after the phase, checks the tests against TESTING.md and the plan: every DoD
     item covered, every contract pinned by a test, no network, no real SDK, no skipped test.
     `review-and-fix-issues` takes it as an input.
@@ -159,8 +173,8 @@ run on.
 - (Manual, owner) The owner approves TESTING.md.
 - (Manual, owner) `/test-plan v0.4` writes the test plan of Skeleton with every DoD item mapped to a test
   or an owner check.
-- (Manual, owner) `/owner-trial` creates a Stoa trial worktree in the projects folder and removes it,
-  without touching Stoa's main branch.
+- (Manual, owner) `/owner-trial` creates a Stoa trial worktree in the projects folder and removes it with
+  its branch, without touching Stoa's main branch.
 - `uv run ruff check .` and `uv run pytest` run green.
 - Two runs of `uv run pytest` at the same time, in two worktrees of the repository, both pass.
 
@@ -177,9 +191,9 @@ runs.
 The monitor watches the pipeline, not the application. It is adopted from agent-arena-sandbox's `codegen/`
 folder, where the tracker, the hooks and the dashboard are built and tested against real `/ship-phase` runs,
 and it is written into this repository as `tracking/`. Nothing in `tracking/` imports from `app/`; `app/`
-imports nothing from it until v0.15 reads the runs with the tracker's reducer. From this phase on, every phase
+imports nothing from it until v0.14 reads the runs with the tracker's reducer. From this phase on, every phase
 of v0 is shipped under it; `execute-issues` runs its issues in parallel forks, and the monitor is how the
-owner follows them. v0.15 shows the same log in Praxora's own page, and v1 packs it into the pipeline plugin.
+owner follows them. v0.14 shows the same log in Praxora's own page, and v1 packs it into the pipeline plugin.
 
 **Tasks:**
 - `tracking/tracker/`, from `codegen/tracker/`, standard library only:
@@ -196,9 +210,11 @@ owner follows them. v0.15 shows the same log in Praxora's own page, and v1 packs
   wave and its fork (`execute-issues`).
 - The runs folder `tracking/runs/<run-id>/events.jsonl`, gitignored. A fork writes to the log of the main
   working tree through its absolute path, never to its own worktree.
-- `tracking/hooks/`: the `PostToolUse` and `Stop` hooks, registered in `.claude/settings.json` with
-  `$CLAUDE_PROJECT_DIR` paths. They record what actually ran (tests, commits) independently of what the
-  skills report, and they always exit 0.
+- `tracking/hooks/`: the `PostToolUse` and `SessionEnd` hooks, registered in `.claude/settings.json` with
+  `$CLAUDE_PROJECT_DIR` paths. `PostToolUse` records what actually ran (tests, commits) independently of
+  what the skills report; `SessionEnd` writes `run.aborted` for a run its session left open. `Stop` is not
+  used: it fires after every response, so it would abort a run that waits for the owner. The hooks always
+  exit 0.
 - `tracking/dashboard/`: its own FastAPI server on `127.0.0.1:8420` and a page without a build step:
   - the run header with the deepest running node and the ETA range;
   - the KPI row;
@@ -211,12 +227,12 @@ owner follows them. v0.15 shows the same log in Praxora's own page, and v1 packs
 
   The dashboard's dependencies (`fastapi`, `uvicorn`) join `pyproject.toml`.
 - The skills emit their events, one line per place in a skill:
-  - `ship-phase`: run, version, phase and step;
+  - `ship-phase`: run, version, phase and step, and the step held while the owner tries the build;
   - `generate-issues`: the phase decomposed, with its issues and sizes;
   - `upload-issues`: the issues uploaded;
   - `execute-issues`: each issue's start, implementation, validation, commit, merge, send-back and end,
     with its wave and fork;
-  - `review-and-fix-issues` and `harden-findings`: the findings;
+  - `review-and-fix-issues`: the findings; `harden-findings`: the sweep and its findings;
   - `release-version`: the tag and the push.
 - CLAUDE.md: how to start the dashboard and how to read a run's health.
 - Not taken from agent-arena-sandbox: the device bridge and the M5 firmware.
@@ -242,30 +258,34 @@ API over a fixture run; the standard-library rule for the tracker and the hooks;
 
 **Goal:** the shell starts, opens a project from the projects folder and stops cleanly.
 
-The first code: the one-process start, the launch token, the project list and an empty page with four
-tabs, built to the design handoff (v0.1) and tested as TESTING.md (v0.2) says.
+The first server code: the one-process start, the launch token and the project list, with the static page
+of v0.1 connected to the server and tested as TESTING.md (v0.2) says.
 
 **Tasks:**
 - `pyproject.toml`: the dep `pywebview`, and the `praxora` command in `[project.scripts]`, so that Stable
   installs with `uv tool install` and `uv run praxora` starts Dev.
 - `app/main.py`: start the server on `127.0.0.1` on a free port, then open the pywebview window on it at
-  `/#<token>`; closing the window stops the server. In v6.1 the server moves into a container and this file
+  `/#<token>`; closing the window stops the server. The window's menu has Copy browser link, which puts
+  the page's address with its token on the clipboard. In v6.1 the server moves into a container and this file
   becomes the client application.
 - `app/server/auth.py`: a token generated at each launch; every `/api/*` route and every socket refuses a
   request without it. The page reads it from the URL fragment, keeps it in `sessionStorage` and sends it
   in the `Authorization` header and the `Sec-WebSocket-Protocol` header (ARCHITECTURE §Contracts).
 - `app/server/projects.py`: the projects folder from `~/.praxora/config.toml` (`projects_dir`, by default
-  `~/praxora-projects`); `GET /api/projects` (each subfolder that is a git repository), `POST
-  /api/projects/clone` (a GitHub URL, cloned into a new subfolder with the owner's git credentials), `POST
-  /api/projects/open` (once per window). Until a project is open, the other routes and sockets answer that
+  `~/praxora-projects`); `GET /api/projects` (each subfolder that is a git repository or a linked
+  worktree), `POST /api/projects/clone` (a GitHub URL, cloned into a new subfolder with the owner's git
+  credentials; the projects folder is created if it is missing), `POST /api/projects/open` (once per
+  window). Until a project is open, the other routes and sockets answer that
   none is.
 - `GET /api/project`: the open project's name, root path and current branch.
-- `app/server/access.toml`: the access table from [ACCESS.md](ACCESS.md). The server loads it at start,
+- `app/server/access.toml`: the access table from [ACCESS.md](ACCESS.md), with the rows of this phase's
+  routes; each later phase adds the rows of its own routes and sockets. The server loads it at start,
   refuses to start if one of its routes or sockets is missing from it, and writes only through one write
   function that checks it.
-- `app/web/`: `index.html`, `app.js`, `style.css`: the project list with Open and Add from GitHub, then
-  four empty tabs (Chat, Files, Commits, Terminal) with the project's name and branch
-  ([UX.md](UX.md)). The page opens in an ordinary browser too.
+- `app/web/`: the static page of v0.1, connected to the server: the project list with Open and Add from
+  GitHub, then four empty tabs (Chat, Files, Commits, Terminal) with the project's name and branch
+  ([UX.md](UX.md)); the sample data of the other screens stays until their phases replace it. The page opens
+  in an ordinary browser too.
 
 **DoD:**
 - (Manual, owner) The window opens on the project list; Stoa opens from it and shows the four tabs, its
@@ -273,15 +293,17 @@ tabs, built to the design handoff (v0.1) and tested as TESTING.md (v0.2) says.
 - (Manual, owner) A GitHub repository added by its URL is cloned into the projects folder and appears in
   the list.
 - (Manual, owner) Closing the window leaves no Praxora process and no listening port behind.
+- (Manual, owner) Copy browser link opens the same page in an ordinary browser.
 - A request without the token is refused; the server listens on `127.0.0.1` only.
 
-**Tests:** unit — the token check (in the header, in the WebSocket subprotocol, missing, in a query string
-— refused), the free-port choice, the project list over a temporary folder (git repositories only), the
-clone against a local repository standing in for GitHub (no network), a URL that is not GitHub's or
-starts with `-` refused, a clone into an existing folder refused, a second open refused, the other routes
-refused before a project is open, `GET /api/project` against a temporary git repository; the access table
-as a contract (`access.toml`, ACCESS.md and the real routes match; a write the table does not list is
-refused); lint green.
+**Tests:** unit — the token check (in the header, in the WebSocket subprotocol, missing, in a query string —
+refused), the free-port choice, the project list over a temporary folder (git repositories and linked
+worktrees only), the clone against a local repository standing in for GitHub (no network), a clone into a
+missing projects folder creating it, a URL that is not GitHub's or starts with `-` refused, a clone into an
+existing folder refused, a second open refused, the other routes refused before a project is open, `GET
+/api/project` against a temporary git repository; the access table as a contract (`access.toml` matches the
+real routes and the ACCESS.md rows of the phases built so far; a write the table does not list is refused);
+lint green.
 
 ### v0.5 — Chat: text only
 
@@ -298,10 +320,12 @@ them.
 - The session runs on the owner's Claude subscription: `ANTHROPIC_*` and `CLAUDE_CODE_USE_*` are cleared
   from the environment the CLI inherits, and the session stops with an error unless `system/init` reports
   `apiKeySource == "none"`.
-- `WS /ws/chat`: `prompt` in; `text_delta`, `turn_end` and `error` out.
+- `WS /ws/chat`: `prompt` in; `session`, `user_prompt`, `text_delta`, `turn_end` and `error` out. Its row
+  in `access.toml`.
 - Reconnect: the session and its turn belong to the server. It keeps the messages of the window's session
   and sends them again to a page that connects; a new connection replaces the old one.
-- The Chat tab: a prompt box and the streamed reply, rendered as Markdown.
+- The Chat tab: a prompt box and the streamed reply, rendered as Markdown with highlighted code
+  (markdown-it and highlight.js, vendored).
 
 **DoD:**
 - (Manual, owner) A prompt on Stoa gets a reply that appears as it is generated.
@@ -312,7 +336,8 @@ them.
 - (Manual, owner) With `ANTHROPIC_API_KEY` set in the shell that starts Praxora, the chat still runs on
   the subscription.
 
-**Tests:** unit — with a fake SDK client: deltas forwarded in order, `turn_end` after the last one, an SDK
+**Tests:** unit — with a fake SDK client: `session` first on connect, `user_prompt` echoed, deltas
+forwarded in order, `turn_end` after the last one, an SDK
 error becomes `error`; the session options (working directory, setting sources, partial messages) as a
 contract; API credentials cleared from the CLI's environment, and a `system/init` with any `apiKeySource`
 other than `none` stopping the session; a page that connects mid-turn gets the messages so far and then
@@ -337,11 +362,13 @@ tag ([DEPLOYMENT.md](DEPLOYMENT.md)): real work on Stoa moves into Praxora, late
   tool-approval callback pauses the turn and sends `permission_request` with the SDK's suggested rules;
   the page offers Allow, one Allow button per suggested rule (labelled with the rule and where it is kept:
   this session or `.claude/settings.local.json`) and Deny with an optional note; `permission_response`
-  resumes the turn. A pending request is sent again to a page that reconnects.
+  resumes the turn, and `permission_resolved` records the answer on the card. A pending request, and the
+  answers given so far, are sent again to a page that reconnects.
 - Edit and Write show the diff before approval.
 - The permission mode selector: default, accept edits, plan and bypass permissions (`set_mode`). Bypass
   permissions asks for confirmation, and the page shows it while it is on.
-- `docs/FRICTION.md`, with its one-line format: what made the owner leave the application, and why.
+- `docs/FRICTION.md`, with its one-line format: what made the owner leave the application, why, and where
+  it went (the issue that fixes it, or the phase it is carried to).
 
 **DoD:**
 - (Manual, owner) On a Stoa trial branch, the agent's edit shows its diff first; Allow writes it, Deny
@@ -353,10 +380,10 @@ tag ([DEPLOYMENT.md](DEPLOYMENT.md)): real work on Stoa moves into Praxora, late
 - (Manual, owner) A subagent's tool calls appear under its Agent card.
 - (Manual, owner) One real Stoa task is done from the application.
 
-**Tests:** unit — with the fake SDK client: the tool cards' data from `tool_use` and `tool_result`, nesting
-by `parent_tool_use_id`, the permission round-trip (allow, allow with a suggested rule passed back to the
-SDK unchanged, deny with a note), a pending request sent again on reconnect, `set_mode` with each of the
-four modes; lint green.
+**Tests:** unit — with the fake SDK client: the tool cards' data from `tool_use` and `tool_result`, nesting by
+`parent_tool_use_id`, the permission round-trip (allow, allow with a suggested rule passed back to the SDK
+unchanged, deny with a note), `permission_resolved` after each answer, a pending request and the answers sent
+again on reconnect, `set_mode` with each of the four modes; lint green.
 
 ### v0.7 — Files
 
@@ -366,20 +393,22 @@ four modes; lint green.
 parallel — by the agent, in VS Code or in the terminal — before a view updates.
 
 **Tasks:**
-- `app/server/files.py`: `GET /api/tree?path=` (one folder; entries ignored by `.gitignore` hidden) and
+- `app/server/files.py`: `GET /api/tree?path=` (one folder; `.git` and ignored entries hidden) and
   `GET /api/file?path=` (content and type), both under the path rule.
 - The code viewer: read-only, highlight.js, line numbers.
 - Markdown: markdown-it with tables and code blocks, a toggle to the source, relative links to Markdown
-  files opened inside the application; raw HTML is not rendered.
+  files opened inside the application, a link to a web address handed to the operating system; raw HTML is
+  not rendered.
 - `app/server/events.py` (ARCHITECTURE §Change detection): the file index (path, size, modification
   time, content hash), built at start and kept by a filesystem watcher and a periodic rescan; the git
-  snapshot (branch, HEAD, branches, tags, uncommitted changes, ahead/behind as of the last fetch); the
+  snapshot (branch, HEAD, branches, tags, uncommitted changes, ahead/behind as of the last fetch), read
+  again when the git directory changes, a linked worktree's own and common directories included; the
   change set against the baseline, each file change marked as the agent's or as made outside Praxora.
 - `WS /ws/events`: `changes` out, `update` in. The page shows the update notice and never updates a view
   before `update`.
 - Open in VS Code on every file: `GET /api/file` returns the file's `vscode://` link
   ([DEPLOYMENT.md](DEPLOYMENT.md) §Open in VS Code); the server starts no program.
-- The new route and socket in ACCESS.md and `access.toml`.
+- The rows of the new routes and socket in `access.toml`, as ACCESS.md lists them.
 
 **DoD:**
 - (Manual, owner) Stoa's tree opens folder by folder with ignored files hidden; a spec document renders
@@ -390,7 +419,8 @@ parallel — by the agent, in VS Code or in the terminal — before a view updat
 - (Manual, owner) A branch switch or a commit made in the terminal shows in the notice.
 - (Manual, owner) Open in VS Code opens the file there.
 
-**Tests:** unit — against a temporary repository: ignored entries hidden, file types, the path rule (`..`, an
+**Tests:** unit — against a temporary repository and a linked worktree of it: `.git` and ignored entries (a
+`.gitignore`, `.git/info/exclude`, a global excludes file) hidden, file types, the path rule (`..`, an
 absolute path, a symlink out — rejected) as a contract; the change set between two snapshots (a file added,
 modified, deleted; an ignored file skipped; a new commit, a branch switch, a tag); a change the watcher missed
 found by the rescan; the baseline moved only by `update`; the change set sent again on reconnect; the
@@ -404,11 +434,12 @@ refusing a request without the token; lint green.
 **Goal:** see what landed, and what the agent changed since the last commit.
 
 **Tasks:**
-- `app/server/git.py`: `GET /api/git/log?skip=&limit=` (hash, date, author, subject, tags, branch; in
-  pages), `GET /api/git/commit/{sha}` (changed files and a unified diff per file), `GET /api/git/status`
-  (uncommitted changes as a diff). These routes write nothing and change no git state (ACCESS.md); git
+- `app/server/git.py`: `GET /api/git/log?skip=&limit=` (hash, date, author, subject, tags, branch; in pages),
+  `GET /api/git/commit/{sha}` (changed files and a unified diff per file), `GET /api/git/status` (uncommitted
+  changes as a diff, new files included). These routes write nothing and change no git state (ACCESS.md); git
   changes go through the chat or the terminal.
 - The Commits tab: history loaded in pages, the commit view with diff2html, the working tree.
+- The rows of the three routes in `access.toml`.
 
 **DoD:**
 - (Manual, owner) Stoa's history pages back to its first commit; a commit shows its files and diffs; an
@@ -416,8 +447,8 @@ refusing a request without the token; lint green.
 - No commit, checkout, reset or push can be done from the interface.
 
 **Tests:** unit — against a temporary repository with commits, a tag and a branch: log paging, a commit's
-diff, the status diff, an invalid sha rejected; each route leaves the repository unchanged, as the access
-table lists; lint green.
+diff, the status diff with a new file, an invalid sha rejected, a repository with no commit, a detached HEAD;
+each route leaves the repository unchanged, as the access table lists; lint green.
 
 ### v0.9 — Terminal
 
@@ -433,7 +464,7 @@ table lists; lint green.
 - The Terminal tab: xterm.js with colours and resize; several terminals, each opened and closed by the
   owner. The shells keep running when another tab is shown or the page reloads.
 - Every terminal is killed when the window closes.
-- The new routes and socket in ACCESS.md and `access.toml`.
+- The rows of the new routes and socket in `access.toml`, as ACCESS.md lists them.
 
 **DoD:**
 - (Manual, owner) An interactive program (an editor, a pager, `claude`) works in the Terminal tab, with
@@ -456,9 +487,11 @@ socket without the token is refused; lint green.
 
 **Tasks:**
 - `GET /api/sessions`: the project's sessions, taken from the SDK's `list_sessions`, with resume
-  (`resume`) and new; the session id comes from the first system message.
+  (`resume`, which sends the resumed session's earlier messages, read with the SDK's
+  `get_session_messages`) and new; the session id comes from the first system message.
 - Stop: `interrupt` ends the running turn.
-- `@` mentions: a fuzzy search over the file index (v0.7).
+- `@` mentions: `GET /api/files/search?q=`, a fuzzy search over the file index (v0.7).
+- The rows of `GET /api/sessions` and `GET /api/files/search` in `access.toml`.
 - Second priority: the turn's todo list and its token usage.
 
 **DoD:**
@@ -466,46 +499,24 @@ socket without the token is refused; lint green.
 - (Manual, owner) Stop ends a long turn at once.
 - (Manual, owner) `@` finds a file by a fragment of its name and puts its path in the prompt.
 
-**Tests:** unit — with the fake SDK client: resume by session id, `interrupt`; the fuzzy search over plain
-data; lint green.
+**Tests:** unit — with the fake SDK client: resume by session id with its earlier messages sent, `interrupt`;
+the fuzzy search over plain data; lint green.
 
-### v0.11 — A week of own use
-
-**Status:** ⏳ planned.
-
-**Goal:** the prototype's success criterion: a full week in Praxora, with VS Code opened only to edit code
-by hand.
-
-An owner-run phase. Its issues come from `docs/FRICTION.md`: the gaps found during the week are fixed
-before v0.12 starts.
-
-**Tasks:**
-- The owner works on Stoa with Stable for a week and logs every return to VS Code and every
-  manual workaround in `docs/FRICTION.md`.
-- Each logged gap becomes an issue and is fixed, or is moved to a named later phase.
-- One roadmap phase of Stoa is shipped entirely from the application.
-
-**DoD:**
-- (Manual, owner) A full week without VS Code, except for manual code edits.
-- (Manual, owner) One Stoa roadmap phase shipped entirely from the application.
-- Every `docs/FRICTION.md` line is fixed or carried to a named phase.
-
-**Tests:** a regression test for each fix; lint green.
-
-### v0.12 — Documents
+### v0.11 — Documents
 
 **Status:** ⏳ planned.
 
 **Goal:** any spec document or report opens in two clicks.
 
 **Tasks:**
-- `app/server/documents.py` and `GET /api/documents`: the groups (Specification, Issues, Execution
+- `app/server/documents.py` and `GET /api/documents?q=`: the groups (Specification, Issues, Execution
   reports, Reviews, Release notes, Project guides) and the view by roadmap phase.
 - `.praxora/documents.yaml`: each group mapped to path patterns; the defaults cover both layouts in use
   (`specification/` with `specification/implementation/`, and Lumi's
   `specification/roadmap/implementation/`).
 - The Documents tab: the groups; one phase's issues file, execution report and review side by side; a
-  recent list; a search by title.
+  recent list; a search by title (`q`).
+- The row of `GET /api/documents` in `access.toml`.
 - From the chat: an Open button on a tool card that wrote or edited a Markdown document; file paths in the
   agent's replies are links.
 
@@ -516,7 +527,7 @@ before v0.12 starts.
 **Tests:** unit — grouping over a temporary repository with and without `documents.yaml`, the phase view,
 patterns that cannot reach outside the project, the search by title; lint green.
 
-### v0.13 — Decision tracker, simplified
+### v0.12 — Decision tracker, simplified
 
 **Status:** ⏳ planned.
 
@@ -532,11 +543,17 @@ simplified).
   from it. Praxora never commits the two files; they are committed with the work.
 - Two custom tools given to the session through the SDK: `request_decision` pauses for the owner's
   answer; `record_decision` logs a decision the agent made itself.
+- The session is told, by a line appended to its system prompt, to put every question for the owner
+  through `request_decision` and to log its own decisions through `record_decision`.
+- While `request_decision` waits, the chat shows the question with a link to it (`decision_request`, sent
+  again on reconnect).
 - From the owner: a Record decision button on any chat message, and a form in the panel.
 - The Decisions tab: the open queue on top with answer buttons; below it the history, filtered by document
-  and status.
+  and status. It is live: each appended record arrives as `decision` over `/ws/events`, without Update.
 - `GET /api/decisions`, `POST /api/decisions`, `POST /api/decisions/{id}/answer`. The two POST routes
-  write only `.praxora/decisions.jsonl` and `specification/DECISIONS.md`, as ACCESS.md lists.
+  write only `.praxora/decisions.jsonl` and `specification/DECISIONS.md`, as ACCESS.md lists; their rows in
+  `access.toml`.
+- The change set marks the writes of the decision routes and tools as Praxora's own (`by: "praxora"`).
 
 **DoD:**
 - (Manual, owner) Every question an agent asked during a week is in the list with its answer.
@@ -545,9 +562,10 @@ simplified).
 **Tests:** unit — append-only writes, sequential ids that are never renumbered, the status changes as
 appended lines with the current state taken from the last one,
 `DECISIONS.md` generation, both custom tools with the fake SDK client (`request_decision` waits until it
-is answered); lint green.
+is answered), `decision_request` sent again on reconnect, a `decision` message for each appended
+record, the appended system prompt line in the session options; lint green.
 
-### v0.14 — Execution tracker
+### v0.13 — Execution tracker
 
 **Status:** ⏳ planned.
 
@@ -564,6 +582,7 @@ The tracker is derived from files and git only (ARCHITECTURE §Execution tracker
   linked to the Documents panel or to the commit; the issue count from the issues file's summary table;
   phases released out of the total.
 - A changed file or a new tag reaches the tracker through the update notice (v0.7). Read-only.
+- The row of `GET /api/roadmap` in `access.toml`.
 
 **DoD:**
 - (Manual, owner) The tracker shows Stoa's roadmap with statuses that match its release tags.
@@ -572,7 +591,7 @@ The tracker is derived from files and git only (ARCHITECTURE §Execution tracker
 from the artifacts, a Status line that disagrees with them flagged, the issue count from a summary table,
 the release tags of a temporary repository; lint green.
 
-### v0.15 — Run panel
+### v0.14 — Run panel
 
 **Status:** ⏳ planned.
 
@@ -606,8 +625,8 @@ configuration names. The dashboard keeps its charts until v3.1 brings them into 
   - the run list;
   - the run header, the KPI row and the run tree with the waves and the forks;
   - from an issue, its merged commit in Commits; from a phase, its issues file in Documents.
-- ACCESS.md, `access.toml` and the access test: the two routes write nothing and run no git.
-- CONTRACTS.md: the two routes and the `run` message.
+- The rows of the two routes in `access.toml`, as ACCESS.md lists them: they write nothing and run no git.
+- The routes and the `run` message as CONTRACTS.md gives them.
 
 **DoD:**
 - (Manual, owner) A synthetic run replayed into the open project's `tracking/runs/` shows in the Run panel
@@ -650,8 +669,8 @@ plugin, with no skill file edited for either project.
   implementation folder, the runs folder, the trial project for the owner's checks, the number of forks
   `execute-issues` runs at once.
 - Praxora's and Stoa's own `.claude/skills/` replaced by the plugin and one configuration file each.
-- The pipeline started from Praxora's chat as a slash command; its results show in the Documents (v0.12)
-  and Roadmap (v0.14) panels from files and tags, and its runs in the Run panel (v0.15), from the runs
+- The pipeline started from Praxora's chat as a slash command; its results show in the Documents (v0.11)
+  and Roadmap (v0.13) panels from files and tags, and its runs in the Run panel (v0.14), from the runs
   folder the configuration names.
 - The tracker stays one package that the plugin and Praxora's server both use; where it is published is
   settled when v1 is written in full.
@@ -691,7 +710,7 @@ their repositories, with no manual input.
   which commit, with links to Documents and Commits.
 - The reconcile record per phase: whether the spec was reconciled with the code before the phase, taken
   from the issues file's reconcile notes.
-- Read-only, from files and git only, like the execution tracker (v0.14); a change reaches it through the
+- Read-only, from files and git only, like the execution tracker (v0.13); a change reaches it through the
   update notice.
 
 **Out of scope for v2:** which step runs now (v3); every status, the approvals, the approval gate, change
@@ -710,7 +729,7 @@ Depends on: v1.
 **Status:** ⏳ planned.
 
 The run monitor of v0.3 records every run of the delivery skills in `runs/<run-id>/events.jsonl` and shows it
-on its own dashboard page; v0.15 shows the open project's runs in Praxora's Run panel, and v1 packs the
+on its own dashboard page; v0.14 shows the open project's runs in Praxora's Run panel, and v1 packs the
 monitor into the plugin, so every project's runs are recorded. v3 makes the log the source of Praxora's
 trackers (ARCHITECTURE §Event log): the Run panel gets the dashboard's charts and the reconcile report, the
 execution tracker and the Spec panel go live, and the log grows the event families the later versions need.
@@ -723,11 +742,11 @@ in its Roadmap panel as it happens, step by step, wave by wave and issue by issu
 explains every place where skill events, hook events and git disagree.
 
 **What it delivers:**
-- The Run panel (v0.15) in full: the dashboard's charts (the burn-down, the velocity, where the time went,
+- The Run panel (v0.14) in full: the dashboard's charts (the burn-down, the velocity, where the time went,
   the failure surface, the tests by phase, the review findings), each with its Table view, and the history
   across runs. The dashboard's own page stays for this repository's tooling.
 - The reconcile report in the Run panel.
-- The execution tracker (v0.14) shows live steps and issues instead of files and tags.
+- The execution tracker (v0.13) shows live steps and issues instead of files and tags.
 - The first statuses of the specification flow: `spec.*` events show in the Spec panel (v2) which step
   runs now and in which session.
 - The `decision.*` and `criterion.*` event families defined for v4.
@@ -757,7 +776,7 @@ waived, every decision of the phase in the tracker with its author and rationale
 documents approved.
 
 **What it delivers:**
-- Decisions as `decision.requested`, `decision.made` and `decision.superseded` events. The v0.13 file is
+- Decisions as `decision.requested`, `decision.made` and `decision.superseded` events. The v0.12 file is
   migrated into them with its ids kept, and `specification/DECISIONS.md` is generated from the log.
 - The sources that feed the queue by themselves: spec intake answers, approvals, consequential permission
   requests, ambiguous reconciles, held findings, contract changes, waivers, production releases.
@@ -779,7 +798,7 @@ event).
 
 **Phases** (an outline; each phase is written in full, with Goal, Tasks, DoD and Tests, before the version
 starts):
-- v4.1 — Decision events: the migration of the v0.13 file, the sources that feed the queue, the queue and
+- v4.1 — Decision events: the migration of the v0.12 file, the sources that feed the queue, the queue and
   the history over the log.
 - v4.2 — Validation: criteria with statuses and evidence, and the Validation panel.
 - v4.3 — The release gate and waivers.
