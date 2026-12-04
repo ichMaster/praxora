@@ -1,6 +1,6 @@
 ---
 name: harden-findings
-description: Sweep the code-review reports in specification/implementation/ for still-unfixed HIGH/MEDIUM findings, fix each with a regression test, update the reports in place, and (opt-in) ship the result as a patch release. Runs standalone, or at the end of a /ship-phase or /ship-solution run.
+description: Sweep the code-review reports in specification/implementation/ for still-unfixed HIGH/MEDIUM findings, fix each with a regression test, update the reports in place, and (opt-in) ship the result as a patch release. Runs standalone, or at the end of a /ship-phase run.
 ---
 
 # Skill: Harden Findings
@@ -12,8 +12,8 @@ record the results in the same reports, and optionally cut a patch release so th
 The **invocation of whatever ran this skill** carries the consent:
 
 - **Called directly:** invoking it is the consent.
-- **Called from `/ship-phase` or `/ship-solution`:** the orchestrator's own invocation is the consent. Both
-  sweep once at the end of the run by default, and `--no-harden` opts out.
+- **Called from `/ship-phase`:** the orchestrator's own invocation is the consent. It sweeps once at the
+  end of the run by default, and `--no-harden` opts out.
 
 ## Usage
 
@@ -21,13 +21,13 @@ The **invocation of whatever ran this skill** carries the consent:
 /harden-findings [scope] [--release]
 ```
 
-- `scope` is an optional filter: a phase (`vA.B`), a version (`vA`), a range (`v0.2-v0.5`), or omitted for
+- `scope` is an optional filter: a phase (`vA.B`), a version (`vA`), a range (`v0.5-v0.8`), or omitted for
   **all** `specification/implementation/*code-review*.md` reports.
 - `--release` cuts the patch release automatically once the fixes land: the next `A.B.C` on the latest
-  released phase the fixes touch (e.g. `0.5.0` → `0.5.1`, tag `v0.5.1`). Without it, finish by
+  released phase the fixes touch (e.g. `0.8.0` → `0.8.1`, tag `v0.8.1`). Without it, finish by
   **recommending** `/release-version`. Never bump a version without explicit consent.
 
-Examples: `/harden-findings` · `/harden-findings v0` · `/harden-findings v0.2-v0.5 --release`
+Examples: `/harden-findings` · `/harden-findings v0` · `/harden-findings v0.5-v0.8 --release`
 
 ## Instructions
 
@@ -91,7 +91,7 @@ Summarize:
 - **Only HIGH and MEDIUM.** LOW findings stay deferred to their documented homes.
 - **Invocation is consent**, at whatever level the invocation happened. The **release** is never
   implicit: a patch needs `--release` or an explicit confirmation, and only on an already-released phase.
-  From `v0.3.0` on, the patch becomes the new stable copy (`/release-version` Step 7).
+  From `v0.6.0` on, the patch becomes the new Stable (`/release-version` Step 7).
 - **One finding = one focused commit**, each with a regression test. No test calls the network or a paid
   API.
 - **Green before, green after.** Start green, commit only passing code, and end with a full green run.

@@ -14,7 +14,7 @@ with dependency links. Then record the `PRAX-###` → GitHub number mapping.
 /upload-issues <phase-issues-file>
 ```
 
-Example: `/upload-issues @specification/implementation/v0.2-issues.md`
+Example: `/upload-issues @specification/implementation/v0.5-issues.md`
 
 If the file doesn't exist yet, run `/generate-issues vA.B` first.
 
@@ -23,8 +23,8 @@ If the file doesn't exist yet, run `/generate-issues vA.B` first.
 ### Step 0: Preconditions
 
 1. `gh auth status`. If it isn't authenticated, tell the user to run `gh auth login` and stop.
-2. `git remote -v`. If the repo has no GitHub remote, stop. Tell the user to create one (`gh repo create`)
-   or to use the offline flow (`/execute-issues-file vA.B`). Never create the remote yourself.
+2. `git remote -v`. If the repo has no GitHub remote, stop and tell the user to create one
+   (`gh repo create`). Never create the remote yourself. There is no offline flow.
 
 ### Step 1: Read the issues file
 
@@ -44,13 +44,13 @@ Labels have the form `vA.B::{category}` or `vA.B::{category}:{value}`. The phase
 description comes from its `### vA.B` heading in `specification/ROADMAP.md`.
 
 ```bash
-gh label create "v0.2::phase"  --color "0E8A16" --description "Phase v0.2 — Chat: text only" 2>/dev/null || true
-gh label create "v0.2::size:S" --color "28A745" --description "Small — one function or file" 2>/dev/null || true
-gh label create "v0.2::size:M" --color "FFC107" --description "Medium — a feature across a few files" 2>/dev/null || true
-gh label create "v0.2::size:L" --color "DC3545" --description "Large — a new component or a contract change" 2>/dev/null || true
+gh label create "v0.5::phase"  --color "0E8A16" --description "Phase v0.5 — Chat: text only" 2>/dev/null || true
+gh label create "v0.5::size:S" --color "28A745" --description "Small — one function or file" 2>/dev/null || true
+gh label create "v0.5::size:M" --color "FFC107" --description "Medium — a feature across a few files" 2>/dev/null || true
+gh label create "v0.5::size:L" --color "DC3545" --description "Large — a new component or a contract change" 2>/dev/null || true
 # one per area used in this phase: app, server, web, config, tests, docs, ops
-gh label create "v0.2::area:server" --color "1D76DB" 2>/dev/null || true
-gh label create "v0.2::area:ops"    --color "D93F0B" --description "Owner performs: a trial on Stoa or own use" 2>/dev/null || true
+gh label create "v0.5::area:server" --color "1D76DB" 2>/dev/null || true
+gh label create "v0.5::area:ops"    --color "D93F0B" --description "Owner performs: a trial on Stoa or own use" 2>/dev/null || true
 ```
 
 ### Step 4: Create issues one by one
@@ -117,7 +117,7 @@ Write `specification/implementation/vA.B-github-report.md`:
 
 | PRAX ID | GitHub # | Title | Phase | Labels | URL |
 |---------|----------|-------|-------|--------|-----|
-| PRAX-001 | #5 | ... | v0.2 | v0.2::phase, v0.2::size:S, v0.2::area:server | {url} |
+| PRAX-001 | #5 | ... | v0.5 | v0.5::phase, v0.5::size:S, v0.5::area:server | {url} |
 
 ## Labels Created
 
@@ -138,7 +138,7 @@ path. Suggest `/execute-issues vA.B::phase`.
 ## Error Handling
 
 - **`gh` unauthenticated:** tell the user to run `gh auth login`.
-- **No remote:** tell the user to run `gh repo create`, or to use `/execute-issues-file`.
+- **No remote:** tell the user to run `gh repo create`.
 - **Issue with the same `PRAX-###` already exists:** skip it and note it in the report.
 - **Label creation fails:** continue; the labels may already exist.
 - **Any other failure:** report what was created so far and what remains, and still write the report for

@@ -29,7 +29,7 @@ flagging it.
 /review-and-fix-issues [target]
 ```
 
-- `/review-and-fix-issues v0.2`: review what the phase delivered (through its tag `v0.2.0` if released).
+- `/review-and-fix-issues v0.5`: review what the phase delivered (through its tag `v0.5.0` if released).
 - `/review-and-fix-issues server`: scope the review to one component (`app` / `server` / `web` / `tests`).
 - `/review-and-fix-issues`: review the **current branch**, i.e. everything built so far.
 
@@ -53,23 +53,39 @@ Read the in-scope code and take the highest-risk areas first. Be **adversarial**
 defects, not restatements of what works.
 
 - **The launch token and binding:**
-  - Is the token required on every `/api/*` route and on both sockets, including routes added in this
+  - Is the token required on every `/api/*` route and on every socket, including routes added in this
     phase? Does a socket check it before accepting any message?
-  - Does the token appear in a log line, an error message, a response body or a `repr`?
+  - Is the token taken only from the `Authorization` header and the WebSocket subprotocol, never from a
+    query string? Does it appear in a log line, an error message, a response body or a `repr`?
   - Does the server bind to `127.0.0.1` only, whatever the configuration?
 - **The path rule:**
   - Is every path parameter resolved against the project root before use? Try `..`, an absolute path, a
     symlink that points out, an encoded separator.
-  - Do the `documents.yaml` patterns (v0.9) stay inside the project?
+  - Do the `documents.yaml` patterns (v0.12) stay inside the project?
+- **Projects (v0.4):**
+  - Can a clone URL or a project name reach git as an option, or put a folder outside the projects
+    folder? Is a URL that is not GitHub's refused?
+  - Does any route or socket other than the project routes answer before a project is open? Can a second
+    open switch the window's project?
 - **Read-only and subprocesses:**
-  - Can any route run a git command other than `log`, `show`, `diff` and `status`, or write a file?
+  - Does any route write a project file, or change git state (a commit, checkout, reset, merge, push,
+    tag, ref or the index), that the access table does not list for it? Does any write bypass the
+    server's write function? Do `specification/ACCESS.md`, `app/server/access.toml` and the real routes
+    still match?
   - Can a `sha`, `path` or other parameter reach git as an option (a value starting with `-`)?
   - Is every subprocess called with an argument list, never a shell string?
 - **The chat and the Agent SDK:**
   - Is the working directory the project root, and are the project and user setting sources loaded?
-  - Is a pending permission request denied when the socket closes? Can a stale or forged
-    `permission_response` approve a different request?
-  - Does "Allow for this session" stay inside that session and that tool?
+  - Can the session end up billed to an API key: an `ANTHROPIC_*` or `CLAUDE_CODE_USE_*` variable reaching
+    the CLI, an `apiKeyHelper` in the loaded settings, or a missing `apiKeySource == "none"` check?
+  - Does the turn keep running when the chat socket drops, and does a page that reconnects get every
+    message and every pending permission request? Is a waiting request denied when the window closes or
+    the turn is stopped? Can a stale
+    or forged `permission_response` approve a different request?
+  - Does a rule the owner picks reach the SDK unchanged, and does a session rule stay inside the session?
+    Is bypass permissions entered only through the owner's confirmed choice, and shown while it is on?
+  - Are a subagent's calls placed under the right Agent card, and do its permission prompts go through
+    the same callback?
   - Does `interrupt` really stop the turn? Can a second `prompt` start while a turn runs?
   - Does an SDK exception kill the socket handler, or leave the page waiting without `error` or
     `turn_end`? Are the deltas forwarded in order?
@@ -80,20 +96,37 @@ defects, not restatements of what works.
     browser?
   - Is every library loaded from `app/web/vendor/`, never from a CDN?
 - **Lifecycle:**
-  - Does closing the window stop the server, the agent session and the terminal? Does a crash in one of
+  - Does closing the window stop the server, the agent session and the terminals? Does a crash in one of
     them leave a port, a process or a zombie behind?
   - Is the free port chosen without a race with the server's bind?
-- **Files (v0.4):** are nested `.gitignore` rules honored? What happens on a binary or very large file?
-  Does the refresh watcher leak when files are closed or the window reloads?
-- **Commits (v0.5):** an empty repository, a detached HEAD, a repository without tags, a merge commit,
+- **The container and the applications (v6.1):**
+  - Is the port published on `127.0.0.1` only? Is there a Docker socket in the container? Does it run as
+    the owner's user?
+  - Does the image or a log hold a secret: the token, a Claude or `gh` login, an `.env`?
+  - Is the token file mode 0600, replaced at each start, and never echoed? Does `praxora-deploy stable`
+    refuse anything but a release tag, and build from a clean checkout of it?
+  - Is the projects folder mounted at the same path, so worktrees and `vscode://` links stay valid?
+- **The run monitor (v0.3):** do `tracker/` and `hooks/` import only the standard library? Can `emit` or a
+  hook fail a pipeline step or block a tool call? Do forks in worktrees write to the main tree's log? Are
+  credential-shaped values redacted?
+- **Files (v0.7):** are nested `.gitignore` rules honored? What happens on a binary or very large file?
+- **Change detection (v0.7):** does the rescan find a change the watcher missed? Does a view ever update
+  before the owner's `update`? Is the baseline moved only by `update`, and is the change set sent again
+  on reconnect? Is a change marked as the agent's only when it matches a tool call? Does a large project
+  make the index slow or heavy? Does anything in it fetch or otherwise change git state?
+- **Commits (v0.8):** an empty repository, a detached HEAD, a repository without tags, a merge commit,
   paging past the end?
-- **Terminal (v0.6):** is resize applied? What happens when the socket drops: is the shell kept for the
-  page to reconnect, or leaked? Is there exactly one terminal?
-- **Documents, decisions, roadmap (v0.9–v0.11):**
+- **Terminals (v0.9):** is resize applied? When a socket drops, is the same shell kept, and its
+  scrollback sent to the page that reconnects? Do two terminals stay apart, does `DELETE` kill only its
+  own shell, and is every shell killed when the window closes?
+- **Documents, decisions, roadmap (v0.12–v0.14):**
   - Are `decisions.jsonl` writes append-only and atomic, and are ids never renumbered?
   - Is `DECISIONS.md` only ever generated, never edited by hand?
   - Does `request_decision` block only its own turn?
   - Does a malformed `ROADMAP.md` or issues file degrade the panel instead of crashing it?
+- **The Run panel (v0.15):** can a `run_id` reach a folder outside the runs folder? Does a malformed line,
+  or a log being written, break the panel? Does the server ever write the runs folder? Is `run` sent at
+  most once a second per run? Does `app/` import from `tracking/` anything but the tracker's reducer?
 - **Secrets and logging:** do the launch token or Claude credentials appear in logs, argv, exceptions or
   commits?
 - **Spec drift:** does the code diverge from the ARCHITECTURE.md contracts or the ROADMAP, or add what no
@@ -111,7 +144,7 @@ that instead of treating it as new.
 
 ### Step 2: Write the recommendations document (the plan)
 
-Write **one** doc at `specification/implementation/<scope>-code-review.md`, e.g. `v0.2-code-review.md`,
+Write **one** doc at `specification/implementation/<scope>-code-review.md`, e.g. `v0.5-code-review.md`,
 `server-code-review.md`, or `branch-code-review.md` for the whole tree. Include:
 
 - a header: date, reviewer, **scope**, method;
@@ -127,7 +160,7 @@ Decide **FIX NOW vs DEFER** honestly:
   path that escapes the project, a git write, script injected into the page, a process or port left
   behind, a crash that kills the chat socket.
 - **DEFER →** means larger work, or work a later phase already owns. Give the home: a later phase
-  (`v0.4`…`v0.11`, or a version `v1`…`v7`), `backlog` (no phase owns it) or `cleanup (/simplify)`. Do
+  (`v0.2`…`v0.15`, or a version `v1`…`v7`), `backlog` (no phase owns it) or `cleanup (/simplify)`. Do
   **not** pull it forward.
 
 Commit the doc as the plan (`docs: vA.B code review`) **and push it** if a remote exists. The review is worth
@@ -157,7 +190,7 @@ Edit the doc **in place**:
   (final gate status).
 - **"Architecture impact" note:** add one for any fix that **changed a documented contract or
   design-relevant behavior**, and make sure ARCHITECTURE.md reflects it. The next
-  `/generate-issues` or `/reconcile-issues` reads these notes.
+  `/generate-issues` reads these notes.
 - **"Suggested next actions":** update them. Fixes on an already-released phase suggest a patch release
   (`/release-version A.B.1`); deferred items are carried into their phase.
 

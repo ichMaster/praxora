@@ -3,27 +3,32 @@
 ## Overview
 
 One server owns all the work and all the state; the client is a page that renders what the server sends.
-Two axes grow on that one server. **The application** grows panel by panel: chat, files, commits and
-terminal (v0.1–v0.8), then documents, decisions and the roadmap tracker (v0.9–v0.11). **The pipeline**
-grows version by version: the skills plugin (v1), the event log and hooks (v2), the decision and validation
-trackers (v3), the specification flow (v4), the agent farm (v5), the remote server (v6) and deployment
-(v7). Nothing in the prototype is thrown away; each later version adds to the same server and the same
-page.
+Before any application code, three phases fix how it will look, how it will be tested and how its own build is
+watched: the design mocks (v0.1, [design/](design/)), the testing strategy (v0.2, [TESTING.md](TESTING.md))
+and the run monitor (v0.3, §Event log). Then two axes grow on the one server. **The application** grows panel
+by panel: chat, files, commits and terminal (v0.4–v0.11), then documents, decisions and the roadmap tracker
+(v0.12–v0.14), and the pipeline's runs (v0.15). **The pipeline** grows version by version: the skills plugin
+(v1), the view of the specification flow (v2), the event log as the source of Praxora's trackers (v3), the
+decision and validation trackers (v4), the agent farm (v5), the server in a Docker container on the Linux box,
+then for other machines (v6, [DEPLOYMENT.md](DEPLOYMENT.md)) and the projects' deployment (v7). Nothing in the
+prototype is thrown away; each later version adds to the same server and the same page.
 
 The prototype (v0):
 
 ```text
- pywebview window
+  pywebview window
     |
     |-- one web page (app/web), no build step
     |
-    |  HTTP /api/*      WebSocket /ws/chat      WebSocket /ws/term
+    |  HTTP /api/*     WebSocket /ws/chat     WebSocket /ws/term/{id}     WebSocket /ws/events
     v
- Local server  (FastAPI on 127.0.0.1, random port)
+  Local server  (FastAPI on 127.0.0.1, a free port, in the window's process)
+    |-- projects  --> the projects folder: the list, git clone of a GitHub repository
     |-- chat      --> Claude Agent SDK (Python) --> Claude Code session in the project folder
-    |-- files     --> filesystem, read-only
-    |-- git       --> git CLI: log, show, diff, status
-    |-- terminal  --> PTY
+    |-- files     --> filesystem: tree and content
+    |-- events    --> file index + git snapshot --> the change set and the update notice
+    |-- git       --> git CLI: any command, as the access table allows
+    |-- terminals --> one PTY per terminal
 ```
 
 The full version (§Target design):
@@ -48,30 +53,38 @@ The full version (§Target design):
 
 ## Processes, ports and protocols
 
-The prototype is **one process**: `app/main.py` starts the server on a free port, then opens the window on
-it; closing the window stops the server, the agent session and the terminal.
+The prototype is **one process**: `app/main.py` starts the server on a free port, then opens the window
+on it; closing the window stops the server, the agent session and the terminals. From v6.1 the server runs
+in a Docker container on the Linux box and the window is an application on the Mac
+([DEPLOYMENT.md](DEPLOYMENT.md) §v6.1).
 
 | From | To | Protocol / port | Purpose |
 |---|---|---|---|
-| pywebview window | local server | HTTP, `127.0.0.1:<random port>` | the page and `/api/*` |
+| pywebview window | local server | HTTP, `127.0.0.1:<free port>` | the page, opened at `/#<token>`, and `/api/*` |
 | the page | local server | WebSocket `/ws/chat` | the chat session |
-| the page | local server | WebSocket `/ws/term` | terminal input and output |
+| the page | local server | WebSocket `/ws/term/{id}` | one terminal session on the server |
+| the page | local server | WebSocket `/ws/events` | the change set and the update notice |
+| local server | filesystem | watcher + periodic rescan | the file index (§Change detection) |
 | local server | Claude Code | the Agent SDK's subprocess | the agent session, working in the project folder |
-| Claude Code | Anthropic API | HTTPS :443, outbound | model calls, on the owner's Claude Code login |
-| local server | git CLI | subprocess | log, show, diff, status |
-| local server | the user's login shell | PTY | the terminal |
-| local server | VS Code | subprocess | Open in VS Code, for a manual edit |
+| Claude Code | Anthropic API | HTTPS :443, outbound | model calls, on the owner's Claude subscription (§Configuration and secrets) |
+| local server | git CLI | subprocess | any git command, as the access table allows ([ACCESS.md](ACCESS.md)) |
+| local server | the projects folder | filesystem, git CLI | the project list; `git clone` of a project added from GitHub, with the owner's own git credentials |
+| local server | the user's login shell | PTY | each terminal |
+| the page | VS Code | a `vscode://` link, handed to the operating system by the window or the browser | Open in VS Code, for a manual edit |
+| the owner's browser | the run monitor (`tracking/dashboard/`, v0.3) | HTTP and WebSocket, `127.0.0.1:8420` | a live pipeline run, beside the application |
 | **Inbound from the network** | — | **nothing** | the server binds to `127.0.0.1` only |
 
 ## Tech stack
 
 | Technology | Used by | Purpose |
 |---|---|---|
-| Python 3.11+ with uv | server, `main.py` | one language for the server; deps pinned in `pyproject.toml` / `uv.lock` |
-| FastAPI + uvicorn | server | the HTTP API, both WebSockets and the static page |
-| `claude-agent-sdk` (Python) | chat | the agent engine: the session, streamed partial messages, the tool-approval callback, custom tools (v0.10) |
+| Python 3.11+ with uv | server, `main.py`, `tracking/` | one language for the server; deps pinned in `pyproject.toml` / `uv.lock`; the `praxora` command, installed as Stable with `uv tool install` |
+| Docker and compose | the server, from v6.1 | one image; one container per environment, Stable and Dev ([DEPLOYMENT.md](DEPLOYMENT.md)) |
+| A macOS application packager (chosen in v6.1) | the client application, from v6.1 | the applications Praxora and Praxora Dev |
+| FastAPI + uvicorn | server | the HTTP API, the WebSockets and the static page |
+| `claude-agent-sdk` (Python) | chat | the agent engine: the session, streamed partial messages, the tool-approval callback, custom tools (v0.13) |
 | pywebview | window | a native window that shows the page and holds no logic |
-| git CLI | git service | read-only history, diffs and status |
+| git CLI | git service | history, diffs, status, branches and tags; any git command, as the access table allows |
 | PTY | terminal | a real shell, not a command box |
 | Plain JavaScript, HTML, CSS | page | no framework, no bundler, no build step |
 | xterm.js, highlight.js, markdown-it, diff2html | page | terminal, code highlighting, Markdown, diffs; vendored into `app/web/vendor/` |
@@ -80,41 +93,96 @@ it; closing the window stops the server, the agent session and the terminal.
 The stack has the same shape as the agent-arena-sandbox dashboard: Python on the server and a page without
 a build step.
 
+**The server stays in Python** (decided 2026-12-04). It does not move to the TypeScript Agent SDK when the
+web client grows:
+
+- The code Praxora reuses is Python: the hooks, tracker and dashboard server of agent-arena-sandbox, and
+  Lumi. pywebview is a Python library, and the PTY is in Python's standard library.
+- Everything the prototype needs from the Agent SDK is in the Python SDK: partial messages, the
+  tool-approval callback, setting sources, in-process custom tools, resume and fork, the session list,
+  interrupt and the permission mode, with `ClaudeSDKClient` holding one long session per window.
+- The Python SDK accepts 10 hook events as code callbacks against TypeScript's 33. The run monitor (v0.3)
+  takes its hook events from Claude Code's settings-file hooks, as agent-arena-sandbox does, and those work
+  the same under either SDK.
+- The page talks to the server only through §Contracts. A larger client can move to TypeScript with a
+  build step on its own, with its message types generated from the server's Pydantic models.
+
+**Revisit** only if Praxora needs an Agent SDK capability that the TypeScript SDK has, the Python SDK
+lacks, and settings-file hooks cannot provide. Even then, a small TypeScript process for that one
+capability comes before moving the server.
+
 ## Components
 
-- **Window** (`app/main.py`, v0.1): starts the server, opens the pywebview window on it, and stops
-  everything when the window closes. **The window holds no logic**: the same page must open in an ordinary
-  browser, which is the path to the server version (v6).
-- **Page** (`app/web/`, v0.1): one `index.html`, `app.js` and `style.css` with the vendored libraries. It
-  renders what the server sends and keeps no state the server does not have.
-- **Server** (`app/server/`, v0.1): FastAPI on `127.0.0.1` on a random port. One module per concern:
-  `auth.py` (the launch token), `chat.py` (the Agent SDK session and the chat socket), `files.py` (tree
-  and file content), `git.py` (log, commit, status), `term.py` (the PTY and the terminal socket); later
-  `documents.py` (v0.9), `decisions.py` (v0.10) and `roadmap.py` (v0.11).
-- **Project:** one per window, chosen at start. Its root is the base for every path parameter, the
-  working directory of the agent session and of the terminal, and the repository the git service reads.
+- **Window** (`app/main.py`, v0.4): starts the server, opens the pywebview window on it at `/#<token>`
+  (§Contracts), and stops everything when the window closes; it hands a `vscode://` link to the operating
+  system. In v6.1 it becomes the client application on the Mac ([DEPLOYMENT.md](DEPLOYMENT.md) §v6.1). **The
+  window holds no logic**: the same page must open in an ordinary browser, which is the path to the server
+  version (v6).
+- **Page** (`app/web/`, v0.4): one `index.html`, `app.js` and `style.css` with the vendored libraries. It
+  renders what the server sends and keeps no state the server does not have. It does what
+  [UX.md](UX.md) describes and looks as the approved design handoff in `specification/design/` (v0.1)
+  shows.
+- **Server** (`app/server/`, v0.4): FastAPI on `127.0.0.1` on a free port; from v6.1 in a container on the
+  Linux box. One module per concern: `auth.py` (the launch token), `projects.py` (the projects folder, the
+  clone, the open project), `chat.py` (the Agent SDK session and the chat socket), `files.py` (tree and file
+  content), `events.py` (the file index, the git snapshot and the events socket), `git.py` (log, commit,
+  status), `term.py` (the terminals: one PTY each, their routes and socket); later `documents.py` (v0.12),
+  `decisions.py` (v0.13), `roadmap.py` (v0.14) and `runs.py` (v0.15).
+- **Access table** (`app/server/access.toml`, v0.4): what each route and socket may write in the project
+  and which git operations it may run; the server loads it at start and enforces it. Its readable copy is
+  [ACCESS.md](ACCESS.md).
+- **Projects** (`app/server/projects.py`, v0.4; decided 2026-12-04). The projects live in one folder on the
+  server: `projects_dir` in `~/.praxora/config.toml`, by default `~/praxora-projects`. Each subfolder that is
+  a git repository is a project. The window starts on the project list; the owner opens a project from it, or
+  adds one from GitHub by its URL, which the server clones into the folder. A window holds one project for its
+  whole life; another project is another launch of Praxora, on its own port. From v6.1 the server outlives the
+  window, so opening another project replaces the open one after the owner confirms. Several projects open at
+  once in one server arrive with v6 (§From the prototype to the full version).
+- **The open project.** Its root is the base for every path parameter, the working directory of the agent
+  session and of the terminal, and the repository the git service reads. Until a project is open, only the
+  project routes answer.
 - **Stoa:** the real project Praxora is developed and tested on (§Testing and CI). A separate repository;
   neither imports anything from the other.
 
-## Chat (v0.2, v0.3, v0.7)
+## Chat (v0.5, v0.6, v0.10)
 
 The chat reproduces the Claude Code extension for VS Code, driven by the Claude Agent SDK.
 
-- **Streaming (v0.2).** Partial messages are enabled, so text appears as it is generated.
-- **Project settings (v0.2).** The session loads the **project and user setting sources**, so skills,
+- **Streaming (v0.5).** Partial messages are enabled, so text appears as it is generated.
+- **Project settings (v0.5).** The session loads the **project and user setting sources**, so skills,
   `CLAUDE.md`, hooks and slash commands work as in VS Code. Without that option the SDK loads none of them.
-- **Tool cards (v0.3).** Each tool call is a card: tool name, a short form of its input, a collapsible
+- **One chat per window** (decided 2026-12-04). The window holds one chat session at a time.
+- **Subagents (v0.6).** The agent may start as many subagents as it decides, through Claude Code's own
+  Agent tool, inside the one session. Their tool calls and permission prompts appear nested under the card
+  of the Agent call that started them (`parent_tool_use_id`).
+- **Reconnect (v0.5).** The session and its running turn belong to the server, not to the socket (decided
+  2026-12-04). When the chat socket drops — a page reload, a laptop asleep — the turn goes on. The server
+  keeps the messages of the session in memory and, when a page connects, sends them again in order, followed
+  by every pending `permission_request`. A new connection replaces the old one, so one page at a time drives
+  the chat. Everything stops when the window closes; from v6.1 the session lives as long as its container.
+- **Tool cards (v0.6).** Each tool call is a card: tool name, a short form of its input, a collapsible
   result.
-- **Permission prompt (v0.3).** The SDK's tool-approval callback pauses the turn and the page shows
-  Allow, Allow for this session and Deny. Edit and Write show the diff before approval.
-- **Sessions (v0.7).** A list of the project's sessions with resume and new; the session id comes from the
-  first system message.
-- **Stop (v0.7).** A button interrupts the running turn.
-- **File mentions (v0.7).** Typing `@` opens a fuzzy search over the project tree.
-- **Permission mode (v0.7).** A selector for default, accept edits and plan.
-- **Second priority (v0.7).** The todo list of the turn and its token usage.
+- **Permissions (v0.6).** The same model as the Claude Code extension for VS Code (decided 2026-12-04).
+  The allow and deny rules already in the project and user settings apply first, as in the extension. For
+  any other call the SDK's tool-approval callback pauses the turn, and the page offers:
+  - **Allow**: this call only;
+  - **Allow with a rule**: one button per rule the SDK suggests for the call (for Bash a command prefix
+    such as `Bash(npm test:*)`; for an edit, accepting edits for the rest of the session), labelled with
+    the rule and where it is kept: this session, or the project's `.claude/settings.local.json`, which the
+    CLI writes;
+  - **Deny**: with an optional note that tells Claude what to do instead.
 
-## Files (v0.4)
+  Edit and Write show the diff before approval.
+- **Permission modes (v0.6).** Default, accept edits, plan and bypass permissions (`set_mode`), as in the
+  extension. Bypass permissions runs every tool without a prompt; choosing it asks for confirmation, and
+  the page shows that it is on for as long as it is.
+- **Sessions (v0.10).** A list of the project's sessions with resume and new, taken from the SDK's
+  `list_sessions`; the session id comes from the first system message.
+- **Stop (v0.10).** A button interrupts the running turn.
+- **File mentions (v0.10).** Typing `@` opens a fuzzy search over the file index (§Change detection).
+- **Second priority (v0.10).** The todo list of the turn and its token usage.
+
+## Files (v0.7)
 
 The Files panel is for reading what the agent wrote, not for editing it.
 
@@ -122,10 +190,13 @@ The Files panel is for reading what the agent wrote, not for editing it.
 - **Code viewer.** Read-only, with syntax highlighting and line numbers.
 - **Markdown.** Rendered with tables and code blocks; a toggle shows the source. A relative link to
   another Markdown file opens inside the application.
-- **Refresh.** An open file reloads when it changes on disk, so an agent's edit is visible at once.
-- **Open in VS Code.** A button on every file, for the rare manual edit.
+- **Changes.** The open file and the tree change only when the owner accepts the update notice; a change
+  from the agent, from VS Code or from the terminal is announced the same way (§Change detection).
+- **Open in VS Code.** A link on every file, for a manual edit: `GET /api/file` returns the file's
+  `vscode://` link, and the application or the browser hands it to VS Code ([DEPLOYMENT.md](DEPLOYMENT.md)
+  §Open in VS Code). The server starts no program on the host.
 
-## Commits (v0.5)
+## Commits (v0.8)
 
 The Commits panel shows history and diffs, and performs no git writes.
 
@@ -133,49 +204,114 @@ The Commits panel shows history and diffs, and performs no git writes.
 - **Commit view.** The list of changed files and a unified diff per file.
 - **Working tree.** The uncommitted changes as a diff, to see what the agent has done since the last
   commit.
-- **Read-only.** No commit, checkout, reset or push from the interface; those go through the chat or the
-  terminal.
+- **Read-only.** No commit, checkout, reset or push from the panel. Through the chat the user may have the
+  agent run any git command; the terminal is a real shell.
 
-## Terminal (v0.6)
+## Terminal (v0.9)
 
 The Terminal panel is a real shell, not a command box.
 
-- **Implementation.** xterm.js on the page, a pseudo-terminal on the server, one WebSocket between them.
+- **Implementation.** xterm.js on the page, a pseudo-terminal on the server, one WebSocket per terminal
+  between them.
 - **Start.** The user's login shell, opened in the project root.
-- **Behaviour.** Colours, resize, interactive programs. The shell keeps running when another panel is
-  shown.
-- **Limits.** One terminal in the prototype; it is killed when the window closes.
+- **A session on the server** (decided 2026-12-04). The shell belongs to the server, not to the page's
+  connection. Another panel shown, a page reload or a dropped socket leaves it running; a page that
+  connects again reattaches to the same shell, and the server sends its recent output again from a
+  scrollback buffer.
+- **No SSH.** The page reaches the shell over `WS /ws/term/{id}`, guarded by the launch token; no SSH server,
+  host account or key is involved. A browser cannot open an SSH connection, so SSH would still need a relay
+  over a WebSocket and a second set of accounts. To reach another machine, the owner runs `ssh` inside the
+  shell. From v6.1 the shells run in the environment's container on the Linux box, and later in a container
+  per user.
+- **Several terminals** (decided 2026-12-04). The owner may open several terminals, each its own shell
+  and its own session on the server, and close any of them. All of them are killed when the window closes.
+- **Behaviour.** Colours, resize, interactive programs.
+
+## Change detection (v0.7)
+
+The owner may change the project in parallel outside Praxora — in VS Code, in the terminal or with any
+other tool — while the agent changes it from the chat (decided 2026-12-04). Praxora notices every change,
+shows the owner what changed, and updates its views only when the owner agrees. `app/server/events.py`
+holds this.
+
+- **File index.** The server keeps an index of the project's files that `.gitignore` does not hide: path,
+  size, modification time and a content hash. It is built at start, kept current by a filesystem watcher,
+  and checked by a periodic rescan, because a watcher can miss events. It lives in memory only. The same
+  index serves the `@` file search (v0.10).
+- **Git snapshot.** The server keeps the git state: the current branch and HEAD commit, the branches and
+  tags, the uncommitted changes, and ahead/behind against the upstream as of the last fetch. It is read
+  again when `.git` changes. Praxora never fetches; a fetch is the user's, made through the chat, the
+  terminal or VS Code.
+- **Change set.** The current index and git snapshot are compared with the **baseline**, the state the
+  page last showed. The result is the change set: files added, modified or deleted, and git changes —
+  the branch switched, new commits, tags added or removed, the uncommitted changes changed, ahead/behind.
+  A file change that matches a tool call of the agent is marked as the agent's; every other change is
+  marked as made outside Praxora.
+- **The update notice.** The server sends the change set over `WS /ws/events`. The page never reloads a
+  view by itself: it shows a notice of what changed, naming the open file if it is among them, with an
+  Update button. Update sends `update`; the server moves the baseline to the current state, and the page
+  fetches its views again. On reconnect the server sends the change set since the baseline again.
+- **Not the runs.** The runs folder (v0.15) is gitignored, so it is not in the index or the change set; a
+  run's progress reaches the Run panel live (§Run panel).
+- **Open in VS Code.** The file's `vscode://` link opens it in VS Code. The edits made there come back
+  through the update notice.
 
 ## Server API
 
-Seven HTTP endpoints and two WebSockets cover v0.1–v0.8; each later phase adds its own endpoints.
+Thirteen HTTP endpoints and three WebSocket routes cover v0.4–v0.11; each later phase adds its own
+endpoints. Their request and response shapes and every socket message are in [CONTRACTS.md](CONTRACTS.md).
 
 | Endpoint | Purpose | From |
 |---|---|---|
-| `GET /api/project` | Project name, root path, current branch | v0.1 |
-| `GET /api/tree?path=` | One folder of the tree | v0.4 |
-| `GET /api/file?path=` | File content and type | v0.4 |
-| `GET /api/git/log?skip=&limit=` | A page of commit history | v0.5 |
-| `GET /api/git/commit/{sha}` | Changed files and diff of one commit | v0.5 |
-| `GET /api/git/status` | Uncommitted changes as a diff | v0.5 |
-| `GET /api/sessions` | The project's chat sessions | v0.7 |
-| `WS /ws/chat` | The chat session | v0.2 |
-| `WS /ws/term` | Terminal input and output | v0.6 |
-| `GET /api/documents` | Documents by group and by roadmap phase | v0.9 |
-| `GET /api/decisions`, `POST /api/decisions`, `POST /api/decisions/{id}/answer` | The decision queue and history | v0.10 |
-| `GET /api/roadmap` | Roadmap execution state | v0.11 |
+| `GET /api/projects` | The projects in the projects folder: name, current branch | v0.4 |
+| `POST /api/projects/clone` | Clone a GitHub repository into the projects folder | v0.4 |
+| `POST /api/projects/open` | Open a project in this window, once (from v6.1, replace the open one after the owner confirms) | v0.4 |
+| `GET /api/project` | The open project: name, root path, current branch | v0.4 |
+| `GET /api/tree?path=` | One folder of the tree | v0.7 |
+| `GET /api/file?path=` | File content, type and its `vscode://` link | v0.7 |
+| `WS /ws/events` | The change set and the update notice (§Change detection) | v0.7 |
+| `GET /api/git/log?skip=&limit=` | A page of commit history | v0.8 |
+| `GET /api/git/commit/{sha}` | Changed files and diff of one commit | v0.8 |
+| `GET /api/git/status` | Uncommitted changes as a diff | v0.8 |
+| `GET /api/terminals` | The open terminals | v0.9 |
+| `POST /api/terminals` | Start a new shell in the project root | v0.9 |
+| `DELETE /api/terminals/{id}` | Kill one terminal | v0.9 |
+| `GET /api/sessions` | The project's chat sessions | v0.10 |
+| `WS /ws/chat` | The chat session | v0.5 |
+| `WS /ws/term/{id}` | One terminal's input and output | v0.9 |
+| `GET /api/documents` | Documents by group and by roadmap phase | v0.12 |
+| `GET /api/decisions`, `POST /api/decisions`, `POST /api/decisions/{id}/answer` | The decision queue and history | v0.13 |
+| `GET /api/roadmap` | Roadmap execution state | v0.14 |
+| `GET /api/runs` | The open project's pipeline runs | v0.15 |
+| `GET /api/runs/{run_id}` | One run's state: header, KPI row, run tree | v0.15 |
 
 Messages on the chat socket:
 
 | Direction | Types |
 |---|---|
 | Client to server | `prompt`, `permission_response`, `interrupt`, `set_mode`, `resume` |
-| Server to client | `text_delta`, `tool_use`, `tool_result`, `permission_request`, `turn_end`, `error` |
+| Server to client | `session`, `user_prompt`, `text_delta`, `tool_use`, `tool_result`, `permission_request`, `turn_end`, `error` |
 
-Every request and both sockets carry the launch token. Every path parameter is resolved against the
-project root and rejected if it leaves it.
+`tool_use` and `tool_result` carry `parent_tool_use_id`, which places a subagent's call under its Agent
+card. `permission_request` carries the SDK's suggested rules; `permission_response` carries Allow, one of
+those rules unchanged, or Deny with an optional note. When a page connects, the server first sends the
+messages of the session so far, then every pending `permission_request` (§Chat). `session` (the session
+id, the permission mode, whether a turn runs) comes first on connect and again on each change;
+`user_prompt` echoes a prompt so that a page that connects later shows it too.
 
-## Documents (v0.9)
+Messages on the events socket:
+
+| Direction | Types |
+|---|---|
+| Server to client | `changes` (the change set since the baseline); `run` (a run's new state, v0.15) |
+| Client to server | `update` (the owner accepted; move the baseline) |
+
+Every request and every socket carries the launch token. Until a project is open, every route and socket
+other than the project routes answers that none is. Every path parameter is resolved against the
+project root and rejected if it leaves it. What each route and socket may write, and which git operations
+it may run, is in [ACCESS.md](ACCESS.md).
+
+## Documents (v0.12)
 
 The Documents panel opens the documents the pipeline reads and writes in one click, without browsing the
 tree.
@@ -185,40 +321,74 @@ tree.
 - **By roadmap phase.** For one phase, its issues file, execution report and review are listed side by
   side.
 - **Configuration.** `.praxora/documents.yaml` in the project maps each group to path patterns. The
-  defaults follow the Lumi layout: `specification/` and `specification/roadmap/implementation/`.
+  defaults cover both layouts in use: `specification/` with `specification/implementation/` (Praxora and
+  Stoa), and `specification/roadmap/implementation/` (Lumi).
 - **From the chat.** A tool card that wrote or edited a Markdown document has an Open button, and file
   paths in the agent's replies are links.
 - **Finding.** A recent list and a search by title.
 
-## Decisions, simplified (v0.10)
+## Decisions, simplified (v0.13)
 
 Decisions are kept in one append-only file and shown as an open queue and a history. There is no event log
 yet.
 
 - **Record.** Id, date, question, options, chosen option, decided by, rationale, links to a document or
   an issue, status (open, decided, superseded).
-- **Storage.** `.praxora/decisions.jsonl` in the project. `specification/DECISIONS.md` is generated from
-  it.
+- **Storage.** `.praxora/decisions.jsonl` in the project, one line per change: a decision requested,
+  decided or superseded, keyed by its id. A decision's current state is its last line. Lines are only
+  appended, one at a time, and ids are sequential and never renumbered. `specification/DECISIONS.md` is
+  generated again after each line. These lines become the `decision.*` events of v4.
+- **Commits.** Praxora never commits the two files: they show as uncommitted changes and are committed
+  with the work, by the owner or by the agent through the chat.
 - **From the agent.** The server gives the session two custom tools through the SDK: `request_decision`
   pauses for the owner's answer, and `record_decision` logs a decision the agent made itself.
 - **From the owner.** A Record decision button on any chat message, and a form in the panel.
 - **Panel.** The open queue on top with answer buttons; below it the history, filtered by document and
   status.
-- **Not yet.** Decisions derived automatically from permissions, approvals or reviews (v3).
+- **Not yet.** Decisions derived automatically from permissions, approvals or reviews (v4).
 
-## Execution tracker (v0.11)
+## Execution tracker (v0.14)
 
 The tracker shows how far the roadmap is executed, derived from files and git only.
 
 - **Sources.** The headings and Status lines of `specification/ROADMAP.md`, the implementation folder,
   the release tags.
-- **Tree.** Version, then phase, each with a status: Planned, In progress or Closed.
+- **Tree.** Version, then phase, each with a status derived from its artifacts: Completed when its release
+  tag `vA.B.0` exists, In progress when its issues file exists, Planned otherwise. The phase's Status line
+  in ROADMAP.md is shown beside it, and a mismatch (completed without a tag, or a tag with a planned
+  Status line) is flagged.
 - **Artifacts per phase.** Whether the issues file, the execution report, the review and the release tag
   exist; each one links to the Documents panel or to the commit.
 - **Counts.** Issues per phase from the summary table of its issues file, and phases released out of the
   total.
-- **Behaviour.** Read-only; it refreshes when a file changes or a tag appears.
-- **Not yet.** Live progress by step and issue during a run; that needs the event log (v2).
+- **Behaviour.** Read-only; a changed file or a new tag reaches it through the update notice (§Change
+  detection).
+- **Not yet.** Live progress by step and issue in this panel (v3); from v0.15 the Run panel shows a run's
+  progress beside it.
+
+## Run panel (v0.15)
+
+The run monitor of v0.3 in Praxora's own page: the open project's pipeline runs, shown as they are written.
+`app/server/runs.py` holds it.
+
+- **Source.** The open project's runs folder: `tracking/runs/` in v0, the layout of this repository; from v1
+  the folder the plugin's configuration names. One run is `<run-id>/events.jsonl`, and `current` names the
+  active run ([CONTRACTS.md](CONTRACTS.md) §The event log).
+- **Reducer.** Each run is reduced with the tracker's reducer (`tracking/tracker/`, standard library only),
+  so the panel shows the state the dashboard shows. It is the one import from `tracking/` into `app/`;
+  `tracking/` imports nothing from `app/`. A malformed line is set aside and counted; a log being written
+  is read up to its last whole line.
+- **State.** The run list (id, command, plan, start, end, status); for one run, the run header (the deepest
+  running node and the ETA range), the KPI row and the run tree (version, phase, step, wave, issue), each
+  issue with its fork, attempts, send-backs and merged commit.
+- **Live.** The server watches the runs folder with the watcher and the rescan of §Change detection. When a
+  run's log grows, it sends `run` with the run's new state over `WS /ws/events`, at most once a second per
+  run, and the page shows it at once. A run's log only grows, and the panel follows a run as the chat
+  follows a turn; it adds to what it shows and never replaces a view of the project. The runs folder is
+  gitignored, so it is outside the file index and the change set.
+- **Read-only.** It never writes the runs folder and runs no git.
+- **Not yet.** The dashboard's charts, the history across runs and the reconcile report (v3.1); the
+  dashboard of v0.3 shows them until then.
 
 ## Target design (v1–v7)
 
@@ -237,6 +407,8 @@ program.
 | Release agent | Agent | Bumps the version, writes the changelog, tags |
 | Deploy agent | Service | Moves green builds to dev and confirmed tags to production |
 
+- **Several users (v6).** For now every user can do everything: each user has all of the owner's rights,
+  and there are no roles or permissions (decided 2026-12-04).
 - **State is derived.** Every panel is a reduction of the event log plus git; the server keeps no second
   copy that can drift.
 - **Documents live in the repository** as Markdown: the spec, the issues files, the execution and review
@@ -244,10 +416,19 @@ program.
 - **The server is the same program locally and remotely.** Moving to a host adds authentication and
   project isolation, not a rewrite.
 
-### Specification flow (v4)
+### Specification flow (v2–v4)
 
 A spec is written in a guided dialogue, approved by the owner, and changed only through recorded
 proposals. The file names below are the Lumi layout; a project's configuration may name others.
+
+It is built in three steps (decided 2026-12-04):
+
+- **v2, the view.** The Spec panel shows the steps below and, for each, its documents: whether they
+  exist, when they last changed and by which commit. It reads files and git only, records nothing and has
+  no status.
+- **v3, the live state.** `spec.*` events in the event log show which step runs now, and in which session.
+- **v4, the statuses.** The spec authoring skills, the intake answers and the approvals as decision
+  records, the approval gate, and change proposals with their status.
 
 1. **Intake.** The owner states the idea in chat. The spec agent asks questions one topic at a time; each
    answer is stored as a decision record.
@@ -267,20 +448,35 @@ proposals. The file names below are the Lumi layout; a project's configuration m
 
 ### Delivery pipeline (v1)
 
-Each roadmap phase passes through six steps in a fixed order, and a hardening sweep closes the run.
+Each roadmap phase passes through five steps in a fixed order, and a hardening sweep closes the run. The
+pipeline runs **through GitHub only** (decided 2026-12-04): a project has a GitHub remote and `gh` is
+logged in. There is no offline flow.
 
 | Step | Skill | Output |
 |---|---|---|
-| 1 | `generate-issues` | A dependency-ordered issues file with acceptance criteria per issue |
-| 2 | `reconcile-issues` | The same file corrected against the real code, with dated marks |
-| 3 | `upload-issues` (optional) | GitHub issues with labels and dependencies |
-| 4 | `execute-issues` | One commit per issue, gates green, an execution report |
-| 5 | `review-and-fix-issues` | A ranked review document; fix-now findings fixed with regression tests |
-| 6 | `release-version` | Version bump, changelog, tag `A.B.0` |
+| 1 | `generate-issues` | A dependency-ordered issues file with acceptance criteria per issue, reconciled against the real code before it is written |
+| 2 | `upload-issues` | GitHub issues with labels and dependencies |
+| 3 | `execute-issues` | The issues in parallel waves by the dependency table; one commit per issue, gates green on the merged result, the issue closed, an execution report |
+| 4 | `review-and-fix-issues` | A ranked review document; fix-now findings fixed with regression tests |
+| 5 | `release-version` | Version bump, changelog, tag `A.B.0` |
 | End of run | `harden-findings` | Deferred HIGH and MEDIUM findings fixed, a patch release |
 
-- **Two orchestrating skills** sequence the steps: `ship-phase` with GitHub and `ship-solution` offline
-  from existing issues files.
+- **One orchestrating skill**, `ship-phase`, sequences the steps.
+- **The run monitor** (v0.3, §Event log). Each skill emits one event per transition, the hooks record
+  every tool call, and the dashboard shows a run live: where it is now, the waves and their forks, the
+  ETA range, the failures and the findings.
+- **Waves of forks** (decided 2026-12-04). `execute-issues` reads the issues file's dependency table and
+  runs every issue whose dependencies are done at the same time, each in a forked subagent: a copy of the
+  orchestrating session with its full context (the specification, the issues file, the earlier results)
+  that works in its own git worktree. The orchestrator merges the commits one at a time by cherry-pick,
+  reruns the gates on the merged result after each, and sends an issue back on a conflict or a red gate.
+  At most three forks run at once by default. Phases stay sequential. Issues that change the same file
+  are never in one wave, so `generate-issues` names each issue's files and makes such issues dependent.
+- **The testing skills** (from v0.2, [TESTING.md](TESTING.md)). `test-plan` runs before step 1,
+  `owner-trial` is the owner's trial between steps 3 and 4, and `test-audit` runs before step 4. All three
+  write one document per phase, `vA.B-testing.md`, in the structure TESTING.md gives it.
+- **The issues file and GitHub.** The issues file is the generated record in the repository; GitHub
+  Issues hold each issue's status and its link to the closing commit.
 - **Hand-offs are gated.** Release happens only when fix-now items are committed, the gates are green and
   the owner has confirmed the manual checks.
 - **Skills ship as one plugin.** A project supplies a configuration file: issue prefix, gate commands,
@@ -294,22 +490,41 @@ This repository builds itself with the same skills, in `.claude/skills/`, writte
 
 The farm runs the issues of one phase in parallel; phases themselves stay sequential.
 
+The delivery skills already run a phase's independent issues at once (§Delivery pipeline, waves of
+forks): forked subagents inside one chat session, each in its own worktree. The farm moves this into
+Praxora itself. Each executor is its own SDK session held by the session manager, it outlives the chat
+turn that started it, it appears in the Run tree and the event log under its own id, and its question
+blocks only its own issue. The reviewer is the opposite of a fork: a fresh session without the
+implementation's context.
+
 - **Scheduler.** It reads the dependency tree from the issues file. An issue becomes ready when all its
   dependencies are merged.
 - **Isolation.** Each executor works in its own git worktree with its own SDK session.
 - **Merge queue.** Finished issues are integrated one at a time. The gates run again on the merged result;
   on a conflict or a red gate the issue goes back to its executor.
 - **Concurrency limit.** Configurable per project, three executors by default.
+- **Cost.** For now no spending limit per run or per agent (decided 2026-12-04); the concurrency limit is
+  the only bound.
 - **Identity.** Every event carries the agent id and the worktree, so the log always shows who did what.
 - **Independent review.** The reviewer runs in a fresh session that has not seen the implementation being
   reviewed.
 - **Human in the loop.** A question from an agent goes to the owner's decision queue. An agent waiting
   for an answer blocks only its own issue.
 
-### Event log (v2)
+### Event log (v0.3, v0.15, v3)
 
 One append-only JSONL file per run is the backbone; every tracker and every panel is a reduction of it.
-The event log, hooks and reducer come from agent-arena-sandbox and become server modules.
+The event log, the hooks, the reducer and the dashboard come from agent-arena-sandbox's `codegen/`.
+
+- **v0.3, the run monitor.** They arrive as delivery tooling in `tracking/`: the skills emit, the hooks
+  record, and the dashboard on `127.0.0.1:8420` shows a run live. Nothing in `tracking/` imports from
+  `app/`. The log is `tracking/runs/<run-id>/events.jsonl`, gitignored.
+- **v0.15.** Praxora's server reads the open project's runs with the tracker's reducer, and the Run panel
+  shows them live (§Run panel).
+- **v1.** The plugin carries the tracker and the hooks, so every project's runs are recorded; the
+  project's configuration file names its runs folder.
+- **v3.** The log becomes the source of the trackers: the Run panel gets the dashboard's charts and the
+  reconcile report, and the execution tracker and the Spec panel go live.
 
 | Source | Written by | Records |
 |---|---|---|
@@ -317,7 +532,8 @@ The event log, hooks and reducer come from agent-arena-sandbox and become server
 | Hook events | The Claude Code harness, on every tool call | What was actually run or written; the agent cannot skip it |
 | Git | Commits and tags | What landed |
 
-- **Tree.** run, phase, version, step, issue. Every node has a start, an end, a status and a payload.
+- **Tree.** run, version `vA`, phase `vA.B`, step, issue; an issue also carries its wave and its fork
+  (§Delivery pipeline). Every node has a start, an end, a status and a payload.
 - **Write rules.** One write per line, schema-validated, credential-shaped values redacted, at most 4096
   bytes.
 - **Reconcile report.** It compares skill events, hook events and git, and reports where they disagree.
@@ -326,9 +542,9 @@ The event log, hooks and reducer come from agent-arena-sandbox and become server
 - **New event families.** `decision.*`, `criterion.*`, `spec.*` and `deploy.*` join the existing pipeline
   events.
 
-### Decision tracker (v3)
+### Decision tracker (v4)
 
-A decision is a first-class record in the event log, not a sentence lost in a report. The v0.10 file
+A decision is a first-class record in the event log, not a sentence lost in a report. The v0.13 file
 becomes `decision.*` events.
 
 | Field | Content |
@@ -352,7 +568,7 @@ becomes `decision.*` events.
 - **Export.** `specification/DECISIONS.md` is generated from the log, so the repository carries its own
   decision history.
 
-### Validation tracker (v3)
+### Validation tracker (v4)
 
 The unit of validation is the acceptance criterion, and a criterion is verified only when an independent
 record agrees with the agent's claim.
@@ -375,20 +591,15 @@ record agrees with the agent's claim.
 
 ### Deployment (v7)
 
-Code reaches an environment only through a gate, never by editing the environment in place.
-
-1. **Green main goes to dev by itself.** The deploy agent ships only a commit whose CI checks are green.
-2. **A release tag goes to production after the owner confirms.** The confirmation is a decision record.
-3. **Rollback is a redeploy of the previous tag.**
-
-The deploy agent is a small service on the host, run on a timer. Its actions enter the event log as
-`deploy.*` events, and the Deploy panel shows which tag runs where.
+The projects' deployment (green main to dev, a release tag to production after the owner confirms,
+rollback by the previous tag, the deploy agent and the Deploy panel) is in
+[DEPLOYMENT.md](DEPLOYMENT.md) §Projects' deployment, beside Praxora's own environments.
 
 ### Client application
 
-The client is one web page with ten panels; the prototype delivers the first five and simplified forms of
-two more. The client does not include a code editor; a file opens in an external editor for manual
-changes.
+The client is one web page with eleven panels; the prototype delivers the first five, simplified forms of the
+next two, and the Run panel without its charts. The client does not include a code editor; a file opens in an
+external editor for manual changes. What the client does, screen by screen, is in [UX.md](UX.md).
 
 | Panel | Purpose | Arrives in |
 |---|---|---|
@@ -397,78 +608,143 @@ changes.
 | Commits | History and diffs | v0 |
 | Terminal | A shell in the project folder | v0 |
 | Documents | Spec documents and pipeline artifacts, by group and by roadmap phase | v0 |
-| Decisions | The open queue and the history | v0 simplified, v3 full |
-| Roadmap and run tree | Roadmap execution, then the live state of the pipeline: phase, step, issue, agent | v0 from files and tags, v2 live |
-| Validation | Criteria by phase and issue, with evidence | v3 |
-| Spec | Spec status, approvals and pending change proposals | v4 |
+| Decisions | The open queue and the history | v0 simplified, v4 full |
+| Roadmap | Roadmap execution by version and phase | v0 from files and tags, v3 live |
+| Run | The run monitor of v0.3 inside the page: the live run tree (version, phase, step, wave, issue, fork), the ETA range; then the charts and the reconcile report | v0.15 run tree, v3 charts |
+| Spec | The specification flow and its documents; then the step running now; then approvals, statuses and change proposals | v2 view, v3 live, v4 statuses |
+| Validation | Criteria by phase and issue, with evidence | v4 |
 | Deploy | Environments, tags, confirmations | v7 |
 
 ### From the prototype to the full version
 
-- **Tracking.** The event log, hooks and reducer become server modules. The execution tracker then shows
-  live steps and issues instead of files and tags.
+- **Tracking.** The reducer that feeds the Run panel from v0.15 also feeds the execution tracker, which
+  then shows live steps and issues instead of files and tags (v3); the tracker and the hooks reach every
+  project through the plugin (v1).
 - **Decisions.** The decisions file becomes `decision.*` events, and permission prompts, approvals and
   waivers feed the queue automatically.
 - **Validation.** The acceptance criteria in the issues files gain statuses and evidence.
-- **Server version.** The same server moves to a host, a browser replaces the pywebview window, and
-  authentication and project isolation are added. The terminal then needs a container or strict access
-  control.
+- **Server version.** The same server moves into a Docker container on the Linux box, where development moves
+  from the Mac (v6.1); then a browser on another machine replaces the pywebview window, and authentication and
+  project isolation are added, with a container per user for the terminals.
+- **Several projects.** In v0 a window opens one project, and another project is another launch of Praxora. In
+  v6 one server holds several open projects, each with its own chat session, terminal and file index, and the
+  page switches between them (decided 2026-12-04).
 - **Farm.** The session manager goes from one session to one per worktree.
 
 ## Contracts
 
-Changing any of these updates this document and the test that pins it, in the same commit:
+Changing any of these updates this document and the test that pins it, in the same commit. The shapes
+themselves (each route's request and response, each socket message, each file format) are written out in
+[CONTRACTS.md](CONTRACTS.md):
 
 - **The HTTP API surface** (§Server API): paths, query parameters and response shapes.
-- **The chat socket messages** (§Server API): the types in each direction and their fields.
-- **The terminal socket messages** (v0.6): input, output and resize.
-- **The launch token rule:** generated at each launch; required on every `/api/*` route and on both
-  sockets. Pinned by a test that calls each route and socket without it.
+- **The chat socket messages** (§Server API): the types in each direction and their fields,
+  `parent_tool_use_id` and the permission rules included, and the messages sent again on connect.
+- **The terminal routes and socket messages** (v0.9): list, start and kill; input, output and resize; the
+  scrollback sent on connect.
+- **The events socket messages** (v0.7): `changes` with the change set (files added, modified, deleted, each
+  the agent's or outside Praxora; the git changes) and `update`. The page never updates a view of the project
+  before `update`. From v0.15, `run` with a run's new state, which the Run panel shows at once.
+- **The launch token rule** (decided 2026-12-04): generated at each launch; required on every `/api/*`
+  route and on every socket. The window opens the page at `/#<token>`: the fragment never reaches the
+  server, so the token is in no request line and no log. The page keeps it in `sessionStorage` and sends
+  it in the `Authorization: Bearer` header on HTTP and in the `Sec-WebSocket-Protocol` header on a
+  socket, where the server checks it before accepting. The static page holds no data and needs no token.
+  Pinned by a test that calls each route and socket without it, and with it in a query string.
+- **`~/.praxora/config.toml`** (v0.4): `projects_dir`, the projects folder; `~/praxora-projects` when the file
+  or the key is missing. From v6.1, `[environments.stable]` and `[environments.dev]` with their box and port
+  ([DEPLOYMENT.md](DEPLOYMENT.md)).
+- **The environments** (v6.1): the token file `~/.praxora/<env>/token` (mode 0600, a new token at each start
+  of the container), the published ports on `127.0.0.1` only, the mounts, and no Docker socket in the
+  container. Pinned by tests of the token file, of the application's start sequence and of the compose file,
+  when v6.1 is written.
+- **The event log** (v0.3): the event envelope and catalogue, the scope (run, version, phase, step, issue,
+  with the wave and the fork), and the append rule. Pinned by the tracker's schema tests. From v0.15 the run
+  state the server sends is pinned by the run tests over the same golden fixtures.
 - **The path rule:** every path parameter is resolved against the project root and rejected if it leaves
   it (`..`, an absolute path, a symlink out). Pinned by traversal tests.
-- **The read-only rule:** the git service runs only `log`, `show`, `diff` and `status`, and no route
-  writes to the project. Pinned by a test.
+- **The access table** (decided 2026-12-04): [ACCESS.md](ACCESS.md) lists, for every route and socket,
+  the project paths it may write and the git operations it may run. The server may run any git command,
+  and routes may write to the project, but only as the table allows: the server loads the same table from
+  `app/server/access.toml` at start and refuses any write it does not list. No route changes the git
+  state of an existing repository (no commit, checkout, reset, merge, push, tag, ref or index change);
+  the clone route (v0.4) only creates a new repository in the projects folder, and the decision routes
+  (v0.13) are the only ones that write project files. The chat and the terminals may do anything:
+  through the chat the user may have the agent run any git command, and each terminal is a real shell.
+  Pinned by a test that checks that ACCESS.md, `access.toml` and the real routes match, and that calls
+  every route against a temporary repository and finds only the changes the table lists.
 - **The Agent SDK session options:** the working directory is the project root, the setting sources are
-  project and user, partial messages are on, and tool approval goes through the callback. Pinned with the
-  fake SDK client.
-- **`.praxora/documents.yaml`** (v0.9): the group names, the pattern syntax and the defaults.
-- **The decision record and `.praxora/decisions.jsonl`** (v0.10): the fields, append-only lines, ids never
+  project and user, partial messages are on, tool approval goes through the callback, and the session
+  runs on the subscription (the cleared environment and the `apiKeySource` check). The permission modes
+  are the extension's four, bypass permissions included, and a rule the owner picks goes back to the SDK
+  unchanged. Pinned with the fake SDK client.
+- **`.praxora/documents.yaml`** (v0.12): the group names, the pattern syntax and the defaults.
+- **The decision record and `.praxora/decisions.jsonl`** (v0.13): the fields, append-only lines, ids never
   renumbered; `specification/DECISIONS.md` generated from it; the custom tools `request_decision` and
   `record_decision`.
-- **The roadmap format the tracker reads** (v0.11): `## vA` version headings, `### vA.B` phase headings,
+- **The roadmap format the tracker reads** (v0.14): `## vA` version headings, `### vA.B` phase headings,
   the `**Status:**` line, the issues file's summary table, and release tags `vA.B.C`. Praxora's own
   [ROADMAP.md](ROADMAP.md) and its delivery skills use the same format.
 
 ## Data and state files
 
-- **In the project** (written by Praxora from v0.9): `.praxora/documents.yaml` (v0.9),
-  `.praxora/decisions.jsonl` (v0.10), and the generated `specification/DECISIONS.md` (v0.10).
-- **Agent sessions:** kept by Claude Code itself; Praxora lists and resumes them (v0.7) and keeps no
-  copy.
-- **Praxora's own state:** none on disk in the prototype. The launch token lives in the process memory
-  only.
-- **From v2:** `runs/<run-id>/events.jsonl`, one append-only file per run.
+- **Praxora's configuration:** `~/.praxora/config.toml`, written by the owner (`projects_dir`). Praxora
+  reads it and never writes it.
+- **In the project** (written by Praxora from v0.12): `.praxora/documents.yaml` (v0.12),
+  `.praxora/decisions.jsonl` (v0.13), and the generated `specification/DECISIONS.md` (v0.13).
+- **Agent sessions:** kept by Claude Code itself. Praxora lists them through the SDK's `list_sessions` and
+  resumes them (v0.10); it never reads Claude Code's session files directly and keeps no copy.
+- **Praxora's own state:** the file index, the git snapshot and the baseline (§Change detection), the
+  messages of the chat session (§Chat) and the terminals' scrollback (§Terminal) live in the server's
+  memory only and end with it; so does the launch token. From v6.1 the token is also in
+  `~/.praxora/<env>/token`, and the container's Claude and `gh` logins are in its home volume
+  ([DEPLOYMENT.md](DEPLOYMENT.md)).
+- **From v0.3:** `tracking/runs/<run-id>/events.jsonl` in this repository, one append-only file per run of the
+  delivery pipeline, gitignored; from v1 in each project's runs folder. Praxora's server reads it from v0.15
+  and never writes it.
 
 ## Configuration and secrets
 
-- **The project:** chosen at start; one per window.
-- **The launch token:** generated at each launch, held in memory, never written to disk or a log.
-- **Claude credentials:** the Agent SDK session uses the Claude Code login of the machine. Praxora never
-  reads, stores or logs them.
-- **Per-project configuration:** `.praxora/` in the project (from v0.9); the pipeline plugin's
+- **The projects folder:** `projects_dir` in `~/.praxora/config.toml`, by default `~/praxora-projects`;
+  the owner opens a project from it, one per window (§Components).
+- **The launch token:** generated at each launch and held in memory. In v0 it is never written to disk; from
+  v6.1 the server writes it to the environment's token file (mode 0600) for the application to read. It is
+  never in a log, argv, an environment variable or a compose file, and it reaches the page in the URL fragment
+  (§Contracts), never in a query string.
+- **Git credentials for a clone:** the owner's own git configuration (SSH keys or a credential helper);
+  from v6.1 the box user's git credentials, mounted read-only into the container. Praxora stores none.
+- **Claude credentials: the owner's Claude subscription, never an API key** (decided 2026-12-04). The
+  session uses the machine's Claude Code login (a claude.ai account), or `CLAUDE_CODE_OAUTH_TOKEN` from
+  `claude setup-token`; from v6.1 the login made once in the environment's container and kept in its
+  home volume. Praxora never reads, stores or logs any of them. The guard against being billed to an
+  API key has two layers, as in matrix-agora:
+  - the environment the SDK's CLI inherits is cleared of `ANTHROPIC_*` and `CLAUDE_CODE_USE_*`;
+  - the session stops with an error unless the CLI's `system/init` reports `apiKeySource == "none"`. This
+    also catches an `apiKeyHelper` in the project's or the user's settings, which Praxora loads.
+- **The subscription and other users.** The Agent SDK documentation
+  ([overview](https://code.claude.com/docs/en/agent-sdk/overview.md),
+  [quickstart](https://code.claude.com/docs/en/agent-sdk/quickstart.md)): "Unless previously approved,
+  Anthropic does not allow third party developers to offer claude.ai login or rate limits for their
+  products, including agents built on the Claude Agent SDK." v0 offers no login to anyone: it is the
+  owner's own tool on the owner's machine. Before Praxora serves other users (v6), this needs Anthropic's
+  approval or API keys (VISION.md §Open questions).
+- **Per-project configuration:** `.praxora/` in the project (from v0.12); the pipeline plugin's
   configuration file (from v1): issue prefix, gate commands, source directories, spec paths.
 
 ## Security and access
 
 | Threat | Protection |
 |---|---|
-| Another machine calls the server | It binds to `127.0.0.1` only |
-| Another local process, or a web page in a browser, calls the server | The launch token on every `/api/*` route and both sockets |
+| Another machine calls the server | It binds to `127.0.0.1` only; from v6.1 its container is published on the box's `127.0.0.1` only, and the Mac reaches it through an SSH tunnel |
+| The container (v6.1) reaches beyond what it needs | It runs as the owner's user, sees only its mounts, and has no Docker socket; the image holds no secret ([DEPLOYMENT.md](DEPLOYMENT.md) §Security) |
+| Another local process, or a web page in a browser, calls the server | The launch token on every `/api/*` route and every socket; it reaches the page in the URL fragment, which no request carries |
 | A path parameter escapes the project | Every path is resolved against the project root and rejected if it leaves it |
-| The interface rewrites history or pushes | No git write from the interface; the git service runs only read commands |
-| The agent edits or runs something unapproved | The SDK's tool-approval callback: the owner answers Allow, Allow for this session or Deny, with the diff shown for Edit and Write; the permission mode selector |
+| A clone URL or a project name injects a git option or escapes the projects folder | Only a GitHub URL is accepted, and it is passed to git after `--`; a clone goes into a new direct subfolder of the projects folder; a project name is a direct subfolder name |
+| A route writes a file or changes git state it should not | The access table ([ACCESS.md](ACCESS.md), loaded from `app/server/access.toml`): the server refuses a write the table does not list, and a test checks every route against a temporary repository. Git changes to a project happen only through the chat or the terminal |
+| The agent edits or runs something unapproved | The SDK's tool-approval callback with the VS Code extension's permission model: Allow, Allow with a rule the SDK suggests, or Deny, with the diff shown for Edit and Write. Bypass permissions is the owner's confirmed choice, and the page shows it while it is on |
+| The session is silently billed to an API key | `ANTHROPIC_*` and `CLAUDE_CODE_USE_*` cleared from the CLI's environment; the session stops unless `system/init` reports `apiKeySource == "none"` |
 | Agent replies, files or diffs inject script into the page | They are rendered as text, highlighted code or Markdown without raw HTML |
-| The terminal | A real shell with the user's rights, guarded by the launch token. The server version (v6) needs a container or strict access control |
+| The terminals | Real shells with the user's rights, reached only over the token-guarded socket, with no SSH. From v6.1 they run in the environment's container on the Linux box, and other users get a container each |
 | Tests spend money | No test calls a paid API; the chat runs against a fake SDK client |
 
 The prototype has no authentication beyond the launch token, no user accounts and no remote server. Those
@@ -481,31 +757,46 @@ praxora/
   CLAUDE.md                 # instructions for Claude Code
   LICENSE
   README.md
-  pyproject.toml            # v0.1: uv; deps fastapi, uvicorn, pywebview (+ claude-agent-sdk, v0.2);
-                            # dev ruff, pytest
+  pyproject.toml            # v0.2: uv, dev ruff and pytest; v0.3: fastapi, uvicorn; v0.4: pywebview,
+                            # the praxora command; v0.5: claude-agent-sdk
   specification/
     VISION.md               # why and for whom, principles, non-goals, glossary
     ARCHITECTURE.md         # this file: components, mechanisms, contracts
     ROADMAP.md              # versions and phases with Goal/Tasks/DoD/Tests
+    ACCESS.md               # the access table: what each route may write, which git operations it may run
+    CONTRACTS.md            # the data contracts: every route's shapes, every socket message, the file formats
+    DEPLOYMENT.md           # Stable and Dev on the Mac (v0); the Linux box, the containers, the apps (v6.1)
+    UX.md                   # the client's functionality: screens, actions, states
+    design/                 # v0.1: the brief for Claude Design, the approved handoff, adoption notes
+    TESTING.md              # v0.2: the testing strategy and the per-phase testing document format
     history/                # the original Full and Prototype specifications (+ Ukrainian copies), frozen
     implementation/         # issues files and reports (generated by the skills)
   app/
-    main.py                 # v0.1: start the server, open the window
+    main.py                 # v0.4: start the server, open the window
     server/
-      auth.py               # v0.1: the launch token
-      chat.py               # v0.2: the Agent SDK session and the chat socket
-      files.py              # v0.4: tree and file content
-      git.py                # v0.5: log, commit, status
-      term.py               # v0.6: the PTY and the terminal socket
-      documents.py          # v0.9
-      decisions.py          # v0.10
-      roadmap.py            # v0.11
+      auth.py               # v0.4: the launch token
+      projects.py           # v0.4: the projects folder, the clone, the open project
+      access.toml           # v0.4: the access table the server enforces (= ACCESS.md)
+      chat.py               # v0.5: the Agent SDK session and the chat socket
+      files.py              # v0.7: tree and file content
+      events.py             # v0.7: the file index, the git snapshot, the events socket
+      git.py                # v0.8: log, commit, status
+      term.py               # v0.9: the terminals, one PTY each
+      documents.py          # v0.12
+      decisions.py          # v0.13
+      roadmap.py            # v0.14
+      runs.py               # v0.15: the open project's runs, read with the tracker's reducer
     web/
       index.html  app.js  style.css
       vendor/               # xterm.js, highlight.js, markdown-it, diff2html
+  tracking/                 # v0.3: the run monitor (from agent-arena-sandbox's codegen/)
+    tracker/                # the event schema, emit, redaction, the reducer, reconcile (standard library only)
+    hooks/                  # the PostToolUse and Stop hooks (standard library only)
+    dashboard/              # FastAPI on 127.0.0.1:8420 and a page without a build step
+    runs/                   # one folder per run with its events.jsonl (gitignored)
   tests/
   docs/
-    FRICTION.md             # the friction log (from v0.3)
+    FRICTION.md             # the friction log (from v0.6)
   .claude/skills/           # the delivery skills (CLAUDE.md §Delivery workflow)
 ```
 
@@ -519,21 +810,30 @@ git services run against a temporary git repository.
 | Lint | `uv run ruff check .` | any Python change |
 | Tests | `uv run pytest` (single test: `uv run pytest tests/test_x.py::test_name`) | any Python change |
 
-Before v0.1 lands `pyproject.toml`, the gates are `n/a`, not passed.
+Before v0.2 lands `pyproject.toml`, the gates are `n/a`, not passed. The full strategy (the test layers,
+the fakes, the fixtures, the owner's trial, the per-phase testing document and the testing skills) is
+[TESTING.md](TESTING.md), written in v0.2; this section is its summary.
 
-- **Unit tests** cover the pure logic: path resolution, ignore rules, the git output parsers, the chat
-  message mapping, the fuzzy file search, the documents grouping, the decision records, the roadmap parser.
+- **Unit tests** cover the pure logic: path resolution, the project list and the clone URL check, ignore
+  rules, the git output parsers, the change set between two index and git snapshots, the chat message mapping,
+  the fuzzy file search, the documents grouping, the decision records, the roadmap parser, the run list and
+  run state.
 - **Contract tests** pin the seams in §Contracts; a contract change updates the test in the same commit.
 - **CI:** none in the prototype; the gates run locally.
 - **Manual (owner) checks** are the DoD items that need the running application, a real Claude session or
   Stoa. The owner performs or confirms them.
-- **Development on Stoa.** Stoa is the only test project, from the first day the application can run a
-  chat (v0.2). It starts with a specification written for this process: mission, architecture and a
-  roadmap with phases in the Lumi format. Until the application can do real work (v0.3), development happens in VS Code and there is
-  no second copy. From then on the **stable copy** (the last tagged release) is the daily tool and real
-  work on Stoa happens on its main branch only with it; a **dev copy** is tried on a temporary Stoa
-  **trial branch** in a separate worktree, deleted after the trial and not merged (the owner may merge one
-  as an ordinary feature branch after reading its diff). A dev version that behaves well on its trial
-  branch is tagged and becomes the stable copy.
+- **Development on Stoa.** Stoa is the only test project, from the first day the application can run a chat
+  (v0.5). It starts with a specification written for this process: mission, architecture and a roadmap with
+  phases in the Lumi format. Until the application can do real work (v0.6), development happens in VS Code and
+  there is no Stable. From then on **Stable** (the last tagged release) is the daily tool and real work on
+  Stoa happens on its main branch only with it; **Dev** is tried on a temporary Stoa **trial branch** in a
+  separate worktree, deleted after the trial and not merged (the owner may merge one as an ordinary feature
+  branch after reading its diff). A build that behaves well on its trial branch is tagged and becomes Stable.
+- **The two copies, Stable and Dev** (decided 2026-12-04). Stable is installed with
+  `uv tool install git+ssh://git@github.com/ichMaster/praxora@vA.B.C` and runs as `praxora`; moving it to
+  a new tag is the same command with `--force`. Dev runs from this repository with `uv run praxora`. Both
+  read the same `~/.praxora/config.toml`, so the trial worktree is created inside the projects folder.
+  From v6.1 each becomes a Docker container on the Linux box with an application on the Mac
+  ([DEPLOYMENT.md](DEPLOYMENT.md)); a Docker build needs the network, so it is never an acceptance gate.
 - **Friction log.** Every return to VS Code and every manual workaround is written in one line with its
   reason in `docs/FRICTION.md`. These lines become the issues of the next phase.

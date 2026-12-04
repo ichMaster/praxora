@@ -19,15 +19,17 @@ The pipeline and the tracker are not new work. They are extracted from existing 
 skills pipeline and the deploy agent), matrix-agora (the same skills; this repository's `.claude/skills/`
 are adapted from its copy) and agent-arena-sandbox (the event log, the hooks and the dashboard).
 
-The build order proves the shell before the product. **v0**, the prototype, is a desktop application for
-daily work on one project: a Claude Code chat, the project's files and commits and a terminal, then
-document access, a simplified decision tracker and a roadmap execution tracker. It contains no pipeline
-automation, event log or agent farm. The versions after it add the pipeline plugin, tracking, decisions
-and validation, the specification flow, the farm, the server and deployment.
+The build order proves the shell before the product. **v0**, the prototype, is a desktop application for daily
+work on one project: a Claude Code chat, the project's files and commits and a terminal, then document access,
+a simplified decision tracker and a roadmap execution tracker. The application contains no pipeline automation
+and no agent farm; the run monitor (v0.3) records the delivery pipeline's runs beside it, and the application
+shows them in its Run panel from v0.15. The versions after it add the pipeline plugin, the specification flow,
+tracking, decisions and validation, the farm, the server and deployment.
 
 ## For whom
 
-The first versions serve one user, the owner, working on one project on one machine. The target is a
+The first versions serve one user, the owner, working on one project on one machine: the Mac until v6,
+then a Linux box reached from the Mac. The target is a
 server with a web interface, several projects and several users (v6).
 
 ## The name
@@ -66,10 +68,27 @@ These rules hold in every version. A design that breaks one of them is wrong.
 
 ## Open questions
 
-- [ ] Whether the server stays in Python or moves to the TypeScript SDK when the web client grows.
-- [ ] Whether GitHub is required or the offline flow is the default.
-- [ ] Roles and permissions when several users share a project.
-- [ ] Cost limits per run and per agent.
+- [x] Whether the server stays in Python or moves to the TypeScript SDK when the web client grows.
+  **Decided (2026-12-04): Python** — the reasons and the condition for revisiting it are in
+  ARCHITECTURE.md §Tech stack.
+- [x] Which credential the Agent SDK session uses. **Decided (2026-12-04): the owner's Claude
+  subscription**, never an API key (ARCHITECTURE.md §Configuration and secrets).
+- [ ] How other users authenticate once Praxora serves them (v6): Anthropic's approval to offer
+  subscription login, or API keys.
+- [x] Whether GitHub is required or the offline flow is the default. **Decided (2026-12-04): GitHub
+  only** — the delivery pipeline runs through GitHub Issues, and there is no offline flow
+  (ARCHITECTURE.md §Delivery pipeline).
+- [x] Roles and permissions when several users share a project. **Decided (2026-12-04), for now:
+  every user can do everything** — each user has all of the owner's rights; there are no roles or
+  permissions.
+- [x] Cost limits per run and per agent. **Decided (2026-12-04), for now: no limits.** Token usage is
+  shown (v0.10) but never capped.
+- [x] Where the run logs (`runs/<run-id>/events.jsonl`) live. **Decided (2026-12-04): in the project
+  repository, gitignored** — `tracking/runs/` in this repository from v0.3, and the folder the plugin's
+  configuration names for other projects from v1 (ARCHITECTURE.md §Event log).
+- [x] Where Praxora runs. **Decided (2026-12-04): in v0, one process on the Mac, in two copies, Stable
+  and Dev; from v6.1, the server in a Docker container on a Linux box, where development moves, and the
+  window as an application on the Mac** (DEPLOYMENT.md).
 
 ## Glossary
 
@@ -88,17 +107,25 @@ These rules hold in every version. A design that breaks one of them is wrong.
   only when the owner confirms it.
 - **Decision** — a record with a question, options, the chosen option, who decided and why.
 - **Acceptance criterion** — the unit of validation: pending, claimed, verified, failed or waived.
-- **Event log** — one append-only JSONL file per run; every tracker and panel is a reduction of it (v2).
+- **Event log** — one append-only JSONL file per run; every tracker and panel is a reduction of it (v3).
 - **Skill event / hook event** — what the agent says a step means, and what the Claude Code harness
   recorded it actually ran.
-- **Worktree** — a separate git working tree; in the farm, one per executor (v5).
+- **Worktree** — a separate git working tree: one per forked issue in `execute-issues`, one per executor
+  in the farm (v5).
+- **Wave** — the issues of a phase whose dependencies are done; `execute-issues` runs them at the same
+  time.
+- **Fork** — a subagent that starts with a copy of the orchestrating session's full context.
 - **Launch token** — the token generated at each start of the application that guards its API and
   sockets.
 - **Stoa** — the one real project Praxora is developed and tested on. A separate repository; neither
   imports anything from the other.
-- **Stable copy / dev copy** — the last tagged release of Praxora, used for daily work, and the working
-  tree where the next version is built.
-- **Trial branch** — a temporary Stoa branch, in a separate worktree, on which a dev copy is tried; it is
-  deleted after the trial and not merged.
+- **Stable / Dev** — Praxora's two copies: Stable is the last tagged release, installed with
+  `uv tool install` and used for daily work; Dev is the working tree, run with `uv run praxora` for the
+  owner's trial. From v6.1 each is a Docker container on the Linux box with an application on the Mac
+  (DEPLOYMENT.md).
+- **Trial branch** — a temporary Stoa branch, in a separate worktree, on which Dev is tried; it is deleted
+  after the trial and not merged.
+- **Run monitor** — the tracker, the hooks and the dashboard that record and show every run of the delivery
+  pipeline (v0.3; adopted from agent-arena-sandbox); Praxora's Run panel shows them from v0.15.
 - **Friction log** — `docs/FRICTION.md`: one line per return to VS Code or manual workaround, with its
   reason; these lines become the issues of the next phase.

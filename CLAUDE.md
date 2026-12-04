@@ -9,12 +9,25 @@ Read these before planning work; they are the project's contract with itself.
 - **[specification/VISION.md](specification/VISION.md)** — what Praxora is, for whom, the principles, the
   non-goals, the open questions and the glossary. A request that violates a non-goal is a conversation,
   not a task.
-- **[specification/ARCHITECTURE.md](specification/ARCHITECTURE.md)** — the one-process design, the chat,
+- **[specification/ARCHITECTURE.md](specification/ARCHITECTURE.md)** — the server and its page, the chat,
   files, commits and terminal, the server API, documents, decisions, the execution tracker, the target
   design (v1–v7), the **contracts**, security, and the acceptance gates.
 - **[specification/ROADMAP.md](specification/ROADMAP.md)** — eight versions (v0 Prototype … v7
   Deployment); each v0 phase `vA.B` has Goal, Tasks, DoD and Tests. Build phases strictly in order and
-  check each against its DoD before moving on. The phases of v1–v7 are written before each version starts.
+  check each against its DoD before moving on. v1–v7 carry an outline of their phases;
+  each phase is written in full (Goal, Tasks, DoD, Tests) before its version starts.
+- **[specification/ACCESS.md](specification/ACCESS.md)** — the access table: what each route and socket
+  may write and which git operations it may run.
+- **[specification/CONTRACTS.md](specification/CONTRACTS.md)** — the data contracts: every route's request
+  and response, every socket message, every file format.
+- **[specification/DEPLOYMENT.md](specification/DEPLOYMENT.md)** — how Praxora itself runs: the Stable and Dev
+  copies on the Mac in v0; in v6.1 the move to a Linux box, with the server in a Docker container and the
+  window as an application on the Mac; and the projects' deployment (v7).
+- **[specification/UX.md](specification/UX.md)** — the client's functionality: every screen, what the
+  owner can do on it, and its states. The page's tasks follow it.
+- **`specification/design/`** (from v0.1) — the brief for Claude Design and the approved handoff, the
+  source of truth for the page's look. **`specification/TESTING.md`** (from v0.2) — the testing strategy
+  and the format of the per-phase testing document.
 
 **`specification/history/` is frozen.** The original Full and Prototype specifications and their Ukrainian
 copies are kept for history only: never update them, never treat them as a source of truth, and never
@@ -23,15 +36,24 @@ require changes to stay in sync with them. The specification is English only.
 ## Project status
 
 The repository holds the specification and the delivery skills; no application code exists yet. The next
-phase is v0.1 (Skeleton).
+phase is v0.1 (Design mocks).
 
 Latest release: none yet.
 
 ## Layout and commands
 
 The planned layout is in ARCHITECTURE.md §Repository layout: `app/main.py` (the one process),
-`app/server/` (FastAPI modules), `app/web/` (the page, vendored libraries), `tests/`, `docs/FRICTION.md`.
-Python 3.11+ with uv; `pyproject.toml` arrives with v0.1.
+`app/server/` (FastAPI modules), `app/web/` (the page, vendored libraries), `tracking/` (the run monitor,
+v0.3), `tests/`, `docs/FRICTION.md`. Python 3.11+ with uv; `pyproject.toml` arrives with v0.2.
+
+- **Stable:** `praxora`, installed with `uv tool install` from a release tag.
+- **Dev:** `uv run praxora`, from this repository.
+- **From v6.1:** both run as Docker containers on a Linux box, with applications on the Mac
+  (specification/DEPLOYMENT.md).
+- **The run monitor** (from v0.3): its dashboard is on `127.0.0.1:8420` and shows a `/ship-phase` run
+  live, from `tracking/runs/`.
+
+Both copies list the projects in `projects_dir` from `~/.praxora/config.toml`.
 
 ## Acceptance gates
 
@@ -43,7 +65,7 @@ git services run against a temporary git repository.
 | Lint | `uv run ruff check .` | any Python change |
 | Tests | `uv run pytest` (one test: `uv run pytest tests/test_x.py::test_name`) | any Python change |
 
-- **Before v0.1** there is no `pyproject.toml`, so the gates are `n/a`, not passed. ruff and pytest are dev
+- **Before v0.2** there is no `pyproject.toml`, so the gates are `n/a`, not passed. ruff and pytest are dev
   dependencies, added by the issue that creates `pyproject.toml`.
 - **Manual gates:** the ROADMAP DoD items marked **Manual (owner)** need the running application, a real
   Claude session or Stoa. Claude may run read-only checks from the terminal; everything in the window, in
@@ -54,25 +76,39 @@ git services run against a temporary git repository.
 - **The window holds no logic.** The page renders what the server sends and must work in an ordinary
   browser; all state lives on the server.
 - **Localhost and the launch token.** The server binds to `127.0.0.1` only; the token generated at each
-  launch guards every `/api/*` route and both sockets. It never goes into a log, argv or a commit.
+  launch guards every `/api/*` route and every socket. It reaches the page only in the URL fragment
+  (`/#<token>`), never in a query string, and never goes into a log, argv or a commit.
+- **The update notice.** The owner may edit the project in VS Code or the terminal while Praxora runs. A view
+  never updates by itself after a change: the server sends the change set over `/ws/events`, and the page
+  waits for the owner's Update (ARCHITECTURE §Change detection). The chat and the Run panel (v0.15) are live:
+  they only add what a turn or a run writes.
 - **The path rule.** Every path parameter is resolved against the project root and rejected if it leaves
   it.
-- **Read-only panels.** Files and Commits never write; the git service runs only `log`, `show`, `diff` and
-  `status`. Git writes happen through the chat or the terminal.
+- **The access table.** A route writes to the project and runs git only as
+  [specification/ACCESS.md](specification/ACCESS.md) lists; the server enforces the same table from
+  `app/server/access.toml`. No route changes the git state of an existing repository; the clone route only
+  creates a new one in the projects folder. Through the chat the user may have the agent run any git
+  command; each terminal is a real shell. A new route, or a new write, updates ACCESS.md,
+  `access.toml` and the test in the same commit.
 - **The engine is the Agent SDK.** No agent loop, tools or permissions of Praxora's own. The session loads
   the project and user setting sources; tool approval goes through the SDK's callback, never around it.
+  The permission model is the VS Code extension's, bypass permissions included. One chat per window; the
+  agent's own subagents run inside it.
+- **The subscription, never an API key.** The CLI's environment is cleared of `ANTHROPIC_*` and
+  `CLAUDE_CODE_USE_*`, and the session stops unless `system/init` reports `apiKeySource == "none"`.
 - **No paid calls in tests.** The chat is tested against a fake SDK client.
 - **Page libraries are vendored** in `app/web/vendor/`: no framework, no bundler, no CDN. Agent replies,
   files and diffs are never rendered as raw HTML.
 - **Praxora and Stoa import nothing from each other.** A trial runs on a Stoa trial branch in a separate
-  worktree, never on Stoa's main branch, and never touches the stable copy.
+  worktree, never on Stoa's main branch, and never touches Stable.
 
 ## Contracts
 
-The list lives in **ARCHITECTURE.md §Contracts** (the HTTP API, the chat and terminal socket messages, the
-launch token rule, the path rule, the read-only rule, the Agent SDK session options, `documents.yaml`, the
-decision record, the roadmap format). Changing one updates ARCHITECTURE.md and the test that pins it, in
-the same commit.
+The list lives in **ARCHITECTURE.md §Contracts** (the HTTP API; the chat, terminal and events socket
+messages; the launch token rule; `~/.praxora/config.toml`; the environments; the event log; the path
+rule; the access table; the Agent SDK session options; `documents.yaml`; the decision record; the roadmap
+format), and the shapes are written out in **specification/CONTRACTS.md**. Changing one updates
+ARCHITECTURE.md, CONTRACTS.md and the test that pins it, in the same commit.
 
 ## Delivery workflow (skills)
 
@@ -81,16 +117,17 @@ project-independent plugin (ROADMAP §v1).
 
 - **Issues:** each ROADMAP phase `vA.B` becomes `specification/implementation/vA.B-issues.md`. Issue ids are
   `PRAX-###`, numbered globally and never reset. `docs/FRICTION.md` lines become issues of the next phase.
-- **Implementation:** each issue is one commit. Each phase is then reviewed, and the fix-now findings are
-  fixed.
+- **Implementation:** `/execute-issues` runs a phase's issues in waves by the issues file's dependency
+  table: the issues of a wave run at once, each in a forked subagent with the full context in its own git
+  worktree, and their commits are merged one at a time with the gates rerun on the result. Each issue is
+  one commit. Each phase is then reviewed, and the fix-now findings are fixed.
 - **Releases:** phase `vA.B` ships as `A.B.0` (tag `vA.B.0`); post-release fixes bump the last digit
-  (`A.B.1`, …). From `v0.3.0` on, the latest tag is the **stable copy** the owner works with; switching it
-  is the owner's step.
-- **GitHub flow:** `/ship-phase <selector>` (a phase `vA.B`, a version `vA`, or a range) runs
+  (`A.B.1`, …). From `v0.6.0` on, the latest tag is **Stable**, the copy the owner works
+  with; switching it is the owner's step
+  (`uv tool install --force git+ssh://git@github.com/ichMaster/praxora@vA.B.C`).
+- **GitHub only.** `/ship-phase <selector>` (a phase `vA.B`, a version `vA`, or a range) runs
   `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build on Stoa** →
   `/review-and-fix-issues` → `/release-version` for each phase, then `/harden-findings` at the end of the
-  run.
-- **Offline flow:** `/ship-solution` runs `/reconcile-issues` → `/execute-issues-file` →
-  `/review-and-fix-issues` → `/release-version` over issues files that already exist.
-- **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase`,
-  `/ship-solution` or `/harden-findings --release`.
+  run. There is no offline flow: the work needs `gh` logged in and the GitHub remote.
+- **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase` or
+  `/harden-findings --release`.
