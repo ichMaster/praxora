@@ -1,7 +1,8 @@
 """Shared fixtures for every test (specification/TESTING.md).
 
 - `isolated_home` (autouse): HOME points at a temporary folder, so no test reads or writes the real
-  `~/.praxora`, the real projects folder or the user's git configuration.
+  `~/.praxora`, the real projects folder or the user's git configuration; git's location variables are
+  cleared, so no git command in a test reaches another repository.
 - `git`: runs git with an argument list, a fixed identity and no global or system configuration.
 - `git_repo`: a temporary repository with a commit on `main`, a second branch and an annotated tag.
 - `projects_dir`: a factory for a temporary projects folder holding the repositories a test asks for.
@@ -22,11 +23,28 @@ import pytest
 GIT_NAME = "Praxora Tests"
 GIT_EMAIL = "tests@praxora.invalid"
 
+# The variables git reads to find a repository, or to take configuration from the environment. git exports
+# GIT_DIR (and in a pre-commit hook GIT_INDEX_FILE) to every hook it runs; left set in a test, they aim git at
+# that repository instead of the test's temporary one (code review v0.2 #1).
+GIT_LOCATION = (
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_NAMESPACE",
+    "GIT_PREFIX",
+    "GIT_CONFIG",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_CONFIG_COUNT",
+)
+
 
 def run_git(cwd: Path, *args: str) -> str:
     """Run one git command in `cwd` and return its stdout; raise on a non-zero exit."""
     env = {
-        **os.environ,
+        **{name: value for name, value in os.environ.items() if name not in GIT_LOCATION},
         "GIT_AUTHOR_NAME": GIT_NAME,
         "GIT_AUTHOR_EMAIL": GIT_EMAIL,
         "GIT_COMMITTER_NAME": GIT_NAME,
@@ -40,8 +58,10 @@ def run_git(cwd: Path, *args: str) -> str:
 
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point HOME, and git's global configuration, at an empty temporary folder."""
+    """Point HOME, and git's global configuration, at an empty temporary folder; clear git's location."""
     home = tmp_path_factory.mktemp("home")
+    for name in GIT_LOCATION:
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(home / ".gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")

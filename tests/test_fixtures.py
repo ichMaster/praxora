@@ -4,9 +4,13 @@ from __future__ import annotations
 
 import os
 import pwd
+import subprocess
+import sys
 from pathlib import Path
 
-from tests.conftest import GIT_EMAIL, run_git
+from tests.conftest import GIT_EMAIL, GIT_LOCATION, make_repo, run_git
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def real_home() -> Path:
@@ -43,3 +47,30 @@ def test_home_is_a_temporary_folder(isolated_home, tmp_path_factory):
     assert Path.home().is_relative_to(tmp_path_factory.getbasetemp())
     assert not (Path.home() / ".praxora").exists()
     assert os.environ["GIT_CONFIG_GLOBAL"] == str(isolated_home / ".gitconfig")
+
+
+def test_run_git_ignores_an_outer_git_dir(git_repo, tmp_path, monkeypatch):
+    """git exports GIT_DIR to its hooks: a fixture run there must still use its own repository."""
+    monkeypatch.setenv("GIT_DIR", str(git_repo.path / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(git_repo.path / ".git" / "index"))
+    other = make_repo(tmp_path / "other")
+    assert run_git(git_repo.path, "rev-list", "--count", "--all") == "2"
+    assert run_git(other, "rev-list", "--count", "HEAD") == "1"
+
+
+def test_no_git_location_variable_reaches_a_test():
+    assert [name for name in GIT_LOCATION if name in os.environ] == []
+
+
+def test_the_home_guard_clears_gits_location_variables(git_repo, tmp_path):
+    """A suite started with GIT_DIR and GIT_INDEX_FILE set, as in a git hook, sees neither inside a test."""
+    env = {**os.environ, "GIT_DIR": str(git_repo.path / ".git"), "GIT_INDEX_FILE": str(tmp_path / "index")}
+    test = "tests/test_fixtures.py::test_no_git_location_variable_reaches_a_test"
+    done = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", test],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr

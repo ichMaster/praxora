@@ -101,7 +101,7 @@ In `tests/conftest.py` (v0.2):
 
 | Fixture | Gives |
 |---|---|
-| `isolated_home` (autouse) | `HOME` and git's global configuration (`GIT_CONFIG_GLOBAL`) in an empty temporary folder; `GIT_CONFIG_NOSYSTEM=1`. Every test runs inside it. |
+| `isolated_home` (autouse) | `HOME` and git's global configuration (`GIT_CONFIG_GLOBAL`) in an empty temporary folder; `GIT_CONFIG_NOSYSTEM=1`; git's location variables (`GIT_DIR`, `GIT_INDEX_FILE` and the rest of `GIT_LOCATION`, which git exports to its hooks) cleared, and `run_git` drops them too. Every test runs inside it. |
 | `git` | `git(cwd, *args) → stdout`: git with an argument list and a fixed test identity; raises on a non-zero exit. Also importable as `tests.conftest.run_git`. |
 | `git_repo` | A `GitRepo` with `path`, `main_sha`, `branch`, `branch_sha` and `tag`: a commit on `main`, the branch `feature` one commit ahead, the annotated tag `v0.1.0`, a clean working tree. |
 | `projects_dir` | A factory: `projects_dir(repos=("stoa",), plain=())` makes a temporary projects folder with one git repository per name in `repos` and a plain folder per name in `plain`, and returns its path. |
