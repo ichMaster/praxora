@@ -89,7 +89,7 @@ The run monitor watches the delivery pipeline, not the application.
 
 - **v0.3:** it runs on the host beside the repository: `tracking/dashboard/` on `127.0.0.1:8420`. Its event
   logs are in `tracking/runs/`, gitignored.
-- **v0.14:** Praxora's own page shows the open project's runs in its Run panel, live; the dashboard keeps
+- **v0.16:** Praxora's own page shows the open project's runs in its Run panel, live; the dashboard keeps
   the charts until v3.1.
 - **v6.1:** the monitor runs on the box. The Run panel shows its runs; the dashboard is reached with its
   own tunnel, `ssh -N -L 8420:127.0.0.1:8420 <box>`.

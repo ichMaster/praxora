@@ -81,8 +81,8 @@ git services run against a temporary git repository.
   browser link puts it on the clipboard only when the owner asks.
 - **The update notice.** The owner may edit the project in VS Code or the terminal while Praxora runs. A view
   never updates by itself after a change: the server sends the change set over `/ws/events`, and the page
-  waits for the owner's Update (ARCHITECTURE §Change detection). The chat, the Decisions queue (v0.12) and the
-  Run panel (v0.14) are live: they show a turn, a question or a run as it happens.
+  waits for the owner's Update (ARCHITECTURE §Change detection). The chat, the Decisions queue (v0.14) and the
+  Run panel (v0.16) are live: they show a turn, a question or a run as it happens.
 - **The path rule.** Every path parameter is resolved against the project root and rejected if it leaves
   it.
 - **The access table.** A route writes to the project and runs git only as

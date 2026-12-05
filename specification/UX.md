@@ -13,8 +13,8 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
 - **It shows what the server sends.** The page keeps no state the server does not have, and it works the
   same in the Praxora window and in an ordinary browser.
 - **Nothing changes under the owner's eyes.** After any change to the project, a view already shown keeps what
-  it shows until the owner presses Update on the update notice (UC-15). The chat, the Decisions queue (v0.12)
-  and the Run panel (v0.14) follow a turn, a question and a run as they happen; they change nothing else on
+  it shows until the owner presses Update on the update notice (UC-15). The chat, the Decisions queue (v0.14)
+  and the Run panel (v0.16) follow a turn, a question and a run as they happen; they change nothing else on
   the screen.
 - **Content is never raw HTML.** Agent replies, files and diffs are shown as text, highlighted code or
   rendered Markdown.
@@ -33,19 +33,19 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
     clearly when it is Bypass permissions (v0.6); the update notice when there is one (v0.7); the
     connection state when the server cannot be reached.
   - **The panels**, one shown at a time: Chat, Files, Commits and Terminal (v0.4, empty until their phases),
-    Documents (v0.11), Decisions (v0.12), Roadmap (v0.13), Run (v0.14). Switching panels keeps what each one
+    Documents (v0.13), Decisions (v0.14), Roadmap (v0.15), Run (v0.16). Switching panels keeps what each one
     shows: the conversation, the open file, the scroll position, the running shells.
-- **Links between panels:** a file path in the chat opens the file in Files (v0.11); the Open button of a tool
-  card that wrote a Markdown document opens it (v0.11); a question the agent asks opens in Decisions (v0.12);
-  an artifact in the Roadmap opens in Documents or Commits (v0.13); an issue in the Run panel opens its commit
-  in Commits, and a phase its issues file in Documents (v0.14).
+- **Links between panels:** a file path in the chat opens the file in Files (v0.13); the Open button of a tool
+  card that wrote a Markdown document opens it (v0.13); a question the agent asks opens in Decisions (v0.14);
+  an artifact in the Roadmap opens in Documents or Commits (v0.15); an issue in the Run panel opens its commit
+  in Commits, and a phase its issues file in Documents (v0.16).
 
 ## Use cases
 
 | Area | Use cases |
 |---|---|
 | Projects | UC-01 Open a project · UC-02 Add a project from GitHub |
-| Chat | UC-03 Ask the agent · UC-04 Come back to a running reply · UC-05 Follow the agent's work · UC-06 Answer a permission prompt · UC-07 Change the permission mode · UC-08 Stop a turn · UC-09 Resume a session or start a new one · UC-10 Point the agent at a file · UC-11 See the turn's plan and usage |
+| Chat | UC-03 Ask the agent · UC-04 Come back to a running reply · UC-05 Follow the agent's work · UC-06 Answer a permission prompt · UC-07 Change the permission mode · UC-08 Stop a turn · UC-09 Resume a session or start a new one · UC-10 Point the agent at a file · UC-11 See the turn's plan and usage · UC-30 Choose the model and the effort · UC-31 See how full the context is · UC-32 Run a command from the list · UC-33 Attach a file or an image |
 | Files | UC-12 Read a file · UC-13 Read a Markdown document · UC-14 Edit a file by hand |
 | Changes | UC-15 See changes made in parallel and update the views |
 | Commits | UC-16 Review the history and one commit · UC-17 See what changed since the last commit |
@@ -237,6 +237,66 @@ and the permission mode is not Bypass permissions.
 
 **Result:** the owner sees what the agent plans and what the turn used. Usage is shown, never capped.
 
+#### UC-30 Choose the model and the effort (v0.11)
+
+**Starts when** the owner opens the model selector or the effort selector in the prompt box.
+
+1. The model selector lists the models the session can use, the current one marked. The effort selector
+   lists Low, Medium, High, Extra high and Max, and the CLI's default.
+2. The owner chooses one. It applies from the next turn; a running turn ends with what it started with.
+3. The prompt box shows the model and the effort the next turn will use.
+
+**Variations**
+- The subscription cannot use the chosen model: the next turn shows the SDK's error (UC-03), and the owner
+  chooses another.
+
+**Result:** the session goes on with its history, on the model and the effort the owner chose.
+
+#### UC-31 See how full the context is (v0.11)
+
+1. The prompt box shows how much of the session's context is used, as a share of its limit.
+2. Opened, the meter lists what fills the context (the system prompt, the tools, the memory files, the
+   messages), with the tokens of each.
+3. It changes after each turn, after a resume, and after Claude Code compacts the conversation.
+
+**Variations**
+- The context is nearly full: the meter says so; `/compact` (UC-32) or a new session (UC-09) frees it.
+
+**Result:** the owner sees when to compact or to start a new session.
+
+#### UC-32 Run a command from the list (v0.12)
+
+**Starts when** the owner types `/` at the start of the prompt box.
+
+1. A list opens with the commands of the session: Claude Code's own commands that work in it, and the
+   project's and user's skills and commands, each with its description; the best match for what follows
+   `/` first.
+2. The owner chooses one with the keyboard or the pointer.
+3. `/name ` takes the place of what was typed, with the command's argument hint shown until the owner types.
+4. The owner adds the arguments and sends the message (UC-03).
+
+**Variations**
+- The owner closes the list: the typed text stays as it is.
+
+**Result:** the owner runs a command or a skill without remembering its exact name.
+
+#### UC-33 Attach a file or an image (v0.12)
+
+**Starts when** the owner presses **Attach** in the prompt box, drops files onto the chat, or pastes an
+image.
+
+1. Each file appears as a chip above the prompt box: an image with a thumbnail, any other file with its
+   name and size. A chip can be removed before sending.
+2. The owner sends the message. An image goes to the agent with it; any other file is kept by Praxora and
+   named in the message, and the agent reads it.
+3. The conversation shows the message with its attachments.
+
+**Variations**
+- A file over its limit (an image over 5 MiB, any file over 32 MiB): its chip says so, and the message
+  cannot be sent with it.
+
+**Result:** the agent sees the screenshot, or reads the document, the owner gave it.
+
 ### Files
 
 #### UC-12 Read a file (v0.7)
@@ -370,7 +430,7 @@ another program, a commit, a checkout, a tag.
 
 ### Documents
 
-#### UC-20 Open a spec document or report (v0.11)
+#### UC-20 Open a spec document or report (v0.13)
 
 **Starts when** the owner opens the Documents panel.
 
@@ -381,7 +441,7 @@ another program, a commit, a checkout, a tag.
 
 **Result:** any spec document or report is two clicks away.
 
-#### UC-21 Review one phase's documents (v0.11)
+#### UC-21 Review one phase's documents (v0.13)
 
 1. The owner chooses **By roadmap phase**, then a phase.
 2. The phase's issues file, execution report and review are shown side by side.
@@ -391,7 +451,7 @@ another program, a commit, a checkout, a tag.
 
 **Result:** what was planned, what was done and what the review found, in one view.
 
-#### UC-22 Open a document the agent wrote (v0.11)
+#### UC-22 Open a document the agent wrote (v0.13)
 
 1. A tool card that wrote or edited a Markdown document has **Open**; it opens the document rendered in
    Files.
@@ -401,7 +461,7 @@ another program, a commit, a checkout, a tag.
 
 ### Decisions
 
-#### UC-23 Answer a question the agent asks (v0.12)
+#### UC-23 Answer a question the agent asks (v0.14)
 
 **Starts when** the agent asks the owner to decide (the `request_decision` tool).
 
@@ -417,7 +477,7 @@ another program, a commit, a checkout, a tag.
 **Result:** the decision is recorded with its author, and the two decision files show as uncommitted
 changes.
 
-#### UC-24 Record a decision (v0.12)
+#### UC-24 Record a decision (v0.14)
 
 **Starts when** the owner wants to keep a decision made in the conversation or elsewhere.
 
@@ -433,7 +493,7 @@ changes.
 
 **Result:** the decision is in the history and in `specification/DECISIONS.md`, committed with the work.
 
-#### UC-25 Find a past decision (v0.12)
+#### UC-25 Find a past decision (v0.14)
 
 1. The history lists the decided and superseded decisions.
 2. Filters by document and by status narrow it.
@@ -443,7 +503,7 @@ changes.
 
 ### Roadmap
 
-#### UC-26 See how far the roadmap is (v0.13)
+#### UC-26 See how far the roadmap is (v0.15)
 
 **Starts when** the owner opens the Roadmap panel.
 
@@ -459,7 +519,7 @@ changes.
 
 **Result:** the state of the roadmap, read from the repository with no manual input.
 
-#### UC-27 Find a phase whose Status line is wrong (v0.13)
+#### UC-27 Find a phase whose Status line is wrong (v0.15)
 
 1. A phase whose Status line disagrees with its artifacts is marked: completed without a tag, or a tag
    with a planned Status line.
@@ -470,7 +530,7 @@ changes.
 
 ### Run
 
-#### UC-28 Watch a pipeline run (v0.14)
+#### UC-28 Watch a pipeline run (v0.16)
 
 **Starts when** a pipeline run is under way in the open project, started from the chat or a terminal, and
 the owner opens the Run panel.
@@ -498,7 +558,7 @@ the owner opens the Run panel.
 
 **Result:** the owner sees where the run is and what it has done without leaving the window.
 
-#### UC-29 Look back at a finished run (v0.14)
+#### UC-29 Look back at a finished run (v0.16)
 
 1. The owner selects a run in the list.
 2. The panel shows its final header, KPI row and tree: what each phase released, which issues failed or
@@ -529,7 +589,7 @@ written with their phases.
 - **Spec** (v2): the specification flow step by step, with each step's documents, whether they exist and
   when they last changed; from v3 the step running now; from v4 the approvals, each document's status and
   the pending change proposals.
-- **Run in full** (v3): the Run panel of v0.14 gets the dashboard's charts (the burn-down, the velocity,
+- **Run in full** (v3): the Run panel of v0.16 gets the dashboard's charts (the burn-down, the velocity,
   where the time went, the failures, the tests and the review findings), the history across runs and the
   reconcile report. The Roadmap panel then shows its live steps and issues too.
 - **Decisions in full** (v4): the queue is also fed by permission prompts, approvals and waivers.

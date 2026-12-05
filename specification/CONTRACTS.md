@@ -39,6 +39,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `not_found` | 404 | the project, path, commit, terminal, session, decision or run does not exist |
   | `project_open` | 409 | opening a project while one is open, without the owner's confirmation |
   | `turn_running` | 409 | an action that needs the chat to be idle |
+  | `too_large` | 413 | an attachment over its limit (v0.12) |
   | `exists` | 409 | a clone into a folder that exists |
   | `git_failed` | 502 | git exited with an error; `message` carries its output |
   | `sdk_failed` | 502 | the Agent SDK failed |
@@ -221,7 +222,20 @@ most 100. Best match first; an empty `q` returns no files.
 {"files": [{"path": "app/server/files.py", "score": 0.92}]}
 ```
 
-### `GET /api/documents?q=` (v0.11)
+### `POST /api/attachments` (v0.12)
+
+A file the owner attaches to a chat message, sent as `multipart/form-data` with one part, `file`. The server
+keeps it as `~/.praxora/attachments/<id>/<name>`, where `<name>` is the file's base name, and answers `201`:
+
+```json
+{"id": "a7c3e91f", "name": "screenshot.png", "kind": "image", "media_type": "image/png", "size": 482113}
+```
+
+- **`kind`:** `image` for PNG, JPEG, GIF and WebP, `file` for anything else.
+- **Limits:** an image over 5 MiB, or any file over 32 MiB, is `too_large`, and nothing is kept.
+- **`id`:** random, 8 hex digits; the page passes it in `prompt.attachments`.
+
+### `GET /api/documents?q=` (v0.13)
 
 ```json
 {
@@ -239,7 +253,7 @@ most 100. Best match first; an empty `q` returns no files.
 `title` is the document's first heading, or its file name. `q` keeps the documents whose title contains
 it, case ignored; without it every document is listed.
 
-### Decisions (v0.12)
+### Decisions (v0.14)
 
 - **`GET /api/decisions?status=&document=`:** `{"open": [<record>…], "history": [<record>…]}`, each record
   in its current state (§`.praxora/decisions.jsonl`).
@@ -255,7 +269,7 @@ it, case ignored; without it every document is listed.
   - Request: `{"chosen": "…", "rationale": "…"}`; `chosen` must be one of the options.
   - Response: the record. A decision that is not open is `bad_request`.
 
-### `GET /api/roadmap` (v0.13)
+### `GET /api/roadmap` (v0.15)
 
 ```json
 {
@@ -292,7 +306,7 @@ it, case ignored; without it every document is listed.
   with no Status line and no artifacts.
 - **`total`** counts every phase, the outlined ones included; **`released`** the phases whose tag exists.
 
-### Runs (v0.14)
+### Runs (v0.16)
 
 The open project's pipeline runs, from its runs folder (§The event log): `tracking/runs/` in v0, the folder
 the plugin's configuration names from v1. Both routes read only.
@@ -365,50 +379,60 @@ the plugin's configuration names from v1. Both routes read only.
 - **`run_id`:** it must match `run-YYYYMMDD-HHMMSS` (`bad_request` otherwise) and name a folder in the runs
   folder (`not_found` otherwise).
 
-## The chat socket `WS /ws/chat` (v0.5; v0.6; v0.10)
+## The chat socket `WS /ws/chat` (v0.5; v0.6; v0.10; v0.11; v0.12)
 
 ### From the page
 
 | Type | Fields | From |
 |---|---|---|
-| `prompt` | `text`; `mentions`: project paths picked with `@` (v0.10) | v0.5 |
+| `prompt` | `text`; `mentions`: project paths picked with `@` (v0.10); `attachments`: ids from `POST /api/attachments` (v0.12) | v0.5 |
 | `permission_response` | `request_id`; `decision`: `allow`, `allow_rule` or `deny`; `rule`: one of the request's `suggestions[].rule`, unchanged, with `allow_rule`; `note`: with `deny`, optional | v0.6 |
 | `set_mode` | `mode`: `default`, `acceptEdits`, `plan` or `bypassPermissions`; `confirmed: true`, required for `bypassPermissions` | v0.6 |
 | `interrupt` | — | v0.10 |
 | `resume` | `session_id`: a session from `GET /api/sessions`, or `null` for a new session | v0.10 |
+| `set_model` | `model`: one of the `id`s of `session.models`, or `null` for the CLI's default | v0.11 |
+| `set_effort` | `effort`: `low`, `medium`, `high`, `xhigh` or `max`, or `null` for the CLI's default | v0.11 |
 
 A `prompt` or a `resume` while a turn runs is `turn_running`; a `resume` with an unknown `session_id` is
 `not_found`. After a `resume` the server sends `session` with the new `session_id`, then the resumed session's
 earlier messages, read with the SDK's `get_session_messages`; a `session` with a different `session_id` tells
 the page to clear the conversation. A `permission_response` whose `request_id` is not pending, or whose `rule`
-is not one of the request's suggestions, is `bad_request`, and nothing is approved.
+is not one of the request's suggestions, is `bad_request`, and nothing is approved. A `set_model` or a
+`set_effort` applies from the next turn: the server calls the SDK's `set_model`, or reconnects the session
+with `resume` and the new `effort`, after the running turn ends; an unknown model, effort or attachment id is
+`bad_request`.
 
 ### From the server
 
 | Type | Fields | From |
 |---|---|---|
-| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running` | v0.5 |
-| `user_prompt` | `text`; `ts` | v0.5 |
+| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.11) | v0.5 |
+| `user_prompt` | `text`; `ts`; `attachments`: `[{"id", "name", "kind"}]` (v0.12) | v0.5 |
 | `text_delta` | `message_id`; `text`; `parent_tool_use_id` | v0.5 |
 | `tool_use` | `id`; `name`; `input`; `summary`: a short form of the input; `parent_tool_use_id` | v0.6 |
 | `tool_result` | `tool_use_id`; `is_error`; `content`: text; `parent_tool_use_id` | v0.6 |
 | `permission_request` | `request_id`; `tool_use_id`; `tool`; `input`; `diff`: a unified diff for Edit and Write, else `null`; `suggestions`: `[{"rule": <the SDK's PermissionUpdate>, "label": "Bash(npm test:*)", "destination": "session" or "localSettings"}]`; `parent_tool_use_id` | v0.6 |
 | `permission_resolved` | `request_id`; `tool_use_id`; `decision`: `allow`, `allow_rule`, `deny` or `cancelled`; `label`: the rule's label with `allow_rule`; `note`; `by`: `owner`, or `interrupt` or `closed` when the turn stopped or the window closed | v0.6 |
-| `decision_request` | `decision_id`; `tool_use_id`; `question`; `options`; the chat links it to the queue | v0.12 |
+| `decision_request` | `decision_id`; `tool_use_id`; `question`; `options`; the chat links it to the queue | v0.14 |
 | `turn_end` | `session_id`; `usage`: `{"input_tokens", "output_tokens"}` (v0.10); `stopped`: `true` after `interrupt` | v0.5 |
 | `error` | `code`; `message` | v0.5 |
+| `context` | `total_tokens`; `max_tokens`; `percentage`; `model`; `categories`: `[{"name", "tokens"}]`, from the SDK's `get_context_usage` | v0.11 |
+| `commands` | `commands`: `[{"name", "description", "argument_hint"}]`, from the SDK's server info | v0.12 |
 
-- **When `session` is sent:** on connect, and whenever the session, the mode or the turn state changes.
+- **When `session` is sent:** on connect, and whenever the session, the mode, the model, the effort or the
+  turn state changes.
+- **When `context` is sent** (v0.11): on connect, after a resume and after each turn.
+- **When `commands` is sent** (v0.12): on connect, and after a resume or a new session.
 - **`parent_tool_use_id`:** `null` for the main agent; for a subagent, the id of the Agent call that
   started it.
 - **The turn's todo list** (v0.10) is the `input` of the last `TodoWrite` `tool_use`, which the page shows
   as a list.
 
 **On connect** the server sends:
-1. `session`;
+1. `session`, then `commands` (v0.12) and `context` (v0.11);
 2. the messages of the session so far, in order (`user_prompt`, `text_delta`, `tool_use`, `tool_result`,
    `permission_resolved`, `turn_end`, `error`);
-3. every pending `permission_request`, and every waiting `decision_request` (v0.12).
+3. every pending `permission_request`, and every waiting `decision_request` (v0.14).
 
 A new connection replaces the old one, which the server closes.
 
@@ -438,7 +462,7 @@ grows:
 - **`files`:**
   - `change` is `added`, `modified` or `deleted`;
   - `by` is `agent` when the change matches a tool call of the agent, `praxora` for a write of Praxora's
-    own (the decision files, v0.12), and `outside` otherwise.
+    own (the decision files, v0.14), and `outside` otherwise.
 - **`git`:**
   - a field is `null` when it did not change since `since`;
   - `uncommitted` is `true` when the uncommitted changes differ from the baseline's.
@@ -447,7 +471,7 @@ grows:
 From the page, `{"type": "update"}`. The server moves the baseline to the current state and answers with
 an empty `changes`.
 
-From the server, `decision` (v0.12):
+From the server, `decision` (v0.14):
 
 ```json
 {"type": "decision", "record": {…}}
@@ -458,7 +482,7 @@ From the server, `decision` (v0.12):
 - **Shown at once.** The Decisions panel adds or moves the decision without `update`; the two decision
   files still appear in `changes` with `by: "praxora"`.
 
-From the server, `run` (v0.14):
+From the server, `run` (v0.16):
 
 ```json
 {"type": "run", "run_id": "run-20261204-142231", "state": {…}}
@@ -517,7 +541,7 @@ One `[[entry]]` per route and socket, with `name`, `since`, `writes` (project pa
 `{projects_dir}/*` for the clone) and `git` (`none`, `read`, `clone` or `any`). The rows and a sample are in
 [ACCESS.md](ACCESS.md) §`access.toml`.
 
-### `.praxora/documents.yaml` (v0.11)
+### `.praxora/documents.yaml` (v0.13)
 
 Written by the owner; Praxora only reads it.
 
@@ -536,7 +560,7 @@ groups:
 - **Defaults.** The values above are the defaults, covering both layouts in use (ARCHITECTURE
   §Documents). A group in the file replaces its default; a group not in it keeps its default.
 
-### `.praxora/decisions.jsonl` (v0.12)
+### `.praxora/decisions.jsonl` (v0.14)
 
 One line per change of a decision. Each line is the whole record as of that change, so a decision's current
 state is its last line.
@@ -559,7 +583,7 @@ state is its last line.
     `{id, chosen, rationale}`;
   - `record_decision` takes `{question, options, chosen, rationale, links?}` and returns `{id}`.
 
-### The event log (v0.3; read by the server from v0.14)
+### The event log (v0.3; read by the server from v0.16)
 
 Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora's terms.
 
@@ -568,7 +592,7 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - `tracking/runs/current` holds the active run's id.
 - The folder is gitignored.
 - A fork in a worktree writes to the main working tree's log through its absolute path.
-- The dashboard (v0.3) and, from v0.14, Praxora's server read it; neither writes it.
+- The dashboard (v0.3) and, from v0.16, Praxora's server read it; neither writes it.
 
 **The envelope.** One JSON object per line:
 
@@ -648,7 +672,7 @@ path, never a relative one:
 `Stop` is not registered: it fires after every response, so it would abort a run that waits for the
 owner.
 
-### The roadmap format (v0.13)
+### The roadmap format (v0.15)
 
 The tracker reads it, and Praxora's own [ROADMAP.md](ROADMAP.md) and its delivery skills use it:
 

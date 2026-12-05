@@ -23,7 +23,7 @@ The build order proves the shell before the product. **v0**, the prototype, is a
 work on one project: a Claude Code chat, the project's files and commits and a terminal, then document access,
 a simplified decision tracker and a roadmap execution tracker. The application contains no pipeline automation
 and no agent farm; the run monitor (v0.3) records the delivery pipeline's runs beside it, and the application
-shows them in its Run panel from v0.14. The versions after it add the pipeline plugin, the specification flow,
+shows them in its Run panel from v0.16. The versions after it add the pipeline plugin, the specification flow,
 tracking, decisions and validation, the farm, the server and deployment.
 
 ## For whom
@@ -126,7 +126,7 @@ These rules hold in every version. A design that breaks one of them is wrong.
 - **Trial branch** — a temporary Stoa branch, in a separate worktree, on which Dev is tried; it is deleted
   after the trial and not merged.
 - **Run monitor** — the tracker, the hooks and the dashboard that record and show every run of the delivery
-  pipeline (v0.3; adopted from agent-arena-sandbox); Praxora's Run panel shows them from v0.14.
+  pipeline (v0.3; adopted from agent-arena-sandbox); Praxora's Run panel shows them from v0.16.
 - **Friction log** — `docs/FRICTION.md`: one line per return to VS Code or manual workaround, with its
   reason. A line inside the next phase's scope becomes one of its issues; any other is carried to a named
   phase, and each line is marked with where it went.

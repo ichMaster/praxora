@@ -44,9 +44,9 @@ hardening, and releases per phase; each sub-skill keeps its own discipline.
 > **The order** (ARCHITECTURE.md §Testing and CI — a dev version that behaves well on its trial branch is
 > tagged and becomes Stable):
 > 1. the phase's code is built (its code issues closed, gates green);
-> 2. **the owner tries it** where the phase's Manual (owner) DoD says — for v0.4–v0.13, with Dev on a Stoa
+> 2. **the owner tries it** where the phase's Manual (owner) DoD says — for v0.4–v0.15, with Dev on a Stoa
 >    trial branch in a separate worktree, deleted afterwards; v0.1 is the static page opened in a browser,
->    v0.2–v0.3 have no application to try, and v0.14 is tried on this repository's own runs — and confirms
+>    v0.2–v0.3 have no application to try, and v0.16 is tried on this repository's own runs — and confirms
 >    or waives the phase's Manual (owner) DoD;
 > 3. **code review and fixes** (`review-and-fix-issues`);
 > 4. **release** — the tag, which from `v0.6.0` on is the new Stable (the owner switches it with

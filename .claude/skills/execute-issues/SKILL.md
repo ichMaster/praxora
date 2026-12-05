@@ -221,13 +221,13 @@ Follow `CLAUDE.md` and ARCHITECTURE.md. Route by component:
   pywebview window on it at `/#<token>`, hands `vscode://` links to the operating system, and stops the
   server, the agent session and every terminal when the window closes.
 - **`tracking/`** (from v0.3): the run monitor. `tracker/` and `hooks/` import only the standard library, and
-  nothing in `tracking/` imports from `app/`; from v0.14 `app/` imports the tracker's reducer and nothing else
+  nothing in `tracking/` imports from `app/`; from v0.16 `app/` imports the tracker's reducer and nothing else
   from `tracking/`.
 - **`app/server/`:** FastAPI, one module per concern (`auth.py`, `projects.py`, `chat.py`, `files.py`,
   `git.py`, `term.py`, `events.py`; later `documents.py`, `decisions.py`, `roadmap.py`, `runs.py`). The launch
   token on every `/api/*` route and every socket; a view of the project updates only after the owner's Update
-  on the update notice (ARCHITECTURE §Change detection), while the chat, the Decisions queue (v0.12) and the
-  Run panel (v0.14) are live; every path parameter under the path rule; every write and every git operation of
+  on the update notice (ARCHITECTURE §Change detection), while the chat, the Decisions queue (v0.14) and the
+  Run panel (v0.16) are live; every path parameter under the path rule; every write and every git operation of
   a route follows the access table (`specification/ACCESS.md` = `app/server/access.toml`), and a new route or
   a new write updates both and the test in the same commit; git runs with an argument list, never a shell
   string. The chat session uses the Agent SDK with the project root as its working directory, the project and
@@ -289,10 +289,10 @@ Collect the Manual (owner) checks of every `awaiting owner` issue and the steps 
 one numbered checklist, with the commit to try. When `ship-phase` runs this skill, this step is its step
 4 (the owner tries it): hand the list over and continue there.
 
-- **Where:** as the phase's Manual (owner) DoD says. For v0.4–v0.13: Dev (`uv run praxora`) on a Stoa trial
+- **Where:** as the phase's Manual (owner) DoD says. For v0.4–v0.15: Dev (`uv run praxora`) on a Stoa trial
   branch in a separate worktree, which `owner-trial` makes and removes with its branch. v0.1 is the static
   page, opened from the file in a browser next to the handoff; v0.2–v0.3 have no application to try
-  (TESTING.md and the testing skills; the dashboard); v0.14 is tried
+  (TESTING.md and the testing skills; the dashboard); v0.16 is tried
   with this repository open in Dev. Never touch Stoa's main branch or Stable.
 - **Recording:** each check is `confirmed by owner`, `waived` or `pending owner`.
 - **Confirmed or waived:** close the issue with the summary of 2c.
