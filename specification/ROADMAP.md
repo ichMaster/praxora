@@ -29,14 +29,15 @@ run monitor (v0.3).
 
 ## Status
 
-v0.1 is built: the repository holds the specification, the delivery skills and the static page
-(`app/web/`, every screen on sample data, no server). The next phase is v0.2. When a version's phases are
+v0.1 and v0.2 are built: the repository holds the specification, the delivery skills with their
+configuration (`.claude/pipeline/`), the testing strategy with its test setup, and the static page
+(`app/web/`, every screen on sample data, no server). The next phase is v0.3. When a version's phases are
 written in full, its `vA.x` row below becomes one row per phase.
 
 | Phase | Title | Status | Release |
 |---|---|---|---|
 | v0.1 | Design mocks | ✅ completed | `v0.1.0` (2026-12-05) |
-| v0.2 | Testing strategy | ⏳ planned | — |
+| v0.2 | Testing strategy | ✅ completed | `v0.2.0` (2026-12-05) |
 | v0.3 | Run monitor | ⏳ planned | — |
 | v0.4 | Skeleton | ⏳ planned | — |
 | v0.5 | Chat: text only | ⏳ planned | — |
@@ -137,7 +138,7 @@ static page against the handoff.
 
 ### v0.2 — Testing strategy
 
-**Status:** ⏳ planned.
+**Status:** ✅ completed — released `v0.2.0` on 2026-12-05.
 
 **Goal:** every later phase knows how it is tested, and the test setup exists before the first line of
 application code.

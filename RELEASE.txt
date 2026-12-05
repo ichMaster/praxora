@@ -1,3 +1,22 @@
+Version 0.2.0 (2026-12-05)
+---------------------------
+- Phase v0.2 Testing strategy: pyproject.toml (uv, Python 3.11+, dev ruff, pytest, pytest-playwright,
+  PyYAML), the shared fixtures (an isolated home, a git repository with a branch and a tag, a projects
+  folder) and the two gates, lint and tests (PRAX-004).
+- The page test layer: Playwright in the installed Chrome over every state, layout and window switch of the
+  static page, with no error and no outside request (PRAX-005).
+- specification/TESTING.md, the testing strategy; in the owner's trial it took the advice of
+  docs/TESTING-GUIDANCE.md: flaky tests, size without timing, the fake SDK client kept equal to the real one
+  with failure and recorded scripts, hostile-content fixtures, nothing left behind by a trial (PRAX-006).
+- The testing skills test-plan, owner-trial and test-audit, wired into ship-phase, generate-issues,
+  execute-issues and review-and-fix-issues; the v0.4 test plan (PRAX-007, PRAX-008).
+- Project-independent skills (owner trial): no skill names a project, branch, path, command or phase number;
+  Praxora's values are in .claude/pipeline/config.yaml and its rules in .claude/pipeline/guide.md, pinned by
+  tests/contract/test_pipeline_config.py; owner-trial tries a build on any project.
+- Code review: git's location variables cleared in the tests, WebSockets caught by the page's outside-request
+  check, git's own message in run_git's errors, no concrete phase number in a skill; one finding deferred to
+  v0.4.
+
 Version 0.1.0 (2026-12-05)
 ---------------------------
 - Phase v0.1 Design mocks: the brief for Claude Design (PRAX-001) and the owner's handoff, the source of

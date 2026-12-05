@@ -35,10 +35,12 @@ require changes to stay in sync with them. The specification is English only.
 
 ## Project status
 
-The repository holds the specification, the delivery skills and the static page of v0.1 (`app/web/`, every
-screen on sample data, no server); the server code starts in v0.4. The next phase is v0.2 (Testing).
+The repository holds the specification, the delivery skills (project-independent, with Praxora's values and
+rules in `.claude/pipeline/`), the testing strategy with its test setup (pytest, Playwright over the page, the
+shared fixtures; both gates run), and the static page of v0.1 (`app/web/`, every screen on sample data, no
+server); the server code starts in v0.4. The next phase is v0.3 (Run monitor).
 
-Latest release: v0.1.0 (phase v0.1 — Design mocks).
+Latest release: v0.2.0 (phase v0.2 — Testing strategy).
 
 ## Layout and commands
 
