@@ -868,15 +868,23 @@ git services run against a temporary git repository.
 | Lint | `uv run ruff check .` | any Python change |
 | Tests | `uv run pytest` (single test: `uv run pytest tests/test_x.py::test_name`) | any Python change |
 
-Before v0.2 lands `pyproject.toml`, the gates are `n/a`, not passed. The full strategy (the test layers,
+The gates run from v0.2 on; `uv run pytest` includes the page tests. The full strategy (the test layers,
 the fakes, the fixtures, the owner's trial, the per-phase testing document and the testing skills) is
-[TESTING.md](TESTING.md), written in v0.2; this section is its summary.
+[TESTING.md](TESTING.md); this section is its summary.
 
 - **Unit tests** cover the pure logic: path resolution, the project list and the clone URL check, ignore
   rules, the git output parsers, the change set between two index and git snapshots, the chat message mapping,
   the fuzzy file search, the documents grouping, the decision records, the roadmap parser, the run list and
   run state.
 - **Contract tests** pin the seams in §Contracts; a contract change updates the test in the same commit.
+- **Integration tests** run the server against a temporary git repository and a temporary projects folder,
+  with the Agent SDK replaced by a fake client and GitHub by a local repository; git and the file system are
+  real.
+- **Page tests** run the page in the installed Chrome with Playwright, inside `uv run pytest`: every screen
+  and state renders without an error, a click does what UX.md says, and the page never renders data as HTML
+  or loads anything remote. The look against the design handoff is the owner's check.
+- **Parallel worktrees:** tests use temporary folders and port 0 only, and an autouse fixture points `HOME` at
+  a temporary folder, so suites in several worktrees run at once.
 - **CI:** none in the prototype; the gates run locally.
 - **Manual (owner) checks** are the DoD items that need the running application, a real Claude session or
   Stoa. The owner performs or confirms them.

@@ -1,0 +1,237 @@
+# Testing — Praxora
+
+How every phase is tested (decided 2026-12-05, v0.2): the test layers, what is faked, the shared fixtures,
+where tests live, the gates, the owner's checks and trial, and the per-phase testing document that the three
+testing skills write. ARCHITECTURE.md §Testing and CI is the summary of this document.
+
+## Principles
+
+- **No network and no paid API in a gate.** The Agent SDK is faked; GitHub is a local repository; the page
+  is opened from the file or from a server on `127.0.0.1`. Installing the tools (`uv sync`, a browser for
+  Playwright) may need the network once; running the gates never does.
+- **Real git, real files.** git runs as the real CLI against temporary repositories, and files are real files
+  in temporary folders. Neither is faked.
+- **Parallel worktrees.** `execute-issues` runs the issues of a wave in parallel git worktrees, so every
+  test must pass while another copy of the suite runs at the same time:
+  - temporary folders only (`tmp_path`);
+  - port 0 for any server;
+  - nothing written to the real home folder, to `~/.praxora`, to the real projects folder or to the user's
+    git configuration. The `isolated_home` fixture enforces this for every test.
+- **Tests ship with the code.** Every code issue adds or extends tests. A contract change updates its test in
+  the same commit (ARCHITECTURE.md §Contracts).
+- **No skipped tests.** A test that cannot run is removed or fixed, not skipped. An expected failure is a
+  bug, not an `xfail`; pytest runs with `xfail_strict = true` and `--strict-markers`.
+
+## The layers
+
+| Layer | What it covers | How it runs | From |
+|---|---|---|---|
+| Unit | The pure logic, on plain data: path resolution, the clone URL check, ignore rules, the git output parsers, the change set, the chat message mapping, the permission round-trip, the fuzzy file search, document grouping, decision records, the roadmap parser, the run state | A function call; no server, no browser | v0.4 |
+| Contract | The seams of ARCHITECTURE.md §Contracts: each route's and socket message's shape against its example in CONTRACTS.md, the launch token rule, the access table (`access.toml` = ACCESS.md = the real routes), the file formats | The server in-process (FastAPI's `TestClient`) | v0.4 |
+| Integration | The server against a temporary git repository and a temporary projects folder: a route end to end, the file index and the change set, the terminals, the chat over the fake SDK client | `TestClient`, or uvicorn on port 0 where a real socket or process matters (`app/main.py`, the terminals) | v0.4 |
+| Page | The page in a real browser: every screen and state renders without an error; what the page does on a click; what it must never do: raw HTML from data, a request outside its own files or the server | Playwright (pytest-playwright) in the installed Chrome; the static page from the file now, the page served on port 0 from v0.4 | v0.2 |
+| Owner | What needs the running application, a real Claude session or Stoa, and the page's look against the design handoff | The owner, on a Stoa trial branch (§The owner's checks and the trial) | v0.1 |
+
+The tracking code of v0.3 (`tracking/`) is tested in the same layers: unit tests for the event schema, the
+redaction and the reducer, and integration tests for the hooks and the dashboard.
+
+## What is faked
+
+- **The Agent SDK** (from v0.5): a fake client, `tests/fakes/sdk.py`, with the same methods as
+  `ClaudeSDKClient` that the chat uses: `connect`, `query`, `receive_response`, `interrupt`,
+  `set_permission_mode`, `set_model` and the rest. It replays a scripted list of messages (`system/init`
+  with `apiKeySource`, partial messages, tool uses, results) and calls the permission callback where the
+  script says. The server takes the client factory as a parameter, so a test passes the fake one. No test
+  imports or starts the real CLI.
+- **GitHub** (from v0.4): a local bare repository stands in for the clone source. The test's own git
+  configuration (inside `isolated_home`) maps `https://github.com/` to it with `url.<path>.insteadOf`, so
+  the clone route sees a real GitHub URL, the URL check runs as it does for the owner, and git clones from
+  the local repository.
+- **The clock:** code that needs the time takes it from a parameter (`now: Callable[[], datetime]`), and a
+  test passes a fixed clock. No test sleeps to wait for something; it waits for the condition with a
+  timeout.
+- **Never faked:** the git CLI, the file system, the PTY (v0.9) and the browser.
+
+## The shared fixtures
+
+In `tests/conftest.py` (v0.2):
+
+| Fixture | Gives |
+|---|---|
+| `isolated_home` (autouse) | `HOME` and git's global configuration (`GIT_CONFIG_GLOBAL`) in an empty temporary folder; `GIT_CONFIG_NOSYSTEM=1`. Every test runs inside it. |
+| `git` | `git(cwd, *args) → stdout`: git with an argument list and a fixed test identity; raises on a non-zero exit. Also importable as `tests.conftest.run_git`. |
+| `git_repo` | A `GitRepo` with `path`, `main_sha`, `branch`, `branch_sha` and `tag`: a commit on `main`, the branch `feature` one commit ahead, the annotated tag `v0.1.0`, a clean working tree. |
+| `projects_dir` | A factory: `projects_dir(repos=("stoa",), plain=())` makes a temporary projects folder with one git repository per name in `repos` and a plain folder per name in `plain`, and returns its path. |
+
+In `tests/page/conftest.py` (v0.2):
+
+| Fixture | Gives |
+|---|---|
+| `browser_type_launch_args` | The installed Chrome (`channel="chrome"`) when it exists, else Playwright's Chromium; `--browser-channel` overrides it. |
+| `open_page` | `open_page(query) → Loaded`: loads `app/web/index.html?<query>` and waits for the window. `Loaded` holds `page`, `errors` (console errors and uncaught page errors) and `outside_requests` (every request for anything outside `app/web/`). From v0.4 it opens the page from the server. |
+
+**Adding a fixture:**
+- A fixture used by one test file stays in that file.
+- A fixture used by several files of one folder goes into that folder's `conftest.py`.
+- A fixture used across folders goes into `tests/conftest.py`.
+
+A shared fixture is added to the tables above in the same commit. Planned fixtures, each added by its phase:
+- `server` (v0.4): the app with a projects folder and a token, and a `TestClient` that sends the token;
+- `github_remote` (v0.4): the bare repository and the `insteadOf` mapping;
+- `fake_sdk` (v0.5): the fake client and its script.
+
+## Where tests live and how they are named
+
+```text
+tests/
+  conftest.py               # the shared fixtures
+  test_fixtures.py          # the shared fixtures themselves
+  server/test_<module>.py   # unit and integration tests of app/server/<module>.py (v0.4 on)
+  contract/test_<contract>.py   # one file per contract of ARCHITECTURE.md §Contracts (v0.4 on)
+  page/
+    conftest.py             # the page fixtures
+    test_static_page.py     # every screen and state renders; nothing remote (v0.2)
+    test_<panel>.py         # one panel's behaviour (v0.4 on)
+  tracking/test_<module>.py # the run monitor (v0.3)
+  fakes/                    # the fakes: sdk.py (v0.5)
+  test_main.py              # app/main.py: the one process, the window, the shutdown (v0.4)
+```
+
+- Test names say the behaviour, not the function: `test_a_url_that_is_not_githubs_is_refused`, not
+  `test_check_url_2`.
+- `tests/` is a package, so a test imports a helper as `from tests.conftest import run_git`.
+
+## The gates
+
+| Gate | Command | When |
+|---|---|---|
+| Lint | `uv run ruff check .` | any Python change |
+| Tests | `uv run pytest` | any change; it includes the page tests |
+
+- One test: `uv run pytest tests/test_fixtures.py::test_git_repo_has_its_commit_branch_and_tag`.
+- Without the page tests, for a quick run while working: `uv run pytest --ignore=tests/page`. The gate is
+  always the full run.
+- **Ruff** checks `E F W I B UP` at line length 110; `app`, `tests` and `tracking` are first-party.
+- **The browser:** on the owner's Mac the page tests use the installed Google Chrome. Where Chrome is not
+  installed, run `uv run playwright install chromium` once.
+- **CI:** none in the prototype; the gates run locally, and `execute-issues` reruns them on every merged
+  result.
+
+## How the page is tested
+
+- **Playwright, inside `uv run pytest`** (decided by the owner on 2026-12-05). The page tests check
+  behaviour, not pixels:
+  - every screen and state renders without a console error or a page error;
+  - a click does what UX.md says;
+  - the page never puts data into the DOM as HTML;
+  - the page never loads anything from outside its own files or the server.
+- **The static page** (v0.1–v0.3) is opened from the file; `test_static_page.py` loads every state of
+  every panel, every docked layout and the window switches. The panels' states come from the page itself
+  (`PX.panels[id].states`), so a new state is tested without changing the test.
+- **From v0.4** the same fixtures open the page from the server on port 0, with the token in the URL
+  fragment. A panel's behaviour gets its own `test_<panel>.py`.
+- **The v0.1 review's findings** that v0.4 fixes are tested in this layer:
+  - typed text, focus and scroll positions survive a repaint (finding 1);
+  - `h()` refuses a string handler and an unsafe URL (finding 2);
+  - the page has no inline script under the server's CSP (finding 3).
+- **The look** — colours, spacing, type against the design handoff — is the owner's check, not a test.
+  There are no screenshot comparisons in the gates.
+
+## The owner's checks and the trial
+
+The ROADMAP DoD items marked **Manual (owner)** need the running application, a real Claude session, Stoa
+or the owner's eye. Claude may run read-only checks from the terminal: a file present, a port or process
+left behind, `git worktree list`. Everything in the window, in a live Claude session or on Stoa is done or
+confirmed by the owner, and recorded as `confirmed`, `failed` or `waived`, never as passed by Claude.
+
+| Phases | Where the owner tries the build |
+|---|---|
+| v0.1 | The static page, opened from the file in a browser, next to the handoff. |
+| v0.2, v0.3 | No application to try: the owner checks TESTING.md and the testing skills (v0.2), and the run monitor's dashboard (v0.3). |
+| v0.4–v0.15 | Dev (`uv run praxora`) on a Stoa trial branch. |
+| v0.16 | Dev with this repository open, on its own pipeline runs. |
+
+**The trial on Stoa** (v0.4–v0.15), run by `owner-trial`:
+1. Stoa is in the projects folder (`projects_dir` in `~/.praxora/config.toml`; on the owner's Mac,
+   `~/development`).
+2. `owner-trial vA.B` creates the branch `trial/vA.B` from Stoa's main branch, in a new worktree
+   `<projects_dir>/stoa-trial-vA.B`.
+3. The owner starts Dev from this repository, opens the trial worktree and runs the checks.
+4. `owner-trial` records each answer.
+5. `owner-trial` removes the worktree and deletes the branch. The branch is never merged or pushed, and
+   Stoa's main branch is never checked out, committed to or reset.
+
+A check that fails is fixed on Praxora's branch (`fix(<area>): … (owner trial, PRAX-###)`) and asked again.
+Stable is never touched by a trial.
+
+## The per-phase testing document
+
+Each phase has one testing document, `specification/implementation/vA.B-testing.md`, from v0.3 on. It has
+three sections, each written by one skill at its point in the pipeline (ARCHITECTURE.md §Delivery pipeline):
+
+| Section | Skill | When |
+|---|---|---|
+| Test plan | `test-plan vA.B` | before `generate-issues`, which gives each issue its tests from the plan |
+| Owner trial | `owner-trial vA.B` | the owner's trial, after the last wave of `execute-issues` |
+| Audit | `test-audit vA.B` | after the trial, before `review-and-fix-issues`, which takes it as an input |
+
+A skill writes only its own section, and leaves the others as they are.
+
+The document's structure:
+
+```markdown
+# vA.B — Testing
+
+Phase **vA.B — {title}**. The strategy is [TESTING.md](../TESTING.md).
+
+## Test plan
+
+_Written by `test-plan` on {date}._
+
+| # | Source | Item | Layer | Test | Fixtures |
+|---|--------|------|-------|------|----------|
+| 1 | DoD | A request without the token is refused | contract | `tests/contract/test_token.py::test_a_request_without_the_token_is_refused` | `server` |
+| 2 | Tests | The clone into a missing projects folder creates it | integration | `tests/server/test_projects.py::test_a_clone_creates_a_missing_projects_folder` | `projects_dir`, `github_remote` |
+| 3 | DoD (Manual) | The window opens on the project list | owner | trial check 1 | — |
+
+**New fixtures:** {name: what it gives, which conftest} or none.
+
+**Owner checks:** {numbered list, the trial's checklist}.
+
+## Owner trial
+
+_Written by `owner-trial` on {date}._
+
+- **Build:** Praxora at {commit}. **Stoa:** branch `trial/vA.B` from main at {sha}, worktree {path}.
+
+| # | Check | Result | Note |
+|---|-------|--------|------|
+| 1 | The window opens on the project list | confirmed | |
+
+- **Cleanup:** worktree removed, branch deleted; Stoa's main at {sha} before and after.
+
+## Audit
+
+_Written by `test-audit` on {date}._
+
+| Check | Result | Detail |
+|-------|--------|--------|
+| Every DoD item and Tests line has a test or an owner check | ✓ | |
+| Every planned test exists and passes | ✓ | |
+| Every contract the phase touched is pinned by a test | ✓ | |
+| No test touches the network or a real Agent SDK | ✓ | |
+| No skipped or xfailed test | ✓ | |
+| Every page rule of TESTING.md has a test | ✓ | |
+| Every owner check is confirmed or waived | ✓ | |
+
+**Findings:**
+
+| # | Severity | Finding | Recommendation |
+|---|----------|---------|----------------|
+| 1 | 🟠 MEDIUM | … | FIX NOW / DEFER → {home} |
+```
+
+- **Item ids:** the plan's rows are numbered once and never renumbered. A row added later takes the next
+  number.
+- **Severities** are the review's: 🔴 HIGH, 🟠 MEDIUM, 🟡 LOW. The review copies each finding into its own
+  ranked table.
