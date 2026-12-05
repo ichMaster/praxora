@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import GIT_EMAIL, GIT_LOCATION, make_repo, run_git
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,3 +76,9 @@ def test_the_home_guard_clears_gits_location_variables(git_repo, tmp_path):
         text=True,
     )
     assert done.returncode == 0, done.stdout + done.stderr
+
+
+def test_a_failing_git_command_says_why(tmp_path):
+    """The error holds git's own message, not only the exit status (code review v0.2 #3)."""
+    with pytest.raises(subprocess.CalledProcessError, match="not a git repository"):
+        run_git(tmp_path, "status")

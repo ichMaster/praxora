@@ -41,8 +41,19 @@ GIT_LOCATION = (
 )
 
 
+class GitError(subprocess.CalledProcessError):
+    """A git command a test ran failed. Its message holds the folder and git's own error output."""
+
+    def __init__(self, done: subprocess.CompletedProcess[str], cwd: Path) -> None:
+        super().__init__(done.returncode, done.args, done.stdout, done.stderr)
+        self.cwd = cwd
+
+    def __str__(self) -> str:
+        return f"{super().__str__()} in {self.cwd}: {(self.stderr or '').strip()}"
+
+
 def run_git(cwd: Path, *args: str) -> str:
-    """Run one git command in `cwd` and return its stdout; raise on a non-zero exit."""
+    """Run one git command in `cwd` and return its stdout; on failure raise `GitError` with git's message."""
     env = {
         **{name: value for name, value in os.environ.items() if name not in GIT_LOCATION},
         "GIT_AUTHOR_NAME": GIT_NAME,
@@ -52,7 +63,9 @@ def run_git(cwd: Path, *args: str) -> str:
         "GIT_CONFIG_NOSYSTEM": "1",
         "GIT_TERMINAL_PROMPT": "0",
     }
-    done = subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True)
+    done = subprocess.run(["git", *args], cwd=cwd, env=env, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise GitError(done, cwd)
     return done.stdout.strip()
 
 
