@@ -10,6 +10,7 @@ dependencies = []
 [dependency-groups]
 dev = [
     "pytest>=8.3",
+    "pytest-playwright>=0.6",
     "ruff>=0.8",
 ]
 
@@ -20,7 +21,14 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests", "tracking"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 xfail_strict = true
+filterwarnings = [
+    # pytest-playwright's own base_url fixture; not Praxora's code.
+    "ignore:Session-scoped fixtures defined as instance methods:DeprecationWarning",
+]

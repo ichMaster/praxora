@@ -90,6 +90,7 @@ in a Docker container on the Linux box and the window is an application on the M
 | Plain JavaScript, HTML, CSS | page | no framework, no bundler, no build step |
 | xterm.js, highlight.js, markdown-it, diff2html | page | terminal, code highlighting, Markdown, diffs; vendored into `app/web/vendor/` |
 | ruff + pytest | gates | lint and the unit and contract tests; the Agent SDK is faked, no test calls a paid API |
+| Playwright (pytest-playwright) | gates, from v0.2 | the page tests, in the installed Chrome, inside `uv run pytest` ([TESTING.md](TESTING.md)) |
 
 The stack has the same shape as the agent-arena-sandbox dashboard: Python on the server and a page without
 a build step.

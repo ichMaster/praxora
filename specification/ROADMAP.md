@@ -166,9 +166,9 @@ run on.
     `review-and-fix-issues` takes it as an input.
 - The three skills wired into `generate-issues`, `execute-issues`, `ship-phase` and
   `review-and-fix-issues`, and into CLAUDE.md §Delivery workflow.
-- `pyproject.toml` (uv, Python 3.11+; dev `ruff`, `pytest`) and `tests/conftest.py` with the shared
-  fixtures TESTING.md names (a temporary git repository with a commit, a branch and a tag; a temporary
-  projects folder). The gates run from this phase on.
+- `pyproject.toml` (uv, Python 3.11+; dev `ruff`, `pytest`, `pytest-playwright` for the page tests, decided
+  2026-12-05) and `tests/conftest.py` with the shared fixtures TESTING.md names (a temporary git repository
+  with a commit, a branch and a tag; a temporary projects folder). The gates run from this phase on.
 - Tests that run in several worktrees at once: `execute-issues` runs the issues of a wave in parallel
   worktrees, so tests use temporary folders and port 0 only, and write nothing to `~/.praxora` or the
   real projects folder (ARCHITECTURE §Delivery pipeline).

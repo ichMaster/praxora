@@ -6,7 +6,7 @@ import os
 import pwd
 from pathlib import Path
 
-from conftest import GIT_EMAIL, run_git
+from tests.conftest import GIT_EMAIL, run_git
 
 
 def real_home() -> Path:
