@@ -38,7 +38,9 @@ regeneration runs**. Never reset them.
    the shapes of the routes, messages and files the phase touches, and
    [specification/ACCESS.md](../../../specification/ACCESS.md) for the access table. For any work on the page,
    read [specification/UX.md](../../../specification/UX.md), what each screen shows and does, and the design
-   handoff in `specification/design/` (from v0.1). For the tests, read `specification/TESTING.md` (from v0.2).
+   handoff in `specification/design/` (from v0.1). For the tests, read `specification/TESTING.md` (from v0.2)
+   and the **Test plan** section of `specification/implementation/vA.B-testing.md`, written by `/test-plan`
+   (from v0.3). If the plan is missing for v0.3 or later, stop and ask for `/test-plan vA.B` first.
    The scope fence is the phase itself, the version's out-of-scope list and the non-goals: never pull a later
    phase's work in early, and never add what no phase asks for.
 4. Read `CLAUDE.md` for the acceptance gates and the rules that are easy to break.
@@ -119,6 +121,14 @@ is a coherent, independently verifiable slice:
   resolution, ignore rules, git output parsing, the chat message mapping, the permission round-trip, the
   fuzzy file search, document grouping, decision records, the roadmap parser. The Agent SDK is faked, git
   runs against a temporary repository, and no test touches the network or a paid API.
+- **Tests from the plan** (from v0.3). Each row of the Test plan goes to exactly one issue: the issue that
+  builds what the row tests.
+  - The issue's **Tests:** criterion names the rows by number, with their files and names, and its **Files**
+    line includes the test files.
+  - An owner row becomes a **Manual (owner):** criterion of its issue.
+  - A new fixture goes to the first issue that needs it.
+  - No row is left without an issue. A test the issue needs that the plan lacks is added to the issue, and
+    named in the report so the plan can be updated.
 - **Manual DoD checks** from ROADMAP.md go into the acceptance criteria as **Manual (owner):** items. The
   executor cannot pass them on its own.
 - **Contract changes:** a change to anything in ARCHITECTURE.md **§Contracts** carries the ARCHITECTURE.md
@@ -191,7 +201,7 @@ Wave 1: PRAX-{first} · Wave 2: PRAX-{…}, PRAX-{…} · Wave 3: PRAX-{…}.
 
 **Acceptance criteria:**
 - [ ] {functional criterion}
-- [ ] **Tests:** {the unit tests added, with the Agent SDK faked and git on a temporary repository}
+- [ ] **Tests:** {plan rows #n, #m: `tests/…::test_…`; the SDK faked, git on a temporary repository}
 - [ ] **Contract:** {contract + the test that pins it + the ARCHITECTURE.md and CONTRACTS.md updates} — *(only if a contract changes)*
 - [ ] **Gates:** {which of lint / tests apply}
 - [ ] **Manual (owner):** {DoD check from ROADMAP.md §vA.B} — *(only where the DoD needs the running application or Stoa)*

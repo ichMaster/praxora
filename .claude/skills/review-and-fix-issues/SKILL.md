@@ -16,9 +16,10 @@ One loop over the codebase: **review → recommend → fix → record.**
 The recommendations and the results live in **one document**.
 
 Under `/ship-phase` it runs **after** the owner has tried the phase build (the order: build → the owner's
-trial → review and fixes → release). A finding from the owner's trial, or a line in `docs/FRICTION.md`, is an
-input to the review; a friction line it fixes is marked with the fix commit. The fixes ship with the release,
-never on their own.
+trial → test audit → review and fixes → release). A finding from the owner's trial, a finding of the phase's
+test audit (the Audit section of `vA.B-testing.md`, from v0.3), or a line in `docs/FRICTION.md`, is an input
+to the review; a friction line it fixes is marked with the fix commit. The fixes ship with the release, never
+on their own.
 
 This skill fixes only small, in-scope, high-value findings. It **never** bumps the version or cuts a
 release (that stays with `/release-version`), and it never pulls deferred or larger work forward without
@@ -48,6 +49,10 @@ flagging it.
 3. **Green baseline:** run the automated gates (`uv run ruff check .`, `uv run pytest`). If the suite is
    **red or flaky**, say so. Fix a clear flake first (small, its own commit) or raise it and ask. **Never
    review or fix on top of a red suite.**
+4. **The test audit** (a phase target, from v0.3): read the Audit section of
+   `specification/implementation/vA.B-testing.md`, written by `/test-audit`. Each of its findings becomes a
+   finding of this review, with the audit's severity unless the review has a reason to change it. Under
+   `/ship-phase`, a missing audit stops the review: run `/test-audit vA.B` first.
 
 ### Step 1: Critical code review
 

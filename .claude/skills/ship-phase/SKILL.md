@@ -1,6 +1,6 @@
 ---
 name: ship-phase
-description: Full GitHub-backed delivery pipeline over ROADMAP phases. Takes one selector or a comma-separated LIST of phases/versions/ranges (e.g. v0.7, v0, v0.5-v0.8). The list names TARGETS - missing earlier phases are added automatically, the set is de-duplicated, sorted into roadmap order, and already-released phases are skipped. Per phase - generate-issues (with reconcile), upload-issues, execute-issues (the issues in parallel waves by the dependency table, each in a forked subagent with the full context and its own worktree), the OWNER TRIES the build (on Stoa for the application phases), review-and-fix-issues, then release-version A.B.0. At the END of the run a HARDEN sweep runs BY DEFAULT (opt out with --no-harden). Gated; stops on failure; pauses only for the owner's trial and owner-run steps.
+description: Full GitHub-backed delivery pipeline over ROADMAP phases. Takes one selector or a comma-separated LIST of phases/versions/ranges (e.g. v0.7, v0, v0.5-v0.8). The list names TARGETS - missing earlier phases are added automatically, the set is de-duplicated, sorted into roadmap order, and already-released phases are skipped. Per phase - test-plan (from v0.3), generate-issues (with reconcile), upload-issues, execute-issues (the issues in parallel waves by the dependency table, each in a forked subagent with the full context and its own worktree), the OWNER TRIES the build (owner-trial on a Stoa trial branch for the application phases), test-audit (from v0.3), review-and-fix-issues, then release-version A.B.0. At the END of the run a HARDEN sweep runs BY DEFAULT (opt out with --no-harden). Gated; stops on failure; pauses only for the owner's trial and owner-run steps.
 ---
 
 # Skill: Ship Phase — the full delivery pipeline
@@ -18,14 +18,17 @@ PLAN = selectors → phases → de-duplicated → + missing earlier phases → s
 
 for each PHASE vA.B in PLAN (in order):
     0. RECONCILE  — ground vA.B in the real implementation + all prior fixes (inside generate-issues)
-    1. generate-issues vA.B
+   0b. test-plan vA.B               (from v0.3: every DoD item → a test or an owner check)
+    1. generate-issues vA.B         (each issue's tests come from the plan)
     2. upload-issues @specification/implementation/vA.B-issues.md
     3. execute-issues vA.B::phase   (waves by the dependency table: one fork per issue, each with the full
                                      context in its own worktree → merge one commit per issue → gates on
                                      the merged result → push → close the code issues)
     4. OWNER TRIES it               ← the owner's pause: the Manual (owner) DoD, confirmed or waived
-                                      (plus any owner step agreed at the start of step 3)
-    5. review-and-fix-issues vA.B   (review → ranked doc → fix-now fixes → same doc)
+                                      (plus any owner step agreed at the start of step 3);
+                                      owner-trial vA.B on a Stoa trial branch for v0.4–v0.15
+   4b. test-audit vA.B              (from v0.3: the tests against TESTING.md and the plan)
+    5. review-and-fix-issues vA.B   (review → ranked doc, the audit's findings included → fix-now fixes)
     6. release-version A.B.0        ← RELEASE PER PHASE (tag vA.B.0); from v0.6.0 the new Stable
     → REPORT the phase to chat
 → END OF RUN: HARDEN (harden-findings <plan scope> --release) — BY DEFAULT, skipped with --no-harden
@@ -142,7 +145,11 @@ sub-skill through the **Skill tool** and follow its instructions fully.
 0. **RECONCILE.** This happens inside `generate-issues` (its Step 0.5). It reads the real code, the
    earlier execution reports, the earlier code-review docs ("Fixes applied", "Architecture impact") and
    `docs/FRICTION.md`. Where fixes moved the code away from ARCHITECTURE.md, the code is ground truth.
-1. **`generate-issues vA.B`** writes `specification/implementation/vA.B-issues.md`.
+0b. **`test-plan vA.B`** (from v0.3) writes the Test plan section of
+   `specification/implementation/vA.B-testing.md`: every DoD item and Tests line mapped to a test or an owner
+   check ([TESTING.md](../../../specification/TESTING.md)), and commits it.
+1. **`generate-issues vA.B`** writes `specification/implementation/vA.B-issues.md`, giving each issue its
+   tests from the plan.
 2. **`upload-issues @specification/implementation/vA.B-issues.md`** creates the GitHub issues, labels and
    dependency comments, and `vA.B-github-report.md`, and commits them.
 3. **`execute-issues vA.B::phase`** runs the code issues in waves by the issues file's dependency table.
@@ -156,19 +163,27 @@ sub-skill through the **Skill tool** and follow its instructions fully.
    (owner trial, PRAX-###)` commit each, gates green) before the review. Then finish `execute-issues` as its
    Steps 3 and 5 say: close each issue whose checks are confirmed or waived, the `ops` issues included, and
    write, commit and push `vA.B-execution-report.md`.
-5. **`review-and-fix-issues vA.B`** writes the ranked review doc, fixes only the FIX NOW items (with
-   regression tests) and records them in that same doc.
+
+   For the phases tried on Stoa (v0.4–v0.15), the trial is **`owner-trial vA.B`**:
+   - it creates the trial branch and its worktree in the projects folder;
+   - it hands the checklist over and records each answer in the testing document;
+   - it removes the worktree and the branch.
+4b. **`test-audit vA.B`** (from v0.3) writes the Audit section of the testing document: the phase's tests
+   against TESTING.md and the plan, with ranked findings.
+5. **`review-and-fix-issues vA.B`** writes the ranked review doc, the audit's findings included, fixes only
+   the FIX NOW items (with regression tests) and records them in that same doc.
 6. **`release-version A.B.0`** bumps the version, updates the phase's Status in ROADMAP.md, tags `vA.B.0`
    and pushes.
 
 **Gate the hand-offs:**
 
+- generate only after the test plan is committed (from v0.3);
 - upload only after generate wrote the file;
 - execute only after the issues exist;
 - the owner's trial only after every code issue is merged with green gates (closed, or open as
   `awaiting owner`);
-- review only after the owner has tried the build (each check confirmed or waived), every issue is closed
-  and the execution report is committed;
+- review only after the owner has tried the build (each check confirmed or waived), every issue is closed,
+  the execution report is committed, and, from v0.3, the test audit is committed;
 - release only after the review's fix-now items are committed and the gates are green;
 - start the next phase only after this one is released.
 
@@ -223,8 +238,8 @@ outcome, anything that stopped early and what remains, and what's next.
   waived) by the owner, never assumed. Never touch Stoa's main branch or Stable.
 - **Pause for real decisions:** an id or tag collision, an overwrite-or-append prompt, a held HARDEN
   finding, a failure. Routine confirmations run straight through.
-- **Delegate, never duplicate.** This skill sequences `generate-issues`, `upload-issues`, `execute-issues`,
-  `review-and-fix-issues`, `release-version` and `harden-findings`, and adds gating; it has no logic of its
-  own.
+- **Delegate, never duplicate.** This skill sequences `test-plan`, `generate-issues`, `upload-issues`,
+  `execute-issues`, `owner-trial`, `test-audit`, `review-and-fix-issues`, `release-version` and
+  `harden-findings`, and adds gating; it has no logic of its own.
 - **The plan is roadmap-ordered and dependency-complete, always.** De-duplicate, fill the earlier phases,
   sort into ROADMAP file order, then drop the released ones. Report the fill, the reordering and the skips.

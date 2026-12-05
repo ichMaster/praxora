@@ -515,9 +515,13 @@ logged in. There is no offline flow.
   reruns the gates on the merged result after each, and sends an issue back on a conflict or a red gate.
   At most three forks run at once by default. Phases stay sequential. Issues that change the same file
   are never in one wave, so `generate-issues` names each issue's files and makes such issues dependent.
-- **The testing skills** (from v0.2, [TESTING.md](TESTING.md)). `test-plan` runs before step 1,
-  `owner-trial` is the owner's trial between steps 3 and 4, and `test-audit` runs before step 4. All three
-  write one document per phase, `vA.B-testing.md`, in the structure TESTING.md gives it.
+- **The testing skills** (built in v0.2, used from v0.3, [TESTING.md](TESTING.md)):
+  - `test-plan` runs before step 1, and `generate-issues` gives each issue its tests from the plan;
+  - `owner-trial` is the owner's trial between steps 3 and 4, on a Stoa trial branch in a worktree it
+    creates and removes;
+  - `test-audit` runs before step 4, and `review-and-fix-issues` takes its findings as input.
+
+  All three write one document per phase, `vA.B-testing.md`, in the structure TESTING.md gives it.
 - **The issues file and GitHub.** The issues file is the generated record in the repository; GitHub
   Issues hold each issue's status and its link to the closing commit.
 - **Hand-offs are gated.** Release happens only when fix-now items are committed, the gates are green and

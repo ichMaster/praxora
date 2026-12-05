@@ -130,10 +130,15 @@ project-independent plugin (ROADMAP §v1).
   **Stable**, the copy the owner works with; switching it is the owner's step (`uv tool install --force
   git+ssh://git@github.com/ichMaster/praxora@vA.B.C`; from v6.1 `praxora-deploy stable vA.B.C` on the Linux
   box).
+- **Testing:** [specification/TESTING.md](specification/TESTING.md) is the strategy. Three skills write one
+  document per phase, `specification/implementation/vA.B-testing.md`, from v0.3 on:
+  - `/test-plan` maps every DoD item to a test or an owner check before the issues;
+  - `/owner-trial` runs the owner's trial on a Stoa trial branch in a worktree it creates and removes;
+  - `/test-audit` checks the tests before the review.
 - **GitHub only.** `/ship-phase <selector>` (a phase `vA.B`, a version `vA`, or a range) runs
-  `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build** (on Stoa for the
-  application phases) →
-  `/review-and-fix-issues` → `/release-version` for each phase, then `/harden-findings` at the end of the
-  run. There is no offline flow: the work needs `gh` logged in and the GitHub remote.
+  `/test-plan` → `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build**
+  (`/owner-trial` on Stoa for the application phases) → `/test-audit` → `/review-and-fix-issues` →
+  `/release-version` for each phase, then `/harden-findings` at the end of the run. There is no offline
+  flow: the work needs `gh` logged in and the GitHub remote.
 - **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase` or
   `/harden-findings --release`.

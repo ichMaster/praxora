@@ -290,9 +290,10 @@ one numbered checklist, with the commit to try. When `ship-phase` runs this skil
 4 (the owner tries it): hand the list over and continue there.
 
 - **Where:** as the phase's Manual (owner) DoD says. For v0.4–v0.15: Dev (`uv run praxora`) on a Stoa trial
-  branch in a separate worktree, which `owner-trial` makes and removes with its branch. v0.1 is the static
-  page, opened from the file in a browser next to the handoff; v0.2–v0.3 have no application to try
-  (TESTING.md and the testing skills; the dashboard); v0.16 is tried
+  branch in a separate worktree. **Run `/owner-trial vA.B`**: it makes the branch and the worktree, hands
+  the checklist over, records each answer in the Owner trial section of `vA.B-testing.md`, and removes the
+  worktree with its branch. v0.1 is the static page, opened from the file in a browser next to the handoff;
+  v0.2–v0.3 have no application to try (TESTING.md and the testing skills; the dashboard); v0.16 is tried
   with this repository open in Dev. Never touch Stoa's main branch or Stable.
 - **Recording:** each check is `confirmed by owner`, `waived` or `pending owner`.
 - **Confirmed or waived:** close the issue with the summary of 2c.
