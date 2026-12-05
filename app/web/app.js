@@ -154,7 +154,7 @@
     screen: 'chat', theme: 'system', conn: 'ok', mode: 'default', update: 'shown', head: 'main',
     views: Object.assign({}, DEFAULT_VIEWS), docks: Object.assign({}, NO_DOCKS),
     sizes: { left: 300, right: 460, bottom: 250 }, layout: 'one', menu: null, dragging: null, dropHover: null,
-    index: false
+    themeMenu: false, index: false
   };
   PX.state = S;
 
@@ -167,6 +167,7 @@
     if (q.get('view')) S.views[S.screen] = q.get('view');
     for (const g of GLOBALS) if (q.get(g.key)) S[g.key] = q.get(g.key);
     if (q.get('index') === '1') S.index = true;
+    if (q.get('thememenu') === '1') S.themeMenu = true;
   }
 
   function whereIs(id) {
@@ -217,6 +218,7 @@
     const isProjects = S.screen === 'projects';
     const frame = h('div', { class: 'px-window' },
       isProjects ? projectsFrame() : projectFrame(),
+      S.themeMenu ? themeMenu() : null,
       S.conn === 'gone' ? serverGone() : null);
     root.replaceChildren(frame, mockSwitcher());
   }
@@ -251,7 +253,8 @@
         h('span', { class: 'px-faint' }, '/'),
         h('span', { class: 'px-muted' }, 'Projects'),
         h('span', { style: 'flex:1' }),
-        S.conn === 'lost' ? h('span', { class: 'px-conn' }, icon('wifi-slash'), 'Reconnecting') : null),
+        S.conn === 'lost' ? h('span', { class: 'px-conn' }, icon('wifi-slash'), 'Reconnecting') : null,
+        themeButton()),
       S.conn === 'lost' ? reconnectBanner(false) : null,
       h('div', { class: 'px-body-projects' }, panelHost('projects', view, false, 'main'))
     ];
@@ -273,11 +276,36 @@
         : h('button', { class: 'px-chip-mode', onClick: openModeMenu }, icon(m[1], { size: 14 }), m[0]),
       h('span', { style: 'flex:1' }),
       S.update !== 'none'
-        ? h('button', { class: 'px-update-pill', onClick: () => { S.update = S.update === 'open' ? 'shown' : 'open'; render(); } },
+        ? h('button', { class: 'px-update-pill', onClick: () => { S.update = S.update === 'open' ? 'shown' : 'open'; S.themeMenu = false; render(); } },
             h('span', { class: 'px-update-dot' }), 'Project changed',
             h('span', { class: 'px-muted' }, '5 files · 2 commits'), icon('caret-down', { size: 12 }))
         : null,
-      S.conn === 'lost' ? h('span', { class: 'px-conn', style: 'height:26px;padding:0 6px' }, icon('wifi-slash', { size: 14 }), 'Reconnecting') : null);
+      S.conn === 'lost' ? h('span', { class: 'px-conn', style: 'height:26px;padding:0 6px' }, icon('wifi-slash', { size: 14 }), 'Reconnecting') : null,
+      themeButton());
+  }
+
+  // The theme button (UC-35): System follows the system's appearance; Light and Dark override it. The server
+  // keeps the choice (PUT /api/settings, from v0.4); the static page keeps it until the page reloads.
+  const THEMES = [['system', 'circle-half', 'System', 'Follows the system'], ['light', 'sun', 'Light', ''], ['dark', 'moon', 'Dark', '']];
+  function themeButton() {
+    const t = THEMES.find((x) => x[0] === S.theme) || THEMES[0];
+    return h('button', { class: ['px-theme-btn', S.themeMenu && 'is-open'], title: 'Theme: ' + t[2],
+      onClick: () => { S.themeMenu = !S.themeMenu; if (S.update === 'open') S.update = 'shown'; render(); } },
+      icon(t[1], { size: 16 }));
+  }
+  function themeMenu() {
+    const close = (e) => { if (e) e.preventDefault(); S.themeMenu = false; render(); };
+    return [
+      h('div', { class: 'px-menu-catcher', onClick: close, onContextmenu: close }),
+      h('div', { class: 'px-dock-menu px-theme-menu' },
+        h('div', { class: 'px-dock-menu-head' }, 'Theme'),
+        THEMES.map(([id, ic, label, sub]) => h('button', { class: ['px-dock-menu-item', S.theme === id && 'is-here'],
+          onClick: () => { S.theme = id; S.themeMenu = false; render(); } },
+          icon(ic, { size: 15, style: 'justify-self:center' }),
+          h('span', { class: 'px-theme-label' }, h('span', null, label), sub ? h('span', { class: 'px-theme-sub' }, sub) : null),
+          S.theme === id ? icon('check', { size: 13, color: 'var(--px-accent-text)' }) : h('span'))),
+        h('div', { class: 'px-dock-menu-foot' }, 'Praxora keeps the choice for the next launch.'))
+    ];
   }
 
   function railItem(x) {
@@ -518,7 +546,7 @@
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (S.theme === 'system') applyTheme(); });
     window.addEventListener('keydown', (e) => {
       if (e.key === '`' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { S.index = !S.index; render(); }
-      if (e.key === 'Escape' && S.menu) { S.menu = null; render(); }
+      if (e.key === 'Escape' && (S.menu || S.themeMenu)) { S.menu = null; S.themeMenu = false; render(); }
     });
     let t;
     window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(render, 120); });

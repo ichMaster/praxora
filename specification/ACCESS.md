@@ -11,11 +11,12 @@ What each route and socket of the server may write, and which git operations it 
   the server's write function, which refuses a path the table does not list for that route.
 - **Writes.** Paths are relative to the open project's root, in glob syntax, and pass the path rule
   (ARCHITECTURE.md §Contracts). `anything` means any path the owner's user can write, in the project or
-  outside it; the server does not bound it. Two routes write outside a project. The clone route writes a
+  outside it; the server does not bound it. Three routes write outside a project. The clone route writes a
   new folder directly inside the projects folder (`projects_dir`, ARCHITECTURE.md §Components), written
   `{projects_dir}/*` in `access.toml`, and the projects folder itself when it is missing, written
   `{projects_dir}`. The attachments route (v0.12) writes one new folder per attached file in Praxora's own
-  `~/.praxora/attachments/`, written `{attachments_dir}/*`.
+  `~/.praxora/attachments/`, written `{attachments_dir}/*`. The settings route (v0.4) writes Praxora's own
+  `~/.praxora/settings.json`, written `{settings_file}`.
 - **Git.** `none`: no git command. `read`: commands that change nothing — HEAD, refs, the index and the
   working tree stay as they were. `clone`: `git clone` into a new folder of the projects folder, then read
   commands in it. `any`: every git command. No route changes the git state of an existing repository; only the
@@ -35,6 +36,8 @@ What each route and socket of the server may write, and which git operations it 
 | `POST /api/projects/clone` | v0.4 | a new folder in the projects folder, and the projects folder itself if it is missing | clone | a GitHub URL only, passed to git after `--`; the owner's own git credentials |
 | `POST /api/projects/open` | v0.4 | nothing | read | opens a project in this window, once (from v6.1 it replaces the open one after the owner confirms) |
 | `GET /api/project` | v0.4 | nothing | read | name, root, current branch |
+| `GET /api/settings` | v0.4 | nothing | none | the theme; also before a project is open |
+| `PUT /api/settings` | v0.4 | `~/.praxora/settings.json` | none | never in the project |
 | `GET /api/tree`, `GET /api/file` | v0.7 | nothing | read | the ignore rules |
 | `WS /ws/events` | v0.7 | nothing | read | the file index and the git snapshot; from v0.16 also the runs folder; Praxora never fetches |
 | `GET /api/git/log`, `GET /api/git/commit/{sha}`, `GET /api/git/status` | v0.8 | nothing | read | history, diffs, uncommitted changes |

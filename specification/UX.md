@@ -31,12 +31,13 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
 - **The project window** (v0.4): after a project is opened, for the rest of the window's life.
   - **The header**, always visible: the project's name and current branch; the permission mode, marked
     clearly when it is Bypass permissions (v0.6); the update notice when there is one (v0.7); the
-    connection state when the server cannot be reached.
+    connection state when the server cannot be reached; the theme button (v0.4, UC-35).
   - **The panels**, one in the main area at a time, and up to three more docked beside it, on the left, on
     the right and at the bottom (UC-34): Chat, Files, Commits and Terminal (v0.4, empty until their phases),
     Documents (v0.13), Decisions (v0.14), Roadmap (v0.15), Run (v0.16). Wherever a panel moves, it keeps
     what it shows: the conversation, the open file, the scroll position, the running shells.
-- **Light and dark** (v0.4): the page follows the system's appearance; it has no control for it.
+- **Light and dark** (v0.4): the page follows the system's appearance until the owner picks Light or Dark
+  with the theme button at the right of the header, on the project list and in the project window (UC-35).
 - **Links between panels:** a file path in the chat opens the file in Files (v0.13); the Open button of a tool
   card that wrote a Markdown document opens it in Documents (v0.13); a question the agent asks opens in
   Decisions (v0.14); an artifact in the Roadmap opens in Documents or Commits (v0.15); an issue in the Run
@@ -47,7 +48,7 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
 | Area | Use cases |
 |---|---|
 | Projects | UC-01 Open a project · UC-02 Add a project from GitHub |
-| Window | UC-34 Open a panel beside the main one |
+| Window | UC-34 Open a panel beside the main one · UC-35 Choose light or dark |
 | Chat | UC-03 Ask the agent · UC-04 Come back to a running reply · UC-05 Follow the agent's work · UC-06 Answer a permission prompt · UC-07 Change the permission mode · UC-08 Stop a turn · UC-09 Resume a session or start a new one · UC-10 Point the agent at a file · UC-11 See the turn's plan and usage · UC-30 Choose the model and the effort · UC-31 See how full the context is · UC-32 Run a command from the list · UC-33 Attach a file or an image |
 | Files | UC-12 Read a file · UC-13 Read a Markdown document · UC-14 Edit a file by hand |
 | Changes | UC-15 See changes made in parallel and update the views |
@@ -119,6 +120,20 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
 
 **Result:** the owner sees up to four panels at once, for example the chat beside the files. The
 arrangement is the page's view state, like a scroll position.
+
+#### UC-35 Choose light or dark (v0.4)
+
+**Starts when** the owner clicks the theme button at the right of the header, on the project list or in the
+project window.
+
+1. The menu offers **System**, which follows the system's appearance, **Light** and **Dark**, and marks the
+   current one.
+2. The page switches at once. Under System it switches again whenever the system's appearance changes.
+
+**Variations**
+- The page opened in a browser with Copy browser link shows the same theme.
+
+**Result:** the server keeps the choice in `~/.praxora/settings.json`; the next launch opens with it.
 
 ### Chat
 

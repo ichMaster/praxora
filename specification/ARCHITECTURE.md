@@ -291,6 +291,7 @@ endpoints. Their request and response shapes and every socket message are in [CO
 | `POST /api/projects/clone` | Clone a GitHub repository into the projects folder | v0.4 |
 | `POST /api/projects/open` | Open a project in this window, once (from v6.1, replace the open one after the owner confirms) | v0.4 |
 | `GET /api/project` | The open project: name, root path, current branch | v0.4 |
+| `GET /api/settings`, `PUT /api/settings` | Praxora's settings: the theme | v0.4 |
 | `GET /api/tree?path=` | One folder of the tree | v0.7 |
 | `GET /api/file?path=` | File content, type and its `vscode://` link | v0.7 |
 | `WS /ws/events` | The change set and the update notice (§Change detection) | v0.7 |
@@ -698,6 +699,8 @@ in [CONTRACTS.md](CONTRACTS.md):
 - **`~/.praxora/config.toml`** (v0.4): `projects_dir`, the projects folder; `~/praxora-projects` when the file
   or the key is missing. From v6.1, `[environments.stable]` and `[environments.dev]` with their box and port
   ([DEPLOYMENT.md](DEPLOYMENT.md)).
+- **`~/.praxora/settings.json`** (v0.4): Praxora's own settings, written only by `PUT /api/settings`: the
+  theme, `system`, `light` or `dark`.
 - **The environments** (v6.1): the token file `~/.praxora/<env>/token` (mode 0600, a new token at each start
   of the container), the published ports on `127.0.0.1` only, the mounts, and no Docker socket in the
   container. Pinned by tests of the token file, of the application's start sequence and of the compose file,
@@ -736,6 +739,8 @@ in [CONTRACTS.md](CONTRACTS.md):
 
 - **Praxora's configuration:** `~/.praxora/config.toml`, written by the owner (`projects_dir`). Praxora
   reads it and never writes it.
+- **Praxora's settings** (v0.4): `~/.praxora/settings.json`, the choices the owner makes in the page (the
+  theme), written by Praxora.
 - **In the project:** `.praxora/documents.yaml` (v0.13), written by the owner and only read by Praxora;
   `.praxora/decisions.jsonl` and the generated `specification/DECISIONS.md` (v0.14), written by Praxora.
 - **Agent sessions:** kept by Claude Code itself. Praxora lists them through the SDK's `list_sessions` and

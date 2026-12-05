@@ -106,10 +106,10 @@ git services run against a temporary git repository.
 ## Contracts
 
 The list lives in **ARCHITECTURE.md §Contracts** (the HTTP API; the chat, terminal and events socket
-messages; the launch token rule; `~/.praxora/config.toml`; the environments; the event log; the path
-rule; the access table; the Agent SDK session options; `documents.yaml`; the decision record; the roadmap
-format), and the shapes are written out in **specification/CONTRACTS.md**. Changing one updates
-ARCHITECTURE.md, CONTRACTS.md and the test that pins it, in the same commit.
+messages; the launch token rule; `~/.praxora/config.toml`; `~/.praxora/settings.json`; the environments;
+the event log; the path rule; the access table; the Agent SDK session options; `documents.yaml`; the
+decision record; the roadmap format), and the shapes are written out in **specification/CONTRACTS.md**.
+Changing one updates ARCHITECTURE.md, CONTRACTS.md and the test that pins it, in the same commit.
 
 ## Delivery workflow (skills)
 

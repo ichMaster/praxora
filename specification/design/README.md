@@ -31,8 +31,8 @@ adopts it. [UX.md](../UX.md) says what the page does; this folder says how it lo
   the main panel, from the rail's menu or by dragging its icon onto an edge; docks resize; a narrow dock
   shows the panel's compact layout. UX.md's "one panel shown at a time" became "one in the main area, up to
   three docked beside it". Decided by the owner on 2026-12-05.
-- **Two themes**, dark and light, that follow the system's appearance; the page has no control for it, since
-  v0 has no settings screen (UX.md §Screens).
+- **Two themes**, dark and light, that follow the system's appearance; the handoff has no control for
+  them, and the page adds a theme button (below).
 - **The Open button of a Markdown Write card** opens the document in Documents (the handoff), not in Files
   (UX.md had Files); UC-22 changed.
 
@@ -66,9 +66,11 @@ mocks are illustrative. Each phase replaces its panel's sample data with what th
 
 ### Not in the handoff, built from its patterns
 
-The owner added these to v0 after the handoff (v0.11 and v0.12). The static page draws them from the
+The owner added these to v0 after the handoff (v0.4, v0.11 and v0.12). The static page draws them from the
 handoff's own patterns, so no second Claude Design round was needed; the owner checks them with the rest.
 
+- **The theme button** (UC-35): an icon at the right of the header (half circle, sun or moon), opening a
+  menu built like the dock menu: System, Light, Dark.
 - **The model and effort selectors** (UC-30): two chips in the prompt box's footer beside the permission
   mode, each opening a menu built like the mode menu.
 - **The context meter** (UC-31): a ring and "42% · 84k / 200k" in the footer; it opens the categories that

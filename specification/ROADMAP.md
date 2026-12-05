@@ -281,6 +281,8 @@ of v0.1 connected to the server and tested as TESTING.md (v0.2) says.
   window). Until a project is open, the other routes and sockets answer that
   none is.
 - `GET /api/project`: the open project's name, root path and current branch.
+- `app/server/settings.py`: `GET /api/settings` and `PUT /api/settings`, the theme kept in
+  `~/.praxora/settings.json` (`system` while the file is missing); both work before a project is open.
 - `app/server/access.toml`: the access table from [ACCESS.md](ACCESS.md), with the rows of this phase's
   routes; each later phase adds the rows of its own routes and sockets. The server loads it at start,
   refuses to start if one of its routes or sockets is missing from it, and writes only through one write
@@ -288,7 +290,7 @@ of v0.1 connected to the server and tested as TESTING.md (v0.2) says.
 - `app/web/`: the static page of v0.1, connected to the server: the project list with Open and Add from
   GitHub, then the project window with the project's name and branch, the rail and four empty panels (Chat,
   Files, Commits, Terminal); the docks, so that any panel opens on the left, on the right or at the bottom of
-  the main one (UC-34); and the light or dark theme the system's appearance chooses ([UX.md](UX.md)); the
+  the main one (UC-34); and the theme button, System, Light or Dark (UC-35, [UX.md](UX.md)); the
   sample data of the other screens stays until their phases replace it. The page opens in an ordinary browser
   too.
 
@@ -301,6 +303,8 @@ of v0.1 connected to the server and tested as TESTING.md (v0.2) says.
 - (Manual, owner) Copy browser link opens the same page in an ordinary browser.
 - (Manual, owner) A panel opened on the right from the rail's menu, and another dragged to the bottom, work
   beside the main panel and resize.
+- (Manual, owner) Light, chosen with the theme button, is still on after the window is closed and Praxora
+  starts again; System follows the system's appearance.
 - A request without the token is refused; the server listens on `127.0.0.1` only.
 
 **Tests:** unit — the token check (in the header, in the WebSocket subprotocol, missing, in a query string —
@@ -308,9 +312,10 @@ refused), the free-port choice, the project list over a temporary folder (git re
 worktrees only), the clone against a local repository standing in for GitHub (no network), a clone into a
 missing projects folder creating it, a URL that is not GitHub's or starts with `-` refused, a clone into an
 existing folder refused, a second open refused, the other routes refused before a project is open, `GET
-/api/project` against a temporary git repository; the access table as a contract (`access.toml` matches the
-real routes and the ACCESS.md rows of the phases built so far; a write the table does not list is refused);
-lint green.
+/api/project` against a temporary git repository, the settings over a temporary home (a missing file is
+`system`, a theme other than `system`, `light` or `dark` refused); the access table as a contract
+(`access.toml` matches the real routes and the ACCESS.md rows of the phases built so far; a write the table
+does not list is refused); lint green.
 
 ### v0.5 — Chat: text only
 

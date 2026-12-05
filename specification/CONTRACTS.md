@@ -33,7 +33,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | Code | HTTP | When |
   |---|---|---|
   | `unauthorized` | 401 | the token is missing or wrong |
-  | `no_project` | 409 | any route or socket other than `GET /api/projects`, `POST /api/projects/clone` and `POST /api/projects/open`, before a project is open (`GET /api/project` included) |
+  | `no_project` | 409 | any route or socket other than `GET /api/projects`, `POST /api/projects/clone`, `POST /api/projects/open` and the settings routes, before a project is open (`GET /api/project` included) |
   | `bad_request` | 400 | a missing or malformed field, a clone URL that is not GitHub's |
   | `outside_project` | 400 | a path parameter that leaves the project root |
   | `not_found` | 404 | the project, path, commit, terminal, session, decision or run does not exist |
@@ -106,6 +106,18 @@ Response: the `GET /api/project` object.
 ```
 
 `branch` is `null` on a detached HEAD, and `head` is `null` in a repository with no commit.
+
+### Settings (v0.4)
+
+`GET /api/settings` answers Praxora's settings; `PUT /api/settings` takes the same object, keeps it in
+`~/.praxora/settings.json` (§Files) and answers it. Both work before a project is open.
+
+```json
+{"theme": "system"}
+```
+
+- **`theme`:** `system` (follow the system's appearance), `light` or `dark`; any other value is
+  `bad_request`.
 
 ### `GET /api/tree?path=` (v0.7)
 
@@ -529,6 +541,12 @@ host = "<ssh alias of the Linux box>"   # the Mac's application tunnels to it; t
 port = 8701                             # the default
 host = "<ssh alias of the Linux box>"
 ```
+
+### `~/.praxora/settings.json` (v0.4)
+
+Written by Praxora, through `PUT /api/settings` only; the shape of §Settings. A missing file, a missing
+key or a value Praxora does not know takes the default, `system`. The server replaces the file whole
+(write to a temporary file, then rename).
 
 ### The token file `~/.praxora/<env>/token` (v6.1)
 
