@@ -111,7 +111,7 @@ In `tests/page/conftest.py` (v0.2):
 | Fixture | Gives |
 |---|---|
 | `browser_type_launch_args` | The installed Chrome (`channel="chrome"`) when it exists, else Playwright's Chromium; `--browser-channel` overrides it. |
-| `open_page` | `open_page(query) → Loaded`: loads `app/web/index.html?<query>` and waits for the window. `Loaded` holds `page`, `errors` (console errors and uncaught page errors) and `outside_requests` (every request for anything outside `app/web/`). From v0.4 it opens the page from the server. |
+| `open_page` | `open_page(query) → Loaded`: loads `app/web/index.html?<query>` and waits for the window. `Loaded` holds `page`, `errors` (console errors and uncaught page errors) and `outside_requests` (every request, and every WebSocket, for anything outside `app/web/`). From v0.4 it opens the page from the server. |
 
 **Adding a fixture:**
 - A fixture used by one test file stays in that file.

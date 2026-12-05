@@ -102,3 +102,11 @@ def test_the_error_check_catches_a_thrown_error(open_page, page):
     page.add_init_script("window.addEventListener('load', () => { throw new Error('planted'); });")
     loaded = open_page("screen=chat&view=running")
     assert any("planted" in e for e in loaded.errors)
+
+
+def test_the_request_check_catches_a_websocket(open_page, page):
+    """The harness itself: a socket the page opens is reported like any request (code review v0.2 #2)."""
+    page.add_init_script("window.addEventListener('load', () => { new WebSocket('ws://127.0.0.1:9/'); });")
+    with page.expect_websocket():
+        loaded = open_page("screen=chat&view=running")
+    assert "ws://127.0.0.1:9/" in loaded.outside_requests

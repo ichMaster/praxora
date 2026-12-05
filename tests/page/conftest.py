@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import ConsoleMessage, Page, Request
+from playwright.sync_api import ConsoleMessage, Page, Request, WebSocket
 
 WEB = Path(__file__).resolve().parents[2] / "app" / "web"
 
@@ -53,7 +53,9 @@ class Loaded:
 def open_page(page: Page) -> Callable[[str], Loaded]:
     """`open_page("screen=chat&view=running")`: load the page with that query and wait for the window.
 
-    Collects console errors, uncaught page errors, and every request for anything outside app/web/.
+    Collects console errors, uncaught page errors, and every request and every WebSocket for anything outside
+    app/web/. Playwright reports a WebSocket through `websocket`, not `request` (code review v0.2 #2); opened
+    from the file, the page has no socket of its own, so every socket is outside.
     """
     loaded = Loaded(page)
     inside = WEB.as_uri() + "/"
@@ -66,9 +68,14 @@ def open_page(page: Page) -> Callable[[str], Loaded]:
         if not req.url.startswith(inside):
             loaded.outside_requests.append(req.url)
 
+    def on_websocket(ws: WebSocket) -> None:
+        if not ws.url.startswith(inside):
+            loaded.outside_requests.append(ws.url)
+
     page.on("console", on_console)
     page.on("pageerror", lambda exc: loaded.errors.append(f"pageerror: {exc}"))
     page.on("request", on_request)
+    page.on("websocket", on_websocket)
 
     def load(query: str = "") -> Loaded:
         loaded.errors.clear()
