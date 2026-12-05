@@ -44,7 +44,8 @@ Latest release: v0.1.0 (phase v0.1 — Design mocks).
 
 The planned layout is in ARCHITECTURE.md §Repository layout: `app/main.py` (the one process),
 `app/server/` (FastAPI modules), `app/web/` (the page, vendored libraries), `tracking/` (the run monitor,
-v0.3), `tests/`, `docs/FRICTION.md`. Python 3.11+ with uv; `pyproject.toml` arrives with v0.2.
+v0.3), `tests/` (the shared fixtures in `tests/conftest.py`), `docs/FRICTION.md`. Python 3.11+ with uv
+(`uv sync` creates the environment).
 
 - **Stable:** `praxora`, installed with `uv tool install` from a release tag.
 - **Dev:** `uv run praxora`, from this repository.
@@ -65,8 +66,8 @@ git services run against a temporary git repository.
 | Lint | `uv run ruff check .` | any Python change |
 | Tests | `uv run pytest` (one test: `uv run pytest tests/test_x.py::test_name`) | any Python change |
 
-- **Before v0.2** there is no `pyproject.toml`, so the gates are `n/a`, not passed. ruff and pytest are dev
-  dependencies, added by the issue that creates `pyproject.toml`.
+- **Both gates run on every change** from v0.2 on; ruff and pytest are dev dependencies in `pyproject.toml`.
+  Tests never write to the real home folder: an autouse fixture points `HOME` at a temporary folder.
 - **Manual gates:** the ROADMAP DoD items marked **Manual (owner)** need the running application, a real
   Claude session or Stoa. Claude may run read-only checks from the terminal; everything in the window, in
   a live Claude session or on Stoa is done or confirmed by the owner.
