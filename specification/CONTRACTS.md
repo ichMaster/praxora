@@ -743,4 +743,4 @@ placeholder the skill fills in.
 
 Every path in `sources` and `shared_files` exists: the commit that adds a source folder or a shared file adds
 it here. Pinned by `tests/contract/test_pipeline_config.py`: the keys and their shapes, the paths, the guide's
-sections, and that no skill names a value the configuration holds.
+sections, and that no skill names a value the configuration holds or a concrete phase or release number.

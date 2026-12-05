@@ -34,6 +34,10 @@ KEYS = {
     "runs": {"dir"},
 }
 
+# A concrete phase or release number: phases are project values too, so a skill says `vA.B` and names the
+# configuration key (code review v0.2 #4).
+PHASE_NUMBER = re.compile(r"(?<![\w.])v\d+\.\d+(?:\.\d+)?\b")
+
 # The guide's sections the skills send the reader to.
 GUIDE_SECTIONS = {
     "Implement", "Decompose", "Tests", "Test audit", "Security", "Review", "Owner trial", "Release",
@@ -137,6 +141,16 @@ def test_no_skill_names_a_project_value(skill: Path):
 
 
 @pytest.mark.parametrize("skill", SKILLS, ids=lambda path: path.parent.name)
+def test_no_skill_names_a_phase_number(skill: Path):
+    text = skill.read_text(encoding="utf-8")
+    found = [
+        f"{match.group()!r} on line {text[: match.start()].count(chr(10)) + 1}"
+        for match in PHASE_NUMBER.finditer(text)
+    ]
+    assert not found, f"{skill.parent.name} names phase numbers: {found}"
+
+
+@pytest.mark.parametrize("skill", SKILLS, ids=lambda path: path.parent.name)
 def test_every_skill_reads_the_configuration(skill: Path):
     assert ".claude/pipeline/config.yaml" in skill.read_text(encoding="utf-8")
 
@@ -156,3 +170,5 @@ def test_the_pattern_finds_a_value_and_skips_a_longer_word():
     assert pattern("app/", False).search("read `app/` first")
     assert not pattern("app/", False).search("webapp/ is elsewhere")
     assert pattern("Stoa", True).search("a stoa trial")
+    assert PHASE_NUMBER.search("runs from v0.3 on") and PHASE_NUMBER.search("tag v0.4.0.")
+    assert not PHASE_NUMBER.search("phase vA.B, release A.B.0, uv0.3")
