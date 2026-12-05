@@ -35,8 +35,8 @@ require changes to stay in sync with them. The specification is English only.
 
 ## Project status
 
-The repository holds the specification and the delivery skills; no application code exists yet. The next
-phase is v0.1 (Design mocks).
+The repository holds the specification, the delivery skills and the static page of v0.1 (`app/web/`, every
+screen on sample data, no server); the server code starts in v0.4. The next phase is v0.2 (Testing).
 
 Latest release: none yet.
 

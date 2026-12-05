@@ -90,7 +90,8 @@ written into the page, with no server and no request.
   screen and state, the window switches (theme, connection, permission mode, update notice, HEAD) and the
   docked layouts. The rail, the header's chips, the dock menu and the in-page links work too.
 - **Or from the address:**
-  `index.html?screen=chat&view=permission&theme=light&conn=lost&mode=bypass&update=open&head=detached&layout=full`.
+  `index.html?screen=chat&view=permission&theme=light&conn=lost&mode=bypass&update=open&head=detached&layout=full`;
+  `thememenu=1` opens the theme menu.
 - **Layout:** `app.js` and `style.css` are the window (header, rail, docks, overlays) and the patterns every
   panel shares; `tokens.css` is the handoff's tokens; `panels/<panel>.js` and `.css` are one screen each,
   with its sample data; `vendor/` holds the fonts, the icons and Nocturne.
