@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;display:flex;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <div style="width:{{ listW }};flex:none;display:flex;flex-direction:column;border-right:1px solid var(--px-border-subtle);background:color-mix(in srgb, var(--px-chrome) 55%, var(--px-bg))">
+    <div style="height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">History<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint);white-space:nowrap">{{ histMeta }}</span></div>
+    <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:0 6px 10px">
+      <div onClick="{{ pickWT }}" style="display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;padding:8px 10px;margin-bottom:6px;border-radius:7px;background:{{ wtBg }};border:1px dashed var(--px-border);cursor:pointer">
+        <i class="ph ph-pencil-simple-line" style="font-size:16px;color:var(--px-warning);position:relative;top:1px"></i>
+        <div style="display:flex;flex-direction:column;min-width:0">
+          <span style="color:{{ wtColor }}">Working tree</span>
+          <span style="font-size:12px;color:var(--px-text-muted)">{{ wtMeta }}</span>
+        </div>
+      </div>
+      <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:14px 10px;color:var(--px-text-muted);font-size:12.5px">No commit yet.</div>
+      </sc-if>
+      <sc-for list="{{ commits }}" as="c" hint-placeholder-count="12">
+        <div onClick="{{ c.pick }}" style="display:flex;flex-direction:column;gap:2px;padding:7px 10px;border-radius:7px;background:{{ c.bg }};cursor:pointer;background-image:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent);background-repeat:no-repeat;background-position:bottom;background-size:100% 1px" style-hover="background-color:var(--px-hover)">
+          <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:{{ c.color }}">{{ c.subject }}</span>
+          <span style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--px-text-muted);white-space:nowrap;overflow:hidden">
+            <span style="font-family:var(--px-font-mono);color:var(--px-accent-text)">{{ c.hash }}</span>
+            <span>{{ c.author }}</span><span style="color:var(--px-text-faint)">{{ c.date }}</span>
+            <sc-for list="{{ c.refs }}" as="r"><span style="display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:4px;font-family:var(--px-font-mono);font-size:10.5px;line-height:17px;background:{{ r.bg }};color:{{ r.fg }}"><i class="{{ r.icon }}" style="font-size:11px"></i>{{ r.name }}</span></sc-for>
+          </span>
+        </div>
+      </sc-for>
+      <sc-if value="{{ hasMore }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;align-items:center;gap:8px;padding:12px 10px;font-size:12px;color:var(--px-text-muted)"><i class="ph ph-circle-notch px-spin"></i>Loading older commits…</div>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><div class="px-scroll" style="flex:1;min-width:0;overflow:auto">
+    <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:48px 40px;max-width:560px;display:flex;flex-direction:column;gap:8px">
+        <i class="ph ph-git-commit" style="font-size:28px;color:var(--px-text-muted)"></i>
+        <div style="font-size:15px;font-weight:500">No commit yet</div>
+        <div style="color:var(--px-text-muted);text-wrap:pretty">This repository has no commits. Commits are made through the chat or a terminal; the first one appears here after the next Update. Uncommitted files are under Working tree.</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ true }}">
+      <div style="padding:20px 28px 40px;display:flex;flex-direction:column;gap:16px;max-width:1000px">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:16px;font-weight:500;letter-spacing:-0.01em">{{ d.title }}</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12px;color:var(--px-text-muted)">
+            <sc-for list="{{ d.meta }}" as="m"><span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap"><i class="{{ m.icon }}" style="font-size:13px"></i><span style="font-family:{{ m.font }}">{{ m.t }}</span></span></sc-for>
+          </div>
+          <sc-if value="{{ d.body }}" hint-placeholder-val="{{ false }}"><div style="max-width:720px;color:var(--px-text-muted);font-size:13px;line-height:1.6;text-wrap:pretty">{{ d.body }}</div></sc-if>
+        </div>
+        <div style="display:flex;flex-direction:column;border:1px solid var(--px-border-subtle);border-radius:8px;padding:4px 0">
+          <div style="display:flex;align-items:baseline;gap:8px;padding:4px 12px 6px;font-size:12px;color:var(--px-text-muted);white-space:nowrap">{{ d.summary }}</div>
+          <sc-for list="{{ d.files }}" as="f" hint-placeholder-count="4">
+            <div style="display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;padding:3px 12px;font-family:var(--px-font-mono);font-size:12px" style-hover="background:var(--px-hover)">
+              <span style="color:{{ f.stColor }};font-weight:500">{{ f.st }}</span><span>{{ f.path }}</span><span style="white-space:nowrap"><span style="color:var(--px-success)">{{ f.add }}</span> <span style="color:var(--px-danger)">{{ f.del }}</span></span>
+            </div>
+          </sc-for>
+        </div>
+        <sc-for list="{{ d.diffs }}" as="df" hint-placeholder-count="2">
+          <div style="border:1px solid var(--px-border-subtle);border-radius:8px;overflow:hidden">
+            <div style="display:flex;align-items:center;gap:8px;height:34px;padding:0 12px;background:var(--px-surface);border-bottom:1px solid var(--px-border-subtle)">
+              <i class="{{ df.caret }}" style="font-size:10px;color:var(--px-text-faint)"></i>
+              <span style="font-family:var(--px-font-mono);font-size:12px;font-weight:500;color:{{ df.stColor }}">{{ df.st }}</span>
+              <span style="font-family:var(--px-font-mono);font-size:12.5px">{{ df.path }}</span>
+              <sc-if value="{{ df.isNew }}" hint-placeholder-val="{{ false }}"><span class="tag tag-neutral" style="padding:0 7px;font-size:10.5px;white-space:nowrap">new file</span></sc-if>
+              <span style="flex:1"></span>
+              <span style="font-family:var(--px-font-mono);font-size:11.5px;white-space:nowrap"><span style="color:var(--px-success)">{{ df.add }}</span> <span style="color:var(--px-danger)">{{ df.del }}</span></span>
+            </div>
+            <sc-if value="{{ df.open }}" hint-placeholder-val="{{ true }}">
+              <div class="px-scroll" style="background:var(--px-chrome);font-family:var(--px-font-mono);font-size:12px;line-height:1.65;overflow:auto">
+                <sc-for list="{{ df.lines }}" as="l" hint-placeholder-count="8">
+                  <div style="display:grid;grid-template-columns:44px 44px 18px minmax(0,1fr);background:{{ l.bg }}">
+                    <span style="text-align:right;padding-right:10px;color:var(--px-text-faint)">{{ l.o }}</span>
+                    <span style="text-align:right;padding-right:10px;color:var(--px-text-faint)">{{ l.n }}</span>
+                    <span style="color:{{ l.sc }}">{{ l.sign }}</span>
+                    <span style="white-space:pre;color:{{ l.tc }};padding-right:16px">{{ l.text }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+function parseDiff(txt) {
+  const out = []; let o = 0, n = 0;
+  for (const raw of txt.split('\n')) {
+    const h = raw.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (h) { o = +h[1]; n = +h[2]; out.push({ o: '', n: '', sign: '', text: raw, bg: 'color-mix(in srgb, var(--px-accent) 8%, transparent)', tc: 'var(--px-text-muted)', sc: '' }); continue; }
+    const s = raw[0], t = raw.slice(1);
+    if (s === '+') out.push({ o: '', n: String(n++), sign: '+', text: t, bg: 'var(--px-diff-added-bg)', tc: 'var(--px-diff-added-text)', sc: 'var(--px-success)' });
+    else if (s === '-') out.push({ o: String(o++), n: '', sign: '−', text: t, bg: 'var(--px-diff-removed-bg)', tc: 'var(--px-diff-removed-text)', sc: 'var(--px-danger)' });
+    else out.push({ o: String(o++), n: String(n++), sign: '', text: t, bg: 'transparent', tc: 'var(--px-text)', sc: '' });
+  }
+  return out;
+}
+const ST = { M: 'var(--px-warning)', A: 'var(--px-success)', D: 'var(--px-danger)', '?': 'var(--px-success)' };
+const REF = {
+  head: ['ph ph-git-branch', 'var(--px-selected)', 'var(--px-accent-text)'],
+  branch: ['ph ph-git-branch', 'var(--color-neutral-800)', 'var(--color-neutral-200)'],
+  remote: ['ph ph-cloud', 'transparent', 'var(--px-text-muted)'],
+  tag: ['ph ph-tag', 'var(--color-neutral-800)', 'var(--color-neutral-200)']
+};
+const COMMITS = [
+  ['a41f0c2', 'Serve the tree from a snapshot until Update (PRAX-012)', 'Ada Lind', '12 min ago', [['head', 'trial/v0.7']]],
+  ['9be33d1', 'Show the update notice in the header (PRAX-012)', 'Ada Lind', '40 min ago'],
+  ['51d7e08', 'Render Markdown files with a source toggle (PRAX-011)', 'Ada Lind', '2 h ago'],
+  ['e03c9aa', 'Open folders one at a time in the tree (PRAX-010)', 'Ada Lind', '3 h ago'],
+  ['7f21b4c', 'Merge trial/v0.6 into main', 'Ada Lind', 'yesterday', [['branch', 'main'], ['remote', 'origin/main'], ['tag', 'v0.6.2']]],
+  ['3c88d10', 'Load more history on scroll (PRAX-009)', 'Ada Lind', 'yesterday'],
+  ['b91e2f7', 'Show the working tree as a diff (PRAX-008)', 'Ada Lind', 'yesterday'],
+  ['0d4a6e1', 'Bump markdown-it from 14.0.0 to 14.1.0', 'dependabot[bot]', '2 days ago'],
+  ['6ae09f3', 'Unified diffs with diff2html (PRAX-007)', 'Ada Lind', '2 days ago'],
+  ['2f7c5b8', 'Commit list with tags and branches (PRAX-006)', 'Ada Lind', '3 days ago', [['tag', 'v0.6.0']]],
+  ['c4e1d27', 'Write the v0.5 review', 'Ada Lind', '4 days ago'],
+  ['88a3f91', 'Terminal tabs on xterm.js (PRAX-005)', 'Ada Lind', '5 days ago', [['tag', 'v0.5.0']]],
+  ['1be7c40', 'Say when a shell has exited (PRAX-004)', 'Ada Lind', '5 days ago']
+];
+const FILES_DIFF = `@@ -38,9 +38,14 @@ from .tree import Entry, ignore_git
+ 
+-def list_tree(root: Path) -> list[Entry]:
+-    return [Entry.from_path(p) for p in sorted(root.iterdir())]
++def list_tree(root: Path, snapshot: Snapshot) -> list[Entry]:
++    """Serve the snapshot taken at the last Update, never the live folder."""
++    return snapshot.entries(root)
++
++
++def take_snapshot(root: Path) -> Snapshot:
++    return Snapshot.read(root, ignore=ignore_git)
+ 
+ 
+ class ProjectWatcher:`;
+const WATCH_DIFF = `@@ -0,0 +1,14 @@
++"""Watch the project folder; collect changes until the owner updates."""
++
++from watchfiles import awatch
++
++from .pending import Pending
++from .tree import ignore_git
++
++
++class ProjectWatcher:
++    def __init__(self, root, notify):
++        self.root = root
++        self.pending = Pending()
++        self._notify = notify
++`;
+const WT_JS = `@@ -112,10 +112,24 @@ export function renderTree(root, entries) {
+   const list = el('ul', { class: 'tree' });
+-  for (const e of entries) list.append(row(e));
+-  root.replaceChildren(list);
++  for (const e of entries) list.append(row(e, state.openPath));
++  root.replaceChildren(list);
++  // Never re-render on a server push: the notice waits for Update.
++}
++
++export function onPending(pending) {
++  header.showNotice(pending.summary());
+ }`;
+const WT_NEW = `@@ -0,0 +1,9 @@
++// The update notice: lists pending changes; nothing applies until Update.
++export function renderNotice(pending) {
++  const panel = el('div', { class: 'notice' });
++  panel.append(section('Files', pending.files));
++  panel.append(section('Git', pending.git));
++  panel.append(button('Update', () => api.post('/update')));
++  return panel;
++}
++`;
+class Component extends DCLogic {
+  state = { sel: null };
+  componentDidUpdate(prev) { if (prev.view !== this.props.view && this.state.sel !== null) this.setState({ sel: null }); }
+  renderVals() {
+    const v = this.props.view || 'commit';
+    const isEmpty = v === 'empty';
+    const sel = this.state.sel ?? (v === 'worktree' || v === 'empty' ? 'wt' : 'a41f0c2');
+    const wt = sel === 'wt';
+    const mkDiff = (st, path, add, del, txt, open = true, isNew = false) => ({ st, stColor: ST[st], path, add, del, isNew, open, caret: open ? 'ph ph-caret-down' : 'ph ph-caret-right', lines: open ? parseDiff(txt) : [] });
+    const commitDetail = {
+      title: 'Serve the tree from a snapshot until Update (PRAX-012)',
+      meta: [
+        { icon: 'ph ph-git-commit', t: 'a41f0c2e9b7d1f04c35a6e2d8b90f1c7a3e45d12', font: 'var(--px-font-mono)' },
+        { icon: 'ph ph-user', t: 'Ada Lind', font: 'inherit' },
+        { icon: 'ph ph-clock', t: 'Today 14:02', font: 'inherit' },
+        { icon: 'ph ph-arrow-bend-left-up', t: 'parent 9be33d1', font: 'var(--px-font-mono)' },
+        { icon: 'ph ph-git-branch', t: 'trial/v0.7', font: 'var(--px-font-mono)' }
+      ],
+      body: 'list_tree() no longer reads the folder on each request; it serves the snapshot taken at the last Update. ProjectWatcher collects changes into a pending set and raises the notice.',
+      summary: '4 files changed · +35 −9',
+      files: [['M', 'app/server/files.py', '+7', '−2'], ['A', 'app/server/watch.py', '+14', ''], ['M', 'app/server/routes.py', '+2', '−1'], ['M', 'tests/server/test_files.py', '+12', '−6']].map(([st, path, add, del]) => ({ st, stColor: ST[st], path, add, del })),
+      diffs: [mkDiff('M', 'app/server/files.py', '+7', '−2', FILES_DIFF), mkDiff('A', 'app/server/watch.py', '+14', '', WATCH_DIFF, true, true), mkDiff('M', 'app/server/routes.py', '+2', '−1', '', false), mkDiff('M', 'tests/server/test_files.py', '+12', '−6', '', false)]
+    };
+    const wtDetail = {
+      title: 'Working tree',
+      meta: [{ icon: 'ph ph-git-branch', t: 'trial/v0.7', font: 'var(--px-font-mono)' }, { icon: 'ph ph-info', t: 'Uncommitted changes, compared with HEAD a41f0c2', font: 'inherit' }],
+      body: '',
+      summary: '3 files changed, 1 of them new · +25 −2',
+      files: [['M', 'app/web/files.js', '+7', '−2'], ['A', 'app/web/update-notice.js', '+9', ''], ['M', 'app/web/header.css', '+9', '']].map(([st, path, add, del]) => ({ st, stColor: ST[st], path, add, del })),
+      diffs: [mkDiff('M', 'app/web/files.js', '+7', '−2', WT_JS), mkDiff('A', 'app/web/update-notice.js', '+9', '', WT_NEW, true, true), mkDiff('M', 'app/web/header.css', '+9', '', '', false)]
+    };
+    let d = wt ? wtDetail : commitDetail;
+    if (!wt && sel !== 'a41f0c2') {
+      const c = COMMITS.find(x => x[0] === sel);
+      d = { ...commitDetail, title: c[1], meta: [{ icon: 'ph ph-git-commit', t: c[0], font: 'var(--px-font-mono)' }, { icon: 'ph ph-user', t: c[2], font: 'inherit' }, { icon: 'ph ph-clock', t: c[3], font: 'inherit' }], body: '' };
+    }
+    const compact = !!this.props.compact;
+    return {
+      wide: !compact, listW: compact ? '100%' : '412px',
+      isEmpty, hasDetail: !isEmpty, hasMore: !isEmpty,
+      histMeta: isEmpty ? '' : 'trial/v0.7 · newest first',
+      wtBg: wt ? 'var(--px-selected)' : 'transparent',
+      wtColor: wt ? 'var(--px-accent-text)' : 'var(--px-text)',
+      wtMeta: isEmpty ? '6 new files, none committed' : '3 files changed, 1 new',
+      pickWT: () => this.setState({ sel: 'wt' }),
+      commits: isEmpty ? [] : COMMITS.map(([hash, subject, author, date, refs]) => {
+        const on = !wt && sel === hash;
+        return {
+          hash, subject, author, date,
+          bg: on ? 'var(--px-selected)' : 'transparent',
+          color: on ? 'var(--px-accent-text)' : 'var(--px-text)',
+          refs: (refs || []).map(([k, name]) => ({ name, icon: REF[k][0], bg: REF[k][1], fg: REF[k][2] })),
+          pick: () => this.setState({ sel: hash })
+        };
+      }),
+      d
+    };
+  }
+}
+</script>
+</body>
+</html>

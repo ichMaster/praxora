@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div class="px-scroll" style="position:absolute;inset:0;overflow:auto;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <div style="max-width:780px;padding:40px 56px 56px;display:flex;flex-direction:column;gap:30px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:20px;font-weight:500;letter-spacing:-0.01em">Projects</div>
+      <div style="color:var(--px-text-muted)">Git repositories in <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">~/Projects</span>. Opening one gives it this window; another project opens in a window of its own.</div>
+    </div>
+
+    <sc-if value="{{ showClone }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label style="font-size:12px;color:var(--px-text-muted)">Add from GitHub</label>
+        <div style="display:flex;gap:8px;align-items:center;max-width:620px">
+          <sc-if value="{{ isIdle }}" hint-placeholder-val="{{ true }}">
+            <input class="input" placeholder="https://github.com/owner/repository" style="flex:1;font-family:var(--px-font-mono);font-size:12.5px;min-height:34px">
+            <button class="btn btn-primary" style="font-size:13px;height:34px;padding:0 16px">Clone</button>
+          </sc-if>
+          <sc-if value="{{ isCloning }}" hint-placeholder-val="{{ false }}">
+            <input class="input" defaultValue="https://github.com/hollis-dev/ember" disabled="true" style="flex:1;font-family:var(--px-font-mono);font-size:12.5px;min-height:34px;opacity:0.7">
+            <button class="btn btn-primary" disabled="true" style="font-size:13px;height:34px;padding:0 14px"><i class="ph ph-circle-notch px-spin"></i>Cloning</button>
+          </sc-if>
+          <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+            <input class="input" defaultValue="{{ err.url }}" style="flex:1;font-family:var(--px-font-mono);font-size:12.5px;min-height:34px;border-color:var(--px-danger)">
+            <button class="btn btn-primary" style="font-size:13px;height:34px;padding:0 16px">Clone</button>
+          </sc-if>
+        </div>
+        <sc-if value="{{ isIdle }}" hint-placeholder-val="{{ true }}">
+          <div style="font-size:12px;color:var(--px-text-faint)">Clones into <span style="font-family:var(--px-font-mono)">~/Projects/&lt;repository&gt;</span> with your git credentials.</div>
+        </sc-if>
+        <sc-if value="{{ isCloning }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:6px;max-width:620px;padding-top:2px">
+            <div style="height:2px;border-radius:2px;background:var(--px-border-subtle);overflow:hidden"><div style="width:64%;height:100%;background:var(--px-accent)"></div></div>
+            <div style="display:flex;gap:10px;font-family:var(--px-font-mono);font-size:11.5px;color:var(--px-text-muted)"><span style="color:var(--px-text)">Cloning into 'ember'…</span><span>Receiving objects: 64% (1203/1880), 3.21 MiB | 4.10 MiB/s</span></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:6px;max-width:620px">
+            <div style="display:flex;gap:6px;align-items:flex-start;color:var(--px-danger);font-size:12.5px"><i class="ph ph-warning-circle" style="font-size:15px;position:relative;top:1px"></i><span style="color:var(--px-text)">{{ err.text }}</span></div>
+            <sc-if value="{{ err.git }}" hint-placeholder-val="{{ false }}">
+              <div style="font-family:var(--px-font-mono);font-size:11.5px;line-height:1.6;padding:8px 10px;border-radius:6px;background:var(--px-surface);color:var(--px-text-muted);white-space:pre-wrap">{{ err.git }}</div>
+            </sc-if>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ hasList }}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;flex-direction:column">
+        <div style="display:flex;align-items:baseline;gap:8px;padding:0 0 8px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Repositories<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint)">{{ repoCount }}</span></div>
+        <sc-for list="{{ repos }}" as="r" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 10px;margin:0 -10px;border-radius:8px;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px" style-hover="background-color:var(--px-hover)">
+            <i class="{{ r.icon }}" style="font-size:18px;color:var(--px-text-muted)"></i>
+            <div style="display:flex;align-items:baseline;gap:12px;min-width:0">
+              <span style="font-size:14px;font-weight:500;white-space:nowrap">{{ r.name }}</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted);white-space:nowrap"><i class="{{ r.branchIcon }}" style="font-size:13px;position:relative;top:1px"></i>{{ r.branch }}</span>
+              <sc-if value="{{ r.cloning }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--px-accent-text)">cloning…</span></sc-if>
+            </div>
+            <sc-if value="{{ r.ready }}" hint-placeholder-val="{{ true }}"><button class="btn btn-secondary" style="font-size:12.5px;padding:4px 14px">Open</button></sc-if>
+            <sc-if value="{{ r.cloning }}" hint-placeholder-val="{{ false }}"><button class="btn btn-secondary" disabled="true" style="font-size:12.5px;padding:4px 14px">Open</button></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:6px;max-width:520px;padding-top:8px">
+        <i class="ph ph-folder-dashed" style="font-size:28px;color:var(--px-text-muted)"></i>
+        <div style="font-size:15px;font-weight:500">No repositories in ~/Projects yet</div>
+        <div style="color:var(--px-text-muted);text-wrap:pretty">Praxora lists the git repositories directly inside this folder. Clone one with Add from GitHub above, or move a repository into the folder and reload.</div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isMissing }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:8px;max-width:540px">
+        <i class="ph ph-folder-simple-dashed" style="font-size:28px;color:var(--px-warning)"></i>
+        <div style="font-size:15px;font-weight:500">The projects folder doesn't exist</div>
+        <div style="color:var(--px-text-muted);text-wrap:pretty">Praxora looks for projects in this folder, and there is nothing at that path:</div>
+        <div style="font-family:var(--px-font-mono);font-size:12px;padding:8px 10px;border-radius:6px;background:var(--px-surface);align-self:flex-start">/Users/ada/Projects</div>
+        <div style="color:var(--px-text-muted);text-wrap:pretty">Create it, then reload this page.</div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const REPOS = [
+  { name: 'stoa', branch: 'main' },
+  { name: 'praxora', branch: 'trial/v0.7' },
+  { name: 'lumen-docs', branch: 'main' },
+  { name: 'kiln', branch: 'develop' },
+  { name: 'atlas-cli', branch: 'detached at 9c1e04b', detached: true },
+  { name: 'field-notes', branch: 'main' }
+];
+const ERRS = {
+  'err-url': { url: 'gitlab.com/hollis-dev/ember', text: "That isn't a GitHub repository URL. Use https://github.com/owner/repository or git@github.com:owner/repository.git." },
+  'err-exists': { url: 'https://github.com/hollis-dev/stoa', text: '~/Projects/stoa already exists. Move or rename that folder to clone this repository.' },
+  'err-git': { url: 'https://github.com/hollis-dev/ember-private', text: "git couldn't clone the repository:", git: "remote: Repository not found.\nfatal: repository 'https://github.com/hollis-dev/ember-private/' not found" }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.view || 'list';
+    const isError = v.startsWith('err-');
+    const isCloning = v === 'cloning';
+    const list = ['list', 'cloning'].includes(v) || isError;
+    let repos = REPOS.map(r => ({ ...r, icon: 'ph ph-git-fork', branchIcon: r.detached ? 'ph ph-git-commit' : 'ph ph-git-branch', ready: true, cloning: false }));
+    if (isCloning) repos = [{ name: 'ember', branch: '—', icon: 'ph ph-download-simple', branchIcon: 'ph ph-git-branch', ready: false, cloning: true }, ...repos];
+    return {
+      showClone: v !== 'missing',
+      isIdle: ['list', 'empty'].includes(v), isCloning, isError,
+      err: ERRS[v] || {},
+      hasList: list, repos, repoCount: String(REPOS.length),
+      isEmpty: v === 'empty', isMissing: v === 'missing'
+    };
+  }
+}
+</script>
+</body>
+</html>

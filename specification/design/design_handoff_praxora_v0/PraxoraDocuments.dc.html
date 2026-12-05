@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;display:flex;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><div style="width:296px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--px-border-subtle);background:color-mix(in srgb, var(--px-chrome) 55%, var(--px-bg))">
+    <div style="flex:none;display:flex;flex-direction:column;gap:8px;padding:10px 12px 10px">
+      <div class="seg" style="display:flex">
+        <label class="seg-opt" style="flex:1;justify-content:center;padding:4px 8px;font-size:12px"><input type="radio" name="docmode" checked="{{ byGroup }}" onChange="{{ toGroups }}">Groups</label>
+        <label class="seg-opt" style="flex:1;justify-content:center;padding:4px 8px;font-size:12px"><input type="radio" name="docmode" checked="{{ byPhase }}" onChange="{{ toPhase }}">By roadmap phase</label>
+      </div>
+      <sc-if value="{{ byGroup }}" hint-placeholder-val="{{ true }}">
+        <div style="position:relative">
+          <i class="ph ph-magnifying-glass" style="position:absolute;left:9px;top:8px;font-size:14px;color:var(--px-text-muted)"></i>
+          <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}"><input class="input" defaultValue="review" style="min-height:30px;padding:4px 28px 4px 30px;font-size:12.5px;border-color:var(--px-accent)"><i class="ph ph-x-circle" style="position:absolute;right:9px;top:8px;font-size:14px;color:var(--px-text-muted)"></i></sc-if>
+          <sc-if value="{{ notSearch }}" hint-placeholder-val="{{ true }}"><input class="input" placeholder="Search titles" style="min-height:30px;padding:4px 10px 4px 30px;font-size:12.5px"></sc-if>
+        </div>
+      </sc-if>
+    </div>
+    <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;padding:0 6px 12px;display:flex;flex-direction:column;gap:12px">
+      <sc-if value="{{ showGroups }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column">
+          <div style="padding:2px 8px 4px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Recent</div>
+          <sc-for list="{{ recent }}" as="r" hint-placeholder-count="3">
+            <div style="display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 8px;border-radius:6px" style-hover="background:var(--px-hover)">
+              <i class="ph ph-clock-counter-clockwise" style="font-size:13px;color:var(--px-text-faint)"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.title }}</span><span style="font-size:11.5px;color:var(--px-text-faint);white-space:nowrap">{{ r.when }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column">
+          <sc-for list="{{ groups }}" as="g" hint-placeholder-count="6">
+            <div style="display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:6px;cursor:pointer" style-hover="background:var(--px-hover)">
+              <i class="{{ g.caret }}" style="font-size:10px;width:10px;color:var(--px-text-faint)"></i><span style="flex:1;white-space:nowrap">{{ g.name }}</span><span style="font-size:11.5px;color:var(--px-text-faint)">{{ g.count }}</span>
+            </div>
+            <sc-for list="{{ g.docs }}" as="d">
+              <div style="display:flex;align-items:center;gap:8px;padding:4px 8px 4px 25px;border-radius:6px;background:{{ d.bg }};color:{{ d.color }}" style-hover="background-color:var(--px-hover)">
+                <i class="ph ph-file-md" style="font-size:14px;color:var(--px-text-muted)"></i><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ d.title }}</span>
+              </div>
+            </sc-for>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column">
+          <div style="padding:2px 8px 4px;font-size:11px;color:var(--px-text-muted)">5 titles match <span style="font-family:var(--px-font-mono);color:var(--px-text)">review</span></div>
+          <sc-for list="{{ results }}" as="r" hint-placeholder-count="5">
+            <div style="display:flex;flex-direction:column;padding:5px 8px;border-radius:6px" style-hover="background:var(--px-hover)">
+              <span>{{ r.pre }}<span style="color:var(--px-accent-text);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb, var(--px-accent) 60%, transparent)">{{ r.match }}</span>{{ r.post }}</span>
+              <span style="font-size:11.5px;color:var(--px-text-faint)">{{ r.group }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ byPhase }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column">
+          <div style="padding:2px 8px 4px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">v0 — The page</div>
+          <sc-for list="{{ phases }}" as="p" hint-placeholder-count="9">
+            <div style="display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:9px;align-items:center;padding:5px 8px;border-radius:6px;background:{{ p.bg }};color:{{ p.color }}" style-hover="background-color:var(--px-hover)">
+              <span style="width:7px;height:7px;border-radius:50%;background:{{ p.dot }};border:1px solid {{ p.ring }}"></span><span style="white-space:nowrap">{{ p.name }}</span><span style="font-size:11.5px;color:var(--px-text-faint)">{{ p.status }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </div></sc-if>
+
+  <sc-if value="{{ showDoc }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+      <div style="height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 10px 0 {{ padX }};border-bottom:1px solid var(--px-border-subtle)">
+        <span style="font-family:var(--px-font-mono);font-size:12.5px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis"><span style="color:var(--px-text-muted)">specification/issues/</span>v0.7-files.md</span>
+        <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="font-size:12px;color:var(--px-text-muted);white-space:nowrap">Issues · changed 14:02</span></sc-if>
+        <span style="flex:1"></span>
+        <button class="btn btn-secondary" onClick="{{ toFiles }}" style="font-size:12.5px;padding:4px 10px;white-space:nowrap"><i class="ph ph-folder-simple"></i><sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span>Show in Files</span></sc-if></button>
+      </div>
+      <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;padding:{{ docPad }}">
+        <div style="max-width:760px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.65">
+          <h1 style="font-size:26px;font-weight:500;letter-spacing:-0.015em;margin:0">v0.7 — Files: issues</h1>
+          <p style="margin:0;color:var(--px-text-muted)">Five issues, executed on <code style="font-family:var(--px-font-mono);font-size:12.5px;padding:1px 5px;border-radius:4px;background:var(--px-surface);color:var(--px-text)">trial/v0.7</code> in two waves. Each is done when its acceptance checks pass and the review signs it off.</p>
+          <table class="table" style="font-size:13px;margin:2px 0 6px">
+            <thead><tr><th>Issue</th><th>Title</th><th>Wave</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td style="font-family:var(--px-font-mono);font-size:12px">PRAX-010</td><td>Open folders one at a time</td><td>1</td><td>Merged</td></tr>
+              <tr><td style="font-family:var(--px-font-mono);font-size:12px">PRAX-011</td><td>Render Markdown with a source toggle</td><td>1</td><td>Merged</td></tr>
+              <tr><td style="font-family:var(--px-font-mono);font-size:12px">PRAX-012</td><td>Update notice for outside changes</td><td>2</td><td>In execution</td></tr>
+              <tr><td style="font-family:var(--px-font-mono);font-size:12px">PRAX-013</td><td>Binary and too-large files</td><td>2</td><td>Sent back</td></tr>
+              <tr><td style="font-family:var(--px-font-mono);font-size:12px">PRAX-014</td><td>Open in VS Code</td><td>2</td><td>Planned</td></tr>
+            </tbody>
+          </table>
+          <h2 style="font-size:19px;font-weight:500;margin:10px 0 0">PRAX-012 — Update notice for outside changes</h2>
+          <p style="margin:0">When the project changes — through the agent or outside Praxora — the header shows a notice. Opened, it lists the changed files and the git changes. <strong style="font-weight:600">Nothing on screen changes until the owner presses Update.</strong></p>
+          <h3 style="font-size:15px;font-weight:500;margin:6px 0 0">Acceptance</h3>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:grid;grid-template-columns:16px minmax(0,1fr)"><span style="color:var(--px-text-muted)">•</span><span>A file written in a terminal appears in the notice, marked <em>made outside Praxora</em>.</span></div>
+            <div style="display:grid;grid-template-columns:16px minmax(0,1fr)"><span style="color:var(--px-text-muted)">•</span><span>The open file is listed first.</span></div>
+            <div style="display:grid;grid-template-columns:16px minmax(0,1fr)"><span style="color:var(--px-text-muted)">•</span><span>Until Update, the tree, the open file and the history keep what they show.</span></div>
+          </div>
+          <div style="border-radius:8px;background:var(--px-chrome);border:1px solid var(--px-border-subtle);padding:10px 14px;font-family:var(--px-font-mono);font-size:12.5px;line-height:1.6;white-space:pre"><span style="color:var(--hl-keyword)">def</span> <span style="color:var(--hl-function)">test_notice_lists_outside_change</span>(client, project):
+    project.write(<span style="color:var(--hl-string)">"README.md"</span>, <span style="color:var(--hl-string)">"changed outside"</span>)
+    <span style="color:var(--hl-keyword)">assert</span> client.get(<span style="color:var(--hl-string)">"/pending"</span>).json()[<span style="color:var(--hl-string)">"files"</span>][<span style="color:var(--hl-number)">0</span>][<span style="color:var(--hl-string)">"origin"</span>] == <span style="color:var(--hl-string)">"outside"</span></div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ byPhase }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+      <div style="height:40px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px 0 24px;border-bottom:1px solid var(--px-border-subtle)">
+        <span style="font-weight:500">v0.7 — Files</span><span class="tag tag-accent" style="padding:1px 8px">In progress</span>
+        <span style="font-size:12px;color:var(--px-text-muted)">2 of 3 documents written</span>
+      </div>
+      <div style="flex:1;min-height:0;display:grid;grid-template-columns:{{ phaseCols }};grid-auto-rows:{{ phaseRows }};gap:12px;padding:14px 16px 16px;overflow:auto">
+        <div style="display:flex;flex-direction:column;min-height:0;border:1px solid var(--px-border-subtle);border-radius:8px;overflow:hidden">
+          <div style="flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--px-border-subtle);background:var(--px-surface)"><i class="ph ph-list-checks" style="color:var(--px-text-muted)"></i><span style="font-weight:500;white-space:nowrap">Issues</span><span style="flex:1"></span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--px-font-mono);font-size:11px;color:var(--px-text-faint)">issues/v0.7-files.md</span></div>
+          <div class="px-scroll" style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:9px;font-size:13px;line-height:1.6">
+            <div style="font-size:17px;font-weight:500">v0.7 — Files: issues</div>
+            <p style="margin:0;color:var(--px-text-muted)">Five issues in two waves.</p>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <sc-for list="{{ issues }}" as="i"><div style="display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px"><span style="font-family:var(--px-font-mono);font-size:11.5px;color:var(--px-accent-text)">{{ i.id }}</span><span>{{ i.title }}</span></div></sc-for>
+            </div>
+            <div style="font-size:14px;font-weight:500;margin-top:6px">PRAX-012 — Update notice</div>
+            <p style="margin:0">When the project changes, the header shows a notice. Nothing on screen changes until the owner presses Update.</p>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;min-height:0;border:1px solid var(--px-border-subtle);border-radius:8px;overflow:hidden">
+          <div style="flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--px-border-subtle);background:var(--px-surface)"><i class="ph ph-clipboard-text" style="color:var(--px-text-muted)"></i><span style="font-weight:500;white-space:nowrap">Execution report</span><span style="flex:1"></span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--px-font-mono);font-size:11px;color:var(--px-text-faint)">reports/v0.7-files-execution.md</span></div>
+          <div class="px-scroll" style="flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:9px;font-size:13px;line-height:1.6">
+            <div style="font-size:17px;font-weight:500">Execution report — v0.7</div>
+            <p style="margin:0;color:var(--px-text-muted)">Run 2026-12-05-0912 · wave 2 of 2 under way</p>
+            <table class="table" style="font-size:12.5px">
+              <thead><tr><th>Issue</th><th>Result</th><th>Tries</th></tr></thead>
+              <tbody>
+                <tr><td style="font-family:var(--px-font-mono);font-size:11.5px">PRAX-010</td><td>Merged</td><td>1</td></tr>
+                <tr><td style="font-family:var(--px-font-mono);font-size:11.5px">PRAX-011</td><td>Merged</td><td>1</td></tr>
+                <tr><td style="font-family:var(--px-font-mono);font-size:11.5px">PRAX-012</td><td>Running</td><td>2</td></tr>
+                <tr><td style="font-family:var(--px-font-mono);font-size:11.5px">PRAX-013</td><td>Sent back</td><td>1</td></tr>
+              </tbody>
+            </table>
+            <p style="margin:0">PRAX-012 was sent back once: <code style="font-family:var(--px-font-mono);font-size:12px;padding:1px 4px;border-radius:4px;background:var(--px-surface)">test_update_applies_pending_changes</code> failed on the first attempt.</p>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;min-height:0;border:1px dashed var(--px-border);border-radius:8px;overflow:hidden">
+          <div style="flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px dashed var(--px-border);color:var(--px-text-muted)"><i class="ph ph-seal-check"></i><span style="font-weight:500;white-space:nowrap">Review</span><span style="flex:1"></span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--px-font-mono);font-size:11px;color:var(--px-text-faint)">reviews/v0.7-files-review.md</span></div>
+          <div style="flex:1;padding:18px 16px;display:flex;flex-direction:column;gap:6px">
+            <div style="font-weight:500;color:var(--px-text-muted)">Not written yet</div>
+            <div style="font-size:12.5px;color:var(--px-text-faint);text-wrap:pretty">The review is written after the phase's issues are executed. It will open here once that file exists.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;padding:48px 40px">
+      <div style="max-width:540px;display:flex;flex-direction:column;gap:8px">
+        <i class="ph ph-book-open-text" style="font-size:28px;color:var(--px-text-muted)"></i>
+        <div style="font-size:15px;font-weight:500">No documents in specification/ yet</div>
+        <div style="color:var(--px-text-muted);text-wrap:pretty">Praxora groups the Markdown documents it finds there — specification, issues, execution reports, reviews, release notes — and the project guides. Ask the agent in Chat to write the specification first.</div>
+        <div style="display:flex;margin-top:6px"><button class="btn btn-primary" onClick="{{ toChat }}" style="font-size:13px"><i class="ph ph-chat-circle-text"></i>Go to Chat</button></div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const GROUPS = [
+  ['Specification', ['SPEC.md', 'UX.md', 'ARCHITECTURE.md', 'ROADMAP.md']],
+  ['Issues', ['v0.1 — Shell', 'v0.2 — Projects', 'v0.3 — Chat', 'v0.4 — Chat tools', 'v0.5 — Terminal', 'v0.6 — Commits', 'v0.7 — Files']],
+  ['Execution reports', 6],
+  ['Reviews', 5],
+  ['Release notes', 6],
+  ['Project guides', 3]
+];
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.view || 'doc';
+    const go = this.props.go || (() => {});
+    const isEmpty = v === 'empty';
+    const compact = !!this.props.compact;
+    return {
+      wide: !compact, padX: compact ? '14px' : '28px', docPad: compact ? '18px 16px 40px' : '26px 40px 48px',
+      phaseCols: compact ? 'minmax(0,1fr)' : 'repeat(3, minmax(0,1fr))', phaseRows: compact ? 'minmax(260px, auto)' : 'auto',
+      byGroup: v !== 'phase', byPhase: v === 'phase',
+      toGroups: () => go('documents', 'doc'), toPhase: () => go('documents', 'phase'),
+      isSearch: v === 'search', notSearch: v !== 'search',
+      showGroups: v === 'doc' || isEmpty,
+      showDoc: v === 'doc' || v === 'search',
+      isEmpty,
+      toFiles: () => go('files', 'markdown'),
+      toChat: () => go('chat', 'empty'),
+      recent: isEmpty ? [] : [
+        { title: 'v0.7 — Files · Issues', when: '14:02' },
+        { title: 'v0.6 — Commits · Review', when: 'yesterday' },
+        { title: 'UX.md', when: 'yesterday' }
+      ],
+      groups: GROUPS.map(([name, docs], gi) => {
+        const list = isEmpty ? [] : (Array.isArray(docs) ? docs : []);
+        const open = !isEmpty && gi === 1;
+        return {
+          name, count: isEmpty ? '0' : String(Array.isArray(docs) ? docs.length : docs),
+          caret: open ? 'ph ph-caret-down' : 'ph ph-caret-right',
+          docs: open ? list.map(t => ({ title: t, bg: t === 'v0.7 — Files' ? 'var(--px-selected)' : 'transparent', color: t === 'v0.7 — Files' ? 'var(--px-accent-text)' : 'var(--px-text)' })) : []
+        };
+      }),
+      results: [
+        ['v0.6 — Commits · ', 'Review', '', 'Reviews'],
+        ['v0.5 — Terminal · ', 'Review', '', 'Reviews'],
+        ['v0.4 — Chat tools · ', 'Review', '', 'Reviews'],
+        ['', 'Review', ' checklist', 'Project guides'],
+        ['How a phase is ', 'review', 'ed', 'Project guides']
+      ].map(([pre, match, post, group]) => ({ pre, match, post, group })),
+      phases: [
+        ['v0.1 — Shell', 'Completed'], ['v0.2 — Projects', 'Completed'], ['v0.3 — Chat', 'Completed'], ['v0.4 — Chat tools', 'Completed'],
+        ['v0.5 — Terminal', 'Completed'], ['v0.6 — Commits', 'Completed'], ['v0.7 — Files', 'In progress'], ['v0.8 — Documents', 'Planned'], ['v0.9 — Run', 'Planned']
+      ].map(([name, status]) => {
+        const sel = name.startsWith('v0.7');
+        return {
+          name, status,
+          bg: sel ? 'var(--px-selected)' : 'transparent', color: sel ? 'var(--px-accent-text)' : 'var(--px-text)',
+          dot: status === 'Completed' ? 'var(--px-success)' : status === 'In progress' ? 'var(--px-accent)' : 'transparent',
+          ring: status === 'Planned' ? 'var(--px-text-faint)' : 'transparent'
+        };
+      }),
+      issues: [['PRAX-010', 'Open folders one at a time'], ['PRAX-011', 'Render Markdown with a source toggle'], ['PRAX-012', 'Update notice for outside changes'], ['PRAX-013', 'Binary and too-large files'], ['PRAX-014', 'Open in VS Code']].map(([id, title]) => ({ id, title }))
+    };
+  }
+}
+</script>
+</body>
+</html>

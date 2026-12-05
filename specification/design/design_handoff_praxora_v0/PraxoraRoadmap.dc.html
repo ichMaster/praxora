@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <div style="height:40px;flex:none;display:flex;align-items:center;gap:12px;padding:0 {{ padR }} 0 {{ padX }};border-bottom:1px solid var(--px-border-subtle)">
+    <span style="font-weight:500">Roadmap</span>
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted);white-space:nowrap">specification/ROADMAP.md</span></sc-if>
+    <span style="flex:1"></span>
+    <sc-if value="{{ hasData }}" hint-placeholder-val="{{ true }}">
+      <span style="display:flex;align-items:center;gap:10px;font-size:12.5px;white-space:nowrap"><span style="color:var(--px-text-muted)">Phases released</span><span style="font-weight:500">6 of 40</span>
+        <span style="display:flex;gap:2px;width:160px">
+          <sc-for list="{{ bar }}" as="b"><span style="flex:1;height:6px;border-radius:2px;background:{{ b }}"></span></sc-for>
+        </span>
+      </span>
+    </sc-if>
+  </div>
+  <sc-if value="{{ hasData }}" hint-placeholder-val="{{ true }}">
+    <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;padding:18px {{ padX }} 40px">
+      <div style="max-width:1180px;display:flex;flex-direction:column;gap:18px">
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <div style="display:flex;align-items:baseline;gap:10px;white-space:nowrap"><span style="font-size:17px;font-weight:500;letter-spacing:-0.01em">v0 — The page</span><span class="tag tag-accent" style="padding:1px 8px;white-space:nowrap">In progress</span><span style="font-size:12.5px;color:var(--px-text-muted)">6 of 9 phases released · 32 issues</span></div>
+          <div style="font-size:12.5px;color:var(--px-text-muted)"><span style="color:var(--px-text-faint)">Status line:</span> In progress — six phases released; v0.7 is under way on <span style="font-family:var(--px-font-mono);font-size:12px">trial/v0.7</span>.</div>
+        </div>
+        <table class="table" style="font-size:13px">
+          <thead><tr><th style="width:190px">Phase</th><th style="width:110px">Status</th><th>Status line</th><th style="width:62px;text-align:center">Issues</th><th style="width:62px;text-align:center">Report</th><th style="width:62px;text-align:center">Review</th><th style="width:80px">Tag</th><th style="width:56px;text-align:right">Issues</th></tr></thead>
+          <tbody>
+            <sc-for list="{{ phases }}" as="p" hint-placeholder-count="9">
+              <tr style="background-color:{{ p.rowBg }}">
+                <td style="white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:7px"><sc-if value="{{ p.warn }}" hint-placeholder-val="{{ false }}"><i class="ph-fill ph-warning" title="Status line disagrees with the artifacts" style="color:var(--px-warning);font-size:14px"></i></sc-if>{{ p.name }}</span></td>
+                <td><span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:{{ p.stColor }};white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:{{ p.dot }};border:1px solid {{ p.ring }}"></span>{{ p.status }}</span></td>
+                <td style="color:var(--px-text-muted);font-size:12.5px"><div>{{ p.line }}</div><sc-if value="{{ p.warn }}" hint-placeholder-val="{{ false }}"><div style="color:var(--px-warning);font-size:12px;margin-top:2px">{{ p.warn }}</div></sc-if></td>
+                <sc-for list="{{ p.arts }}" as="a"><td style="text-align:center"><sc-if value="{{ a.yes }}" hint-placeholder-val="{{ true }}"><a title="{{ a.path }}" style="display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;color:var(--px-accent-text);cursor:pointer" style-hover="background:var(--px-accent-tint)"><i class="ph ph-file-text" style="font-size:15px"></i></a></sc-if><sc-if value="{{ a.no }}" hint-placeholder-val="{{ false }}"><span title="Not written yet" style="color:var(--px-text-faint)">—</span></sc-if></td></sc-for>
+                <td><sc-if value="{{ p.tag }}" hint-placeholder-val="{{ false }}"><a style="display:inline-flex;align-items:center;gap:4px;font-family:var(--px-font-mono);font-size:11.5px;cursor:pointer"><i class="ph ph-tag" style="font-size:12px"></i>{{ p.tag }}</a></sc-if><sc-if value="{{ p.noTag }}" hint-placeholder-val="{{ true }}"><span style="color:var(--px-text-faint)">—</span></sc-if></td>
+                <td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--px-text-muted)">{{ p.issues }}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div style="display:flex;flex-direction:column;gap:2px;margin-top:6px">
+          <sc-for list="{{ later }}" as="l" hint-placeholder-count="7">
+            <div style="display:grid;grid-template-columns:14px 190px 110px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+              <i class="ph ph-caret-right" style="font-size:10px;color:var(--px-text-faint)"></i>
+              <span style="font-weight:500">{{ l.name }}</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--px-text-muted)"><span style="width:7px;height:7px;border-radius:50%;border:1px solid var(--px-text-faint)"></span>Planned</span>
+              <span style="font-size:12.5px;color:var(--px-text-muted)">{{ l.scope }}</span>
+              <span style="font-size:12px;color:var(--px-text-faint);white-space:nowrap">0 of {{ l.n }} phases</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+    <div style="padding:48px 40px;max-width:540px;display:flex;flex-direction:column;gap:8px">
+      <i class="ph ph-map-trifold" style="font-size:28px;color:var(--px-text-muted)"></i>
+      <div style="font-size:15px;font-weight:500">No roadmap yet</div>
+      <div style="color:var(--px-text-muted);text-wrap:pretty">Praxora reads the roadmap from <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">specification/ROADMAP.md</span>, which doesn't exist in this project. Ask the agent in Chat to write it.</div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const PH = [
+  ['v0.1 — Shell', 'Completed', 'Completed — released as v0.1.0.', [1, 1, 1], 'v0.1.0', 4],
+  ['v0.2 — Projects', 'Completed', 'Completed — released as v0.2.0.', [1, 1, 1], 'v0.2.0', 3],
+  ['v0.3 — Chat', 'Completed', 'Completed — released as v0.3.1.', [1, 1, 1], 'v0.3.1', 6],
+  ['v0.4 — Chat tools', 'Completed', 'Completed — released as v0.4.0.', [1, 1, 1], 'v0.4.0', 5],
+  ['v0.5 — Terminal', 'In progress', 'In progress — review pending.', [1, 1, 1], 'v0.5.0', 4, 'Says In progress, but the review and the release tag v0.5.0 exist.'],
+  ['v0.6 — Commits', 'Completed', 'Completed — released as v0.6.2.', [1, 1, 1], 'v0.6.2', 5],
+  ['v0.7 — Files', 'In progress', 'In progress — PRAX-010 and PRAX-011 merged; PRAX-012 in execution.', [1, 1, 0], '', 5],
+  ['v0.8 — Documents', 'Planned', 'Planned.', [0, 0, 0], '', '—'],
+  ['v0.9 — Run', 'Planned', 'Planned.', [0, 0, 0], '', '—']
+];
+const ART = ['specification/issues/', 'specification/reports/', 'specification/reviews/'];
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.view || 'roadmap';
+    const bar = Array.from({ length: 40 }, (_, i) => i < 6 ? 'var(--px-success)' : i === 6 ? 'var(--px-accent)' : 'var(--px-border)');
+    const compact = !!this.props.compact;
+    return {
+      wide: !compact, padX: compact ? '14px' : '28px', padR: compact ? '12px' : '20px',
+      hasData: v !== 'empty', isEmpty: v === 'empty',
+      bar,
+      phases: PH.map(([name, status, line, arts, tag, issues, warn]) => ({
+        name, status, line, tag, noTag: !tag, issues: String(issues), warn: warn || '',
+        rowBg: warn ? 'var(--px-warning-tint)' : 'transparent',
+        stColor: status === 'Planned' ? 'var(--px-text-muted)' : 'var(--px-text)',
+        dot: status === 'Completed' ? 'var(--px-success)' : status === 'In progress' ? 'var(--px-accent)' : 'transparent',
+        ring: status === 'Planned' ? 'var(--px-text-faint)' : 'transparent',
+        arts: arts.map((x, i) => ({ yes: !!x, no: !x, path: ART[i] + name.split(' ')[0] + '.md' }))
+      })),
+      later: [['v1 — Spec', 'The Spec panel: edit-free view of the specification with its history', 4], ['v2 — Validation', 'Acceptance checks per issue, run from the page', 5], ['v3 — Deploy', 'Deploy targets and their runs', 4], ['v4 — Projects', 'A project switcher inside the window', 3], ['v5 — Reviews', 'Review threads on issues and phases', 4], ['v6 — Releases', 'Release notes and tags from the roadmap', 3], ['v7 — Hardening', 'Performance, recovery, packaging', 8]].map(([name, scope, n]) => ({ name, scope, n: String(n) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div class="px-scroll" style="position:absolute;inset:0;overflow:auto;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <div style="padding:28px 40px 56px;display:flex;flex-direction:column;gap:30px;max-width:1240px">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:20px;font-weight:500;letter-spacing:-0.01em">Design tokens</div>
+      <div style="color:var(--px-text-muted);max-width:760px;text-wrap:pretty">Two themes on Nocturne, same token names. Every value lives in <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">praxora-tokens.css</span>: dark under <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">:root</span> / <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">[data-theme="dark"]</span>, light under <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">[data-theme="light"]</span>. Each swatch pair shows dark, then light.</div>
+    </div>
+    <sc-for list="{{ colorGroups }}" as="g" hint-placeholder-count="4">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">{{ g.name }}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(268px, 1fr));gap:10px 18px">
+          <sc-for list="{{ g.items }}" as="t" hint-placeholder-count="6">
+            <div style="display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center">
+              <span style="display:flex;gap:4px"><span data-theme="dark" style="width:29px;height:30px;border-radius:6px 0 0 6px;background:{{ t.v }};box-shadow:inset 0 0 0 1px rgba(128,130,150,0.3)"></span><span data-theme="light" style="width:29px;height:30px;border-radius:0 6px 6px 0;background:{{ t.v }};box-shadow:inset 0 0 0 1px rgba(128,130,150,0.3)"></span></span>
+              <span style="display:flex;flex-direction:column;min-width:0"><span style="font-family:var(--px-font-mono);font-size:11.5px">{{ t.n }}</span><span style="font-size:11.5px;color:var(--px-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.d }}</span></span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Type</div>
+      <div style="display:grid;grid-template-columns:repeat(2, minmax(0,1fr));gap:18px">
+        <div style="display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:8px;background:var(--px-surface)"><span style="font-size:24px;font-weight:500">Inter</span><span style="font-family:var(--px-font-mono);font-size:11.5px;color:var(--px-text-muted)">--px-font-ui · 400 body, 500 titles and names, 600 badges only</span></div>
+        <div style="display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:8px;background:var(--px-surface)"><span style="font-family:var(--px-font-mono);font-size:22px">JetBrains Mono</span><span style="font-family:var(--px-font-mono);font-size:11.5px;color:var(--px-text-muted)">--px-font-mono · code, diffs, terminals, paths, hashes</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{ type }}" as="t" hint-placeholder-count="9">
+          <div style="display:grid;grid-template-columns:150px 180px minmax(0,1fr);gap:16px;align-items:baseline;padding:7px 0;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+            <span style="font-family:var(--px-font-mono);font-size:11.5px;color:var(--px-text-muted)">{{ t.n }}</span>
+            <span style="font-family:var(--px-font-mono);font-size:11.5px;color:var(--px-text-faint)">{{ t.spec }}</span>
+            <span style="font-family:{{ t.f }};font-size:{{ t.s }};font-weight:{{ t.w }};line-height:{{ t.lh }};letter-spacing:{{ t.ls }};text-transform:{{ t.tt }};color:{{ t.c }}">{{ t.sample }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0,1fr));gap:28px">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Spacing (Nocturne, 0.7×)</div>
+        <sc-for list="{{ space }}" as="s"><div style="display:grid;grid-template-columns:90px 50px minmax(0,1fr);gap:10px;align-items:center"><span style="font-family:var(--px-font-mono);font-size:11.5px">{{ s.n }}</span><span style="font-family:var(--px-font-mono);font-size:11.5px;color:var(--px-text-muted)">{{ s.v }}</span><span style="height:8px;width:{{ s.v }};border-radius:2px;background:var(--px-accent)"></span></div></sc-for>
+        <div style="font-size:12px;color:var(--px-text-muted);text-wrap:pretty">Page padding 28–32px; list rows 25–30px; header 40px; rail 68px.</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Radii</div>
+        <sc-for list="{{ radii }}" as="r"><div style="display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center"><span style="width:36px;height:26px;border:1px solid var(--px-border);border-radius:{{ r.v }};background:var(--px-surface)"></span><span style="display:flex;flex-direction:column"><span style="font-family:var(--px-font-mono);font-size:11.5px">{{ r.n }} · {{ r.v }}</span><span style="font-size:11.5px;color:var(--px-text-muted)">{{ r.d }}</span></span></div></sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Borders &amp; elevation</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--px-text-muted)">
+          <div><span style="font-family:var(--px-font-mono);color:var(--px-text)">1px --px-border</span> — inputs, outlined buttons, popover edges</div>
+          <div><span style="font-family:var(--px-font-mono);color:var(--px-text)">1px --px-border-subtle</span> — panel splits, cards, rows</div>
+          <div><span style="font-family:var(--px-font-mono);color:var(--px-text)">dashed --px-border</span> — not yet written / working tree</div>
+          <div>Freestanding rules fade over 48px at each end (Nocturne).</div>
+          <div><span style="font-family:var(--px-font-mono);color:var(--px-text)">--shadow-md</span> — popovers, menus · <span style="font-family:var(--px-font-mono);color:var(--px-text)">--shadow-lg</span> — dialogs</div>
+          <div><span style="font-family:var(--px-font-mono);color:var(--px-text)">2px --px-accent</span> — focus ring, active rail and tab marks</div>
+          <div><span style="font-family:var(--px-font-mono);color:var(--px-text)">2px --px-danger</span> — under the header in Bypass permissions</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const G = (name, items) => ({ name, items: items.map(([n, d]) => ({ n, d, v: `var(${n})` })) });
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      colorGroups: [
+        G('Ground, surface, border, text', [
+          ['--px-bg', 'content ground · #161826 / #f8f8fb'], ['--px-chrome', 'header, rail, side lists, code · #10121c / #eef0f5'], ['--px-surface', 'cards, bubbles, inline code · #232532 / #e9ebf2'],
+          ['--px-surface-raised', 'popovers, menus · #2c2e3c / #fdfdfe'], ['--px-selected', 'selected row · accent 13% / 12%'], ['--px-hover', 'hover row · text 5%'],
+          ['--px-border', 'inputs, outlines · text 14% / 15%'], ['--px-border-subtle', 'splits, cards · text 8% / 9%'], ['--px-scrim', 'dialog backdrop'],
+          ['--px-text', 'body · #e9e9ed / #1c1e2a'], ['--px-text-muted', 'secondary · #9397ab / #5c6072'], ['--px-text-faint', 'meta only · #75798c / #7b7f91']
+        ]),
+        G('Accent and status', [
+          ['--px-accent', 'lines, marks, focus · #9184d9 / #6a5dbb'], ['--px-accent-text', 'accent at text size · #d2cefd / #4f4396'], ['--px-accent-tint', 'notice, chips'],
+          ['--px-success', 'done, passed'], ['--px-warning', 'waiting, held, reconnecting'], ['--px-danger', 'errors, Bypass, Deny'],
+          ['--px-success-tint', 'fill'], ['--px-warning-tint', 'fill'], ['--px-danger-tint', 'fill'], ['--px-warning-line', 'waiting card border']
+        ]),
+        G('Diff (diff2html, unified)', [
+          ['--px-diff-added-bg', 'added line'], ['--px-diff-added-text', 'added text'], ['--px-diff-removed-bg', 'removed line'], ['--px-diff-removed-text', 'removed text']
+        ]),
+        G('Syntax (highlight.js) and terminal (xterm.js)', [
+          ['--hl-keyword', 'keywords'], ['--hl-string', 'strings'], ['--hl-number', 'numbers'], ['--hl-function', 'function names'], ['--hl-type', 'classes, types'], ['--hl-comment', 'comments'],
+          ['--ansi-bg', 'terminal ground'], ['--ansi-red', 'red'], ['--ansi-green', 'green'], ['--ansi-yellow', 'yellow'], ['--ansi-blue', 'blue'], ['--ansi-magenta', 'magenta'], ['--ansi-cyan', 'cyan']
+        ])
+      ],
+      type: [
+        ['--px-text-xl', '20 / 1.3 · 500', 'Projects', 'var(--px-font-ui)', '20px', 500],
+        ['--px-text-lg', '16 / 1.35 · 500', 'Serve the tree from a snapshot until Update', 'var(--px-font-ui)', '16px', 500],
+        ['--px-text-md', '14 / 1.6 · 400', 'Chat replies and rendered documents read at this size.', 'var(--px-font-ui)', '14px', 400],
+        ['--px-text-base', '13 / 1.5 · 400', 'Interface body: lists, tables, buttons, fields.', 'var(--px-font-ui)', '13px', 400],
+        ['--px-text-sm', '12 / 1.5 · 400', 'Secondary text, meta, chips', 'var(--px-font-ui)', '12px', 400, 'var(--px-text-muted)'],
+        ['--px-text-xs', '11 / 1.4 · 400 · caps', 'Section label', 'var(--px-font-ui)', '11px', 400, 'var(--px-text-muted)', '0.08em', 'uppercase'],
+        ['--px-text-2xs', '10.5 / 1.3 · 400', 'Rail label', 'var(--px-font-ui)', '10.5px', 400, 'var(--px-text-muted)'],
+        ['--px-mono-size', '12.5 / 1.6 · 400', 'uv run pytest tests/server -q', 'var(--px-font-mono)', '12.5px', 400],
+        ['mono small', '11.5 / 1.5 · 400', 'a41f0c2 · app/server/chat.py', 'var(--px-font-mono)', '11.5px', 400, 'var(--px-accent-text)']
+      ].map(([n, spec, sample, f, s, w, c, ls, tt]) => ({ n, spec, sample, f, s, w, c: c || 'var(--px-text)', lh: '1.4', ls: ls || 'normal', tt: tt || 'none' })),
+      space: [['--space-1', '2.8px'], ['--space-2', '5.6px'], ['--space-3', '8.4px'], ['--space-4', '11.2px'], ['--space-6', '16.8px'], ['--space-8', '22.4px']].map(([n, v]) => ({ n, v })),
+      radii: [['--px-radius-sm', '4px', 'inline code, chips in rows'], ['--px-radius-md', '6px', 'rows, menus items, small code'], ['--px-radius-lg', '8px', 'cards, buttons, inputs, code blocks'], ['--px-radius-xl', '12px', 'popovers; dialogs use 14px']].map(([n, v, d]) => ({ n, v, d }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <div style="height:40px;flex:none;display:flex;align-items:flex-end;gap:2px;padding:0 12px 0 12px;overflow:hidden;border-bottom:1px solid var(--px-border-subtle)">
+    <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+      <sc-if value="{{ t.active }}" hint-placeholder-val="{{ false }}">
+        <div style="position:relative;display:flex;align-items:center;gap:7px;height:33px;padding:0 8px 0 12px;border-radius:7px 7px 0 0;background:var(--ansi-bg);border:1px solid var(--px-border-subtle);border-bottom:0;margin-bottom:-1px">
+          <i class="{{ t.icon }}" style="font-size:14px;color:{{ t.iconColor }}"></i><span style="white-space:nowrap">{{ t.name }}</span><sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="font-family:var(--px-font-mono);font-size:11px;color:var(--px-text-faint);white-space:nowrap">{{ t.sub }}</span></sc-if>
+          <button title="Close terminal" style="display:grid;place-items:center;width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--px-text-muted);cursor:pointer" style-hover="background:var(--px-hover);color:var(--px-text)"><i class="ph ph-x" style="font-size:12px"></i></button>
+          <span style="position:absolute;left:10px;right:10px;top:-1px;height:2px;border-radius:0 0 2px 2px;background:var(--px-accent)"></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ t.inactive }}" hint-placeholder-val="{{ true }}">
+        <div onClick="{{ t.pick }}" style="display:flex;align-items:center;gap:7px;height:33px;padding:0 8px 0 12px;border-radius:7px 7px 0 0;color:var(--px-text-muted);cursor:pointer" style-hover="background:var(--px-hover);color:var(--px-text)">
+          <i class="{{ t.icon }}" style="font-size:14px;color:{{ t.iconColor }}"></i><span style="white-space:nowrap">{{ t.name }}</span><sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="font-family:var(--px-font-mono);font-size:11px;color:var(--px-text-faint);white-space:nowrap">{{ t.sub }}</span></sc-if>
+          <button title="Close terminal" style="display:grid;place-items:center;width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--px-text-faint);cursor:pointer"><i class="ph ph-x" style="font-size:12px"></i></button>
+        </div>
+      </sc-if>
+    </sc-for>
+    <button class="btn btn-ghost" style="font-size:12.5px;padding:4px 8px;margin:0 0 4px 6px;align-self:flex-end;white-space:nowrap"><i class="ph ph-plus"></i><sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span>New terminal</span></sc-if></button>
+  </div>
+
+  <sc-if value="{{ hasTerm }}" hint-placeholder-val="{{ true }}">
+    <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;background:var(--ansi-bg);padding:12px 18px 14px">
+      <div style="font-family:var(--px-font-mono);font-size:12.5px;line-height:1.55;color:var(--px-text)">
+        <sc-for list="{{ lines }}" as="ln" hint-placeholder-count="20"><div style="white-space:pre;min-height:1.55em"><sc-for list="{{ ln }}" as="s"><span style="color:{{ s.c }};font-weight:{{ s.w }};background:{{ s.bg }}">{{ s.t }}</span></sc-for></div></sc-for>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isExited }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:none;display:flex;align-items:center;gap:10px;padding:9px 16px;border-top:1px solid var(--px-border-subtle);background:var(--px-surface)">
+      <i class="ph ph-power" style="font-size:16px;color:var(--px-text-muted)"></i>
+      <span>The shell has exited</span><span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted)">code 130 · 14:11:52</span>
+      <span style="flex:1"></span>
+      <button class="btn btn-secondary" style="font-size:12.5px;padding:4px 12px">Close</button>
+      <button class="btn btn-primary" style="font-size:12.5px;padding:4px 12px"><i class="ph ph-plus"></i>New terminal</button>
+    </div>
+  </sc-if>
+  <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;padding:48px 40px">
+      <div style="max-width:520px;display:flex;flex-direction:column;gap:8px">
+        <i class="ph ph-terminal-window" style="font-size:28px;color:var(--px-text-muted)"></i>
+        <div style="font-size:15px;font-weight:500">No terminal open</div>
+        <div style="color:var(--px-text-muted)">A new terminal starts your shell in <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">~/Projects/stoa</span>.</div>
+        <div style="display:flex;margin-top:6px"><button class="btn btn-primary" style="font-size:13px"><i class="ph ph-plus"></i>New terminal</button></div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const C = { g: 'var(--ansi-green)', r: 'var(--ansi-red)', y: 'var(--ansi-yellow)', b: 'var(--ansi-blue)', m: 'var(--ansi-magenta)', c: 'var(--ansi-cyan)', d: 'var(--px-text-faint)', t: 'var(--px-text)' };
+// "{g}text{/}" → segments; "{*r}" bold red
+function ansi(s) {
+  const out = []; const re = /\{(\*?)([a-z])\}([\s\S]*?)\{\/\}/g; let i = 0, m;
+  while ((m = re.exec(s))) {
+    if (m.index > i) out.push({ t: s.slice(i, m.index), c: C.t, w: 400, bg: 'transparent' });
+    out.push({ t: m[3], c: C[m[2]], w: m[1] ? 600 : 400, bg: 'transparent' });
+    i = re.lastIndex;
+  }
+  if (i < s.length) out.push({ t: s.slice(i), c: C.t, w: 400, bg: 'transparent' });
+  return out;
+}
+const PROMPT = '{g}ada@stoa{/} {b}~/Projects/stoa{/} {m}(trial/v0.7){/} $ ';
+const MAIN = [
+  PROMPT + 'uv run pytest tests/server -q',
+  '{g}........................................................{/} [ 61%]',
+  '{g}...............................{/}{r}F{/}{g}......{/}                    [100%]',
+  '{r}=================================== FAILURES ==================================={/}',
+  '{*r}____________________ test_update_applies_pending_changes _____________________{/}',
+  '',
+  '    def test_update_applies_pending_changes(client, project):',
+  '        project.write("README.md", "changed outside")',
+  '        client.post("/update")',
+  '{*t}>       assert client.get("/tree").json() == snapshot_after{/}',
+  '{*r}E       AssertionError: assert [Entry(name=\'README.md\', …)] == [Entry(…)]{/}',
+  '',
+  '{*r}tests/server/test_files.py{/}:88: AssertionError',
+  '{c}=========================== short test summary info ============================{/}',
+  '{r}FAILED{/} tests/server/test_files.py::{*t}test_update_applies_pending_changes{/}',
+  '{r}1 failed{/}, {g}37 passed{/} in 4.38s',
+  PROMPT + 'git status --short',
+  ' {r}M{/} app/web/files.js',
+  ' {r}M{/} app/web/header.css',
+  '{r}??{/} app/web/update-notice.js',
+  PROMPT + '{*t}█{/}'
+];
+const SERVER = [
+  PROMPT + 'uv run praxora --dev --port 8417',
+  '{d}14:02:11{/} {g}INFO{/}     Praxora 0.7.0.dev3 — projects in ~/Projects',
+  '{d}14:02:11{/} {g}INFO{/}     Uvicorn running on {*t}http://127.0.0.1:8417{/} (Press CTRL+C to quit)',
+  '{d}14:02:12{/} {g}INFO{/}     GET /api/projects 200',
+  '{d}14:02:15{/} {g}INFO{/}     WS /api/stoa/events [accepted]',
+  '{d}14:06:40{/} {g}INFO{/}     POST /api/stoa/chat 202',
+  '{d}14:07:02{/} {y}WARNING{/}  watcher: 3 changes pending (update notice raised)',
+  '{d}14:09:17{/} {g}INFO{/}     POST /api/stoa/update 200',
+  '^C{d}14:11:52{/} {g}INFO{/}     Shutting down',
+  '{d}14:11:52{/} {g}INFO{/}     Finished server process [48213]',
+  '',
+  '{d}[process exited with code 130]{/}'
+];
+class Component extends DCLogic {
+  state = { tab: null };
+  componentDidUpdate(prev) { if (prev.view !== this.props.view && this.state.tab !== null) this.setState({ tab: null }); }
+  renderVals() {
+    const v = this.props.view || 'running';
+    const isEmpty = v === 'empty';
+    const active = this.state.tab ?? (v === 'exited' ? 2 : 0);
+    const defs = [
+      { name: 'zsh', sub: '~/Projects/stoa', icon: 'ph ph-terminal-window', iconColor: 'var(--px-text-muted)' },
+      { name: 'zsh', sub: 'app/web', icon: 'ph ph-terminal-window', iconColor: 'var(--px-text-muted)' },
+      { name: 'server', sub: 'exited', icon: 'ph ph-power', iconColor: 'var(--px-text-faint)' }
+    ];
+    const compact = !!this.props.compact;
+    return {
+      wide: !compact,
+      tabs: isEmpty ? [] : defs.map((d, i) => ({ ...d, active: i === active, inactive: i !== active, pick: () => this.setState({ tab: i }) })),
+      hasTerm: !isEmpty,
+      isEmpty,
+      isExited: !isEmpty && active === 2,
+      lines: (active === 2 ? SERVER : active === 1 ? [PROMPT.replace('~/Projects/stoa', '~/Projects/stoa/app/web') + '{*t}█{/}'] : MAIN).map(ansi)
+    };
+  }
+}
+</script>
+</body>
+</html>

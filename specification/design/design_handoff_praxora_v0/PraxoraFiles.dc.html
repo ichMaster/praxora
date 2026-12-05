@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;display:flex;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><div class="px-scroll" style="width:272px;flex:none;display:flex;flex-direction:column;overflow:auto;border-right:1px solid var(--px-border-subtle);background:color-mix(in srgb, var(--px-chrome) 55%, var(--px-bg))">
+    <div style="height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">stoa<span style="flex:1"></span><span style="letter-spacing:0;text-transform:none;font-family:var(--px-font-mono);font-size:11px;color:var(--px-text-faint)">~/Projects/stoa</span></div>
+    <div style="display:flex;flex-direction:column;padding:0 6px 12px">
+      <sc-for list="{{ tree }}" as="n" hint-placeholder-count="14">
+        <sc-if value="{{ n.sel }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;align-items:center;gap:6px;height:25px;padding-left:{{ n.pad }};padding-right:8px;border-radius:5px;background:var(--px-selected);color:var(--px-accent-text)">
+            <i class="{{ n.caret }}" style="font-size:10px;width:10px;color:var(--px-text-faint)"></i><i class="{{ n.icon }}" style="font-size:15px"></i><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ n.name }}</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{ n.plain }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;align-items:center;gap:6px;height:25px;padding-left:{{ n.pad }};padding-right:8px;border-radius:5px;color:{{ n.color }};cursor:pointer" style-hover="background:var(--px-hover)">
+            <i class="{{ n.caret }}" style="font-size:10px;width:10px;color:var(--px-text-faint)"></i><i class="{{ n.icon }}" style="font-size:15px;color:var(--px-text-muted)"></i><span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ n.name }}</span>
+          </div>
+        </sc-if>
+      </sc-for>
+    </div>
+  </div>
+</sc-if>
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <div style="height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 10px 0 {{ padX }};border-bottom:1px solid var(--px-border-subtle)">
+      <span style="display:flex;align-items:center;gap:6px;font-family:var(--px-font-mono);font-size:12.5px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis"><span style="color:var(--px-text-muted)">{{ dir }}</span><span>{{ fname }}</span></span>
+      <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="font-size:12px;color:var(--px-text-muted);white-space:nowrap">{{ meta }}</span></sc-if>
+      <span style="flex:1"></span>
+      <sc-if value="{{ isMd }}" hint-placeholder-val="{{ false }}">
+        <div class="seg" style="font-size:12px">
+          <label class="seg-opt" style="padding:4px 10px;font-size:12px"><input type="radio" name="mdv" checked="{{ rendered }}" onChange="{{ toRendered }}">Rendered</label>
+          <label class="seg-opt" style="padding:4px 10px;font-size:12px"><input type="radio" name="mdv" checked="{{ source }}" onChange="{{ toSource }}">Source</label>
+        </div>
+      </sc-if>
+      <sc-if value="{{ canOpen }}" hint-placeholder-val="{{ true }}">
+        <button class="btn btn-secondary" style="font-size:12.5px;padding:4px 10px;white-space:nowrap"><i class="ph ph-arrow-square-out"></i><sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span>Open in VS Code</span></sc-if></button>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ isCode }}" hint-placeholder-val="{{ true }}">
+      <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;padding:10px 0 24px;font-family:var(--px-font-mono);font-size:12.5px;line-height:20px">
+        <sc-for list="{{ lines }}" as="ln" hint-placeholder-count="30">
+          <div style="display:grid;grid-template-columns:56px minmax(0,1fr);min-height:20px"><span style="text-align:right;padding-right:18px;color:var(--px-text-faint);user-select:none">{{ ln.no }}</span><span style="white-space:pre"><sc-for list="{{ ln.toks }}" as="tk"><span style="color:{{ tk.c }}">{{ tk.t }}</span></sc-for></span></div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isRendered }}" hint-placeholder-val="{{ false }}">
+      <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;padding:28px 40px 48px">
+        <div style="max-width:760px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.65">
+          <h1 style="font-size:26px;font-weight:500;letter-spacing:-0.015em;margin:0">Roadmap</h1>
+          <p style="margin:0;color:var(--px-text-muted)">Praxora's versions, each a set of phases. A phase is released when its tag exists; its Status line says where it stands.</p>
+          <h2 style="font-size:19px;font-weight:500;margin:14px 0 0">v0 — The page</h2>
+          <p style="margin:0"><strong style="font-weight:600">Status:</strong> In progress — six phases released; v0.7 is under way on <code style="font-family:var(--px-font-mono);font-size:12.5px;padding:1px 5px;border-radius:4px;background:var(--px-surface)">trial/v0.7</code>.</p>
+          <table class="table" style="font-size:13px;margin:4px 0">
+            <thead><tr><th>Phase</th><th>Scope</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td style="white-space:nowrap">v0.5 — Terminal</td><td>Tabs, colours, exited shells</td><td>Completed</td></tr>
+              <tr><td style="white-space:nowrap">v0.6 — Commits</td><td>History, diffs, working tree</td><td>Completed</td></tr>
+              <tr><td style="white-space:nowrap">v0.7 — Files</td><td>Tree, viewer, update notice</td><td>In progress</td></tr>
+              <tr><td style="white-space:nowrap">v0.8 — Documents</td><td>Groups, phases, search</td><td>Planned</td></tr>
+              <tr><td style="white-space:nowrap">v0.9 — Run</td><td>Pipeline runs, live</td><td>Planned</td></tr>
+            </tbody>
+          </table>
+          <h3 style="font-size:16px;font-weight:500;margin:10px 0 0">v0.7 — Files</h3>
+          <p style="margin:0"><strong style="font-weight:600">Status:</strong> In progress — PRAX-010 and PRAX-011 merged; PRAX-012 in execution.</p>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:grid;grid-template-columns:16px minmax(0,1fr)"><span style="color:var(--px-text-muted)">•</span><span>Issues: <a style="font-family:var(--px-font-mono);font-size:12.5px">specification/issues/v0.7-files.md</a></span></div>
+            <div style="display:grid;grid-template-columns:16px minmax(0,1fr)"><span style="color:var(--px-text-muted)">•</span><span>Done when a change made outside Praxora shows in the update notice, and nowhere else, until Update.</span></div>
+          </div>
+          <p style="margin:6px 0 0">Check it with:</p>
+          <div style="border-radius:8px;background:var(--px-chrome);border:1px solid var(--px-border-subtle);padding:10px 14px;font-family:var(--px-font-mono);font-size:12.5px;line-height:1.6"><span style="color:var(--hl-function)">uv</span> run pytest tests/server <span style="color:var(--hl-keyword)">-q</span> <span style="color:var(--hl-comment)"># 38 tests</span></div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isSource }}" hint-placeholder-val="{{ false }}">
+      <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;padding:10px 0 24px;font-family:var(--px-font-mono);font-size:12.5px;line-height:20px">
+        <sc-for list="{{ mdLines }}" as="ln" hint-placeholder-count="24">
+          <div style="display:grid;grid-template-columns:56px minmax(0,1fr);min-height:20px"><span style="text-align:right;padding-right:18px;color:var(--px-text-faint)">{{ ln.no }}</span><span style="white-space:pre;color:{{ ln.c }}">{{ ln.t }}</span></div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isBinary }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;padding:48px 40px">
+        <div style="max-width:520px;display:flex;flex-direction:column;gap:8px">
+          <i class="ph ph-file-dashed" style="font-size:30px;color:var(--px-text-muted)"></i>
+          <div style="font-family:var(--px-font-mono);font-size:14px">stoa-walkthrough.mov</div>
+          <div style="color:var(--px-text-muted)">48.2 MB · a binary file, so it is not shown here.</div>
+          <div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-primary" style="font-size:13px"><i class="ph ph-arrow-square-out"></i>Open in VS Code</button></div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isDeleted }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;padding:48px 40px">
+        <div style="max-width:520px;display:flex;flex-direction:column;gap:8px">
+          <i class="ph ph-file-x" style="font-size:30px;color:var(--px-text-muted)"></i>
+          <div style="font-size:15px;font-weight:500"><span style="font-family:var(--px-font-mono);font-size:14px">app/web/legacy-tree.js</span> no longer exists</div>
+          <div style="color:var(--px-text-muted);text-wrap:pretty">It was deleted outside Praxora and the deletion arrived with the last Update. Pick another file in the tree.</div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const KW = new Set('def class return if elif else for in while import from as with try except finally raise yield async await not and or is None True False lambda pass'.split(' '));
+function hl(line) {
+  const out = []; const re = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|(@?[A-Za-z_][A-Za-z0-9_]*)|(\s+)|(.)/g; let m;
+  const push = (t, c) => { const l = out[out.length - 1]; if (l && l.c === c) l.t += t; else out.push({ t, c }); };
+  while ((m = re.exec(line))) {
+    if (m[1]) push(m[1], 'var(--hl-comment)');
+    else if (m[2]) push(m[2], 'var(--hl-string)');
+    else if (m[3]) push(m[3], 'var(--hl-number)');
+    else if (m[4]) { const w = m[4], nx = line[re.lastIndex]; push(w, w[0] === '@' ? 'var(--hl-function)' : KW.has(w) || w === 'self' ? 'var(--hl-keyword)' : nx === '(' ? 'var(--hl-function)' : /^[A-Z]/.test(w) ? 'var(--hl-type)' : 'var(--px-text)'); }
+    else if (m[5]) push(m[5], 'var(--px-text)');
+    else push(m[0], 'var(--hl-punct)');
+  }
+  return out;
+}
+const CHAT_PY = `"""Chat: one Claude Code session per project, streamed to the page."""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient
+
+from .billing import refuse_api_key_billing
+from .events import Broadcaster, Event
+from .permissions import PermissionBroker
+
+
+@dataclass
+class ChatSession:
+    project_root: Path
+    broadcaster: Broadcaster
+    permissions: PermissionBroker
+    session_id: str | None = None
+    running: bool = False
+    _history: list[Event] = field(default_factory=list)
+
+    async def send(self, prompt: str) -> None:
+        """Run one turn; the page shows each event as it arrives."""
+        refuse_api_key_billing()  # raises before anything is sent
+        if self.running:
+            raise RuntimeError("a turn is already running")
+        self.running = True
+        options = ClaudeAgentOptions(
+            cwd=self.project_root,
+            resume=self.session_id,
+            can_use_tool=self.permissions.ask,
+        )
+        try:
+            async with ClaudeSDKClient(options=options) as client:
+                await client.query(prompt)
+                async for message in client.receive_response():
+                    await self._publish(message)
+        finally:
+            self.running = False
+
+    async def stop(self) -> None:
+        await self.broadcaster.send(Event.stopped())
+
+    async def _publish(self, message) -> None:
+        event = Event.from_message(message)
+        self._history.append(event)  # replayed after a reload (UC-04)
+        await self.broadcaster.send(event)`;
+const ROADMAP_MD = `# Roadmap
+
+Praxora's versions, each a set of phases. A phase is released when its
+tag exists; its Status line says where it stands.
+
+## v0 — The page
+
+**Status:** In progress — six phases released; v0.7 is under way on \`trial/v0.7\`.
+
+| Phase             | Scope                         | Status      |
+|-------------------|-------------------------------|-------------|
+| v0.5 — Terminal   | Tabs, colours, exited shells  | Completed   |
+| v0.6 — Commits    | History, diffs, working tree  | Completed   |
+| v0.7 — Files      | Tree, viewer, update notice   | In progress |
+| v0.8 — Documents  | Groups, phases, search        | Planned     |
+| v0.9 — Run        | Pipeline runs, live           | Planned     |
+
+### v0.7 — Files
+
+**Status:** In progress — PRAX-010 and PRAX-011 merged; PRAX-012 in execution.
+
+- Issues: [specification/issues/v0.7-files.md](issues/v0.7-files.md)
+- Done when a change made outside Praxora shows in the update notice,
+  and nowhere else, until Update.
+
+Check it with:
+
+\`\`\`sh
+uv run pytest tests/server -q   # 38 tests
+\`\`\``;
+const F = (name, depth, kind, x = {}) => ({ name, depth, kind, ...x });
+const TREES = {
+  code: [
+    F('.claude', 0, 'dir'), F('app', 0, 'open'), F('server', 1, 'open'),
+    F('__init__.py', 2, 'py'), F('billing.py', 2, 'py'), F('chat.py', 2, 'py', { sel: true }), F('events.py', 2, 'py'), F('files.py', 2, 'py'), F('permissions.py', 2, 'py'), F('routes.py', 2, 'py'), F('tree.py', 2, 'py'), F('watch.py', 2, 'py'),
+    F('web', 1, 'dir'), F('specification', 0, 'dir'), F('tests', 0, 'dir'), F('tracking', 0, 'dir'),
+    F('.gitignore', 0, 'txt'), F('CLAUDE.md', 0, 'md'), F('pyproject.toml', 0, 'txt'), F('README.md', 0, 'md'), F('uv.lock', 0, 'txt')
+  ],
+  md: [
+    F('.claude', 0, 'dir'), F('app', 0, 'dir'), F('specification', 0, 'open'),
+    F('issues', 1, 'dir'), F('reports', 1, 'dir'), F('reviews', 1, 'dir'), F('release-notes', 1, 'dir'),
+    F('ARCHITECTURE.md', 1, 'md'), F('ROADMAP.md', 1, 'md', { sel: true }), F('SPEC.md', 1, 'md'), F('UX.md', 1, 'md'),
+    F('tests', 0, 'dir'), F('tracking', 0, 'dir'), F('.gitignore', 0, 'txt'), F('CLAUDE.md', 0, 'md'), F('pyproject.toml', 0, 'txt'), F('README.md', 0, 'md'), F('uv.lock', 0, 'txt')
+  ],
+  binary: [
+    F('.claude', 0, 'dir'), F('app', 0, 'dir'), F('docs', 0, 'open'), F('demo', 1, 'open'), F('stoa-walkthrough.mov', 2, 'bin', { sel: true }), F('walkthrough.md', 2, 'md'),
+    F('specification', 0, 'dir'), F('tests', 0, 'dir'), F('tracking', 0, 'dir'), F('CLAUDE.md', 0, 'md'), F('pyproject.toml', 0, 'txt'), F('README.md', 0, 'md')
+  ],
+  deleted: [
+    F('.claude', 0, 'dir'), F('app', 0, 'open'), F('server', 1, 'dir'), F('web', 1, 'open'),
+    F('assets', 2, 'dir'), F('chat.css', 2, 'css'), F('chat.js', 2, 'js'), F('files.js', 2, 'js'), F('header.css', 2, 'css'), F('index.html', 2, 'html'), F('main.js', 2, 'js'),
+    F('specification', 0, 'dir'), F('tests', 0, 'dir'), F('tracking', 0, 'dir'), F('CLAUDE.md', 0, 'md'), F('README.md', 0, 'md')
+  ]
+};
+const ICON = { dir: 'ph ph-folder-simple', open: 'ph ph-folder-open', py: 'ph ph-file-py', md: 'ph ph-file-md', txt: 'ph ph-file-text', js: 'ph ph-file-js', css: 'ph ph-file-css', html: 'ph ph-file-html', bin: 'ph ph-file-video' };
+const HEAD = {
+  code: ['app/server/', 'chat.py', 'Python · 51 lines · 1.9 KB'],
+  markdown: ['specification/', 'ROADMAP.md', 'Markdown · 33 lines'],
+  source: ['specification/', 'ROADMAP.md', 'Markdown · 33 lines'],
+  binary: ['docs/demo/', 'stoa-walkthrough.mov', '48.2 MB'],
+  deleted: ['app/web/', 'legacy-tree.js', 'deleted']
+};
+class Component extends DCLogic {
+  renderVals() {
+    const v = this.props.view || 'code';
+    const go = this.props.go || (() => {});
+    const treeKey = { code: 'code', markdown: 'md', source: 'md', binary: 'binary', deleted: 'deleted' }[v] || 'code';
+    const h = HEAD[v] || HEAD.code;
+    const compact = !!this.props.compact;
+    return {
+      wide: !compact, padX: compact ? '14px' : '20px',
+      tree: TREES[treeKey].map(n => {
+        const folder = n.kind === 'dir' || n.kind === 'open';
+        return { name: n.name, pad: (8 + n.depth * 14) + 'px', sel: !!n.sel, plain: !n.sel, icon: ICON[n.kind], caret: folder ? (n.kind === 'open' ? 'ph ph-caret-down' : 'ph ph-caret-right') : '', color: n.name.startsWith('.') ? 'var(--px-text-muted)' : 'var(--px-text)' };
+      }),
+      dir: h[0], fname: h[1], meta: h[2],
+      isMd: v === 'markdown' || v === 'source', rendered: v === 'markdown', source: v === 'source',
+      toRendered: () => go('files', 'markdown'), toSource: () => go('files', 'source'),
+      canOpen: v !== 'deleted' && v !== 'binary',
+      isCode: v === 'code', isRendered: v === 'markdown', isSource: v === 'source', isBinary: v === 'binary', isDeleted: v === 'deleted',
+      lines: CHAT_PY.split('\n').map((l, i) => ({ no: String(i + 1), toks: hl(l) })),
+      mdLines: ROADMAP_MD.split('\n').map((t, i) => ({ no: String(i + 1), t, c: /^#/.test(t) ? 'var(--hl-keyword)' : /^\|/.test(t) ? 'var(--hl-punct)' : /^```/.test(t) ? 'var(--hl-comment)' : /^\*\*/.test(t) ? 'var(--hl-type)' : /^- /.test(t) ? 'var(--hl-string)' : 'var(--px-text)' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
