@@ -1,0 +1,10 @@
+Version 0.1.0 (2026-12-05)
+---------------------------
+- Phase v0.1 Design mocks: the brief for Claude Design (PRAX-001) and the owner's handoff, the source of
+  truth for the page's look (PRAX-002).
+- The static page in app/web/: every v0 screen and state on sample data, the docked panels, light and dark
+  with a theme button, and the new chat elements (model, effort, context meter, / commands, attachments);
+  Inter, JetBrains Mono, Phosphor and Nocturne vendored; the design README's adoption notes (PRAX-003).
+- Specification: phases v0.11 and v0.12, UC-30...35, and the settings route and file built in v0.4.
+- Code review: CLAUDE.md's status, .DS_Store ignored, attachment limits in MiB; three findings for v0.4
+  (partial repaint, h() attribute rules, a CSP).

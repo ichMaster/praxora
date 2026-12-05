@@ -29,12 +29,13 @@ run monitor (v0.3).
 
 ## Status
 
-Nothing is built yet: the repository holds the specification and the delivery skills. The next phase is
-v0.1. When a version's phases are written in full, its `vA.x` row below becomes one row per phase.
+v0.1 is built: the repository holds the specification, the delivery skills and the static page
+(`app/web/`, every screen on sample data, no server). The next phase is v0.2. When a version's phases are
+written in full, its `vA.x` row below becomes one row per phase.
 
 | Phase | Title | Status | Release |
 |---|---|---|---|
-| v0.1 | Design mocks | ⏳ planned | — |
+| v0.1 | Design mocks | ✅ completed | `v0.1.0` (2026-12-05) |
 | v0.2 | Testing strategy | ⏳ planned | — |
 | v0.3 | Run monitor | ⏳ planned | — |
 | v0.4 | Skeleton | ⏳ planned | — |
@@ -96,7 +97,7 @@ accepted on this repository's own runs, because Stoa records none before v1.
 
 ### v0.1 — Design mocks
 
-**Status:** ⏳ planned.
+**Status:** ✅ completed — released `v0.1.0` on 2026-12-05.
 
 **Goal:** every v0 screen has an approved mock, and the page exists as static code made from it before the
 server is built.

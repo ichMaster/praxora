@@ -38,7 +38,7 @@ require changes to stay in sync with them. The specification is English only.
 The repository holds the specification, the delivery skills and the static page of v0.1 (`app/web/`, every
 screen on sample data, no server); the server code starts in v0.4. The next phase is v0.2 (Testing).
 
-Latest release: none yet.
+Latest release: v0.1.0 (phase v0.1 — Design mocks).
 
 ## Layout and commands
 
