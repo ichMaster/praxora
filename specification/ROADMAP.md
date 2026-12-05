@@ -322,7 +322,8 @@ existing folder refused, a second open refused, the other routes refused before 
 /api/project` against a temporary git repository, the settings over a temporary home (a missing file is
 `system`, a theme other than `system`, `light` or `dark` refused); the access table as a contract
 (`access.toml` matches the real routes and the ACCESS.md rows of the phases built so far; a write the table
-does not list is refused); lint green.
+does not list is refused); page — the project list, and the open project's name and branch, built from the
+hostile strings (TESTING.md §How the page is tested) and shown as text; lint green.
 
 ### v0.5 — Chat: text only
 
@@ -360,8 +361,12 @@ forwarded in order, `turn_end` after the last one, an SDK
 error becomes `error`; the session options (working directory, setting sources, partial messages) as a
 contract; API credentials cleared from the CLI's environment, and a `system/init` with any `apiKeySource`
 other than `none` stopping the session; a page that connects mid-turn gets the messages so far and then
-the rest, and a second connection replaces the first; a chat socket without the token is refused; lint
-green.
+the rest, and a second connection replaces the first; deltas emitted while a second page connects reach it
+once each and in order, and the replaced connection is closed with a defined close code; a chat socket without
+the token is refused; the fake client against the installed `ClaudeSDKClient` (its methods and their
+signatures) as a contract; the v0.5 failure scripts of TESTING.md §What is faked (`stream_cut`,
+`raises_mid_turn`, `connect_fails`, `no_init`, `api_key`, `limit_mid_turn`), each ending in a defined message
+and session state; stopping the server disconnects the client and ends the running turn; lint green.
 
 ### v0.6 — Chat: tools and permissions
 
@@ -388,6 +393,9 @@ tag ([DEPLOYMENT.md](DEPLOYMENT.md)): real work on Stoa moves into Praxora, late
   permissions asks for confirmation, and the page shows it while it is on.
 - `docs/FRICTION.md`, with its one-line format: what made the owner leave the application, why, and where
   it went (the issue that fixes it, or the phase it is carried to).
+- The recording command of TESTING.md §What is faked (run by the owner, never by a gate, on a small sample
+  project kept for it) and the first recorded scripts; a chat failure written in `docs/FRICTION.md` gets its
+  session as a script and a test that replays it.
 
 **DoD:**
 - (Manual, owner) On a Stoa trial branch, the agent's edit shows its diff first; Allow writes it, Deny
@@ -402,7 +410,10 @@ tag ([DEPLOYMENT.md](DEPLOYMENT.md)): real work on Stoa moves into Praxora, late
 **Tests:** unit — with the fake SDK client: the tool cards' data from `tool_use` and `tool_result`, nesting by
 `parent_tool_use_id`, the permission round-trip (allow, allow with a suggested rule passed back to the SDK
 unchanged, deny with a note), `permission_resolved` after each answer, a pending request and the answers sent
-again on reconnect, `set_mode` with each of the four modes; lint green.
+again on reconnect, `set_mode` with each of the four modes; a request without an answer is never allowed
+(no page connected, the chat socket closed, the window closed, a `permission_response` for an id that is not
+pending or sent twice), and the callback never allows what no `permission_response` asked for; the
+`odd_tool_input` script; a script recorded from a real session replays through the fake; lint green.
 
 ### v0.7 — Files
 
@@ -444,7 +455,8 @@ absolute path, a symlink out — rejected) as a contract; the change set between
 modified, deleted; an ignored file skipped; a new commit, a branch switch, a tag); a change the watcher missed
 found by the rescan; the baseline moved only by `update`; the change set sent again on reconnect; the
 `vscode://` link built from the resolved path, and none for a path outside the project; the events socket
-refusing a request without the token; lint green.
+refusing a request without the token; the file index, the tree and the change set at the size of their limits
+plus one, in a generated repository, with no timing assertion; lint green.
 
 ### v0.8 — Commits
 
@@ -519,7 +531,9 @@ socket without the token is refused; lint green.
 - (Manual, owner) `@` finds a file by a fragment of its name and puts its path in the prompt.
 
 **Tests:** unit — with the fake SDK client: resume by session id with its earlier messages sent, `interrupt`;
-the fuzzy search over plain data; lint green.
+the `stop_while_pending` script (TESTING.md §What is faked); a long script (thousands of deltas, hundreds of
+tool calls) replayed complete and in order to a page that reconnects; the fuzzy search over plain data; lint
+green.
 
 ### v0.11 — Chat: model, effort and context
 
@@ -761,7 +775,8 @@ starts):
 - v1.1 — Configuration: the v0.2 configuration and guide checked against a second project's needs, and the
   values the plugin adds (the run monitor's hooks and folder).
 - v1.2 — The plugin: the skills packaged as one plugin, installed for Praxora and loaded by its chat
-  sessions through the project settings.
+  sessions through the project settings; a change to a skill measured by a pipeline run on a small fixture
+  project, with the real model and outside the gates (docs/TESTING-GUIDANCE.md G11).
 - v1.3 — Stoa on the plugin: Stoa's configuration and one Stoa phase shipped from the plugin.
 
 Depends on: v0.
@@ -961,7 +976,8 @@ open at once, with the same panels as in the desktop window.
 starts):
 - v6.1 — The Linux box and the containers: development moves from the Mac; the server in a Docker
   container per environment on the box, the window an application on the Mac reaching it through an SSH
-  tunnel.
+  tunnel. The window and the server can then be at different versions: a protocol version the server sends
+  first and the page checks, with a contract test (docs/TESTING-GUIDANCE.md G10).
 - v6.2 — Several open projects in one server.
 - v6.3 — Other machines and users: the encrypted connection for a browser, and authentication.
 - v6.4 — Users and isolation: the terminals in a container per user.

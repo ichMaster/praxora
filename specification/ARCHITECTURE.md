@@ -817,6 +817,11 @@ in [CONTRACTS.md](CONTRACTS.md):
 The prototype has no authentication beyond the launch token, no user accounts and no remote server. Those
 arrive with v6.
 
+**Open, to decide before v0.4's issues are generated:** whether the server also checks the `Host` and
+`Origin` headers of `/api/*` and of each socket, against DNS rebinding and cross-site requests. The launch
+token is the guard today; a header check, if added, is pinned by a contract test (VISION.md §Open
+questions).
+
 ## Repository layout
 
 ```text
@@ -890,13 +895,20 @@ the fakes, the fixtures, the owner's trial, the per-phase testing document and t
   rules, the git output parsers, the change set between two index and git snapshots, the chat message mapping,
   the fuzzy file search, the documents grouping, the decision records, the roadmap parser, the run list and
   run state.
-- **Contract tests** pin the seams in §Contracts; a contract change updates the test in the same commit.
+- **Contract tests** pin the seams in §Contracts; a contract change updates the test in the same commit. From
+  v0.2 they pin the pipeline configuration; from v0.5 the fake SDK client against the real one.
 - **Integration tests** run the server against a temporary git repository and a temporary projects folder,
   with the Agent SDK replaced by a fake client and GitHub by a local repository; git and the file system are
   real.
 - **Page tests** run the page in the installed Chrome with Playwright, inside `uv run pytest`: every screen
   and state renders without an error, a click does what UX.md says, and the page never renders data as HTML
-  or loads anything remote. The look against the design handoff is the owner's check.
+  or loads anything remote; each panel renders a set of hostile strings written to break that rule. The look
+  against the design handoff is the owner's check.
+- **The fake SDK client** is built from the SDK's own classes and pinned to its signatures; its scripts are
+  data files, including a script per failure the chat must survive and scripts recorded from real sessions
+  (TESTING.md §What is faked).
+- **No flaky and no timed tests:** a test that fails without a code change is fixed or removed; tests check
+  behaviour at a size, never speed.
 - **Parallel worktrees:** tests use temporary folders and port 0 only, and an autouse fixture points `HOME` at
   a temporary folder, so suites in several worktrees run at once.
 - **CI:** none in the prototype; the gates run locally.

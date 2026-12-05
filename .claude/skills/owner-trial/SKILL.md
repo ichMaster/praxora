@@ -103,6 +103,9 @@ Give the owner one message:
 - **The checklist:** numbered, one line per check, and which ones Claude will verify read-only itself.
 - **What to answer:** each check `confirmed`, `failed` with what happened, or `waived` with the reason.
 
+Before the message, run the read-only checks the guide's **Owner trial** section lists for before a trial, if
+any, and keep their output for Step 5.
+
 Then wait for the owner's answers. Never record a check the owner has not answered, and never record one as
 passed on Claude's own observation.
 
@@ -140,9 +143,11 @@ The trial ends when every check is `confirmed` or `waived`.
    - the base branch's commit is unchanged;
    - the worktree list and the branch list are the same;
    - the project's own working tree has the same `status --porcelain`.
-4. Add the **Cleanup** line to the Owner trial section: worktree removed, branch deleted, the base branch at
-   {sha} before and after.
-5. Commit `docs: vA.B owner trial`, with the running model's `Co-Authored-By` trailer, and push.
+4. Run the read-only checks the guide's **Owner trial** section lists for after a trial, if any, and compare
+   them with their output from before it: anything the build left behind is reported to the owner.
+5. Add the **Cleanup** line to the Owner trial section: worktree removed, branch deleted, the base branch at
+   {sha} before and after, and what the checks of item 4 found.
+6. Commit `docs: vA.B owner trial`, with the running model's `Co-Authored-By` trailer, and push.
 
 ### Step 6: Report
 

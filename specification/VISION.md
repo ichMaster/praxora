@@ -76,6 +76,8 @@ These rules hold in every version. A design that breaks one of them is wrong.
   subscription**, never an API key (ARCHITECTURE.md §Configuration and secrets).
 - [ ] How other users authenticate once Praxora serves them (v6): Anthropic's approval to offer
   subscription login, or API keys.
+- [ ] Whether the server checks the `Host` and `Origin` headers besides the launch token (ARCHITECTURE.md
+  §Security and access), to decide before v0.4's issues are generated.
 - [x] Whether GitHub is required or the offline flow is the default. **Decided (2026-12-04): GitHub
   only** — the delivery pipeline runs through GitHub Issues, and there is no offline flow
   (ARCHITECTURE.md §Delivery pipeline).

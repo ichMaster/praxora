@@ -70,8 +70,10 @@ What every test of this project keeps to (TESTING.md has the whole strategy).
 
 The project's checks that `test-audit` adds to its own.
 
-- **No real Agent SDK:** no test imports `claude_agent_sdk` outside `tests/fakes/`; the chat's tests construct
-  the fake client; no test reads `ANTHROPIC_*` variables or starts the `claude` CLI.
+- **No real Agent SDK:** no test constructs or connects the real `ClaudeSDKClient` or starts the `claude` CLI.
+  Importing the SDK's message and content-block classes (in `tests/fakes/`) and reading the client's
+  signatures (in `tests/contract/test_sdk_fake.py`) is allowed. The chat's tests construct the fake client
+  with a script from `tests/fakes/scripts/`; no test reads `ANTHROPIC_*` variables.
 - **Contracts:** a contract the phase changed has a test in `tests/contract/` changed in the same commit; the
   access table test passes.
 - **The page rules** (from v0.4, once the page is served): each rule of TESTING.md §How the page is tested that
@@ -198,6 +200,11 @@ Where the owner tries each phase (its Manual (owner) DoD says the same).
   the projects folder; `owner-trial` makes and removes it. Before v0.4 there is no Dev to open in it.
 - **v0.16:** this repository open in Dev.
 - **Never touched:** Stoa's main branch, and Stable (`uv tool install …`).
+- **Read-only checks around a trial** (from v0.4, when there is a build to start; TESTING.md §The owner's
+  checks and the trial): before the owner starts Dev, record the `praxora` and `claude` processes and the
+  listening ports (`pgrep -fl praxora`, `pgrep -fl claude`, `lsof -nP -iTCP -sTCP:LISTEN`); after the window
+  closes, run them again and report any process or port that is new. The `claude` processes of the session
+  running the trial are in the first list.
 
 ## Release
 
