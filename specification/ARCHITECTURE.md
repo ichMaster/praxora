@@ -121,11 +121,11 @@ capability comes before moving the server.
   ordinary browser, which is the path to the server version (v6). Its menu has **Copy browser link**, which
   puts the page's address, token included, on the clipboard when the owner asks, so the page opens in a
   browser too.
-- **Page** (`app/web/`; static in v0.1, served from v0.4): one `index.html`, `app.js` and `style.css` with the
-  vendored libraries. It
-  renders what the server sends and keeps no state the server does not have. It does what
-  [UX.md](UX.md) describes and looks as the approved design handoff in `specification/design/` (v0.1)
-  shows.
+- **Page** (`app/web/`; static in v0.1, served from v0.4): `index.html`; `app.js` and `style.css`, the window
+  (the header, the rail, the docks, the overlays); `tokens.css`, the design's tokens in both themes; one
+  script and one stylesheet per panel in `panels/`; and the vendored fonts, icons and libraries in `vendor/`.
+  It renders what the server sends and keeps no state the server does not have. It does what [UX.md](UX.md)
+  describes and looks as the approved design handoff in `specification/design/` (v0.1) shows.
 - **Server** (`app/server/`, v0.4): FastAPI on `127.0.0.1` on a free port; from v6.1 in a container on the
   Linux box. One module per concern: `auth.py` (the launch token), `projects.py` (the projects folder, the
   clone, the open project), `chat.py` (the Agent SDK session and the chat socket), `files.py` (tree and file
@@ -837,8 +837,9 @@ praxora/
       roadmap.py            # v0.15
       runs.py               # v0.16: the open project's runs, read with the tracker's reducer
     web/
-      index.html  app.js  style.css   # v0.1: static, from the design handoff; v0.4: served
-      vendor/               # xterm.js, highlight.js, markdown-it, diff2html
+      index.html  app.js  style.css  tokens.css   # v0.1: static, from the design handoff; v0.4: served
+      panels/               # v0.1: one script and one stylesheet per screen
+      vendor/               # v0.1: fonts, Phosphor icons, Nocturne; later xterm.js, highlight.js, markdown-it, diff2html
   tracking/                 # v0.3: the run monitor (from agent-arena-sandbox's codegen/)
     tracker/                # the event schema, emit, redaction, the reducer, reconcile (standard library only)
     hooks/                  # the PostToolUse and SessionEnd hooks (standard library only)

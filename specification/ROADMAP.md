@@ -286,17 +286,21 @@ of v0.1 connected to the server and tested as TESTING.md (v0.2) says.
   refuses to start if one of its routes or sockets is missing from it, and writes only through one write
   function that checks it.
 - `app/web/`: the static page of v0.1, connected to the server: the project list with Open and Add from
-  GitHub, then four empty tabs (Chat, Files, Commits, Terminal) with the project's name and branch
-  ([UX.md](UX.md)); the sample data of the other screens stays until their phases replace it. The page opens
-  in an ordinary browser too.
+  GitHub, then the project window with the project's name and branch, the rail and four empty panels (Chat,
+  Files, Commits, Terminal); the docks, so that any panel opens on the left, on the right or at the bottom of
+  the main one (UC-34); and the light or dark theme the system's appearance chooses ([UX.md](UX.md)); the
+  sample data of the other screens stays until their phases replace it. The page opens in an ordinary browser
+  too.
 
 **DoD:**
-- (Manual, owner) The window opens on the project list; Stoa opens from it and shows the four tabs, its
+- (Manual, owner) The window opens on the project list; Stoa opens from it and shows the four panels, its
   name and its branch.
 - (Manual, owner) A GitHub repository added by its URL is cloned into the projects folder and appears in
   the list.
 - (Manual, owner) Closing the window leaves no Praxora process and no listening port behind.
 - (Manual, owner) Copy browser link opens the same page in an ordinary browser.
+- (Manual, owner) A panel opened on the right from the rail's menu, and another dragged to the bottom, work
+  beside the main panel and resize.
 - A request without the token is refused; the server listens on `127.0.0.1` only.
 
 **Tests:** unit — the token check (in the header, in the WebSocket subprotocol, missing, in a query string —

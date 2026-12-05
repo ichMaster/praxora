@@ -32,19 +32,22 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
   - **The header**, always visible: the project's name and current branch; the permission mode, marked
     clearly when it is Bypass permissions (v0.6); the update notice when there is one (v0.7); the
     connection state when the server cannot be reached.
-  - **The panels**, one shown at a time: Chat, Files, Commits and Terminal (v0.4, empty until their phases),
-    Documents (v0.13), Decisions (v0.14), Roadmap (v0.15), Run (v0.16). Switching panels keeps what each one
-    shows: the conversation, the open file, the scroll position, the running shells.
+  - **The panels**, one in the main area at a time, and up to three more docked beside it, on the left, on
+    the right and at the bottom (UC-34): Chat, Files, Commits and Terminal (v0.4, empty until their phases),
+    Documents (v0.13), Decisions (v0.14), Roadmap (v0.15), Run (v0.16). Wherever a panel moves, it keeps
+    what it shows: the conversation, the open file, the scroll position, the running shells.
+- **Light and dark** (v0.4): the page follows the system's appearance; it has no control for it.
 - **Links between panels:** a file path in the chat opens the file in Files (v0.13); the Open button of a tool
-  card that wrote a Markdown document opens it (v0.13); a question the agent asks opens in Decisions (v0.14);
-  an artifact in the Roadmap opens in Documents or Commits (v0.15); an issue in the Run panel opens its commit
-  in Commits, and a phase its issues file in Documents (v0.16).
+  card that wrote a Markdown document opens it in Documents (v0.13); a question the agent asks opens in
+  Decisions (v0.14); an artifact in the Roadmap opens in Documents or Commits (v0.15); an issue in the Run
+  panel opens its commit in Commits, and a phase its issues file in Documents (v0.16).
 
 ## Use cases
 
 | Area | Use cases |
 |---|---|
 | Projects | UC-01 Open a project · UC-02 Add a project from GitHub |
+| Window | UC-34 Open a panel beside the main one |
 | Chat | UC-03 Ask the agent · UC-04 Come back to a running reply · UC-05 Follow the agent's work · UC-06 Answer a permission prompt · UC-07 Change the permission mode · UC-08 Stop a turn · UC-09 Resume a session or start a new one · UC-10 Point the agent at a file · UC-11 See the turn's plan and usage · UC-30 Choose the model and the effort · UC-31 See how full the context is · UC-32 Run a command from the list · UC-33 Attach a file or an image |
 | Files | UC-12 Read a file · UC-13 Read a Markdown document · UC-14 Edit a file by hand |
 | Changes | UC-15 See changes made in parallel and update the views |
@@ -94,6 +97,28 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
   network).
 
 **Result:** one new folder in the projects folder; nothing else changes.
+
+### Window
+
+#### UC-34 Open a panel beside the main one (v0.4)
+
+**Starts when** the owner right-clicks a panel in the rail, or drags its icon onto an edge of the window.
+
+1. The menu offers **Open in the main area**, **Open on the left**, **Open on the right** and **Open at the
+   bottom**; dragging shows the four places and marks the one under the pointer.
+2. The panel opens there, under a header that moves it to another place or to the main area, or closes it.
+   The main panel keeps working beside it.
+3. The owner drags a dock's boundary to resize it (the sides from 260 to 720 px, the bottom from 140 to
+   560 px).
+4. A dock, or a main area, narrower than 760 px shows the panel's compact layout.
+
+**Variations**
+- The panel was in the main area: the main area shows the next panel that is not docked.
+- The place is taken: the panel already there closes, and the new one takes its place.
+- A link to a docked panel opens it where it is.
+
+**Result:** the owner sees up to four panels at once, for example the chat beside the files. The
+arrangement is the page's view state, like a scroll position.
 
 ### Chat
 
@@ -454,7 +479,7 @@ another program, a commit, a checkout, a tag.
 #### UC-22 Open a document the agent wrote (v0.13)
 
 1. A tool card that wrote or edited a Markdown document has **Open**; it opens the document rendered in
-   Files.
+   Documents.
 2. A file path in the agent's reply is a link that opens the file in Files.
 
 **Result:** the owner reads what the agent wrote without looking for it.

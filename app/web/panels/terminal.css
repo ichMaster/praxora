@@ -1,0 +1,59 @@
+/* Praxora — the Terminal panel (handoff §6 Terminal). */
+
+.px-terminal { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--px-bg); }
+
+/* the tab bar */
+.px-terminal-bar {
+  height: 40px; flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 0 12px; overflow: hidden;
+  border-bottom: 1px solid var(--px-border-subtle);
+}
+.px-terminal-tab {
+  position: relative; display: flex; align-items: center; gap: 7px; height: 33px; flex: none; padding: 0 8px 0 12px;
+  border-radius: 7px 7px 0 0; color: var(--px-text-muted); cursor: pointer;
+}
+.px-terminal-tab:hover { background: var(--px-hover); color: var(--px-text); }
+.px-terminal-tab.is-active {
+  background: var(--ansi-bg); color: var(--px-text); cursor: default;
+  border: 1px solid var(--px-border-subtle); border-bottom: 0; margin-bottom: -1px;
+}
+.px-terminal-tab-icon { color: var(--px-text-muted); }
+.px-terminal-tab.is-exited .px-terminal-tab-icon { color: var(--px-text-faint); }
+.px-terminal-tab-sub { font-family: var(--px-font-mono); font-size: 11px; color: var(--px-text-faint); white-space: nowrap; }
+.px-terminal-tab-x {
+  display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px;
+  background: transparent; color: var(--px-text-faint); cursor: pointer;
+}
+.px-terminal-tab.is-active .px-terminal-tab-x { color: var(--px-text-muted); }
+.px-terminal-tab.is-active .px-terminal-tab-x:hover { background: var(--px-hover); color: var(--px-text); }
+.px-terminal-tab-mark { position: absolute; left: 10px; right: 10px; top: -1px; height: 2px; border-radius: 0 0 2px 2px; background: var(--px-accent); }
+.px-terminal-new { font-size: 12.5px; padding: 4px 8px; margin: 0 0 4px 6px; align-self: flex-end; white-space: nowrap; flex: none; }
+
+/* the terminal */
+.px-terminal-area {
+  flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column;
+  background: var(--ansi-bg); padding: 12px 18px 14px;
+}
+.px-terminal-out { font-family: var(--px-font-mono); font-size: 12.5px; line-height: 1.55; color: var(--px-text); }
+.px-terminal-line { white-space: pre; min-height: 1.55em; }
+.px-terminal-g { color: var(--ansi-green); }
+.px-terminal-r { color: var(--ansi-red); }
+.px-terminal-y { color: var(--ansi-yellow); }
+.px-terminal-b { color: var(--ansi-blue); }
+.px-terminal-m { color: var(--ansi-magenta); }
+.px-terminal-c { color: var(--ansi-cyan); }
+.px-terminal-d { color: var(--px-text-faint); }
+.px-terminal-t { color: var(--px-text); }
+.px-terminal-bold { font-weight: 600; }
+
+/* the shell has exited */
+.px-terminal-exited {
+  flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 16px;
+  border-top: 1px solid var(--px-border-subtle); background: var(--px-surface);
+}
+.px-terminal-exit-code { font-family: var(--px-font-mono); font-size: 12px; color: var(--px-text-muted); }
+.px-terminal-exit-btn { font-size: 12.5px; padding: 4px 12px; }
+
+/* no terminal */
+.px-terminal-empty { flex: 1; padding: 48px 40px; }
+.px-terminal-empty-in { max-width: 520px; display: flex; flex-direction: column; gap: 8px; }
+.px-terminal-empty-title { font-size: 15px; font-weight: 500; }

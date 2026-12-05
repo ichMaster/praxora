@@ -1,0 +1,67 @@
+/* Praxora — the Roadmap panel (handoff §9 Roadmap; PraxoraRoadmap.dc.html). */
+
+.px-roadmap { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--px-bg); }
+.px-roadmap-mono { font-family: var(--px-font-mono); font-size: 12px; }
+
+/* ── the toolbar ────────────────────────────────────────────────────────────────────────────────── */
+.px-roadmap-toolbar { gap: 12px; padding: 0 20px 0 28px; }
+.is-compact .px-roadmap-toolbar { padding: 0 12px 0 14px; }
+.px-roadmap-title { font-weight: 500; white-space: nowrap; }
+.px-roadmap-path { font-family: var(--px-font-mono); font-size: 12px; color: var(--px-text-muted); white-space: nowrap; }
+.px-roadmap-released { display: flex; align-items: center; gap: 10px; font-size: 12.5px; white-space: nowrap; }
+.px-roadmap-released-n { font-weight: 500; }
+.px-roadmap-bar { display: flex; gap: 2px; width: 160px; }
+.px-roadmap-bar > span { flex: 1; height: 6px; border-radius: 2px; }
+
+/* ── the version ────────────────────────────────────────────────────────────────────────────────── */
+.px-roadmap-scroll { flex: 1; min-height: 0; overflow: auto; padding: 18px 28px 40px; }
+.is-compact .px-roadmap-scroll { padding: 18px 14px 40px; }
+.px-roadmap-content { max-width: 1180px; display: flex; flex-direction: column; gap: 18px; }
+.px-roadmap-version { display: flex; flex-direction: column; gap: 4px; }
+.px-roadmap-version-line { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+.is-compact .px-roadmap-version-line { flex-wrap: wrap; row-gap: 2px; }
+.px-roadmap-version-name { font-size: 17px; font-weight: 500; letter-spacing: -0.01em; }
+.px-roadmap-tag-status { padding: 1px 8px; white-space: nowrap; }
+.px-roadmap-version-meta { font-size: 12.5px; color: var(--px-text-muted); }
+.px-roadmap-version-status { font-size: 12.5px; color: var(--px-text-muted); }
+
+/* The table and the later versions; in the compact layout they keep their width and scroll sideways. */
+.px-roadmap-wide-in { display: flex; flex-direction: column; gap: 18px; }
+.is-compact .px-roadmap-wide { overflow-x: auto; margin: 0 -14px; padding: 0 14px 6px; }
+.is-compact .px-roadmap-wide-in { min-width: 880px; }
+
+/* ── the phase table ────────────────────────────────────────────────────────────────────────────── */
+.px-roadmap-table { font-size: 13px; }
+.px-roadmap-w-phase { width: 190px; }
+.px-roadmap-w-status { width: 110px; }
+.px-roadmap-table th.px-roadmap-w-art { width: 62px; text-align: center; }
+.px-roadmap-w-tag { width: 80px; }
+.px-roadmap-table th.px-roadmap-w-count { width: 56px; text-align: right; }
+.px-roadmap-table tbody tr.is-mismatch { background-color: var(--px-warning-tint); }
+.px-roadmap-phase { display: inline-flex; align-items: center; gap: 7px; }
+.px-roadmap-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--px-text); white-space: nowrap; }
+.px-roadmap-status.is-planned { color: var(--px-text-muted); }
+.px-roadmap-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; border: 1px solid transparent; }
+.px-roadmap-line { color: var(--px-text-muted); font-size: 12.5px; }
+.px-roadmap-warn { color: var(--px-warning); font-size: 12px; margin-top: 2px; }
+.px-roadmap-art { text-align: center; }
+.px-roadmap-art-link {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; color: var(--px-accent-text); cursor: pointer;
+}
+.px-roadmap-art-link:hover { background: var(--px-accent-tint); color: var(--px-accent-text); }
+.px-roadmap-tag { display: inline-flex; align-items: center; gap: 4px; font-family: var(--px-font-mono); font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+.px-roadmap-count { text-align: right; font-variant-numeric: tabular-nums; color: var(--px-text-muted); }
+
+/* ── the later versions ─────────────────────────────────────────────────────────────────────────── */
+.px-roadmap-later { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+.px-roadmap-later-row {
+  display: grid; grid-template-columns: 14px 190px 110px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0;
+  background: linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px;
+}
+.px-roadmap-caret { font-size: 10px; color: var(--px-text-faint); }
+.px-roadmap-later-name { font-weight: 500; white-space: nowrap; }
+.px-roadmap-later-scope { font-size: 12.5px; color: var(--px-text-muted); }
+.px-roadmap-later-n { font-size: 12px; color: var(--px-text-faint); white-space: nowrap; }
+
+/* ── empty ──────────────────────────────────────────────────────────────────────────────────────── */
+.px-roadmap .px-empty { gap: 8px; }

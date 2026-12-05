@@ -1,0 +1,54 @@
+/* Praxora — the Projects screen (handoff §1 Projects). */
+
+.px-projects { position: absolute; inset: 0; overflow: auto; background: var(--px-bg); }
+.px-projects-in { max-width: 780px; padding: 40px 56px 56px; display: flex; flex-direction: column; gap: 30px; }
+.px-projects-head { display: flex; flex-direction: column; gap: 4px; }
+.px-projects-title { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
+
+/* Add from GitHub */
+.px-projects-clone-block { display: flex; flex-direction: column; gap: 6px; }
+.px-projects-label { font-size: 12px; color: var(--px-text-muted); }
+.px-projects-clone-row { display: flex; gap: 8px; align-items: center; max-width: 620px; }
+.px-projects-url { flex: 1; font-family: var(--px-font-mono); font-size: 12.5px; min-height: 34px; }
+.px-projects-clone { font-size: 13px; height: 34px; padding: 0 16px; }
+.px-projects-hint { font-size: 12px; color: var(--px-text-faint); }
+.px-projects-progress { display: flex; flex-direction: column; gap: 6px; max-width: 620px; padding-top: 2px; }
+.px-projects-track { height: 2px; border-radius: 2px; background: var(--px-border-subtle); overflow: hidden; }
+.px-projects-track > div { height: 100%; background: var(--px-accent); }
+.px-projects-progress-line { display: flex; gap: 10px; font-family: var(--px-font-mono); font-size: 11.5px; color: var(--px-text-muted); }
+.px-projects-err { display: flex; flex-direction: column; gap: 6px; max-width: 620px; }
+.px-projects-err-line { display: flex; gap: 6px; align-items: flex-start; color: var(--px-danger); font-size: 12.5px; }
+.px-projects-git {
+  font-family: var(--px-font-mono); font-size: 11.5px; line-height: 1.6; padding: 8px 10px; border-radius: 6px;
+  background: var(--px-surface); color: var(--px-text-muted); white-space: pre-wrap;
+}
+
+/* the list */
+.px-projects-list { display: flex; flex-direction: column; }
+.px-projects-list-label {
+  display: flex; align-items: baseline; gap: 8px; padding: 0 0 8px;
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--px-text-muted);
+}
+.px-projects-count { letter-spacing: 0; text-transform: none; color: var(--px-text-faint); }
+.px-projects-row {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 9px 10px; margin: 0 -10px; border-radius: 8px;
+}
+.px-projects-row:hover { background-color: var(--px-hover); }
+.px-projects-row-main { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.px-projects-name { font-size: 14px; font-weight: 500; white-space: nowrap; }
+.px-projects-branch {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  font-family: var(--px-font-mono); font-size: 12px; color: var(--px-text-muted);
+}
+.px-projects-cloning { font-size: 12px; color: var(--px-accent-text); }
+.px-projects-open { font-size: 12.5px; padding: 4px 14px; }
+
+/* empty and folder missing */
+.px-projects-empty { display: flex; flex-direction: column; }
+.px-projects-empty-title { font-size: 15px; font-weight: 500; }
+.px-projects-empty-body { color: var(--px-text-muted); text-wrap: pretty; }
+.px-projects-path {
+  font-family: var(--px-font-mono); font-size: 12px; padding: 8px 10px; border-radius: 6px;
+  background: var(--px-surface); align-self: flex-start;
+}
