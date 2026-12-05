@@ -517,8 +517,8 @@ logged in. There is no offline flow.
   are never in one wave, so `generate-issues` names each issue's files and makes such issues dependent.
 - **The testing skills** (built in v0.2, used from v0.3, [TESTING.md](TESTING.md)):
   - `test-plan` runs before step 1, and `generate-issues` gives each issue its tests from the plan;
-  - `owner-trial` is the owner's trial between steps 3 and 4, on a Stoa trial branch in a worktree it
-    creates and removes;
+  - `owner-trial` is the owner's trial between steps 3 and 4, on a trial branch of the trial project (Stoa,
+    for Praxora) in a worktree it creates and removes;
   - `test-audit` runs before step 4, and `review-and-fix-issues` takes its findings as input.
 
   All three write one document per phase, `vA.B-testing.md`, in the structure TESTING.md gives it.
@@ -526,12 +526,17 @@ logged in. There is no offline flow.
   Issues hold each issue's status and its link to the closing commit.
 - **Hand-offs are gated.** Release happens only when fix-now items are committed, the gates are green and
   the owner has confirmed the manual checks.
-- **Skills ship as one plugin.** A project supplies a configuration file: issue prefix, gate commands,
-  source directories, spec paths.
+- **Project-independent skills** (decided 2026-12-05, in v0.2's owner trial). No skill names a project,
+  branch, path or command. Each reads `.claude/pipeline/config.yaml`: the project's name and branch, the issue
+  prefix and areas, the spec paths, the source folders and shared files, the gate commands, the trial project
+  and its branches, the installed release. The project's own rules for the skills (how each component is
+  built, the review checklist, the security invariants, where each phase is tried) are in
+  `.claude/pipeline/guide.md`. From v1 the skills ship as one plugin, and each project supplies these two
+  files.
 - **Gates never call paid APIs.** Models and external services are mocked in tests.
 
-This repository builds itself with the same skills, in `.claude/skills/`, written for Praxora's own paths
-(CLAUDE.md §Delivery workflow). v1 extracts them into the project-independent plugin.
+This repository builds itself with the same skills, in `.claude/skills/`, with Praxora's values and rules in
+`.claude/pipeline/` (CLAUDE.md §Delivery workflow). v1 packages them as the plugin.
 
 ### Agent farm (v5)
 
@@ -739,6 +744,10 @@ in [CONTRACTS.md](CONTRACTS.md):
   `**Status:**` line of a version and of a phase, the phases only outlined, the issues file's summary table,
   and release tags `vA.B.C`. Praxora's own [ROADMAP.md](ROADMAP.md) and its delivery skills use the same
   format.
+- **The pipeline configuration** (v0.2, decided 2026-12-05): `.claude/pipeline/config.yaml`, every
+  project-specific name, branch, path, command and phase number the delivery skills use, and the guide it
+  names, `.claude/pipeline/guide.md`, with the project's rules for them. No skill names a value the
+  configuration holds. Pinned by `tests/contract/test_pipeline_config.py`.
 
 ## Data and state files
 
@@ -786,8 +795,8 @@ in [CONTRACTS.md](CONTRACTS.md):
   products, including agents built on the Claude Agent SDK." v0 offers no login to anyone: it is the
   owner's own tool on the owner's machine. Before Praxora serves other users (v6), this needs Anthropic's
   approval or API keys (VISION.md §Open questions).
-- **Per-project configuration:** `.praxora/` in the project (from v0.13); the pipeline plugin's
-  configuration file (from v1): issue prefix, gate commands, source directories, spec paths.
+- **Per-project configuration:** `.praxora/` in the project (from v0.13); the pipeline's configuration
+  `.claude/pipeline/config.yaml` and its guide (from v0.2; the plugin's from v1).
 
 ## Security and access
 
@@ -860,6 +869,7 @@ praxora/
     FRICTION.md             # the friction log (from v0.6)
   .claude/settings.json     # v0.3: the run monitor's hooks
   .claude/skills/           # the delivery skills (CLAUDE.md §Delivery workflow)
+  .claude/pipeline/         # v0.2: config.yaml, the project's values for the skills; guide.md, its rules
 ```
 
 ## Testing and CI

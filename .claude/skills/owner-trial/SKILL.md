@@ -1,34 +1,58 @@
 ---
 name: owner-trial
-description: Run the owner's trial of a phase build on Stoa - create the trial branch trial/vA.B from Stoa's main branch in a new worktree inside the projects folder, hand the owner the phase's Manual (owner) checklist, record each answer (confirmed, failed or waived) in the Owner trial section of vA.B-testing.md, then remove the worktree and delete the branch, never touching Stoa's main branch. ship-phase runs it as its owner's-trial step.
+description: Run the owner's trial of a phase build on a throwaway branch of a trial project - create the trial branch from the project's base branch in a new worktree in the projects folder, hand the owner the phase's Manual (owner) checklist, record each answer (confirmed, failed or waived) in the Owner trial section of the phase's testing document, then remove the worktree and delete the branch, never touching the base branch. The project, the branches, the folders and the commands come from .claude/pipeline/config.yaml. ship-phase runs it as its owner's-trial step.
 ---
 
 # Skill: Owner Trial
 
-Give the owner a clean, throwaway copy of Stoa to try the phase build on, record their answers, and remove
-the copy afterwards. The copy is a **trial branch in its own git worktree** inside the projects folder. Its
+Give the owner a clean, throwaway copy of a project to try the phase build on, record their answers, and
+remove the copy afterwards. The copy is a **trial branch in its own git worktree** in the projects folder. Its
 lifecycle:
-- it is made from Stoa's main branch and opened in Dev;
+- it is made from the trial project's base branch and opened in the build being tried;
 - it is never merged or pushed;
 - it is deleted when the trial ends.
 
-Stoa's main branch and its main working tree are only read; Stable is never touched
-([DEPLOYMENT.md](../../../specification/DEPLOYMENT.md) §The owner's trial,
-[TESTING.md](../../../specification/TESTING.md) §The owner's checks and the trial).
+The trial project's base branch and its own working tree are only read, and the owner's installed release is
+never touched.
+
+## Configuration
+
+Read `.claude/pipeline/config.yaml` before anything else. This skill names no project, branch, folder or
+command; it takes each one from there:
+
+| Here | In the configuration |
+|---|---|
+| the trial project | `trial.project`, unless `--project` names another |
+| the base branch | `trial.base_branch`, unless `--base` names another |
+| the trial branch | `trial.branch`, with `{phase}` filled in |
+| the trial worktree | `trial.worktree`, with `{project}` and `{phase}` filled in, inside the projects folder |
+| the projects folder | the key `trial.projects_dir.key` of the TOML file `trial.projects_dir.file`, with `~` expanded; `trial.projects_dir.default` when the file or the key is missing |
+| the phases tried on a trial branch | `trial.phases` |
+| how the owner starts the build | `trial.start` |
+| the installed release | `release.installed.name` |
+| the testing document | `vA.B-testing.md` in the folder `spec.implementation` |
+| the testing strategy | `spec.testing` |
+| the issue ids | `issues.prefix`, as `{prefix}-###` |
+
+The guide (`project.guide`), section **Owner trial**, says where each phase is tried and what is never
+touched.
 
 ## Usage
 
 ```
-/owner-trial <phase> [--reuse] [--cleanup]
+/owner-trial <phase> [--project <name>] [--base <branch>] [--reuse] [--cleanup]
 ```
 
-- `/owner-trial v0.4`: create the trial of v0.4, run its checklist with the owner, record it, clean up.
-- `--reuse`: the branch `trial/vA.B` and its worktree already exist from an earlier, interrupted trial of
-  this phase; use them instead of refusing.
+- `/owner-trial vA.B`: create the trial of phase vA.B on the trial project, run its checklist with the owner,
+  record it, clean up.
+- `--project <name>`: try the build on another project, a folder in the projects folder.
+- `--base <branch>`: make the trial branch from another branch of the project.
+- `--reuse`: the trial branch and its worktree already exist from an earlier, interrupted trial of this phase;
+  use them instead of refusing.
 - `--cleanup`: only remove the trial's worktree and branch (Step 5), for a trial that ended without it.
 
-Under `/ship-phase` it is step 4, the owner tries it, for the phases tried on Stoa (v0.4–v0.15). v0.2 runs it
-once, as its DoD asks, to prove the round trip; before v0.4 there is no Dev to open in it.
+Under `/ship-phase` it is step 4, the owner tries it, for the phases in `trial.phases`. Any phase may run it on
+its own, to try a build on a project.
 
 ## Instructions
 
@@ -36,50 +60,46 @@ once, as its DoD asks, to prove the round trip; before v0.4 there is no Dev to o
 
 1. **The phase:** normalize the argument to `vA.B`.
 2. **The checklist,** from the first source that has it:
-   - the **Owner checks** of the Test plan in `specification/implementation/vA.B-testing.md`;
-   - else the phase's **Manual (owner)** DoD items in ROADMAP.md §vA.B, and the Manual (owner) criteria of
-     its issues still `awaiting owner`.
+   - the **Owner checks** of the Test plan in the phase's testing document;
+   - else the phase's **Manual (owner)** DoD items in the roadmap (`spec.roadmap`) §vA.B, and the Manual
+     (owner) criteria of its issues still `awaiting owner`.
 
    Number them. Note the read-only checks Claude can run itself.
-3. **The build:** Praxora's current commit (`git rev-parse --short HEAD`). The tree must be clean and pushed,
-   so the owner tries exactly what is recorded.
+3. **The build:** this repository's current commit (`git rev-parse --short HEAD`). The tree must be clean and
+   pushed, so the owner tries exactly what is recorded.
 
-### Step 1: Find Stoa and record its state
+### Step 1: Find the trial project and record its state
 
-1. **The projects folder:** `projects_dir` from `~/.praxora/config.toml`, read with Python's `tomllib`,
-   with `~` expanded; `~/praxora-projects` when the file or the key is missing. On the owner's Mac it is
-   `~/development`.
-2. **Stoa:** the folder `stoa` in the projects folder. The file system may ignore case, so `Stoa` is the same
-   folder. It must be a git repository with a `main` branch. If it is missing, stop: Stoa is the owner's
-   repository, and this skill never clones or creates it.
+1. **The projects folder,** as the configuration gives it. Read the TOML file with Python's `tomllib`.
+2. **The trial project:** its folder in the projects folder. The file system may ignore case, so a folder
+   that differs only in case is the same folder. It must be a git repository with the base branch. If either
+   is missing, stop: the project is the owner's repository, and this skill never clones or creates it.
 3. **Record, before anything changes:**
-   - `git -C <stoa> rev-parse main`: main's commit;
-   - `git -C <stoa> worktree list --porcelain`;
-   - `git -C <stoa> branch --list`;
-   - `git -C <stoa> status --porcelain`. The owner's uncommitted work in the main worktree is theirs:
-     note it, never touch it.
-4. **Refuse,** unless `--reuse`, if the branch `trial/vA.B` or the folder `<projects_dir>/stoa-trial-vA.B`
-   already exists. Show what exists, and offer `--reuse` or `--cleanup`.
+   - `git -C <project> rev-parse <base>`: the base branch's commit;
+   - `git -C <project> worktree list --porcelain`;
+   - `git -C <project> branch --list`;
+   - `git -C <project> status --porcelain`. The owner's uncommitted work in the project's own working tree is
+     theirs: note it, never touch it.
+4. **Refuse,** unless `--reuse`, if the trial branch or the trial worktree's folder already exists. Show what
+   exists, and offer `--reuse` or `--cleanup`.
 
 ### Step 2: Create the trial
 
 ```bash
-git -C "<stoa>" worktree add -b "trial/vA.B" "<projects_dir>/stoa-trial-vA.B" main
+git -C "<project>" worktree add -b "<trial branch>" "<projects folder>/<trial worktree>" "<base>"
 ```
 
-This is the only command that changes Stoa: it adds one branch and one worktree. It never checks out,
-commits, resets, merges or pushes anything in Stoa's main worktree.
+This is the only command that changes the trial project: it adds one branch and one worktree. It never checks
+out, commits, resets, merges or pushes anything in the project's own working tree.
 
 ### Step 3: Hand the checklist to the owner
 
 Give the owner one message:
 
-- **Where:** the worktree path and the branch.
-- **How to start Dev** (from v0.4): in this repository, `uv run praxora`, then open `stoa-trial-vA.B` from
-  the project list.
-
-  Before v0.4 there is no Dev. The trial is the round trip itself, and the owner may look at the worktree in
-  VS Code.
+- **Where:** the worktree path and the trial branch.
+- **How to start the build:** `trial.start` in this repository, then open the trial worktree in it. A phase
+  with nothing to start yet (the guide's **Owner trial** section says which) is tried by the round trip itself,
+  and the owner may look at the worktree in an editor.
 - **The checklist:** numbered, one line per check, and which ones Claude will verify read-only itself.
 - **What to answer:** each check `confirmed`, `failed` with what happened, or `waived` with the reason.
 
@@ -88,39 +108,40 @@ passed on Claude's own observation.
 
 ### Step 4: Record the answers
 
-Write the **Owner trial** section of `specification/implementation/vA.B-testing.md`, in TESTING.md's
-structure. Create the document with its title line if it does not exist, and never touch the other sections.
+Write the **Owner trial** section of the testing document, in the testing strategy's structure. Create the
+document with its title line if it does not exist, and never touch the other sections.
 
-- **Build:** Praxora's commit. **Stoa:** branch, main's commit, worktree path.
+- **Build:** this repository's commit. **Trial project:** its name, the trial branch, the base branch and its
+  commit, the worktree path.
 - **One row per check:** `#`, the check, `confirmed`, `failed` or `waived`, and the owner's note.
 
 A **failed** check is not recorded as the end of the trial:
-1. The orchestrator fixes it on Praxora's branch (`fix(<area>): … (owner trial, PRAX-###)`, gates green,
-   pushed).
-2. The owner tries again in the same worktree, after restarting Dev.
+1. The orchestrator fixes it on this repository's branch (`fix(<area>): … (owner trial, {prefix}-###)`, gates
+   green, pushed).
+2. The owner tries again in the same worktree, after restarting the build.
 3. The row is updated, and its note keeps the failure and names the fix commit.
 
 The trial ends when every check is `confirmed` or `waived`.
 
 ### Step 5: Clean up
 
-1. Show the owner what the trial worktree holds that is not on main: `git -C <worktree> status --short` and
-   `git -C <stoa> log --oneline main..trial/vA.B`. The trial is throwaway by design; say what will be
-   discarded.
+1. Show the owner what the trial worktree holds that is not on the base branch: `git -C <worktree> status
+   --short` and `git -C <project> log --oneline <base>..<trial branch>`. The trial is throwaway by design; say
+   what will be discarded.
 2. Remove the trial:
 
    ```bash
-   git -C "<stoa>" worktree remove --force "<projects_dir>/stoa-trial-vA.B"
-   git -C "<stoa>" branch -D "trial/vA.B"
-   git -C "<stoa>" worktree prune
+   git -C "<project>" worktree remove --force "<projects folder>/<trial worktree>"
+   git -C "<project>" branch -D "<trial branch>"
+   git -C "<project>" worktree prune
    ```
 
-3. **Verify read-only** that Stoa is back to its state of Step 1:
-   - main's commit is unchanged;
+3. **Verify read-only** that the trial project is back to its state of Step 1:
+   - the base branch's commit is unchanged;
    - the worktree list and the branch list are the same;
-   - the main worktree's `status --porcelain` is the same.
-4. Add the **Cleanup** line to the Owner trial section: worktree removed, branch deleted, main at {sha} before
-   and after.
+   - the project's own working tree has the same `status --porcelain`.
+4. Add the **Cleanup** line to the Owner trial section: worktree removed, branch deleted, the base branch at
+   {sha} before and after.
 5. Commit `docs: vA.B owner trial`, with the running model's `Co-Authored-By` trailer, and push.
 
 ### Step 6: Report
@@ -135,12 +156,12 @@ and 5).
 
 ## Important Rules
 
-- **Stoa's main branch is read-only.** In Stoa, the only commands that change anything are `worktree add -b
-  trial/vA.B`, `worktree remove`, `branch -D trial/vA.B` and `worktree prune`. Never check out, commit,
-  reset, merge, rebase, stash or push in Stoa.
+- **The base branch is read-only.** In the trial project, the only commands that change anything are
+  `worktree add -b <trial branch>`, `worktree remove`, `branch -D <trial branch>` and `worktree prune`. Never
+  check out, commit, reset, merge, rebase, stash or push there.
 - **Only the trial's own branch and worktree** are created or deleted, never another one.
 - **Never push the trial branch, never merge it.**
-- **Never touch Stable** (`uv tool install …`), whichever phase is tried.
+- **Never touch the installed release** (`release.installed`), whichever phase is tried.
 - **The owner answers every check.** Claude's read-only checks support an answer; they never replace it.
 - **Clean up every time.** A trial that cannot finish now still ends with `--cleanup` before the next one
   starts.

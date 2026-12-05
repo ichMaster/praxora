@@ -1,0 +1,158 @@
+"""The pipeline configuration and the skills that read it (CONTRACTS.md §Pipeline configuration).
+
+`.claude/pipeline/config.yaml` holds every project-specific name, branch, path and command the delivery skills
+in `.claude/skills/` use, and `.claude/pipeline/guide.md` the project's rules for them. These tests pin the
+file's shape and keep the skills free of the values it holds.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+CONFIG = ROOT / ".claude" / "pipeline" / "config.yaml"
+SKILLS = sorted((ROOT / ".claude" / "skills").glob("*/SKILL.md"))
+
+# Every key a skill reads, by section.
+KEYS = {
+    "project": {"name", "default_branch", "guide"},
+    "issues": {"prefix", "areas"},
+    "spec": {
+        "vision", "architecture", "roadmap", "contracts", "access", "ux", "testing", "design",
+        "implementation", "friction", "frozen",
+    },
+    "gates": {"lint", "tests"},
+    "commands": {"test_one", "tests_report"},
+    "phases": {"testing_from"},
+    "execute": {"forks"},
+    "release": {"version_file", "notes_file", "manifest", "lock", "installed"},
+    "trial": {"project", "base_branch", "branch", "worktree", "projects_dir", "phases", "start"},
+    "runs": {"dir"},
+}
+
+# The guide's sections the skills send the reader to.
+GUIDE_SECTIONS = {
+    "Implement", "Decompose", "Tests", "Test audit", "Security", "Review", "Owner trial", "Release",
+}
+
+
+def load() -> dict:
+    return yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
+
+
+def test_the_configuration_has_every_key_the_skills_read():
+    config = load()
+    for section, keys in KEYS.items():
+        assert isinstance(config.get(section), dict), f"{section} is missing"
+        assert keys <= config[section].keys(), f"{section} lacks {sorted(keys - config[section].keys())}"
+    assert config["sources"] and all(isinstance(path, str) for path in config["sources"])
+    assert config["shared_files"] and all(isinstance(path, str) for path in config["shared_files"])
+    assert all(isinstance(command, str) and command for command in config["gates"].values())
+
+
+def test_the_values_have_their_shapes():
+    config = load()
+    assert re.fullmatch(r"[A-Z][A-Z0-9]*", config["issues"]["prefix"])
+    assert "ops" in config["issues"]["areas"], "the owner's steps need the ops area"
+    assert isinstance(config["execute"]["forks"], int) and config["execute"]["forks"] >= 1
+    assert re.fullmatch(r"v\d+\.\d+", config["phases"]["testing_from"])
+    assert re.fullmatch(r"v\d+\.\d+-v\d+\.\d+", config["trial"]["phases"])
+    assert "{test}" in config["commands"]["test_one"]
+    assert "{phase}" in config["trial"]["branch"]
+    assert {"{project}", "{phase}"} <= set(re.findall(r"\{\w+\}", config["trial"]["worktree"]))
+    assert {"file", "key", "default"} <= config["trial"]["projects_dir"].keys()
+    installed = config["release"]["installed"]
+    assert {"name", "from", "install"} <= installed.keys()
+    assert re.fullmatch(r"\d+\.\d+\.\d+", str(installed["from"]))
+    assert "{version}" in installed["install"]
+
+
+def test_every_path_the_configuration_names_exists():
+    config = load()
+    spec = dict(config["spec"])
+    spec.pop("friction")  # written when the first gap is found in daily use
+    paths = [config["project"]["guide"], *spec.pop("frozen"), *spec.values(), *config["sources"]]
+    paths += config["shared_files"]
+    paths += [config["release"][key] for key in ("version_file", "notes_file", "manifest")]
+    missing = [path for path in paths if not (ROOT / path).exists()]
+    assert not missing, f"the configuration names paths that do not exist: {missing}"
+
+
+def project_values(config: dict) -> list[tuple[str, str, bool]]:
+    """(what, value, ignore case) for every value of the configuration that a skill must not name."""
+    names = [
+        ("project.name", config["project"]["name"]),
+        ("issues.prefix", config["issues"]["prefix"]),
+        ("trial.project", config["trial"]["project"]),
+        ("release.installed.name", config["release"]["installed"]["name"]),
+    ]
+    owner = re.search(r"github\.com[/:]([\w.-]+)/", config["release"]["installed"]["install"])
+    if owner:
+        names.append(("the GitHub owner", owner.group(1)))
+    exact = [
+        ("project.default_branch", config["project"]["default_branch"]),
+        ("trial.base_branch", config["trial"]["base_branch"]),
+        ("project.guide", config["project"]["guide"]),
+        ("trial.projects_dir.file", config["trial"]["projects_dir"]["file"]),
+        ("trial.projects_dir.default", config["trial"]["projects_dir"]["default"]),
+        ("trial.start", config["trial"]["start"]),
+        ("release.lock", config["release"]["lock"]),
+        ("runs.dir", config["runs"]["dir"]),
+    ]
+    spec = dict(config["spec"])
+    for path in spec.pop("frozen"):
+        exact.append(("spec.frozen", path))
+    for key, path in spec.items():
+        exact.append((f"spec.{key}", path))
+        if not path.endswith("/"):
+            exact.append((f"spec.{key} (file name)", Path(path).name))
+    exact += [("sources", path) for path in config["sources"]]
+    exact += [("shared_files", path) for path in config["shared_files"]]
+    for key in ("version_file", "notes_file", "manifest"):
+        exact.append((f"release.{key}", config["release"][key]))
+    for group in ("gates", "commands"):
+        for key, command in config[group].items():
+            exact.append((f"{group}.{key}", command.split("{")[0].strip()))
+    return [(what, value, True) for what, value in names] + [(what, value, False) for what, value in exact]
+
+
+def pattern(value: str, ignore_case: bool) -> re.Pattern[str]:
+    tail = "" if value.endswith("/") else r"(?![\w-])"
+    return re.compile(rf"(?<![\w/.-]){re.escape(value)}{tail}", re.IGNORECASE if ignore_case else 0)
+
+
+@pytest.mark.parametrize("skill", SKILLS, ids=lambda path: path.parent.name)
+def test_no_skill_names_a_project_value(skill: Path):
+    text = skill.read_text(encoding="utf-8")
+    found = [
+        f"{what} {value!r} on line {text[: match.start()].count(chr(10)) + 1}"
+        for what, value, ignore_case in project_values(load())
+        if (match := pattern(value, ignore_case).search(text))
+    ]
+    assert not found, f"{skill.parent.name} names project values: {found}"
+
+
+@pytest.mark.parametrize("skill", SKILLS, ids=lambda path: path.parent.name)
+def test_every_skill_reads_the_configuration(skill: Path):
+    assert ".claude/pipeline/config.yaml" in skill.read_text(encoding="utf-8")
+
+
+def test_the_guide_has_every_section_the_skills_name():
+    guide = (ROOT / load()["project"]["guide"]).read_text(encoding="utf-8")
+    headings = set(re.findall(r"^## (.+)$", guide, re.MULTILINE))
+    assert GUIDE_SECTIONS <= headings, f"the guide lacks {sorted(GUIDE_SECTIONS - headings)}"
+    skills = "\n".join(path.read_text(encoding="utf-8") for path in SKILLS)
+    unnamed = [section for section in GUIDE_SECTIONS if f"**{section}**" not in skills]
+    assert not unnamed, f"no skill sends the reader to {unnamed}"
+
+
+def test_the_pattern_finds_a_value_and_skips_a_longer_word():
+    assert pattern("main", False).search("made from main at 1a2b")
+    assert not pattern("main", False).search("the domain and remains")
+    assert pattern("app/", False).search("read `app/` first")
+    assert not pattern("app/", False).search("webapp/ is elsewhere")
+    assert pattern("Stoa", True).search("a stoa trial")

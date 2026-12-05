@@ -51,9 +51,10 @@ These rules hold in every version. A design that breaks one of them is wrong.
   is released.
 - **Server-first.** The client is a thin page from the first version; the server owns all state. The
   window holds no logic, and the same page opens in an ordinary browser.
-- **Project-independent.** No project name, issue prefix or path is written inside a pipeline skill;
-  they come from project configuration. This binds the pipeline plugin from v1 on. The skills in this
-  repository's `.claude/skills/` build Praxora itself and name its own paths until v1 extracts them.
+- **Project-independent.** No project name, branch, issue prefix, path or command is written inside a
+  pipeline skill; they come from the project's configuration, `.claude/pipeline/config.yaml`, and its rules
+  from `.claude/pipeline/guide.md`. This binds the skills in this repository's `.claude/skills/` from v0.2
+  on, and the pipeline plugin from v1.
 - **Stop on failure.** A red gate halts the run, and every phase boundary ends with a clean tree.
 - **The engine is the Claude Agent SDK.** Praxora implements no agent loop, tools or permissions of its
   own.

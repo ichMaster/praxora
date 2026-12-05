@@ -109,13 +109,18 @@ git services run against a temporary git repository.
 The list lives in **ARCHITECTURE.md §Contracts** (the HTTP API; the chat, terminal and events socket
 messages; the launch token rule; `~/.praxora/config.toml`; `~/.praxora/settings.json`; the environments;
 the event log; the path rule; the access table; the Agent SDK session options; `documents.yaml`; the
-decision record; the roadmap format), and the shapes are written out in **specification/CONTRACTS.md**.
+decision record; the roadmap format; the pipeline configuration), and the shapes are written out in **specification/CONTRACTS.md**.
 Changing one updates ARCHITECTURE.md, CONTRACTS.md and the test that pins it, in the same commit.
 
 ## Delivery workflow (skills)
 
-`.claude/skills/` holds a spec-driven pipeline adapted from matrix-agora. v1 extracts it into a
-project-independent plugin (ROADMAP §v1).
+`.claude/skills/` holds a spec-driven pipeline adapted from matrix-agora. The skills are project-independent:
+no skill names a project, branch, path or command. They read Praxora's values from
+**`.claude/pipeline/config.yaml`** (the issue prefix, the spec paths, the gates, the trial project and its
+branches, the installed release) and its rules for them from **`.claude/pipeline/guide.md`** (how each
+component is built, the review checklist, the security invariants, where each phase is tried). A value or a
+rule changes there, never in a skill; `tests/contract/test_pipeline_config.py` fails on a skill that names one.
+v1 packages the skills as a plugin (ROADMAP §v1).
 
 - **Issues:** each ROADMAP phase `vA.B` becomes `specification/implementation/vA.B-issues.md`. Issue ids are
   `PRAX-###`, numbered globally and never reset. A `docs/FRICTION.md` line inside the next phase's scope

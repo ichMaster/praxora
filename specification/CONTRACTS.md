@@ -702,3 +702,45 @@ The tracker reads it, and Praxora's own [ROADMAP.md](ROADMAP.md) and its deliver
 - **Release tags.** `vA.B.C`.
 - **The implementation folder.** `specification/implementation/`, or `specification/roadmap/implementation/`
   in Lumi's layout.
+
+### The pipeline configuration `.claude/pipeline/config.yaml` (v0.2)
+
+Every project-specific value the delivery skills use. The skills name none of them; a skill that needs one
+reads it here. YAML, written by the owner; paths are relative to the repository root, and `{name}` marks a
+placeholder the skill fills in.
+
+| Key | Value |
+|---|---|
+| `project.name` | The project's name, for prose. |
+| `project.default_branch` | The branch phases are built, released and tagged on. |
+| `project.guide` | The guide: the project's rules for the skills, one `##` section per topic (below). |
+| `issues.prefix` | Issue ids are `{prefix}-###`, numbered once across the project. Capital letters and digits. |
+| `issues.areas` | A map from each area label to what it covers; `ops` is the owner's steps. |
+| `spec.vision`, `.architecture`, `.roadmap`, `.contracts`, `.access`, `.ux`, `.testing` | The specification's files. |
+| `spec.design` | The approved design handoff. |
+| `spec.implementation` | The folder of the per-phase documents the skills write. |
+| `spec.friction` | The friction log; it may not exist yet. |
+| `spec.frozen` | Folders never updated and never read as a source of truth. |
+| `sources` | The real code `generate-issues` reconciles a phase against. |
+| `shared_files` | Files many issues change; two issues that change one never run in the same wave. |
+| `gates` | A map from each gate's name to its command; all must be green to commit. |
+| `commands.test_one` | Runs some tests only: `{test}` is one or more test ids. |
+| `commands.tests_report` | The test run that lists the skipped and expected-failure tests. |
+| `phases.testing_from` | The first phase with a test plan and a test audit. |
+| `execute.forks` | At most this many forks at once. |
+| `release.version_file`, `.notes_file` | The version file and the release notes `release-version` writes. |
+| `release.manifest`, `.lock` | The build file whose project version is bumped, and the command run after it. |
+| `release.installed` | The owner's installed release: its `name`, the first release that becomes it (`from`), and the `install` command with `{version}`. |
+| `trial.project` | The project the owner tries a build on, a folder in the projects folder. |
+| `trial.base_branch` | The branch the trial branch is made from; only ever read. |
+| `trial.branch`, `trial.worktree` | The trial branch with `{phase}`, and the trial worktree's folder with `{project}` and `{phase}`. |
+| `trial.projects_dir` | Where the projects folder is set: the TOML `file`, its `key`, and the `default` folder. |
+| `trial.phases` | The phases whose owner checks run on a trial branch, as `vA.B-vA.D`. |
+| `trial.start` | How the owner starts the build to try. |
+| `runs.dir` | The run monitor's logs. |
+
+**The guide's sections:** Implement, Decompose, Tests, Test audit, Security, Review, Owner trial, Release.
+
+Every path in `sources` and `shared_files` exists: the commit that adds a source folder or a shared file adds
+it here. Pinned by `tests/contract/test_pipeline_config.py`: the keys and their shapes, the paths, the guide's
+sections, and that no skill names a value the configuration holds.

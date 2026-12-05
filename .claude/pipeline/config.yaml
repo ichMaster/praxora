@@ -1,0 +1,90 @@
+# The delivery pipeline's configuration (specification/CONTRACTS.md §Pipeline configuration).
+#
+# Every project-specific name, branch, path, command and phase number the skills in .claude/skills/ use
+# is here; the skills name none of them. The project's own rules for the skills (how to implement each
+# component, what the review looks for, the security invariants) are prose, in the guide this file names.
+# Paths are relative to the repository root; {placeholders} are filled in by the skills.
+
+project:
+  name: Praxora
+  default_branch: main                  # phases are built, released and tagged on this branch
+  guide: .claude/pipeline/guide.md      # the project's rules for the skills, by section
+
+issues:
+  prefix: PRAX                          # issue ids are PRAX-001, PRAX-002, … numbered once, never reset
+  areas:                                # the area labels an issue carries, and what each one covers
+    app: "app/main.py: the one process, the window, the shutdown"
+    tracking: "tracking/ (the run monitor), the hooks in .claude/settings.json and the emit steps in the skills"
+    server: "app/server/"
+    web: "app/web/, the vendored libraries included"
+    config: "pyproject.toml, .gitignore, .github/workflows/"
+    tests: "tests/"
+    docs: "the specification/ files, README.md, CLAUDE.md, docs/"
+    ops: "steps the owner performs: the mocks in Claude Design, a trial on a trial branch"
+
+spec:
+  vision: specification/VISION.md               # the principles and the non-goals
+  architecture: specification/ARCHITECTURE.md   # the mechanisms and §Contracts
+  roadmap: specification/ROADMAP.md             # the phases: ### vA.B with Goal, Tasks, DoD and Tests
+  contracts: specification/CONTRACTS.md         # the shapes of the routes, messages and files
+  access: specification/ACCESS.md               # the access table
+  ux: specification/UX.md                       # the screens and their states
+  testing: specification/TESTING.md             # the testing strategy
+  design: specification/design/                 # the approved design handoff
+  implementation: specification/implementation/ # the per-phase documents the skills write
+  friction: docs/FRICTION.md                    # gaps found in daily use
+  frozen:                                       # never updated, never a source of truth
+    - specification/history/
+
+# The commit that adds a source folder, or a file most issues change, adds it to these lists; every path
+# in them exists (tests/contract/test_pipeline_config.py).
+sources:                # the real code generate-issues reconciles a phase against
+  - app/
+  - tests/
+  - pyproject.toml
+
+shared_files:           # files many issues change: two issues that change one never run in the same wave
+  - specification/ACCESS.md
+  - specification/ARCHITECTURE.md
+  - specification/CONTRACTS.md
+  - pyproject.toml
+  - tests/conftest.py
+
+gates:                  # every gate runs on every change; all must be green to commit
+  lint: uv run ruff check .
+  tests: uv run pytest
+
+commands:
+  test_one: "uv run pytest {test}"     # some tests only: {test} is one or more test ids
+  tests_report: uv run pytest -rsx     # the test run that lists the skipped and expected-failure tests
+
+phases:
+  testing_from: v0.3    # the first phase with a test plan and a test audit
+
+execute:
+  forks: 3              # at most this many forks at once, unless --parallel or --sequential
+
+release:
+  version_file: VERSION
+  notes_file: RELEASE.txt
+  manifest: pyproject.toml      # its [project] version is bumped with each release
+  lock: uv lock                 # run after the bump, so the lock records the new version
+  installed:                    # the owner's installed release; moving it is always the owner's step
+    name: Stable
+    from: 0.6.0                 # the first release that becomes it
+    install: uv tool install --force git+ssh://git@github.com/ichMaster/praxora@v{version}
+
+trial:                          # the owner's trial of a build: a throwaway branch of the trial project
+  project: stoa                 # a folder in the projects folder
+  base_branch: main             # the trial branch is made from it; it is only ever read
+  branch: trial/{phase}         # the trial branch
+  worktree: "{project}-trial-{phase}"   # the trial worktree's folder, in the projects folder
+  projects_dir:                 # where the projects folder is set, and the folder when it is not
+    file: ~/.praxora/config.toml
+    key: projects_dir
+    default: ~/praxora-projects
+  phases: v0.4-v0.15            # the phases whose owner checks run on a trial branch of the trial project
+  start: uv run praxora         # how the owner starts the build to try, then opens the trial worktree in it
+
+runs:
+  dir: tracking/runs            # the run monitor's logs (from v0.3), gitignored

@@ -151,7 +151,9 @@ confirmed by the owner, and recorded as `confirmed`, `failed` or `waived`, never
 | v0.4–v0.15 | Dev (`uv run praxora`) on a Stoa trial branch. |
 | v0.16 | Dev with this repository open, on its own pipeline runs. |
 
-**The trial on Stoa** (v0.4–v0.15), run by `owner-trial`:
+**The trial on Stoa** (v0.4–v0.15), run by `owner-trial`. The skill takes the trial project, its branches,
+the projects folder and the phases from the `trial` section of `.claude/pipeline/config.yaml`, so it tries a
+build on any project of the projects folder (`--project`); for Praxora the values are these:
 1. Stoa is in the projects folder (`projects_dir` in `~/.praxora/config.toml`; on the owner's Mac,
    `~/development`).
 2. `owner-trial vA.B` creates the branch `trial/vA.B` from Stoa's main branch, in a new worktree
@@ -202,13 +204,14 @@ _Written by `test-plan` on {date}._
 
 _Written by `owner-trial` on {date}._
 
-- **Build:** Praxora at {commit}. **Stoa:** branch `trial/vA.B` from main at {sha}, worktree {path}.
+- **Build:** {project} at {commit}. **Trial project:** {trial project}, branch {trial branch} from
+  {base branch} at {sha}, worktree {path}.
 
 | # | Check | Result | Note |
 |---|-------|--------|------|
 | 1 | The window opens on the project list | confirmed | |
 
-- **Cleanup:** worktree removed, branch deleted; Stoa's main at {sha} before and after.
+- **Cleanup:** worktree removed, branch deleted; {base branch} at {sha} before and after.
 
 ## Audit
 

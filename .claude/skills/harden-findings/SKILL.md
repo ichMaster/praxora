@@ -1,6 +1,6 @@
 ---
 name: harden-findings
-description: Sweep the code-review reports in specification/implementation/ for still-unfixed HIGH/MEDIUM findings, fix each with a regression test, update the reports in place, and (opt-in) ship the result as a patch release. Runs standalone, or at the end of a /ship-phase run.
+description: Sweep the code-review reports in the implementation folder for still-unfixed HIGH/MEDIUM findings, fix each with a regression test, update the reports in place, and (opt-in) ship the result as a patch release. Runs standalone, or at the end of a /ship-phase run. Paths and commands come from .claude/pipeline/config.yaml.
 ---
 
 # Skill: Harden Findings
@@ -15,27 +15,41 @@ The **invocation of whatever ran this skill** carries the consent:
 - **Called from `/ship-phase`:** the orchestrator's own invocation is the consent. It sweeps once at the
   end of the run by default, and `--no-harden` opts out.
 
+## Configuration
+
+Read `.claude/pipeline/config.yaml` before anything else. This skill names no project path or command:
+
+| Here | In the configuration |
+|---|---|
+| `{impl}` | `spec.implementation`, the folder of the review reports |
+| the gates | every command in `gates` |
+| the architecture, the contracts document | `spec.architecture`, `spec.contracts` |
+| the version file | `release.version_file` |
+
+The guide (`project.guide`): section **Implement** for the fixes, **Tests** for their tests, **Security** for
+the invariants every fix keeps.
+
 ## Usage
 
 ```
 /harden-findings [scope] [--release]
 ```
 
-- `scope` is an optional filter: a phase (`vA.B`), a version (`vA`), a range (`v0.5-v0.8`), or omitted for
-  **all** `specification/implementation/*code-review*.md` reports.
+- `scope` is an optional filter: a phase (`vA.B`), a version (`vA`), a range (`vA.B-vA.D`), or omitted for
+  **all** `{impl}*code-review*.md` reports.
 - `--release` cuts the patch release automatically once the fixes land: the next `A.B.C` on the latest
-  release, whichever phases the fixes touch (e.g. `VERSION` `0.9.0` → `0.9.1`, tag `v0.9.1`); versions
-  never go back, so a fix to v0.7 code also ships as `0.9.1`. Without it, finish by
+  release, whichever phases the fixes touch (e.g. version `A.D.0` → `A.D.1`, tag `vA.D.1`); versions never go
+  back, so a fix to an earlier phase's code also ships as a patch on the latest release. Without it, finish by
   **recommending** `/release-version`. Never bump a version without explicit consent.
 
-Examples: `/harden-findings` · `/harden-findings v0` · `/harden-findings v0.5-v0.8 --release`
+Examples: `/harden-findings` · `/harden-findings vA` · `/harden-findings vA.B-vA.D --release`
 
 ## Instructions
 
 ### Step 0: Baseline and the finding list
 
-1. **Tree and baseline:** check the tree is clean and the automated gates are green (lint and tests). Never
-   harden on a red suite: fix a clear flake first (its own commit) or raise it.
+1. **Tree and baseline:** check the tree is clean and the gates are green. Never harden on a red suite: fix a
+   clear flake first (its own commit) or raise it.
 2. **Collect** the code-review reports, filtered by `scope` if given.
 3. **Select** every finding with severity **🔴 HIGH or 🟠 MEDIUM** whose Status is not FIXED, **regardless of
    its `DEFER → <home>`**. Ignore 🟡 LOW; it stays deferred to its documented home.
@@ -49,15 +63,15 @@ Examples: `/harden-findings` · `/harden-findings v0` · `/harden-findings v0.5-
 
 For each finding, in order:
 
-1. **Implement the fix** following `CLAUDE.md` and ARCHITECTURE.md. One finding, one minimal change.
+1. **Implement the fix** following `CLAUDE.md`, the architecture and the guide. One finding, one minimal
+   change.
 2. **Add a regression test that would have caught the bug.** A race gets a test that drives the
-   interleaving; a path escape gets a test with the escaping path; a missing token check gets a test that
-   calls the route or socket without it. The Agent SDK is faked and git runs against a temporary
-   repository.
-3. **Validate:** lint and tests green. Commit only passing code.
+   interleaving; an escape gets a test with the escaping input; a missing check gets a test that calls the
+   code without what it checks. What the testing strategy fakes is faked.
+3. **Validate:** the gates green. Commit only passing code.
 4. **Commit** one focused change, `fix(<area>): … (code review #N)`, with the running model's
-   `Co-Authored-By` trailer. A **contract change** carries the ARCHITECTURE.md and CONTRACTS.md updates and
-   the pinning test in the same commit.
+   `Co-Authored-By` trailer. A **contract change** carries the architecture and contracts updates and the
+   pinning test in the same commit.
 5. **Update the source report in place:**
    - Flip the finding's Status to `✅ FIXED — <commit>`.
    - Extend its **"Fixes applied"** section with the change, the test and the verification.
@@ -71,7 +85,7 @@ report, and raise it with the user. Prefer fixing; hold only when a clean landin
 
 ### Step 2: Final validation and the optional patch release
 
-1. Re-run the full automated gates once after the sweep. They must be green and deterministic.
+1. Re-run the gates once after the sweep. They must be green and deterministic.
 2. Commit the report updates (`docs: harden findings`) and push if a remote exists.
 3. **Release:** if `--release` was passed, or the user confirms when asked, invoke `/release-version` for
    the patch bump on the latest release. Otherwise recommend the command and stop.
@@ -92,13 +106,13 @@ Summarize:
 - **Only HIGH and MEDIUM.** LOW findings stay deferred to their documented homes.
 - **Invocation is consent**, at whatever level the invocation happened. The **release** is never
   implicit: a patch needs `--release` or an explicit confirmation, and only on an already-released phase.
-  From `v0.6.0` on, the patch becomes the new Stable (`/release-version` Step 7).
+  From `release.installed.from` on, the patch becomes the new installed release (`/release-version` Step 7).
 - **One finding = one focused commit**, each with a regression test. No test calls the network or a paid
   API.
 - **Green before, green after.** Start green, commit only passing code, and end with a full green run.
 - **Update the same review docs in place**: Status, "Fixes applied", "Architecture impact". No new
   parallel documents.
-- **Contracts stay recorded.** A contract change updates ARCHITECTURE.md, CONTRACTS.md and its test in the
-  same commit.
+- **Contracts stay recorded.** A contract change updates the architecture, the contracts document and its
+  test in the same commit.
 - **Stop on failure.** A red gate on any fix halts the sweep. Report what landed and what remains; never
   paper over it.

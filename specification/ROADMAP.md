@@ -166,6 +166,11 @@ run on.
     `review-and-fix-issues` takes it as an input.
 - The three skills wired into `generate-issues`, `execute-issues`, `ship-phase` and
   `review-and-fix-issues`, and into CLAUDE.md §Delivery workflow.
+- The pipeline configuration (added in the owner's trial, 2026-12-05): every project-specific name, branch,
+  path, command and phase number the skills use moves into `.claude/pipeline/config.yaml`, and the project's
+  rules for them (how each component is built, the review checklist, the security invariants, where each
+  phase is tried) into `.claude/pipeline/guide.md`. No skill names a project value (VISION §Principles,
+  project-independent); `owner-trial` takes any project of the projects folder.
 - `pyproject.toml` (uv, Python 3.11+; dev `ruff`, `pytest`, `pytest-playwright` for the page tests, decided
   2026-12-05) and `tests/conftest.py` with the shared fixtures TESTING.md names (a temporary git repository
   with a commit, a branch and a tag; a temporary projects folder). The gates run from this phase on.
@@ -183,7 +188,8 @@ run on.
 - Two runs of `uv run pytest` at the same time, in two worktrees of the repository, both pass.
 
 **Tests:** unit — the shared fixtures (the temporary repository has its commit, branch and tag; the
-projects folder holds the repositories it was given); lint green.
+projects folder holds the repositories it was given); contract — the pipeline configuration (its keys and
+their shapes, its paths, the guide's sections, no skill naming a value it holds); lint green.
 
 ### v0.3 — Run monitor
 
@@ -722,9 +728,9 @@ rule; lint green.
 **Status:** ⏳ planned.
 
 The delivery skills leave this repository and become one Claude Code plugin that any project installs.
-Today they live in `.claude/skills/` and name Praxora's own paths, issue prefix and gates; v1 moves every
-project-specific value out of them into a configuration file the project supplies (ARCHITECTURE §Delivery
-pipeline; VISION §Principles, project-independent). The source is this repository's skills, adapted from
+Today they live in `.claude/skills/`; since v0.2 they name no project value and read
+`.claude/pipeline/config.yaml` and `.claude/pipeline/guide.md` (ARCHITECTURE §Delivery pipeline; VISION
+§Principles, project-independent). v1 packages them, and each project supplies those two files. The source is this repository's skills, adapted from
 matrix-agora and of the same family as Lumi's. From v1 on, Praxora and Stoa both run the pipeline from the
 plugin.
 
@@ -736,9 +742,9 @@ plugin, with no skill file edited for either project.
   `execute-issues`, `review-and-fix-issues`, `release-version`, `harden-findings`, `ship-phase`) and the
   testing skills of v0.2 (`test-plan`, `owner-trial`, `test-audit`), and the run monitor of v0.3 (the
   tracker, the hooks and the dashboard).
-- The project configuration file: issue prefix, gate commands, source directories, spec paths, the
-  implementation folder, the runs folder, the trial project for the owner's checks, the number of forks
-  `execute-issues` runs at once.
+- The project configuration of v0.2 as the plugin's contract (issue prefix, gate commands, source
+  directories, spec paths, the implementation folder, the runs folder, the trial project for the owner's
+  checks, the number of forks `execute-issues` runs at once), with what the plugin adds to it.
 - Praxora's and Stoa's own `.claude/skills/` replaced by the plugin and one configuration file each.
 - The pipeline started from Praxora's chat as a slash command; its results show in the Documents (v0.13)
   and Roadmap (v0.15) panels from files and tags, and its runs in the Run panel (v0.16), from the runs
@@ -752,8 +758,8 @@ skills' own waves of forks are already in the skills); a pipeline runner of its 
 
 **Phases** (an outline; each phase is written in full, with Goal, Tasks, DoD and Tests, before the version
 starts):
-- v1.1 — Configuration: the configuration file format, every project-specific value moved into it, and
-  Praxora's own configuration.
+- v1.1 — Configuration: the v0.2 configuration and guide checked against a second project's needs, and the
+  values the plugin adds (the run monitor's hooks and folder).
 - v1.2 — The plugin: the skills packaged as one plugin, installed for Praxora and loaded by its chat
   sessions through the project settings.
 - v1.3 — Stoa on the plugin: Stoa's configuration and one Stoa phase shipped from the plugin.
