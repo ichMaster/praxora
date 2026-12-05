@@ -645,10 +645,10 @@
           attaching ? h('div', { class: 'px-chat-box-atts' },
             attachChip({ kind: 'image', name: 'tree-caret.png', size: '412 KB' }, true),
             attachChip({ kind: 'pdf', name: 'design-review.pdf', size: '2.1 MB' }, true),
-            attachChip({ kind: 'big', name: 'recording.mov', size: '48.2 MB — over the 32 MB limit' }, true)) : null,
+            attachChip({ kind: 'big', name: 'recording.mov', size: '48.2 MiB — over the 32 MiB limit' }, true)) : null,
           content,
           foot),
-        attaching ? h('div', { class: 'px-chat-box-err' }, 'Remove recording.mov to send it: it is over the 32 MB limit.') : null));
+        attaching ? h('div', { class: 'px-chat-box-err' }, 'Remove recording.mov to send it: it is over the 32 MiB limit.') : null));
   }
 
   function dropOverlay() {
