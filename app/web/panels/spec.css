@@ -1,0 +1,173 @@
+/* Praxora — the Spec panel (UC-37 … UC-39; second handoff, PraxoraSpec.dc.html). */
+
+.px-spec { position: absolute; inset: 0; display: flex; background: var(--px-bg); }
+.px-spec-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.px-spec-scroll { flex: 1; min-height: 0; overflow: auto; }
+.px-spec-content { padding: 22px 28px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1120px; }
+.is-compact .px-spec-content { padding: 16px 14px 36px; }
+.px-spec-block { display: flex; flex-direction: column; gap: 14px; }
+.px-spec-mono { font-family: var(--px-font-mono); font-size: 12.5px; }
+.px-spec-pretty { text-wrap: pretty; }
+.px-spec-title { font-size: 16px; font-weight: 500; letter-spacing: -0.01em; }
+.px-spec-note { font-size: 12.5px; text-wrap: pretty; }
+.px-spec-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.px-spec-input { min-height: 32px; font-size: 13px; }
+.px-spec-rec-tag { padding: 0 7px; font-size: 10.5px; white-space: nowrap; align-self: flex-start; }
+.px-spec-decides { color: var(--px-accent-text); }
+
+/* ── the side column ────────────────────────────────────────────────────────────────────────────── */
+.px-spec-side { width: 272px; }
+.px-spec-side-head { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--px-text-muted); }
+.px-spec-side-dir { letter-spacing: 0; text-transform: none; font-family: var(--px-font-mono); color: var(--px-text-faint); }
+.px-spec-starts { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 0 10px 14px; }
+.px-spec-start { justify-content: flex-start; font-size: 13px; padding: 7px 10px; white-space: nowrap; }
+.px-spec-start.is-on { background: var(--px-hover); }
+.px-spec-start-label { flex: 1; text-align: left; }
+.px-spec-start-note { font-size: 12px; color: var(--px-text-muted); padding: 0 2px; white-space: nowrap; }
+.px-spec-runs-label {
+  flex: none; display: flex; align-items: baseline; gap: 8px; padding: 0 14px 6px;
+  font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--px-text-muted);
+}
+.px-spec-count { letter-spacing: 0; text-transform: none; color: var(--px-text-faint); }
+.px-spec-runs { flex: 1; min-height: 0; overflow: auto; padding: 0 6px 10px; display: flex; flex-direction: column; gap: 1px; }
+.px-spec-noruns { padding: 4px 10px; font-size: 12.5px; color: var(--px-text-muted); }
+.px-spec-run {
+  display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: start;
+  padding: 7px 10px; border-radius: 7px; cursor: pointer;
+}
+.px-spec-run > i { position: relative; top: 2px; }
+.px-spec-run:hover { background-color: var(--px-hover); }
+.px-spec-run.is-selected { background: var(--px-selected); }
+.px-spec-run-id { display: flex; flex-direction: column; min-width: 0; }
+.px-spec-run-skill { font-family: var(--px-font-mono); font-size: 12px; color: var(--px-text); }
+.is-selected .px-spec-run-skill { color: var(--px-accent-text); }
+.px-spec-run-target { font-size: 12px; color: var(--px-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.px-spec-run-st { display: flex; flex-direction: column; align-items: flex-end; font-size: 11.5px; white-space: nowrap; }
+
+/* the compact toolbar */
+.px-spec-bar { gap: 8px; padding: 0 8px 0 14px; }
+.px-spec-bar-title { flex: 1; min-width: 0; font-family: var(--px-font-mono); font-size: 12px; color: var(--px-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.px-spec-bar-btn { white-space: nowrap; padding: 3px 7px; }
+
+/* ── the start ──────────────────────────────────────────────────────────────────────────────────── */
+.px-spec-held-head { display: flex; flex-direction: column; gap: 3px; max-width: 820px; }
+.px-spec-waits { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--px-warning); white-space: nowrap; }
+.px-spec-card {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 10px;
+  background: var(--px-surface); box-shadow: var(--shadow-sm); max-width: 760px;
+}
+.px-spec-card-head { display: flex; align-items: center; gap: 8px; }
+.px-spec-card-title { font-size: 15px; font-weight: 500; white-space: nowrap; }
+.px-spec-card-sub { text-wrap: pretty; margin-top: -6px; }
+.px-spec-field { display: flex; flex-direction: column; gap: 6px; }
+.px-spec-field-label { font-size: 12px; color: var(--px-text-muted); }
+.px-spec-seg { padding: 4px 12px; font-size: 12.5px; white-space: nowrap; }
+.px-spec-feature { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.px-spec-feature .px-spec-input { background: var(--px-bg); }
+.px-spec-go { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding-top: 2px; }
+.px-spec-command { font-family: var(--px-font-mono); font-size: 12px; color: var(--px-text-faint); white-space: nowrap; }
+.px-spec-filter { position: relative; max-width: 420px; }
+.px-spec-filter-icon { position: absolute; left: 9px; top: 8px; color: var(--px-text-muted); }
+.px-spec-filter-input { min-height: 30px; padding: 4px 10px 4px 30px; font-size: 12.5px; background: var(--px-bg); }
+.px-spec-files { display: flex; flex-direction: column; max-width: 420px; }
+.px-spec-file {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: center; padding: 5px 8px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--px-text); text-align: left; cursor: pointer;
+}
+.px-spec-file:hover { background: var(--px-hover); }
+.px-spec-file.is-on { background: var(--px-selected); }
+
+/* ── a run ──────────────────────────────────────────────────────────────────────────────────────── */
+.px-spec-run-head { display: flex; flex-direction: column; gap: 6px; }
+.px-spec-path { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-family: var(--px-font-mono); font-size: 14px; }
+.px-spec-path-seg { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.px-spec-path-st { display: inline-flex; align-items: center; gap: 5px; font-family: var(--px-font-ui); font-size: 12px; white-space: nowrap; }
+.px-spec-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--px-text-muted); }
+
+/* open points */
+.px-spec-point { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 10px 0 12px; }
+.px-spec-point-n { color: var(--px-text-muted); font-variant-numeric: tabular-nums; font-size: 14px; }
+.px-spec-point-main { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.px-spec-point-q { font-size: 14px; text-wrap: pretty; }
+.px-spec-point-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.px-spec-point-input { flex: 1 1 260px; min-height: 32px; font-size: 13px; }
+.px-spec-agent {
+  flex: 1 1 260px; min-height: 32px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px;
+  border: 1px dashed var(--px-border); color: var(--px-text-muted); font-size: 13px;
+}
+.px-spec-call { font-size: 12.5px; padding: 5px 12px; white-space: nowrap; }
+.px-spec-call.is-on { border-color: var(--px-accent); color: var(--px-accent-text); background: var(--px-accent-tint); }
+
+/* the comparison */
+.px-spec-recbox { display: flex; flex-direction: column; gap: 5px; max-width: 860px; padding: 10px 12px; border-radius: 8px; background: var(--px-accent-tint); }
+.px-spec-recline { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; text-wrap: pretty; }
+.px-spec-compare { font-size: 12px; table-layout: fixed; min-width: 1010px; width: 100%; }
+.px-spec-compare th { white-space: normal; line-height: 1.35; vertical-align: bottom; padding-bottom: 8px; color: var(--px-text-muted); }
+.px-spec-compare th.is-decides { color: var(--px-accent-text); }
+.px-spec-compare td { vertical-align: top; }
+.px-spec-compare tr.is-rec { background-color: var(--px-selected); }
+.px-spec-opt { display: flex; flex-direction: column; gap: 5px; }
+.px-spec-opt-name { font-size: 13px; font-weight: 500; line-height: 1.35; }
+.px-spec-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.px-spec-cell-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.px-spec-level { padding: 1px 7px; font-size: 10.5px; gap: 5px; align-self: flex-start; white-space: nowrap; }
+.px-spec-dots { display: inline-flex; gap: 2px; }
+.px-spec-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.px-spec-dot.is-off { background: color-mix(in srgb, currentColor 28%, transparent); }
+.px-spec-fact { line-height: 1.45; text-wrap: pretty; }
+.px-spec-code { font-family: var(--px-font-mono); font-size: 11px; }
+.px-spec-unverified { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--px-warning); }
+.px-spec-ev { font-family: var(--px-font-mono); font-size: 10.5px; line-height: 1.4; color: var(--px-text-muted); overflow-wrap: anywhere; }
+.px-spec-chosen { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--px-success); white-space: nowrap; }
+.px-spec-cards { display: flex; flex-direction: column; gap: 10px; }
+.px-spec-optcard { display: flex; flex-direction: column; border-radius: 8px; border: 1px solid var(--px-border-subtle); overflow: hidden; }
+.px-spec-optcard.is-rec { border-color: color-mix(in srgb, var(--px-accent) 45%, transparent); background: var(--px-selected); }
+.px-spec-optcard-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--px-border-subtle); }
+.px-spec-optcard-row { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; padding: 6px 10px; font-size: 12px; }
+.px-spec-optcard-row > span:first-child { line-height: 1.35; }
+.px-spec-rationale { display: flex; flex-direction: column; gap: 5px; max-width: 640px; }
+.px-spec-rationale > label { font-size: 12px; color: var(--px-text-muted); }
+.px-spec-chosen-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+
+/* the decision table */
+.px-spec-dtable { font-size: 13px; table-layout: fixed; width: 100%; }
+.px-spec-dtable td { vertical-align: top; }
+.px-spec-dtable tr.is-norec { background-color: var(--px-warning-tint); }
+.px-spec-dq { display: flex; flex-direction: column; gap: 3px; }
+.px-spec-dq-id { display: flex; align-items: center; gap: 8px; }
+.px-spec-id { font-family: var(--px-font-mono); font-size: 12px; color: var(--px-accent-text); }
+.px-spec-dq-q { font-weight: 500; line-height: 1.4; }
+.px-spec-dopts { display: flex; flex-direction: column; gap: 8px; }
+.px-spec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.px-spec-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px; font-size: 12.5px;
+  border: 1px solid var(--px-border); background: transparent; color: var(--px-text-muted); cursor: pointer; white-space: nowrap;
+}
+.px-spec-chip:hover { border-color: var(--px-accent); }
+.px-spec-chip.is-on {
+  border-color: color-mix(in srgb, var(--px-accent) 60%, transparent); background: var(--px-accent-tint); color: var(--px-accent-text);
+}
+.px-spec-chip-rec { color: var(--px-accent-text); }
+.px-spec-row-why { min-height: 30px; font-size: 12.5px; max-width: 420px; }
+.px-spec-dreason { font-size: 12.5px; line-height: 1.45; color: var(--px-text-muted); text-wrap: pretty; }
+.px-spec-dreason.is-warn { color: var(--px-warning); }
+.px-spec-dcard {
+  display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--px-border-subtle);
+}
+.px-spec-dcard.is-norec { background: var(--px-warning-tint); }
+
+/* ── an ended run ───────────────────────────────────────────────────────────────────────────────── */
+.px-spec-ended { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.px-spec-out { display: grid; grid-template-columns: 18px 120px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; }
+.is-compact .px-spec-out { grid-template-columns: 18px minmax(0, 1fr) auto; }
+.is-compact .px-spec-out > .px-muted { display: none; }
+.px-spec-out-ref { min-width: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.px-spec-out-btn { font-size: 12.5px; padding: 4px 12px; white-space: nowrap; }
+.px-spec-next {
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 10px;
+  background: var(--px-surface); box-shadow: var(--shadow-sm); margin-top: 6px;
+}
+.px-spec-next-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+
+/* ── empty ──────────────────────────────────────────────────────────────────────────────────────── */
+.px-spec .px-empty { padding: 24px 12px 0; gap: 8px; }

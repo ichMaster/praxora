@@ -876,7 +876,9 @@ panel, and v1.3 turns Install into the plugin's installation.
 **Tasks:**
 - The adoption of the second handoff: the owner's mocks of the Pipeline and Spec panels in their own folder
   in `specification/design/`, and the README's notes (what each file is, where the mocks differ from UX.md
-  and which one wins). An owner step (the mocks) and a docs issue (the notes).
+  and which one wins). Done before the phase, on 2026-12-06: the mocks in `design_handoff_praxora_v0_18/`,
+  the notes in the README, and both panels on the static page in `app/web/`, on sample data; the phase
+  connects the Pipeline panel to the server, and v0.19 and v0.20 the Spec panel.
 - `app/server/pipeline.py`, over the pure logic of v0.13: `GET /api/pipeline`, `POST /api/pipeline/plan`
   and `POST /api/pipeline/install`, in the shapes of CONTRACTS.md; their rows in `access.toml`. The plan is
   written nowhere; the install takes the plan's id and the owner's choices, and refuses a plan the project

@@ -21,6 +21,11 @@ LAYOUTS = {
     "full": ["chat", "commits", "files", "terminal"],
     "menu": ["chat", "terminal"],
     "drag": ["chat"],
+    "pipeline-right": ["chat", "pipeline"],
+    "pipeline-right-plan": ["chat", "pipeline"],
+    "spec-right-table": ["chat", "spec"],
+    "spec-right-comparison": ["documents", "spec"],
+    "spec-left-points": ["chat", "spec"],
 }
 
 WINDOW = [
@@ -35,6 +40,7 @@ WINDOW = [
     "update=none",
     "update=open",
     "head=trial",
+    "head=v018",
     "head=detached",
     "thememenu=1",
     "index=1",
@@ -56,6 +62,8 @@ def test_index_lists_every_panel():
         "decisions",
         "roadmap",
         "run",
+        "pipeline",
+        "spec",
     ]
 
 

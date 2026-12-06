@@ -1,19 +1,36 @@
 /* Praxora — the Decisions panel (handoff §8 Decisions; PraxoraDecisions.dc.html): the open queue (one
  * click on an option chooses it and collapses the card), the record form with its validation state, the
- * history, and the empty queue. Sample data only (v0.1); the shell draws Loading and Error.
+ * history, and the empty queue. The second handoff (design_handoff_praxora_v0_18) marks the recommended
+ * option with its reason, and a question that is a row of a decision table links to the table in Spec.
+ * Sample data only (v0.1); the shell draws Loading and Error.
  */
 'use strict';
 
 (function () {
   const { h, icon } = PX;
 
-  const QUEUE = [
+  // The rows of the decision table that spec-from-concept asks at its Architecture step (UC-39); they are
+  // in the queue too, and link to the table in Spec. [id, question, options, recommended index, reason]
+  const TABLE_ROWS = [
+    ['D-031', 'The language and its version', ['Python 3.12, uv', 'Python 3.13, uv', 'Node 22, pnpm'], 0, 'stoa-concept.md names a Python CLI; 3.12 is the newest with every library it lists.'],
+    ['D-032', 'The framework', ['FastAPI', 'Starlette', 'Flask'], 0, 'The concept asks for a typed HTTP API and a WebSocket; FastAPI has both.'],
+    ['D-033', 'The network and the port', ['127.0.0.1, a free port', '127.0.0.1:8417', '0.0.0.0, a free port'], 0, 'Local only, and a free port never collides with another app.'],
+    ['D-034', 'Logins and tokens', ['A launch token', 'No login', 'A password'], 0, 'One user on one machine; the token stops other local apps from calling stoa.'],
+    ['D-035', 'The storage engine', ['SQLite', 'JSON files', 'PostgreSQL'], -1, "No recommendation yet: the concept doesn't say how much data a project keeps."]
+  ].map(([id, question, opts, rec, reason], i) => ({
+    id, from: 'asked by spec-from-concept, step Architecture', fromIcon: 'list-numbers', when: '14:32', doc: 'specification/ARCHITECTURE.md',
+    question, context: '', noRec: rec < 0 ? reason : '',
+    table: 'Row ' + (i + 1) + ' of 5 of a decision table · spec-from-concept › Architecture',
+    options: opts.map((label, k) => [label, '', k === rec, k === rec ? reason : ''])
+  }));
+  // options: [label, description, recommended, the recommendation's reason]
+  const QUEUE = TABLE_ROWS.concat([
     {
       id: 'D-021', from: 'asked by the agent in Chat', fromIcon: 'chat-circle-text', when: '14:09', doc: 'specification/ARCHITECTURE.md',
       question: 'Which watcher backend should the file tree use?',
       context: 'ProjectWatcher needs a source of change events for the project folder. The turn waits for this answer before writing the pending set.',
       options: [
-        ['watchfiles', 'Rust-backed; one dependency; notices a change within ~50 ms.', true],
+        ['watchfiles', 'Rust-backed; one dependency; notices a change within ~50 ms.', true, 'The only option that notices a change within a second on the 30k-file tree.'],
         ['Polling every 2 s', 'No dependency; up to 2 s late; reads the whole tree each pass.'],
         ['watchdog', 'Pure Python; larger API; slower on big trees.']
       ]
@@ -23,11 +40,11 @@
       question: 'Should the update notice list files that .gitignore excludes?',
       context: 'Build output under dist/ changes on every test run and would fill the notice.',
       options: [
-        ['No — leave ignored files out', 'The notice lists tracked and untracked files only.', true],
+        ['No — leave ignored files out', 'The notice lists tracked and untracked files only.', true, 'Build output would fill the notice on every test run.'],
         ['Yes, in a collapsed group', 'Listed last, closed by default.']
       ]
     }
-  ];
+  ]);
   const HISTORY = [
     { id: 'D-020', status: 'Decided', who: 'you', date: 'Dec 2, 16:20', question: 'Which library renders unified diffs?', options: ['diff2html', 'jsdiff and our own renderer', 'Monaco diff editor'], chosen: 0, rationale: 'Unified view only, no editor, and it works as a plain script with no build step.', links: [['file-md', 'specification/ARCHITECTURE.md#diffs'], ['chat-circle-text', 'session · Decide the diff library'], ['signpost', 'supersedes D-014']] },
     { id: 'D-019', status: 'Decided', who: 'the agent', date: 'Dec 1, 10:42', question: 'Where are project permission rules kept?', options: ['.claude/settings.local.json', '.claude/settings.json'], chosen: 0, rationale: 'Claude Code reads it, and it is not committed, so rules stay with this machine.', links: [['file-md', 'specification/SPEC.md#permissions']] },
@@ -73,22 +90,27 @@
         h('span', null, q.when),
         h('span', { class: 'px-decisions-from' }, icon('file-md'),
           link({ class: 'px-decisions-doc', onClick: () => ctx.go('documents', 'doc') }, q.doc))),
+      q.table ? h('div', { class: 'px-decisions-table-line' },
+        h('span', { class: 'px-decisions-table-name' }, icon('table', { size: 14, color: 'var(--px-text-muted)' }), q.table),
+        link({ class: 'px-nowrap', style: 'cursor:pointer', onClick: () => ctx.go('spec', 'held-table') }, 'Open the table in Spec →')) : null,
       h('div', { class: 'px-decisions-q' },
         h('div', { class: 'px-decisions-question' }, q.question),
-        h('div', { class: 'px-decisions-context' }, q.context)),
+        q.context ? h('div', { class: 'px-decisions-context' }, q.context) : null,
+        q.noRec ? h('div', { class: 'px-decisions-norec' }, icon('seal-question', { size: 14 }), q.noRec) : null),
       h('div', { class: 'px-decisions-rationale' },
         h('label', null, 'Rationale ', h('span', { class: 'px-faint' }, '— optional, sent with your choice')),
         h('input', { class: 'input px-decisions-rationale-input', placeholder: 'Why this option' })),
       h('div', { class: 'px-decisions-options' },
-        q.options.map(([label, desc, agent]) => h('button', {
+        q.options.map(([label, desc, rec, reason]) => h('button', {
           class: 'px-decisions-option',
           onClick: () => { chosen[q.id] = label; ctx.rerender(); }
         },
           h('span', { class: 'px-decisions-option-text' },
             h('span', { class: 'px-decisions-option-line' },
               h('span', { class: 'px-decisions-option-label' }, label),
-              agent ? h('span', { class: 'tag tag-accent px-decisions-suggest' }, "agent's suggestion") : null),
-            h('span', { class: 'px-decisions-option-desc' }, desc)),
+              rec ? h('span', { class: 'tag tag-accent px-decisions-suggest' }, 'recommended') : null),
+            desc ? h('span', { class: 'px-decisions-option-desc' }, desc) : null,
+            rec && reason ? h('span', { class: 'px-decisions-reason' }, icon('seal-check', { size: 13 }), h('span', null, reason)) : null),
           h('span', { class: 'px-decisions-choose' }, 'Choose')))));
   }
 

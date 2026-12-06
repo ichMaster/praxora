@@ -94,7 +94,49 @@
   }
   const sectionLabel = (text, extra) => h('div', { class: 'px-section-label' }, text, extra || null);
 
-  Object.assign(PX, { h, add, icon, boxGlyph, loading, errorBlock, empty, sectionLabel, FILL });
+  // The step list of a skill's run (second handoff, PraxoraSteps.dc.html), shared by the Spec panel and the
+  // Pipeline panel's onboarding. steps: [{name, status, detail, start, dur, commit, canRun, reason,
+  // reasonLabel}]; o: {compact, busy, go}. A done step with canRun has Run step, unavailable while the chat
+  // turn runs.
+  const STEP = {
+    planned: ['circle', '', 'var(--px-text-faint)', 'planned'],
+    running: ['circle-notch', 'px-spin', 'var(--px-accent-text)', 'running'],
+    held: ['pause-circle', '', 'var(--px-warning)', 'held'],
+    done: ['check-circle', '', 'var(--px-success)', 'done'],
+    failed: ['x-circle', '', 'var(--px-danger)', 'failed'],
+    stopped: ['stop-circle', '', 'var(--px-warning)', 'stopped']
+  };
+  function steps(list, o) {
+    const commitLink = (s) => h('a', { class: 'px-steps-commit', role: 'link', tabindex: '0', title: 'Open in Commits',
+      onClick: () => o.go('commits', 'commit') }, icon('git-commit', { size: 12 }), s.commit);
+    return h('div', { class: ['px-steps', o.compact && 'is-compact'] },
+      o.compact ? null : h('div', { class: 'px-steps-head' },
+        h('span', null, 'Step'), h('span', null, 'Status'), h('span', null, 'Started'),
+        h('span', { style: 'text-align:right' }, 'Time'), h('span', null, 'Commit'), h('span')),
+      list.map((s, i) => {
+        const st = STEP[s.status] || STEP.planned;
+        const strong = s.status === 'held' || s.status === 'running';
+        return h('div', { class: ['px-steps-row', s.status === 'held' && 'is-held'] },
+          h('div', { class: 'px-steps-grid' },
+            h('span', { class: 'px-steps-name' },
+              h('span', { class: 'px-steps-n' }, String(i + 1)),
+              icon(st[0], { cls: st[1] || null, size: 15, color: st[2], style: 'flex:none' }),
+              h('span', { class: ['px-nowrap', strong && 'px-steps-strong'] }, s.name),
+              h('span', { class: 'px-steps-detail' }, s.detail || '')),
+            h('span', { class: 'px-steps-st', style: { color: st[2] } }, st[3]),
+            o.compact ? null : h('span', { class: 'px-steps-time' }, s.start || ''),
+            h('span', { class: 'px-steps-time', style: 'text-align:right' }, s.dur || ''),
+            o.compact ? null : h('span', { style: 'min-width:0' }, s.commit ? commitLink(s) : null),
+            h('span', { class: 'px-steps-act' }, s.canRun && s.status === 'done'
+              ? h('button', { class: 'btn btn-ghost px-steps-run', disabled: !!o.busy,
+                  title: o.busy ? 'Available when the chat turn ends' : 'Run this step again' }, icon('play'), 'Run step')
+              : null)),
+          s.reason ? h('div', { class: 'px-steps-reason' }, h('span', { style: { color: st[2] } }, s.reasonLabel), ' ', s.reason) : null,
+          o.compact && s.commit ? h('div', { class: 'px-steps-reason' }, commitLink(s)) : null);
+      }));
+  }
+
+  Object.assign(PX, { h, add, icon, boxGlyph, loading, errorBlock, empty, sectionLabel, steps, FILL });
 
   /* ── Panels ────────────────────────────────────────────────────────────────────────────────────── */
 
@@ -111,10 +153,11 @@
     { id: 'documents', label: 'Documents', icon: 'book-open-text' },
     { id: 'decisions', label: 'Decisions', icon: 'signpost' },
     { id: 'roadmap', label: 'Roadmap', icon: 'map-trifold' },
-    { id: 'run', label: 'Run', icon: 'pulse' }
+    { id: 'run', label: 'Run', icon: 'pulse' },
+    { id: 'pipeline', label: 'Pipeline', icon: 'package' },
+    { id: 'spec', label: 'Spec', icon: 'file-text' }
   ];
   const FUTURE = [
-    { label: 'Spec', icon: 'file-text', title: 'Spec — later version' },
     { label: 'Validation', icon: 'seal-check', title: 'Validation — later version' },
     { label: 'Deploy', icon: 'rocket-launch', title: 'Deploy — later version' }
   ];
@@ -132,7 +175,7 @@
   const NO_DOCKS = { left: null, right: null, bottom: null };
   const DEFAULT_VIEWS = {
     projects: 'list', chat: 'running', files: 'code', commits: 'commit', terminal: 'running',
-    documents: 'doc', decisions: 'queue', roadmap: 'roadmap', run: 'active'
+    documents: 'doc', decisions: 'queue', roadmap: 'roadmap', run: 'active', pipeline: 'update', spec: 'held-table'
   };
   const LAYOUTS = [
     ['one', 'One panel', { screen: 'chat', docks: NO_DOCKS }],
@@ -140,14 +183,29 @@
     ['bottom-term', 'Terminal at the bottom', { screen: 'chat', docks: { left: null, right: null, bottom: 'terminal' }, views: { chat: 'ended', terminal: 'running' } }],
     ['full', 'Left, right and bottom', { screen: 'chat', docks: { left: 'commits', right: 'files', bottom: 'terminal' }, views: { chat: 'running', files: 'code', commits: 'commit', terminal: 'running' } }],
     ['menu', 'Dock menu (right-click)', { screen: 'chat', docks: { left: null, right: null, bottom: 'terminal' }, views: { chat: 'ended', terminal: 'running' }, menu: 'files' }],
-    ['drag', 'Dragging onto an edge', { screen: 'chat', docks: NO_DOCKS, views: { chat: 'ended' }, dragging: 'files', dropHover: 'right' }]
+    ['drag', 'Dragging onto an edge', { screen: 'chat', docks: NO_DOCKS, views: { chat: 'ended' }, dragging: 'files', dropHover: 'right' }],
+    ['pipeline-right', 'Pipeline on the right', { screen: 'chat', docks: { left: null, right: 'pipeline', bottom: null }, views: { chat: 'ended', pipeline: 'update' } }],
+    ['pipeline-right-plan', 'Pipeline plan, docked', { screen: 'chat', docks: { left: null, right: 'pipeline', bottom: null }, views: { chat: 'ended', pipeline: 'plan-diff' } }],
+    ['spec-right-table', 'Spec on the right — table', { screen: 'chat', docks: { left: null, right: 'spec', bottom: null }, views: { chat: 'running', spec: 'held-table' } }],
+    ['spec-right-comparison', 'Spec on the right — comparison', { screen: 'documents', docks: { left: null, right: 'spec', bottom: null }, views: { documents: 'doc', chat: 'running', spec: 'held-comparison' } }],
+    ['spec-left-points', 'Spec on the left — open points', { screen: 'chat', docks: { left: 'spec', right: null, bottom: null }, views: { chat: 'running', spec: 'held-points' } }]
   ];
+  // The Spec and Pipeline states that belong to a running chat turn: a run is a turn, and a held step waits
+  // inside it. Picking one in the switcher sets the chat running, and picking another sets it ended.
+  const RUNNINGISH = { spec: ['running', 'held-points', 'held-table', 'held-comparison', 'start-busy'], pipeline: ['onboard'] };
+  const CHAT_BUSY = ['running', 'permission', 'waiting'];
+  function syncChat(screen, view) {
+    const rn = RUNNINGISH[screen];
+    if (!rn) return;
+    const want = rn.includes(view);
+    if (want !== CHAT_BUSY.includes(S.views.chat)) S.views.chat = want ? 'running' : 'ended';
+  }
   const GLOBALS = [
     { key: 'theme', label: 'Theme', opts: [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']] },
     { key: 'conn', label: 'Connection', opts: [['ok', 'Connected'], ['lost', 'Reconnecting'], ['gone', 'Server gone']] },
     { key: 'mode', label: 'Permission mode', opts: [['default', 'Default'], ['accept', 'Accept'], ['plan', 'Plan'], ['bypass', 'Bypass']] },
     { key: 'update', label: 'Update notice', opts: [['none', 'None'], ['shown', 'Shown'], ['open', 'Open']] },
-    { key: 'head', label: 'HEAD', opts: [['main', 'main'], ['trial', 'trial/v0.7'], ['detached', 'Detached']] }
+    { key: 'head', label: 'HEAD', opts: [['main', 'main'], ['trial', 'trial/v0.7'], ['v018', 'trial/v0.18'], ['detached', 'Detached']] }
   ];
 
   const S = {
@@ -164,7 +222,7 @@
     const q = new URLSearchParams(location.search);
     if (q.get('layout')) pickLayout(q.get('layout'), true);
     if (q.get('screen')) S.screen = q.get('screen');
-    if (q.get('view')) S.views[S.screen] = q.get('view');
+    if (q.get('view')) { S.views[S.screen] = q.get('view'); syncChat(S.screen, q.get('view')); }
     for (const g of GLOBALS) if (q.get(g.key)) S[g.key] = q.get(g.key);
     if (q.get('index') === '1') S.index = true;
     if (q.get('thememenu') === '1') S.themeMenu = true;
@@ -225,7 +283,7 @@
   PX.rerender = render;
 
   function ctxFor(id, where, compact) {
-    return { compact, where, mode: S.mode, go, pickMode, rerender: render, dock, app: S };
+    return { compact, where, mode: S.mode, go, pickMode, rerender: render, dock, app: S, chatBusy: CHAT_BUSY.includes(S.views.chat) };
   }
 
   function panelHost(id, view, compact, where) {
@@ -261,7 +319,7 @@
   }
 
   function header() {
-    const head = { main: ['git-branch', 'main'], trial: ['git-branch', 'trial/v0.7'], detached: ['git-commit', 'detached at 4f2a9c1'] }[S.head] || ['git-branch', 'main'];
+    const head = { main: ['git-branch', 'main'], trial: ['git-branch', 'trial/v0.7'], v018: ['git-branch', 'trial/v0.18'], detached: ['git-commit', 'detached at 4f2a9c1'] }[S.head] || ['git-branch', 'main'];
     const m = MODES[S.mode] || MODES.default;
     const openModeMenu = () => go('chat', 'mode');
     return h('div', { class: 'px-header' },
@@ -312,9 +370,10 @@
     const where = Object.keys(S.docks).find((k) => S.docks[k] === x.id);
     const active = S.screen === x.id && !where;
     const chatView = S.views.chat;
-    const countWarn = x.id === 'chat' && chatView === 'permission' ? '2' : null;
-    const countAccent = x.id === 'decisions' && S.views.decisions !== 'empty' ? '2' : null;
-    const dot = (x.id === 'chat' && chatView === 'running') || (x.id === 'run' && S.views.run === 'active');
+    const countWarn = x.id === 'chat' && chatView === 'permission' ? '2' : (x.id === 'spec' && /^held/.test(S.views.spec) ? '1' : null);
+    const countAccent = x.id === 'decisions' && S.views.decisions !== 'empty' ? '7' : null;
+    const dot = (x.id === 'chat' && chatView === 'running') || (x.id === 'run' && S.views.run === 'active') ||
+      (x.id === 'spec' && S.views.spec === 'running') || (x.id === 'pipeline' && S.views.pipeline === 'onboard');
     return h('button', {
       class: ['px-rail-item', active && 'is-active', where && 'is-docked'],
       title: where ? x.label + ' — open ' + SIDES[where] + '. Right-click to move.' : x.label + ' — right-click or drag to open beside the main panel',
@@ -530,7 +589,7 @@
             h('div', { class: 'px-mock-seclabel' }, sc.name),
             states.map(([v, l]) => h('button', {
               class: ['px-mock-state', S.screen === sc.id && S.views[sc.id] === v && !Object.values(S.docks).includes(sc.id) && 'is-on'],
-              onClick: () => { for (const k of Object.keys(S.docks)) if (S.docks[k] === sc.id) S.docks[k] = null; go(sc.id, v); }
+              onClick: () => { for (const k of Object.keys(S.docks)) if (S.docks[k] === sc.id) S.docks[k] = null; syncChat(sc.id, v); go(sc.id, v); }
             }, l)));
         }),
         h('div', { class: 'px-mock-sec' },
