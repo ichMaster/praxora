@@ -8,6 +8,7 @@ adopts it. [UX.md](../UX.md) says what the page does; this folder says how it lo
 | Path | What it is |
 |---|---|
 | [brief.md](brief.md) | The brief for Claude Design, written from UX.md (PRAX-001). |
+| [brief-update-v0_18.md](brief-update-v0_18.md) | The brief for the Pipeline and Spec panels (v0.18–v0.20), an update to the first design that leaves its screens as they are, written 2026-12-06; its handoff comes back in `design_handoff_praxora_v0_18/` and is adopted in v0.18. |
 | [design_handoff_praxora_v0/](design_handoff_praxora_v0/) | The owner's handoff from Claude Design (PRAX-002). |
 | `design_handoff_praxora_v0/README.md` | The handoff's own description of every screen, state and token. |
 | `design_handoff_praxora_v0/screenshots/` | Every screen and state at 1440×900, dark and light, 71 each. |

@@ -216,10 +216,13 @@ first list, so only a new one counts. The result goes into the trial's Cleanup l
 | v0.2–v0.4 | No application to try: the owner checks TESTING.md and the testing skills (v0.2), the decision log (v0.3) and the run monitor's dashboard (v0.4). |
 | v0.5–v0.16 | Dev (`uv run praxora`) on a Stoa trial branch. |
 | v0.17 | Dev with this repository open, on its own pipeline runs. |
+| v0.18 | Dev on a Stoa trial branch. |
+| v0.19 | Dev with this repository open: `design-options` writes v1's first phase in full. |
+| v0.20 | Dev on a Stoa trial branch made from the commit that holds only the concept (`owner-trial --base`). |
 
-**The trial on Stoa** (v0.5–v0.16), run by `owner-trial`. The skill takes the trial project, its branches,
-the projects folder and the phases from the `trial` section of `.claude/pipeline/config.yaml`, so it tries a
-build on any project of the projects folder (`--project`); for Praxora the values are these:
+**The trial on Stoa** (v0.5–v0.16, v0.18, v0.20), run by `owner-trial`. The skill takes the trial project, its
+branches, the projects folder and the phases from the `trial` section of `.claude/pipeline/config.yaml`, so it
+tries a build on any project of the projects folder (`--project`); for Praxora the values are these:
 1. Stoa is in the projects folder (`projects_dir` in `~/.praxora/config.toml`; on the owner's Mac,
    `~/development`).
 2. `owner-trial vA.B` creates the branch `trial/vA.B` from Stoa's main branch, in a new worktree

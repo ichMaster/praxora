@@ -82,7 +82,7 @@ trial:                          # the owner's trial of a build: a throwaway bran
     file: ~/.praxora/config.toml
     key: projects_dir
     default: ~/praxora-projects
-  phases: v0.5-v0.16            # the phases whose owner checks run on a trial branch of the trial project
+  phases: v0.5-v0.16, v0.18, v0.20   # the phases whose owner checks run on a trial branch of the trial project
   start: uv run praxora         # how the owner starts the build to try, then opens the trial worktree in it
 
 runs:

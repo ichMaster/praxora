@@ -13,9 +13,9 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
 - **It shows what the server sends.** The page keeps no state the server does not have, and it works the
   same in the Praxora window and in an ordinary browser.
 - **Nothing changes under the owner's eyes.** After any change to the project, a view already shown keeps what
-  it shows until the owner presses Update on the update notice (UC-15). The chat, the Decisions queue (v0.15)
-  and the Run panel (v0.17) follow a turn, a question and a run as they happen; they change nothing else on
-  the screen.
+  it shows until the owner presses Update on the update notice (UC-15). The chat, the Decisions queue (v0.15),
+  the Run panel (v0.17) and the runs of the Spec panel (v0.19) and the Pipeline panel (v1.1) follow a turn, a
+  question and a run as they happen; they change nothing else on the screen.
 - **Content is never raw HTML.** Agent replies, files and diffs are shown as text, highlighted code or
   rendered Markdown.
 - **No editor and no git buttons.** A file opens in VS Code for a manual edit. Git changes are made
@@ -34,14 +34,16 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
     connection state when the server cannot be reached; the theme button (v0.5, UC-35).
   - **The panels**, one in the main area at a time, and up to three more docked beside it, on the left, on
     the right and at the bottom (UC-34): Chat, Files, Commits and Terminal (v0.5, empty until their phases),
-    Documents (v0.14), Decisions (v0.15), Roadmap (v0.16), Run (v0.17). Wherever a panel moves, it keeps
-    what it shows: the conversation, the open file, the scroll position, the running shells.
+    Documents (v0.14), Decisions (v0.15), Roadmap (v0.16), Run (v0.17), Pipeline (v0.18), Spec (v0.19).
+    Wherever a panel moves, it keeps what it shows: the conversation, the open file, the scroll position, the
+    running shells.
 - **Light and dark** (v0.5): the page follows the system's appearance until the owner picks Light or Dark
   with the theme button at the right of the header, on the project list and in the project window (UC-35).
 - **Links between panels:** a file path in the chat opens the file in Files (v0.14); the Open button of a tool
   card that wrote a Markdown document opens it in Documents (v0.14); a question the agent asks opens in
   Decisions (v0.15); an artifact in the Roadmap opens in Documents or Commits (v0.16); an issue in the Run
-  panel opens its commit in Commits, and a phase its issues file in Documents (v0.17).
+  panel opens its commit in Commits, and a phase its issues file in Documents (v0.17); a step of a run in the
+  Spec panel opens its commit in Commits, and the run's design document in Documents (v0.19).
 
 ## Use cases
 
@@ -58,6 +60,8 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
 | Decisions | UC-23 Answer a question the agent asks · UC-24 Record a decision · UC-25 Find a past decision |
 | Roadmap | UC-26 See how far the roadmap is · UC-27 Find a phase whose Status line is wrong |
 | Run | UC-28 Watch a pipeline run · UC-29 Look back at a finished run |
+| Pipeline | UC-36 Install or update the pipeline |
+| Spec | UC-37 Design a phase, a feature or a question · UC-38 Write a specification from a concept · UC-39 Answer a decision table |
 
 ### Projects
 
@@ -505,7 +509,8 @@ another program, a commit, a checkout, a tag.
 
 **Starts when** the agent asks the owner to decide (the `request_decision` tool).
 
-1. The question joins the open queue in the Decisions panel, with its options.
+1. The question joins the open queue in the Decisions panel, with its options; the recommended option, when
+   the agent gives one, is marked, with its reason.
 2. The chat shows that the turn waits for this decision, with a link to it.
 3. The owner chooses an option in one click, with an optional rationale.
 4. The decision moves to the history as decided by the owner, and the turn goes on with the answer.
@@ -513,6 +518,8 @@ another program, a commit, a checkout, a tag.
 **Variations**
 - The page reloads while the question waits: it is still in the queue, and the turn still waits.
 - The owner stops the turn (UC-08): the question stays open in the queue; it can still be answered.
+- The question is a row of a decision table (v0.20): the Spec panel shows the whole table (UC-39), and
+  answering the row here answers it there.
 
 **Result:** the decision is recorded with its author, and the two decision files show as uncommitted
 changes.
@@ -611,6 +618,95 @@ the owner opens the Run panel.
 
 **Result:** a run's outcome, read from its log.
 
+### Pipeline
+
+#### UC-36 Install or update the pipeline (v0.18)
+
+**Starts when** the owner opens the Pipeline panel in a project.
+
+1. The panel shows the project's pipeline: not installed; installed, with its version; an update available,
+   with both versions; the files changed in the project since the install; the configuration's keys and the
+   guide's sections the project lacks.
+2. The owner presses **Install** or **Update**. The panel shows the plan: the files to add, to replace and to
+   keep. Nothing is written yet.
+3. For each skill file the owner changed in the project, the plan offers **Keep** (the project's file),
+   **Take** (the release's file) and **Diff**, which shows the two as a unified diff.
+4. The owner presses **Confirm**. The files of the plan are written, and the update notice reports them.
+5. The panel shows the version now installed, and what the configuration and the guide still lack.
+
+**Variations**
+- The project changed after the plan was shown: Confirm is refused, and the panel shows the plan again as it
+  is now.
+- A skill of the project's own has a pipeline skill's name: the plan shows it as a conflict, and it is never
+  written.
+- In Dev, the project is not on a trial branch: Install is unavailable, and the panel says why.
+- The configuration or the guide exists: the plan keeps it, and the panel lists what it lacks.
+
+**Result:** the project has the pipeline of the running release and a manifest of what was written; the
+files show as uncommitted changes, which the owner commits through the chat or a terminal.
+
+### Spec
+
+#### UC-37 Design a phase, a feature or a question (v0.19)
+
+**Starts when** the owner wants a phase written in full, a new feature placed in the roadmap, or an open
+decision decided.
+
+1. The owner opens the Spec panel, presses **Design options** and chooses the target: a phase still
+   outlined, a feature with its name and idea, or an open record of the decision log.
+2. The panel sends the skill's command to the chat, and the run appears in the panel with its steps.
+3. Each step shows as it starts and ends. When the skill asks the owner, its step is held and the panel shows
+   the question: the open points of the target as a numbered list, then the comparison, a row per option,
+   each cell with its level, its fact and its evidence, and the recommended option marked with the
+   criterion that decided it.
+4. The owner answers in the panel, or in the chat.
+5. When the run ends, the panel links the design document (Documents) and the commit (Commits).
+
+**Variations**
+- The target cannot be changed (a released phase, a phase in progress, a frozen document): the run stops at
+  its first step, and the panel shows the reason.
+- A turn is running in the chat: Design options is unavailable until it ends.
+- The owner stops the turn (UC-08): the run shows as stopped at its step.
+
+**Result:** the specification holds the chosen design, and the decision log the owner's answers and choice.
+
+#### UC-38 Write a specification from a concept (v0.20)
+
+**Starts when** a project holds only a concept, and the pipeline is installed in it (UC-36).
+
+1. The owner presses **Spec from concept** and chooses the concept files.
+2. The run shows its six steps: vision, architecture, use cases, check, roadmap, design.
+3. A step that asks the owner shows a decision table (UC-39). Each step ends with its diff, which the owner
+   reviews in Changes, and one commit, linked from the step.
+4. At the design step the run is held while the owner makes the mocks in Claude Design and commits the
+   handoff; the owner says so in the chat.
+5. When the run ends, the panel names the next command: `ship-phase` on the first phase.
+
+**Variations**
+- The pipeline is not installed: the run stops at its first step and names the Pipeline panel.
+- The owner runs one step again: **Run step** on a finished step.
+- The run was stopped: Spec from concept starts again at the first step not done.
+
+**Result:** the project's specification in English, with the pipeline's configuration and guide, ready for
+the pipeline.
+
+#### UC-39 Answer a decision table (v0.20)
+
+**Starts when** a skill's run asks a decision table (UC-37, UC-38; from v1.1 the onboarding).
+
+1. The Spec panel shows the table: a row per decision, each with its question, its options and the
+   recommended option with its reason.
+2. The owner presses **Accept all**, or chooses another option in the rows that differ, with an optional
+   rationale, and presses **Answer**.
+3. Every row becomes a decision decided by the owner, and the run goes on.
+
+**Variations**
+- A row has no recommendation: Accept all is unavailable until the owner chooses in that row.
+- The page reloads while the table waits: it is shown again, and the run still waits.
+- The rows are also in the Decisions queue (UC-23); a row answered there shows as answered here.
+
+**Result:** one answer for the whole table; each row is a record of the decision log with its author.
+
 ## States every screen has
 
 - **Loading:** shown while the server prepares the data.
@@ -626,9 +722,13 @@ the owner opens the Run panel.
 Panels that later versions add, listed so that the layout leaves room for them. Their use cases are
 written with their phases.
 
-- **Spec** (v2): the specification flow step by step, with each step's documents, whether they exist and
-  when they last changed; from v3 the step running now; from v4 the approvals, each document's status and
-  the pending change proposals.
+- **Onboarding** (v1.1): the Pipeline panel gets **Onboard**: the project's readiness table, the adaptation's
+  steps as they run, each with its diff and commit, and its decision tables (UC-39).
+- **The plugin** (v1.3): Install installs the plugin in the project and removes the copies of v0.13 that are
+  unchanged.
+- **Spec in full** (v2): the Spec panel of v0.19–v0.20 also shows the specification flow step by step, with
+  each step's documents, whether they exist and when they last changed; from v3 the step running now; from v4
+  the approvals, each document's status and the pending change proposals.
 - **Run in full** (v3): the Run panel of v0.17 gets the dashboard's charts (the burn-down, the velocity,
   where the time went, the failures, the tests and the review findings), the history across runs and the
   reconcile report. The Roadmap panel then shows its live steps and issues too.

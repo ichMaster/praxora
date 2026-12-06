@@ -65,7 +65,8 @@ def test_the_values_have_their_shapes():
     assert "ops" in config["issues"]["areas"], "the owner's steps need the ops area"
     assert isinstance(config["execute"]["forks"], int) and config["execute"]["forks"] >= 1
     assert re.fullmatch(r"v\d+\.\d+", config["phases"]["testing_from"])
-    assert re.fullmatch(r"v\d+\.\d+-v\d+\.\d+", config["trial"]["phases"])
+    item = r"v\d+\.\d+(-v\d+\.\d+)?"
+    assert re.fullmatch(rf"{item}(, {item})*", config["trial"]["phases"])
     assert "{test}" in config["commands"]["test_one"]
     assert "{phase}" in config["trial"]["branch"]
     assert {"{project}", "{phase}"} <= set(re.findall(r"\{\w+\}", config["trial"]["worktree"]))

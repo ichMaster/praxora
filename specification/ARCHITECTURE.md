@@ -133,7 +133,8 @@ capability comes before moving the server.
   clone, the open project), `chat.py` (the Agent SDK session and the chat socket), `files.py` (tree and file
   content), `events.py` (the file index, the git snapshot and the events socket), `git.py` (log, commit,
   status), `term.py` (the terminals: one PTY each, their routes and socket); later `documents.py` (v0.14),
-  `decisions.py` (v0.15), `roadmap.py` (v0.16) and `runs.py` (v0.17).
+  `decisions.py` (v0.15), `roadmap.py` (v0.16), `runs.py` (v0.17) and `pipeline.py` (the install's logic in
+  v0.13, its routes in v0.18).
 - **Access table** (`app/server/access.toml`, v0.5): what each route and socket may write in the project
   and which git operations it may run; the server loads it at start and enforces it. Its readable copy is
   [ACCESS.md](ACCESS.md).
@@ -371,8 +372,9 @@ delivery pipeline's tooling (v0.3), so that the decisions of every run and of th
 before Praxora can show them; Praxora shows them as an open queue and a history from v0.15 (decided
 2026-12-06). There is no event log of decisions yet.
 
-- **Record.** Id, date, question, options, chosen option, decided by, rationale, links to a document, a
-  phase, an issue or a commit, the phase it is due at, status (open, decided, superseded).
+- **Record.** Id, date, question, options, the recommended option with its reason, chosen option, decided
+  by, rationale, links to a document, a phase, an issue or a commit, the phase it is due at, the group of the
+  records asked together as one table, status (open, decided, superseded).
 - **Storage.** `.praxora/decisions.jsonl` in the project, one line per change: a decision requested,
   decided or superseded, keyed by its id. A decision's current state is its last line. Lines are only
   appended, one at a time, and ids are sequential and never renumbered. `specification/DECISIONS.md` is
@@ -393,7 +395,9 @@ before Praxora can show them; Praxora shows them as an open queue and a history 
   commits them: they show as uncommitted changes and are committed with the work, by the owner or by the
   agent through the chat.
 - **From the agent** (v0.15). The server gives the session two custom tools through the SDK: `request_decision`
-  pauses for the owner's answer, and `record_decision` logs a decision the agent made itself.
+  pauses for the owner's answer, and `record_decision` logs a decision the agent made itself. From v0.19 a
+  request carries a comparison to show with it, and from v0.20 a whole table of rows, answered at once in the
+  Spec panel.
 - **From the owner** (v0.15). A Record decision button on any chat message, and a form in the panel.
 - **The agent is told to use them.** A line appended to the session's system prompt asks the agent to put
   every question for the owner through `request_decision` and to log its own decisions through
@@ -480,8 +484,11 @@ not a separate program; the deploy agent is a small service.
 A spec is written in a guided dialogue, approved by the owner, and changed only through recorded
 proposals. The file names below are the Lumi layout; a project's configuration may name others.
 
-It is built in three steps (decided 2026-12-04):
+It is built in three steps (decided 2026-12-04), after the skills that write it:
 
+- **v0.19–v0.20, the skills** (decided 2026-12-06). `spec-from-concept` writes a new project's specification
+  from its concept, and `design-options` changes an existing one, one target at a time; the Spec panel starts
+  them and shows their runs. v0.20 rewrites the steps below as `spec-from-concept`'s steps.
 - **v2, the view.** The Spec panel shows the steps below and, for each, its documents: whether they
   exist, when they last changed and by which commit. It reads files and git only, records nothing and has
   no status.
@@ -545,13 +552,17 @@ logged in. There is no offline flow.
   Issues hold each issue's status and its link to the closing commit.
 - **Hand-offs are gated.** Release happens only when fix-now items are committed, the gates are green and
   the owner has confirmed the manual checks.
-- **Project-independent skills** (decided 2026-12-05, in v0.2's owner trial). No skill names a project,
-  branch, path or command. Each reads `.claude/pipeline/config.yaml`: the project's name and branch, the issue
-  prefix and areas, the spec paths, the source folders and shared files, the gate commands, the trial project
-  and its branches, the installed release. The project's own rules for the skills (how each component is
-  built, the review checklist, the security invariants, where each phase is tried) are in
-  `.claude/pipeline/guide.md`. From v1 the skills ship as one plugin, and each project supplies these two
-  files.
+- **Project-independent skills** (decided 2026-12-05, in v0.2's owner trial). No skill names a project, branch,
+  path or command. Each reads `.claude/pipeline/config.yaml`: the project's name and branch, the issue prefix
+  and areas, the spec paths, the source folders and shared files, the gate commands, the trial project and its
+  branches, the installed release. The project's own rules for the skills (how each component is built, the
+  review checklist, the security invariants, where each phase is tried) are in `.claude/pipeline/guide.md`. From
+  v1 the skills ship as one plugin, and each project supplies these two files. Until then, `praxora pipeline
+  install` (v0.13) and the Pipeline panel's Install (v0.18) copy them into a project, with a manifest of what
+  they copied ([features/pipeline-install.md](features/pipeline-install.md)). The specification skills
+  (`design-options` v0.19, `spec-from-concept` v0.20, `onboard-project` v1.1) are started from the Spec and
+  Pipeline panels, whose buttons send the skill's command to the chat, and they write their steps to the run
+  monitor's log, which the panels show.
 - **Gates never call paid APIs.** Models and external services are mocked in tests.
 
 This repository builds itself with the same skills, in `.claude/skills/`, with Praxora's values and rules in
@@ -761,9 +772,9 @@ in [CONTRACTS.md](CONTRACTS.md):
   format; from v0.15 the custom tools `request_decision` and `record_decision`. Pinned by the decision log's
   tests and by a test that reads this repository's own log.
 - **The roadmap format the tracker reads** (v0.16): `## vA` version headings, `### vA.B` phase headings, the
-  `**Status:**` line of a version and of a phase, the phases only outlined, the issues file's summary table,
-  and release tags `vA.B.C`. Praxora's own [ROADMAP.md](ROADMAP.md) and its delivery skills use the same
-  format.
+  `**Status:**` line of a version and of a phase, the phases only outlined, the issues file's summary table, and
+  release tags `vA.B.C`; any other line of a version or a phase is skipped. Praxora's own
+  [ROADMAP.md](ROADMAP.md) and its delivery skills use the same format.
 - **The pipeline configuration** (v0.2, decided 2026-12-05): `.claude/pipeline/config.yaml`, every
   project-specific name, branch, path, command and phase number the delivery skills use, and the guide it
   names, `.claude/pipeline/guide.md`, with the project's rules for them. No skill names a value the
@@ -882,6 +893,7 @@ praxora/
       decisions.py          # v0.15: the decision routes and tools, over tracking/decisions/
       roadmap.py            # v0.16
       runs.py               # v0.17: the open project's runs, read with the tracker's reducer
+      pipeline.py           # v0.13: the pipeline's status, plan and install; v0.18: its routes
     web/
       index.html  app.js  style.css  tokens.css   # v0.1: static, from the design handoff; v0.5: served
       panels/               # v0.1: one script and one stylesheet per screen

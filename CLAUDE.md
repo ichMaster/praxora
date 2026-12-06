@@ -26,6 +26,8 @@ Read these before planning work; they are the project's contract with itself.
   window as an application on the Mac; and the projects' deployment (v7).
 - **[specification/UX.md](specification/UX.md)** — the client's functionality: every screen, what the
   owner can do on it, and its states. The page's tasks follow it.
+- **`specification/features/`** — proposed features, each with its design and its placement. Nothing is
+  built from one until a roadmap phase names it.
 - **`specification/design/`** (from v0.1) — the brief for Claude Design and the approved handoff, the
   source of truth for the page's look. **`specification/TESTING.md`** (from v0.2) — the testing strategy
   and the format of the per-phase testing document.
@@ -85,8 +87,9 @@ git services run against a temporary git repository.
   browser link puts it on the clipboard only when the owner asks.
 - **The update notice.** The owner may edit the project in VS Code or the terminal while Praxora runs. A view
   never updates by itself after a change: the server sends the change set over `/ws/events`, and the page
-  waits for the owner's Update (ARCHITECTURE §Change detection). The chat, the Decisions queue (v0.15) and the
-  Run panel (v0.17) are live: they show a turn, a question or a run as it happens.
+  waits for the owner's Update (ARCHITECTURE §Change detection). The chat, the Decisions queue (v0.15), the Run
+  panel (v0.17) and the runs in the Spec panel (v0.19) are live: they show a turn, a question or a run as it
+  happens.
 - **The path rule.** Every path parameter is resolved against the project root and rejected if it leaves
   it.
 - **The access table.** A route writes to the project and runs git only as

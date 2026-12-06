@@ -17,10 +17,12 @@ How `execute-issues` builds each component. Follow CLAUDE.md and ARCHITECTURE.md
   import only the standard library, and nothing in `tracking/` imports from `app/`; `app/` imports the
   decision log from v0.15 and the tracker's reducer from v0.17, and nothing else from `tracking/`.
 - **`app/server/`:** FastAPI, one module per concern (`auth.py`, `projects.py`, `chat.py`, `files.py`,
-  `git.py`, `term.py`, `events.py`; later `documents.py`, `decisions.py`, `roadmap.py`, `runs.py`).
+  `git.py`, `term.py`, `events.py`; later `documents.py`, `decisions.py`, `roadmap.py`, `runs.py`,
+  `pipeline.py`).
   - The launch token on every `/api/*` route and every socket.
   - A view of the project updates only after the owner's Update on the update notice (ARCHITECTURE §Change
-    detection), while the chat, the Decisions queue (v0.15) and the Run panel (v0.17) are live.
+    detection), while the chat, the Decisions queue (v0.15), the Run panel (v0.17) and the runs shown in the
+    Spec panel (v0.19) are live.
   - Every path parameter under the path rule.
   - Every write and every git operation of a route follows the access table (`specification/ACCESS.md` =
     `app/server/access.toml`); a new route or a new write updates both and the test in the same commit.
@@ -224,6 +226,13 @@ What `review-and-fix-issues` looks for, highest risk first.
 - **The Run panel (v0.17):** can a `run_id` reach a folder outside the runs folder? Does a malformed line, or
   a log being written, break the panel? Does the server ever write the runs folder? Is `run` sent at most once
   a second per run? Does `app/` import from `tracking/` anything but the tracker's reducer?
+- **The Pipeline panel (v0.18) and the pipeline command (v0.13):** does an install write anything outside
+  the plan, overwrite a file the owner changed without the owner's choice, or touch a skill of the project's
+  own? Is a stale plan refused? Does Dev refuse a branch that is not a trial branch? Does any git command it
+  runs change the repository?
+- **The specification skills (v0.19–v0.20):** does a skill name a project value? Does a button do more than
+  send the skill's command to the chat? Is `detail` rendered without raw HTML? Does a group answer write
+  nothing when one row is refused?
 - **Secrets and logging:** do the launch token or Claude credentials appear in logs, argv, exceptions or
   commits?
 
@@ -232,7 +241,7 @@ into the page, a process or port left behind, a crash that kills the chat socket
 
 **Components** a review can be scoped to: `app`, `tracking`, `server`, `web`, `tests`.
 
-**DEFER homes:** a later phase (`v0.2`…`v0.17`), a version (`v1`…`v7`), `backlog` or `cleanup (/simplify)`.
+**DEFER homes:** a later phase (`v0.2`…`v0.20`), a version (`v1`…`v7`), `backlog` or `cleanup (/simplify)`.
 
 ## Owner trial
 
@@ -244,6 +253,11 @@ Where the owner tries each phase (its Manual (owner) DoD says the same).
 - **v0.5–v0.16:** Dev (`uv run praxora` from this repository) on a Stoa trial branch, in its own worktree in
   the projects folder; `owner-trial` makes and removes it. Before v0.5 there is no Dev to open in it.
 - **v0.17:** this repository open in Dev.
+- **v0.18:** Dev on a Stoa trial branch, as v0.5–v0.16.
+- **v0.19:** this repository open in Dev: the skill writes v1's first phase in full.
+- **v0.20:** Dev on a Stoa trial branch made from the commit that holds only Stoa's concept
+  (`owner-trial v0.20 --base <that commit>`); the specification, and from it the code, are generated there
+  from scratch, and the branch is deleted after the trial.
 - **Never touched:** Stoa's main branch, and Stable (`uv tool install …`).
 - **Read-only checks around a trial** (from v0.5, when there is a build to start; TESTING.md §The owner's
   checks and the trial): before the owner starts Dev, record the `praxora` and `claude` processes and the

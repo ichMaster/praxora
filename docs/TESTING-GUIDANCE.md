@@ -231,7 +231,7 @@ changed on the way; the change is in the row.
 | G8 Size without timing | v0.8, v0.11 | TESTING.md §Principles; the v0.8 and v0.11 Tests lines. Changed: the size is a limit of CONTRACTS.md plus one, not tens of thousands of files |
 | G9 A test that fails without a code change | now | TESTING.md §Principles |
 | G10 Client and server versions | v6.1 | The v6.1 outline line in ROADMAP.md |
-| G11 The pipeline's own code generation | v1 | The v1.2 outline line in ROADMAP.md |
+| G11 The pipeline's own code generation | v1 | The v1.3 outline line in ROADMAP.md |
 
 `test-plan` makes a plan's rows from the phase's DoD and Tests line, not from TESTING.md: an item takes effect
 for a phase once it is in that phase's Tests line. TESTING.md holds the rules, the fakes and the fixtures those

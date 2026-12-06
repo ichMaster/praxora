@@ -21,10 +21,13 @@ are adapted from its copy) and agent-arena-sandbox (the event log, the hooks and
 
 The build order proves the shell before the product. **v0**, the prototype, is a desktop application for daily
 work on one project: a Claude Code chat, the project's files and commits and a terminal, then document access,
-a simplified decision tracker and a roadmap execution tracker. The application contains no pipeline automation
-and no agent farm; beside it, the decision log (v0.3) records every decision, and the run monitor (v0.4)
-records the delivery pipeline's runs, which the application shows in its Run panel from v0.17. The versions after it add the pipeline plugin, the specification flow,
-tracking, decisions and validation, the farm, the server and deployment.
+a simplified decision tracker and a roadmap execution tracker, and at its end the panel that installs the
+delivery pipeline in a project and the specification skills with their panel (v0.18–v0.20). The application
+contains no pipeline automation and no agent farm: a button that starts a skill sends the skill's command to
+the chat. Beside it, the decision log (v0.3) records every decision, and the run monitor (v0.4) records the
+delivery pipeline's runs, which the application shows in its Run panel from v0.17. The versions after it add
+the pipeline plugin, the specification flow, tracking, decisions and validation, the farm, the server and
+deployment.
 
 ## For whom
 

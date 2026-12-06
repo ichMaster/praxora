@@ -1,8 +1,8 @@
 # Feature: the `spec-from-concept` skill
 
-**Status:** proposed, 2026-12-06; revised the same day with the owner's decisions (§The owner's proposal and
-decisions). Not approved and not in the roadmap: nothing is built from this document until a roadmap phase
-names it (§Where this skill goes).
+**Status:** approved, 2026-12-06: the owner placed it in a phase of its own, ROADMAP §v0.20, with its part of
+the Spec panel (§Where this skill goes). Proposed and revised the same day with the owner's decisions (§The
+owner's proposal and decisions). The two runs on Stoa before it are in ROADMAP §Development on Stoa.
 
 **Origin.** The owner's five steps of 2026-12-06: the vision, the architecture, the roadmap, the use cases,
 the design.
@@ -52,6 +52,8 @@ recommendations instead of answering questions. The skill writes no application 
 - `<name>`: `vision`, `architecture`, `use-cases`, `check`, `roadmap` or `design`.
 - More concept files are copies of the concept in other languages, or concepts of parts of the project.
 - Which steps are done is read from the run's design document (§Records) and the files that exist.
+- From the Spec panel (v0.20), **Spec from concept** with the concept files sends the same command to the
+  chat, and **Run step** on a finished step sends `--step <name>` (UX.md UC-38).
 
 ## How the owner takes part
 
@@ -61,7 +63,9 @@ recommendations instead of answering questions. The skill writes no application 
 - **Decision tables everywhere else.** Each decision is a row: the options, the recommendation, the criterion
   that decided it, and what the other options cost (§Criteria for a new project). The concept's own
   proposals are the default recommendations, unless a gate or a criterion rejects one; the table says so.
-- **One answer per table.** The owner answers "accept all", or names the rows that change ("D4: B").
+- **One answer per table.** The owner answers "accept all", or names the rows that change ("D4: B"). From
+  v0.20 the table is one `request_decision` with its rows, and the Spec panel answers it at once (UX.md
+  UC-39).
 - **An open question only where no recommendation is possible**, such as a matter of taste or a fact the
   skill cannot know. The skill says why it cannot recommend.
 - **Every step ends with a diff.** The owner reviews the documents the step changed; the step commits once
@@ -69,20 +73,21 @@ recommendations instead of answering questions. The skill writes no application 
 
 ## The steps
 
-| Step | Writes | The owner's part |
-|---|---|---|
-| 1. Vision and transfer | VISION in full; ARCHITECTURE and ROADMAP as drafts; the configuration's paths; the concept in the frozen folder | Answers the constraints; chooses in the vision's decision table; approves |
-| 2. Architecture, in three rounds | ARCHITECTURE; the contracts, access, deployment and testing documents; the guide's Security and Tests sections | Chooses one architecture, then answers two decision tables |
-| 3. Use cases | The actors, the screens and the use cases | Chooses each case's priority; approves the first version's cases |
-| 4. Check | The fixes to steps 1–3 | Chooses in the fixes' decision table; approves |
-| 5. Roadmap, in two levels | ROADMAP, with the dependency check before each level; the rest of the configuration and the guide | Approves the plan of versions, then the first version's phases |
-| 6. Design | The design brief; the adoption of the owner's mocks | Makes the mocks in Claude Design; approves the adoption |
+| # | Step | Writes | The owner's part |
+|---|---|---|---|
+| 1 | 1. Vision and transfer | VISION in full; ARCHITECTURE and ROADMAP as drafts; the configuration's paths; the concept in the frozen folder | Answers the constraints; chooses in the vision's decision table; approves |
+| 2 | 2. Architecture, in three rounds | ARCHITECTURE; the contracts, access, deployment and testing documents; the guide's Security, Tests, Test audit and Review sections | Chooses one architecture, then answers two decision tables |
+| 3 | 3. Use cases | The actors, the screens and the use cases | Chooses each case's priority; approves the first version's cases |
+| 4 | 4. Check | The fixes to steps 1–3 | Chooses in the fixes' decision table; approves |
+| 5 | 5. Roadmap, in two levels | ROADMAP, with the dependency check before each level; the rest of the configuration and the guide | Approves the plan of versions, then the first version's phases |
+| 6 | 6. Design | The design brief; the adoption of the owner's mocks | Makes the mocks in Claude Design; approves the adoption |
 
 **Step 1. Vision and transfer.**
 - **Input:** the concept files, in any language; the project's CLAUDE.md and README; the CLAUDE.md and the
   specification of every sibling project the concept names; the set of specification documents the pipeline
-  expects (the configuration's `spec` keys, or the plugin's template when the project has no configuration
-  yet).
+  expects (the configuration's `spec` keys); the pipeline installed in the project
+  ([pipeline-install.md](pipeline-install.md)), so that the configuration's template, the `decision` skill
+  and its command exist. Without it, the skill stops and names the install command.
 - **Does:**
   - maps every section of the concept to the document that will hold it, and every open question to the
     step that decides it, or to the phase that needs it when the concept orders its questions;
@@ -95,7 +100,9 @@ recommendations instead of answering questions. The skill writes no application 
     principle wins where two conflict) go into a decision table;
   - once the owner approves: writes VISION in full, in English; writes ARCHITECTURE and ROADMAP as drafts
     that hold the concept's content under their own headings, each section marked with the step that
-    finishes it; writes the configuration's specification paths and implementation folder; moves the
+    finishes it; writes the configuration's specification paths, its implementation folder and the decision
+    log's keys (the log, its generated list and its command), so that every answer from this step on is a
+    record of the project's own log; moves the
     concept files, in their own languages, to the frozen folder, only when the transfer table places every
     section; and updates CLAUDE.md, which now names the specification documents as the source and the
     concept as frozen (a rule that kept language copies of the concept in sync is removed).
@@ -127,11 +134,14 @@ and the owner's choice in one answer. Each round ends with its diff and one comm
 - **Round C, the interfaces and the operation.**
   - **Input:** rounds A and B; the first version's scope.
   - **Does:** derives the contracts the first version needs (routes, socket messages, file formats, each with
-    its shape), the access table, the security invariants, the deployment with its environments, and the
-    testing strategy (the layers, the fakes, the gates). Most of this follows from A, B and the scope; a
-    decision table holds only the choices that have real alternatives.
+    its shape), the access table, the security invariants, the deployment with its environments and its
+    procedures for when something goes wrong (each with the check, the result that undoes a deploy or a
+    release, and the command that undoes it), and the testing strategy (the layers, the fakes, the gates).
+    Most of this follows from A, B and the scope; a decision table holds only the choices that have real
+    alternatives.
   - **Output:** ARCHITECTURE's contracts and security; the contracts, access, deployment and testing
-    documents; the guide's **Security** and **Tests** sections.
+    documents; the guide's **Security**, **Tests** and **Test audit** sections, and its **Review** section
+    (the components and the checklist, from the contracts and the security invariants).
 
 **Step 3. Use cases.**
 - **Input:** VISION; the architecture with its contracts; the concept's sections on participants, content,
@@ -176,12 +186,13 @@ written.
 - **Level 2, the detail.**
   - **Input:** the approved plan, the testing strategy, the first version's use cases.
   - **Does:** writes the first version's phases in full (Goal, Tasks, DoD, Tests, Status, and a
-    "Depends on" line), with each DoD item taken from a use case and each Tests line on the testing
+    "Depends on" line), each answering the questions of the guide's **Writing a version** section for the
+    components it brings, with each DoD item taken from a use case and each Tests line on the testing
     strategy's layers. The first phase builds the static HTML page from the adopted mocks (Step 6). Later
     versions keep outline lines and are written in full before they start (`/design-options vA.B`). Writes the
     Status table, tags each use case with its version, and fills the rest of the configuration (the issue
-    prefix, the sources, the trial, the first phase with a test plan) and the guide's **Implement**,
-    **Decompose** and **Design** sections.
+    prefix, the sources, the trial, the first phase with a test plan, the installed release) and the guide's
+    **Implement**, **Decompose**, **Design**, **Owner trial** and **Release** sections.
   - **Output:** ROADMAP; the use cases tagged with versions; the configuration and the guide complete; one
     commit.
 
@@ -232,18 +243,21 @@ project has no contracts and no target design to measure against yet.
 | 7 | First use | How soon the owner uses it daily | After the first version | During the second version | Later |
 
 **The default order** of the criteria, for the decision rule's tie-break: reversibility, security surface,
-simplicity, testability, familiarity, growth, first use. Step 5 writes the thresholds and this order into the
-new project's guide, section **Design**, so that `design-options` later rates changes on the same scale.
+simplicity, testability, familiarity, growth, first use.
+
+These criteria serve only a project that has no specification yet: they stay in the skill and in the run's
+design document. Step 5 writes into the new project's guide, section **Design**, the thresholds and the order
+of the criteria of `design-options` (design-options.md §Criteria), with which `design-options` later rates
+each change to the specification.
 
 ## Records
 
-| When | Where the answers and the choices are recorded |
-|---|---|
-| Always | The run's design document, `spec-design.md` in the implementation folder: a section per step, with the constraints, the transfer table, every decision table, the options with their criteria tables, the check's findings and the dependency tables |
-| Before the decision log (v0.3) | The owner's answers in the design document, each with "decided by the owner, YYYY-MM-DD" |
-| From v0.3 | Each answer the owner gives, and each table row the owner accepts, as a record of the decision log through the `decision` skill; a question carried to a phase is an open record due at that phase, so `generate-issues` stops on it until it is answered. The design document names the ids (`D-###`), and VISION's open questions link their open records |
-| From v0.15, in a Praxora chat | The same records, raised through `request_decision` so that they reach the Decisions panel |
-| From v4.4 | The same records as `decision.*` events; each document's approval is a decision, and the approval gate holds the first phase until every document is approved |
+| # | When | Where the answers and the choices are recorded |
+|---|---|---|
+| 1 | Always | The run's design document, `spec-design.md` in the implementation folder: a section per step, with the constraints, the transfer table, every decision table, the options with their criteria tables, the check's findings and the dependency tables |
+| 2 | In every run | Each answer the owner gives, and each table row the owner accepts, as a record of the decision log through the `decision` skill; a question carried to a phase is an open record due at that phase, so `generate-issues` stops on it until it is answered. The design document names the ids (`D-###`), and VISION's open questions link their open records |
+| 3 | From v0.15, in a Praxora chat | The same records, raised through `request_decision` with the recommended option, so that they reach the Decisions panel; from v0.20 a whole table at once, answered in the Spec panel |
+| 4 | From v4.4 | The same records as `decision.*` events; each document's approval is a decision, and the approval gate holds the first phase until every document is approved |
 
 ## Stoa
 
@@ -251,11 +265,18 @@ new project's guide, section **Design**, so that `design-options` later rates ch
 1. **A proof of concept before Praxora's Skeleton phase** (v0.5 since the renumbering of 2026-12-06), the
    first phase whose owner checks run on Stoa. This document's procedure, run by hand in Claude Code on a test
    branch of Stoa. Everything on the branch is deleted afterwards; Stoa's main branch keeps the concept only.
-2. **The owner's run from Praxora.** The owner generates Stoa's specification anew in Praxora's chat, as part
-   of the work on Stoa, and that run is also a trial of Praxora's prototype.
+   The branch is in a worktree of its own, made and removed with the commands `owner-trial` uses, so that
+   Stoa's main branch and its main working tree are never touched. Its records go into its design document
+   only: Stoa has no decision log and no `decision` skill yet. ROADMAP §Development on Stoa names this step.
+2. **The owner's run from Praxora.** The owner generates Stoa's specification anew in Praxora's chat, as part of
+   the work on Stoa, and that run is also a trial of Praxora's prototype. It starts once v0.13 is released and
+   the pipeline is installed in Stoa (`praxora pipeline install`, [pipeline-install.md](pipeline-install.md)),
+   so that its records go into Stoa's own decision log. It ends with Stoa's first phase shipped from the
+   application, before v0.14's owner trial, whose DoD opens that phase's documents (ROADMAP §Development on
+   Stoa).
 3. **The trials before that run.** The owner's trials of the earlier application phases run on trial branches
    made from Stoa's main branch, which holds only the concept; that is enough for them (decided by the owner,
-   2026-12-06).
+   2026-12-06). v0.13's trial installs the pipeline in its own trial worktree first.
 
 **What the proof of concept keeps.** Before the branch is deleted, its design document and the findings (the
 questions that should have been recommendations, the steps that went wrong, the time each step took) are
@@ -283,14 +304,14 @@ Empty until the proof of concept runs.
 The skill depends on no plugin (docs/ANTHROPIC-ENGINEERING-SKILLS.md, P8): it carries these methods in its
 own text.
 
-| Where | From | What it takes |
-|---|---|---|
-| Step 1 | `product-management:product-brainstorming`, its assumption testing | The concept's assumptions, the one that would hurt most if false, and the cheapest check |
-| Steps 1 and 3 | `product-management:write-spec` | A completeness check: non-goals with reasons, requirements by priority with acceptance criteria, open questions with who answers them |
-| Step 2, round A | `engineering:system-design` | The order of work: requirements, high-level design, details, scale, trade-offs |
-| Step 2 | `engineering:architecture` | The options table, as `design-options` uses it |
-| Step 2, round C | `engineering:testing-strategy` | The draft of the testing strategy |
-| Building the skill | `skill-creator` | The skill file and its evals |
+| # | Where | From | What it takes |
+|---|---|---|---|
+| 1 | Step 1 | `product-management:product-brainstorming`, its assumption testing | The concept's assumptions, the one that would hurt most if false, and the cheapest check |
+| 2 | Steps 1 and 3 | `product-management:write-spec` | A completeness check: non-goals with reasons, requirements by priority with acceptance criteria, open questions with who answers them |
+| 3 | Step 2, round A | `engineering:system-design` | The order of work: requirements, high-level design, details, scale, trade-offs |
+| 4 | Step 2 | `engineering:architecture` | The options table, as `design-options` uses it |
+| 5 | Step 2, round C | `engineering:testing-strategy` | The draft of the testing strategy |
+| 6 | Building the skill | `skill-creator` | The skill file and its evals |
 
 The Product Management plugin is Anthropic's (knowledge-work-plugins, 1.2.0) and is not installed here; its
 `roadmap-update` skill is not used, because its Now/Next/Later format and RICE or MoSCoW scores do not fit
@@ -298,11 +319,12 @@ phases with Goal, Tasks, DoD and Tests.
 
 ## Configuration and guide
 
-- **The configuration.** The skill reads `.claude/pipeline/config.yaml` when the project has one, and creates
-  it from the plugin's template when it does not: the specification paths in Step 1, the gates in Step 2, the
+- **The configuration.** The skill fills `.claude/pipeline/config.yaml`, which the pipeline's install wrote
+  from its template: the specification paths and the decision log's keys in Step 1, the gates in Step 2, the
   rest in Step 5.
-- **The guide.** Created from the plugin's template, with every section the contract test lists; Step 2 fills
-  **Security** and **Tests**, Step 5 fills **Implement**, **Decompose** and **Design**.
+- **The guide.** Written by the install from its template, with every section the contract test lists. Step 2
+  fills **Security**, **Tests**, **Test audit** and **Review**; Step 5 fills **Implement**, **Decompose**,
+  **Design**, **Owner trial** and **Release**; **Writing a version** stays as the template has it.
 - **A new key, `spec.deployment`:** Praxora's configuration has no key for its deployment document yet. With
   `spec.features` from design-options.md, this changes the configuration's contract: CONTRACTS.md §The
   pipeline configuration and the `KEYS` of `tests/contract/test_pipeline_config.py`, in one commit.
@@ -322,78 +344,59 @@ phases with Goal, Tasks, DoD and Tests.
 - Ends every step, or round, with the owner's approval of its diff and one commit.
 - Three architects at most per round, each a fresh subagent with read-only tools.
 
-## Tasks (for the phase that builds it)
+## Tasks, DoD and Tests
 
-- `.claude/skills/spec-from-concept/SKILL.md`, in the structure of the other skills.
-- The templates: the configuration, the guide, and the skeletons of VISION, ARCHITECTURE, ROADMAP, the
-  screens and use cases, CONTRACTS, ACCESS, DEPLOYMENT and TESTING, taken from Praxora's documents with
-  Praxora's values removed.
-- The method shared with `design-options` (options, gates, criteria table, decision rule) and the dependency
-  check, kept in one place that both skills read; `design-options` runs the dependency check before it
-  changes the roadmap.
-- `spec.deployment` in the configuration; CONTRACTS.md; `KEYS` in the contract test.
-- ARCHITECTURE §Specification flow: the skill as steps 1–5 of the flow until v4.4; ROADMAP §v4.4: what v4.4
-  adds to it; CLAUDE.md §Delivery workflow.
-
-## DoD
-
-- (Manual, owner) A run on a concept in a language other than English produces, in English: VISION,
-  ARCHITECTURE with the contracts, access, deployment and testing documents, the use cases, ROADMAP with its
-  first version's phases in full and a "Depends on" line on each, the design brief and the adoption of the
-  owner's mocks, and the configuration and guide; the concept is in the frozen folder.
-- (Manual, owner) Outside Step 1's constraints, every open question the owner was asked says why no
-  recommendation was possible; every other input was a choice in a decision table.
-- (Manual, owner) The check of Step 4 ran before the roadmap was written, and the dependency check before
-  each of its levels; their findings are in the design document.
-- (Manual, owner) `test-plan` on the first phase runs without asking for a missing section, and
-  `generate-issues` decomposes it.
-- The lint and test gates are green.
-
-## Tests
-
-contract — `tests/contract/test_pipeline_config.py`: the skill reads the configuration and names no project
-value; the templates name no Praxora value; the configuration has `spec.deployment`; lint green. No
-automated test runs the skill: a run needs a real Claude session, so its behaviour is the owner's check.
+In the roadmap: ROADMAP §v0.20 holds the skill's Tasks, DoD and Tests, the Spec panel's part for it (the steps
+and the decision tables), and the owner's trial on a Stoa branch made from the commit that holds only the
+concept.
 
 ## The owner's proposal and decisions
 
 The owner proposed five steps; this design changed some, and the owner decided the rest on 2026-12-06.
 
-| The owner's step | In this design | Why, or who decided |
-|---|---|---|
-| 1. The vision; create VISION, ARCHITECTURE and ROADMAP; archive the concept | Step 1. Added: the transfer table before the archive, ARCHITECTURE and ROADMAP as marked drafts, the constraints asked once | Nothing in the concept is lost, and no later step reads the frozen concept |
-| 2. Architecture, contracts, access and deployment: several options, worked iteratively, with recommendations and criteria | Step 2, in three fixed rounds: the shape, the technology, the interfaces and operation; recommendations first, one answer per table | Few steps, and the owner chooses. Round A chooses the shape as a whole, because its parts depend on each other |
-| 3. The roadmap: a simple plan first, then the detail | Step 5, in two levels. "When" is the order and the size; only the first version is written in full | Dates are not reliable; phases written in full long before they start no longer match the code |
-| 4. The use cases and their approval | Step 3, before the roadmap | Decided by the owner. The roadmap gives each case its version, and each DoD item comes from a case |
-| — | Step 4, the check, right after the use cases and before the roadmap | Decided by the owner. Praxora needed a whole commit to fix its documents' inconsistencies (`e29e577`) |
-| — | The dependency check before every change to the roadmap | Decided by the owner |
-| 5. The mocks and the final HTML | Step 6: the brief, the owner's mocks in Claude Design, their adoption; the final static HTML page is the roadmap's first phase | Decided by the owner: a person makes the mocks, Claude adopts them, and the final HTML is made from the adopted handoff, as in Praxora's v0.1 |
-| — | English only, whatever the concept's language | Decided by the owner |
-| — | Stoa: a proof of concept before the Skeleton phase on a test branch that is deleted, then the owner's run in Praxora's chat | Decided by the owner (§Stoa) |
+| # | The owner's step | In this design | Why, or who decided |
+|---|---|---|---|
+| 1 | 1. The vision; create VISION, ARCHITECTURE and ROADMAP; archive the concept | Step 1. Added: the transfer table before the archive, ARCHITECTURE and ROADMAP as marked drafts, the constraints asked once | Nothing in the concept is lost, and no later step reads the frozen concept |
+| 2 | 2. Architecture, contracts, access and deployment: several options, worked iteratively, with recommendations and criteria | Step 2, in three fixed rounds: the shape, the technology, the interfaces and operation; recommendations first, one answer per table | Few steps, and the owner chooses. Round A chooses the shape as a whole, because its parts depend on each other |
+| 3 | 3. The roadmap: a simple plan first, then the detail | Step 5, in two levels. "When" is the order and the size; only the first version is written in full | Dates are not reliable; phases written in full long before they start no longer match the code |
+| 4 | 4. The use cases and their approval | Step 3, before the roadmap | Decided by the owner. The roadmap gives each case its version, and each DoD item comes from a case |
+| 5 | — | Step 4, the check, right after the use cases and before the roadmap | Decided by the owner. Praxora needed a whole commit to fix its documents' inconsistencies (`e29e577`) |
+| 6 | — | The dependency check before every change to the roadmap | Decided by the owner |
+| 7 | 5. The mocks and the final HTML | Step 6: the brief, the owner's mocks in Claude Design, their adoption; the final static HTML page is the roadmap's first phase | Decided by the owner: a person makes the mocks, Claude adopts them, and the final HTML is made from the adopted handoff, as in Praxora's v0.1 |
+| 8 | — | English only, whatever the concept's language | Decided by the owner |
+| 9 | — | Stoa: a proof of concept before the Skeleton phase on a test branch that is deleted, then the owner's run in Praxora's chat | Decided by the owner (§Stoa) |
 
 ## Where this skill goes (the owner's decision)
 
 The phase numbers here are those after the renumbering of 2026-12-06.
 
-The owner's run from Praxora needs the chat to write files with approved tools, so it can start from
-`v0.7.0`, when Stable is the daily tool. It must end before v0.14, whose DoD opens the documents of a Stoa
-phase; v0.15, v0.16 and v0's success criterion need Stoa's decisions and roadmap too.
+The owner's run from Praxora needs the chat to write files with approved tools (from `v0.7.0`, when Stable is
+the daily tool) and the pipeline in Stoa (`praxora pipeline install`, v0.13), so it starts once v0.13 is
+released. It must end, with Stoa's first phase shipped from the application, before v0.14's owner trial,
+whose DoD opens the documents of a Stoa phase; v0.15, v0.16 and v0's success criterion need Stoa's decisions
+and roadmap too.
 
-A skill in Praxora's `.claude/skills/` is not loaded by a chat on Stoa: until the plugin of v1.2, a run of
+A skill in Praxora's `.claude/skills/` is not loaded by a chat on Stoa: until the plugin of v1.3, a run of
 the skill on Stoa needs the skills installed in Stoa ([pipeline-install.md](pipeline-install.md)).
 
-| Option | Where | For | Against |
-|---|---|---|---|
-| A | A task of v0.13, whose DoD already runs a skill from the `/` list on Stoa | The owner's run uses the skill, and is that DoD's check | A delivery skill inside a chat phase; v0.13 ends just before v0.14 |
-| B | With `design-options` in the new phase v0.18, after both runs | The skill is written from two runs, the proof of concept and the owner's run; the two skills share the method of Step 2 | The owner's run follows this document by hand, without the skill |
-| C | A task of v1.2, "The plugin" | The skill reaches Stoa through the plugin, with no copy | After v0; the owner's run is by hand, as in B |
+| # | Option | Where | For | Against |
+|---|---|---|---|---|
+| 1 | A | A task of v0.13, whose DoD already runs a skill from the `/` list on Stoa | The owner's run uses the skill, and is that DoD's check | A delivery skill inside a chat phase; v0.13 ends just before v0.14 |
+| 2 | B | A new phase at the end of v0, after `design-options` and after both runs | The skill is written from two runs, the proof of concept and the owner's run; it reads the method of `design-options` | The owner's run follows this document by hand, without the skill |
+| 3 | C | A task of v1.3, "The plugin" | The skill reaches Stoa through the plugin, with no copy | After v0; the owner's run is by hand, as in B |
 
-**Recommendation: B.** The proof of concept tries the procedure, the owner's run from Praxora tries it again
-inside the application, and the skill is written from both design documents. Under A the skill would be written
-from one run only, before the owner's run shows what the chat changes.
+**Decided by the owner, 2026-12-06: B, a phase of its own, v0.20,** after `design-options` (v0.19), with its
+part of the Spec panel. The proof of concept tries the procedure, the owner's run from Praxora tries it again
+inside the application, and the skill is written from both design documents. The owner tries the skill on a
+Stoa branch made from the commit that holds only the concept, where the specification, and from it the code,
+are generated from scratch; the branch is deleted after the trial.
 
 ## Open questions
 
-- Should the run's design document go in the implementation folder, or into a folder of its own?
-- Does v4.4 extend this skill, or replace it with the intake in Praxora's chat?
-- The method shared with `design-options`: one file that both skills read, or a copy in each?
+- [x] Should the run's design document go in the implementation folder, or into a folder of its own?
+  **Decided (2026-12-06): the implementation folder**, as for `design-options`.
+- [x] Does v4.4 extend this skill, or replace it with the intake in Praxora's chat? **Decided (2026-12-06):
+  v4.4 extends it.** The steps stay; the answers and the approvals become `decision.*` events, and the
+  approval gate holds the first phase (§Records).
+- [x] The method shared with `design-options`: one file that both skills read, or a copy in each? **Decided
+  (2026-12-06): one file** that both skills read.

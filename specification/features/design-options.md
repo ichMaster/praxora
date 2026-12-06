@@ -1,8 +1,9 @@
 # Feature: the `design-options` skill
 
-**Status:** proposed, 2026-12-05; revised 2026-12-06 (a new feature now ends in the roadmap, §Placement of a
-new feature). Not approved and not in the roadmap: nothing is built from this document until a roadmap phase
-names it (§Where this skill goes).
+**Status:** approved, 2026-12-06: the owner placed it in a phase of its own, ROADMAP §v0.19, with its part of
+the Spec panel (§Where this skill goes). Proposed 2026-12-05; revised 2026-12-06 so that a new feature ends in
+the roadmap (§Placement of a new feature), and to read the bug logs, the decision log's records and the
+guide's **Writing a version** section.
 
 **Source.** Steps 2–4 of Anthropic's `feature-dev` plugin, applied to the specification instead of the code:
 explore with several agents, ask the open questions, have two or three architects with different priorities
@@ -46,47 +47,59 @@ new feature it also places the feature in the roadmap, where the pipeline builds
 ```
 /design-options vA.B                        # write phase vA.B in full from its outline line
 /design-options feature <name> "<idea>"     # design a new feature and place it in the roadmap
-/design-options question "<text>"           # decide one open question
+/design-options question D-###              # decide one open record of the decision log
+/design-options question "<text>"           # open a record for the question, then decide it
 ```
 
 - `<name>`: a short kebab-case name for the feature. It names the design document and, when one is
   written, the feature document.
 - `--architects 2|3`: the number of architects; 3 by default.
+- From the Spec panel (v0.19), **Design options** with its target sends the same command to the chat (UX.md
+  UC-37).
 - `--priorities "<a>; <b>; <c>"`: replaces the default priorities (Step 3).
 
-| Target | Starts from | Ends in |
-|---|---|---|
-| A phase | Its outline line in the roadmap | The phase's section, written in full |
-| A feature | The owner's idea | A roadmap entry (§Placement of a new feature); a feature document only when §The feature document requires one |
-| A question | An open question in the vision or the architecture | The "decided YYYY-MM-DD" line, and the mechanism in the architecture |
+| # | Target | Starts from | Ends in |
+|---|---|---|---|
+| 1 | A phase | Its outline line in the roadmap | The phase's section, written in full |
+| 2 | A feature | The owner's idea | A roadmap entry (§Placement of a new feature); a feature document only when §The feature document requires one |
+| 3 | A question | An open record of the decision log (`D-###`), or a question that becomes one | The record answered in the decision log, the result in each place of the specification that names its id, and the mechanism in the architecture |
 
 ## The steps
 
-Nothing is written to a file before Step 5: the brief, the answers and the options stay in the session until
-the design document records them. Once the decision log exists (v0.3), the answers and the choice are also
-records in it as they are made (§Records).
+Nothing but the decision log and the run's log is written before Step 5: the brief, the answers and the
+options stay in the session until the design document records them, and the answers and the choice are
+records of the decision log as they are made (§Records). Each step writes its start, its wait for the owner
+and its end to the run monitor's log (CONTRACTS.md §The event log, a specification skill's run), so that the
+Spec panel shows the run as it goes.
 
 **Step 0. Read.**
 - **Input:** the target and the flags; the configuration and the guide; the vision's principles and
   non-goals; the architecture with its contracts; the roadmap. By target:
-  - a phase: its version's outline, the review documents and testing documents of the earlier phases, and
-    the friction log lines that the phase's scope covers;
+  - a phase: its version's outline; the review documents and testing documents of the earlier phases; the
+    open bugs of the bug logs (`vA.B-bugs.md` in the implementation folder) that the phase's scope covers;
+    the open records of the decision log due at the phase or before it; and the guide's **Writing a
+    version** section;
   - a feature: the owner's idea, the roadmap's Status table, the implementation folder and the screens
     document;
-  - a question: the question's text and the section of the vision or the architecture that holds it.
-- **Does:** checks that the target may be changed; for a feature, looks for a phase that already covers the
-  idea; collects what the specification already says about the target.
+  - a question: its record in the decision log, or the text of a question that has none yet, and the places
+    in the specification that name the record's id.
+- **Does:** checks that the target may be changed; for the first phase of a version, checks that the steps
+  the guide's **Writing a version** section takes at the boundary between two versions have run: a review of
+  the whole tree dated after the last release (`branch-YYYY-MM-DD-code-review.md` in the implementation
+  folder), and every finding still open sent to the owner as a record; for a feature, looks for a phase that
+  already covers the idea; for a question that has no record, opens one; collects what the specification
+  already says about the target.
 - **Output:** the brief: the target, what the specification says about it, the principles and non-goals that
   bear on it, and for a feature the phases it can still go into (§Placement of a new feature). Or a stop with
-  its reason: the target is a released phase, a phase in progress or a frozen document, or a phase already
-  covers the idea (the phase is named).
+  its reason: the target is a released phase, a phase in progress or a frozen document, a phase already
+  covers the idea (the phase is named), or the boundary steps of the version have not run (each is named).
 
 **Step 1. Explore.**
 - **Input:** the brief and the repository.
 - **Does:** starts two or three read-only subagents at once, each on one aspect:
   - the code the target touches;
   - the specification and the contracts the target touches;
-  - the review documents, the testing documents and the friction log.
+  - the review documents, the testing documents and the bug logs.
 
   Each returns at most ten key files with the reason for each. The session then reads those files itself
   and compares the specification with the code. Where they differ, the code wins (ARCHITECTURE
@@ -104,7 +117,8 @@ records in it as they are made (§Records).
 
 **Step 3. Options.**
 - **Input:** the brief, the answers, the key files, the principles, the non-goals and the guide's **Design**
-  section, the same for every architect; and one priority per architect:
+  section, and for a phase the guide's **Writing a version** section, the same for every architect; and one
+  priority per architect:
   - **the smallest change:** the least new mechanism, the most reuse of what exists;
   - **the clean design:** the shape the later versions need (ARCHITECTURE §Target design), even if it is
     larger now;
@@ -115,9 +129,11 @@ records in it as they are made (§Records).
   roadmap lines. It drops an option that fails a gate (§Criteria) and keeps the reason.
 - **Output:** two or three options. Each has:
   - the design, and the files it changes;
-  - by target: a phase's Tasks, DoD and Tests; a feature's placement (§Placement of a new feature) and the
-    lines it adds to the roadmap (Tasks, DoD, Tests); a question's decision and the mechanism it adds to the
-    architecture;
+  - by target: a phase's Tasks, DoD and Tests, with the answers to the questions of the guide's **Writing a
+    version** section for each new component the phase brings (failure and recovery, deploy and undo, state
+    and restart, concurrency, limits, access, contracts, the owner's checks, decisions); a feature's
+    placement (§Placement of a new feature) and the lines it adds to the roadmap (Tasks, DoD, Tests); a
+    question's decision and the mechanism it adds to the architecture;
   - the facts for each criterion of §Criteria: what it leaves outside the code; the contracts, routes,
     sockets, writes, git operations and dependencies it adds or changes; its DoD items, automated or left to
     the owner; the assumptions it did not check; the rework it needs in later versions; its issues with their
@@ -143,20 +159,21 @@ records in it as they are made (§Records).
   questions and answers, the options, the comparison and the recommendation.
 - **Does:**
   - writes the design document, `<topic>-design.md` in the implementation folder: `vA.B-design.md` for a
-    phase, `<name>-design.md` for a feature. It holds all the inputs above, and the choice with who made it
-    and when;
+    phase, `<name>-design.md` for a feature, `D-###-design.md` for a question. It holds all the inputs
+    above, the choice with who made it and when, and the ids of the decision log's records;
   - runs the dependency check again on the chosen option against the roadmap as it is now, since the
     roadmap may have changed since Step 3. The roadmap is changed only when no violation is left, or the owner
     accepts one explicitly;
   - changes the specification, by target:
     - a phase: its section in the roadmap, written in full (Goal, Tasks, DoD, Tests, a "Depends on" line),
-      Status unchanged;
+      Status unchanged; and the version's section of the architecture's target design, as the guide's
+      **Writing a version** section requires;
     - a feature: the roadmap entry its placement names (§Placement of a new feature), with the "Depends on"
       lines it changes; the screens document
       when it adds or changes a screen; the architecture when it adds a mechanism; the feature document only
       when §The feature document requires one, linked from the roadmap entry;
-    - a question: the "decided YYYY-MM-DD" line where the question was, and the mechanism in the
-      architecture;
+    - a question: the result in each place of the specification that names the record's id (the record
+      itself was answered in Step 4), and the mechanism in the architecture;
   - writes a contract that the chosen design changes as a Task of the phase ("the contract X becomes …"),
     not into the contracts document. The issue that builds it changes the architecture, the contracts
     document and the test that pins it in one commit (CLAUDE.md, §Contracts);
@@ -237,11 +254,11 @@ the owner chooses between. The recommendation does not choose for the owner (§R
 The pipeline builds the phases in roadmap order, one at a time, and `ship-phase` adds every earlier
 unreleased phase to its plan. Where a feature is placed therefore decides when it is built.
 
-| Placement | When it fits | What is written | When it is built |
-|---|---|---|---|
-| A task of a phase that has not started | The phase's goal covers the feature | Lines in the phase's Tasks, DoD and Tests. A new route or write adds its access-table row as a Task line | With that phase |
-| A new phase at the end of a version that is not released | The feature has a goal of its own | A `### vA.B` section written in full (Goal, Tasks, DoD, Tests, Status) and its row in the Status table | After every earlier phase |
-| A version whose phases are still outline lines | The feature is not needed before that version | An outline line (a new one, or added to an existing one) and an item in the version's list of what it delivers, each linking the feature document | After that version's phases are written in full (`/design-options vA.B`) |
+| # | Placement | When it fits | What is written | When it is built |
+|---|---|---|---|---|
+| 1 | A task of a phase that has not started | The phase's goal covers the feature | Lines in the phase's Tasks, DoD and Tests. A new route or write adds its access-table row as a Task line | With that phase |
+| 2 | A new phase at the end of a version that is not released | The feature has a goal of its own | A `### vA.B` section written in full (Goal, Tasks, DoD, Tests, Status) and its row in the Status table | After every earlier phase |
+| 3 | A version whose phases are still outline lines | The feature is not needed before that version | An outline line (a new one, or added to an existing one) and an item in the version's list of what it delivers, each linking the feature document | After that version's phases are written in full (`/design-options vA.B`) |
 
 Every placement passes the dependency check: the phase that holds the feature comes after every phase that
 delivers what the feature needs, and no later phase loses something it needs.
@@ -284,7 +301,8 @@ renumbered or moved. `spec-from-concept` runs the same check before it writes a 
   line of each phase the change touches. The table goes into the design document.
 
 The roadmap gets a "Depends on" line per phase as phases are written in full or changed; a phase written
-before this check has none until a change touches it.
+before this check has none until a change touches it. The roadmap's format lets a phase hold lines the
+execution tracker does not read (CONTRACTS.md §The roadmap format), so the line breaks no parser.
 
 ## The feature document
 
@@ -299,12 +317,11 @@ section.
 
 ## Records
 
-| When | Where the answers and the choice are recorded |
-|---|---|
-| Before the decision log (v0.3) | In the design document, with "decided by the owner, YYYY-MM-DD" |
-| From v0.3 | Each question the owner answers, and the choice, as a record of the decision log through the `decision` skill; a question left open is an open record due at the phase that needs it, so `generate-issues` stops on it. The design document names the ids (`D-###`). |
-| From v0.15, in a Praxora chat | The same records, raised through `request_decision` so that they reach the Decisions panel; a choice the skill makes itself (a file name, an order) through `record_decision` |
-| From v4.4 | The same records as `decision.*` events. The change to the specification is a change proposal with its diff, the comparison as its reason and a status; it is written only when the owner approves it. |
+| # | When | Where the answers and the choice are recorded |
+|---|---|---|
+| 1 | In every run | Each question the owner answers, and the choice, as a record of the decision log through the `decision` skill; a question left open is an open record due at the phase that needs it, so `generate-issues` stops on it. The design document names the ids (`D-###`). |
+| 2 | From v0.15, in a Praxora chat | The same records, raised through `request_decision` with the recommended option, so that they reach the Decisions panel and, from v0.19, the Spec panel with the comparison as `detail`; a choice the skill makes itself (a file name, an order) through `record_decision` |
+| 3 | From v4.4 | The same records as `decision.*` events. The change to the specification is a change proposal with its diff, the comparison as its reason and a status; it is written only when the owner approves it. |
 
 ## Configuration and guide
 
@@ -326,7 +343,7 @@ section.
 ## Rules
 
 - Writes no code, no tests and nothing under the configuration's `sources`.
-- Never chooses for the owner, and never writes a "decided" line without the owner's answer.
+- Never chooses for the owner, and never answers a record of the decision log without the owner's answer.
 - Never edits a frozen document, or the section of a released phase or a phase in progress.
 - Never places a feature in a released phase or a phase in progress, and renumbers phases only when the
   owner chooses it.
@@ -334,61 +351,34 @@ section.
 - Three architects at most, each a fresh subagent with read-only tools.
 - English only, in the project's style: literal sentences, no metaphors.
 
-## Tasks (for the phase that builds it)
+## Tasks, DoD and Tests
 
-- `.claude/skills/design-options/SKILL.md`, in the structure of the other skills: Configuration, Usage,
-  Instructions by step, Important Rules. The placement rules and the feature document rules above are part
-  of the skill, since they hold for any project.
-- `spec.features` in `.claude/pipeline/config.yaml`; CONTRACTS.md §The pipeline configuration; `KEYS` in the
-  contract test.
-- The **Design** section in `.claude/pipeline/guide.md`; `GUIDE_SECTIONS` in the contract test.
-- The dependency check, in one place that `design-options` and `spec-from-concept` both read; the "Depends
-  on" line in the roadmap's phase format (ARCHITECTURE §Contracts, the roadmap format).
-- ARCHITECTURE §Delivery pipeline: the skill and where it runs (by hand, before a version starts or when the
-  owner has a new feature); the skills of the v1 plugin in ROADMAP §v1; CLAUDE.md §Delivery workflow.
-
-## DoD
-
-- (Manual, owner) `/design-options question "<an open question>"` gives a design document with three options
-  that differ, a comparison in which every cell has a level, a fact and its evidence, and a recommendation
-  that names the criterion that decided it. The owner's choice is recorded, the "decided" line is in the
-  specification, and no file under `sources` changed.
-- (Manual, owner) `/design-options vA.B` on the first outline phase of the next version writes the phase in
-  full, and `test-plan vA.B` then runs on it without asking for a missing section.
-- (Manual, owner) `/design-options feature <name> "<idea>"` on a small feature adds its Tasks, DoD and Tests
-  lines to a phase that has not started and writes no feature document; `test-plan` on that phase then maps
-  the new DoD line.
-- (Manual, owner) `/design-options feature <name> "<idea>"` on a feature that needs something a later phase
-  delivers reports the violation, recommends a placement after that phase, and writes nothing until the owner
-  chooses.
-- The lint and test gates are green.
-
-## Tests
-
-contract — `tests/contract/test_pipeline_config.py`: the configuration has `spec.features` and the folder
-exists; the guide has a **Design** section and a skill sends the reader to it; the new skill reads the
-configuration and names no project value; lint green. No automated test runs the skill: that needs a real
-Claude session, so the skill's behaviour is the owner's check.
+In the roadmap: ROADMAP §v0.19 holds the skill's Tasks, DoD and Tests, the Spec panel's part for it, and the
+events its run writes.
 
 ## Where this skill goes (the owner's decision)
 
 The two options follow §Placement of a new feature. The phase numbers are those after the renumbering of
 2026-12-06.
 
-| Option | Where | For | Against |
-|---|---|---|---|
-| A | A task of v1.2, "The plugin": v1's phases are still outline lines (the third placement), so v1.2's outline line links this document | No change to v0's scope | v1's own phases are written in full before v1 starts, so without the skill |
-| B | A new phase at the end of v0, v0.18 (the second placement), whose section links this document | v1 is the first version written with the skill, and the skill is in the plugin from v1.2 | Adds a phase to v0; it is built after v0.17 |
+| # | Option | Where | For | Against |
+|---|---|---|---|---|
+| 1 | A | A task of v1.3, "The plugin": v1's phases are still outline lines (the third placement), so v1.3's outline line links this document | No change to v0's scope | v1's own phases are written in full before v1 starts, so without the skill |
+| 2 | B | A new phase at the end of v0 (the second placement), whose section links this document | v1 is the first version written with the skill, and the skill is in the plugin from v1.3 | Adds a phase to v0; it is built after v0.18 |
 
-**Recommendation: B.** The first real use of the skill is writing v1's phases in full, which happens at the
-end of v0. Under A, that first use would be lost.
+**Decided by the owner, 2026-12-06: B, a phase of its own, v0.19,** with its part of the Spec panel. The
+first real use of the skill is writing v1's phases in full, which happens at the end of v0; under A, that
+first use would be lost.
 
 ## Open questions
 
-- Should `ship-phase` stop on a phase that is still an outline line, and name `/design-options vA.B` in its
-  message?
-- Should the architects run on a cheaper model than the session? VISION records no cost limit for now
-  (decided 2026-12-04).
-- The implementation folder holds per-phase documents. Should the design document of a question or a feature
-  go there too, or into a folder of its own?
-- Is this skill the way v4.4's change proposals are written, once the specification is approved?
+- [x] Should `ship-phase` stop on a phase that is still an outline line, and name `/design-options vA.B` in
+  its message? **Decided (2026-12-06): it already stops**, and sends the reader to the guide's **Writing a
+  version** section; once this skill exists, that section names it, and no skill changes.
+- [x] Should the architects run on a cheaper model than the session? **Decided (2026-12-06): the session's
+  model.** VISION records no cost limit (decided 2026-12-04).
+- [x] Should the design document of a question or a feature go into the implementation folder, or into a
+  folder of its own? **Decided (2026-12-06): the implementation folder**, which already holds documents of no
+  single phase: the review of the whole tree (`branch-YYYY-MM-DD-code-review.md`) and the bug logs.
+- [ ] Is this skill the way v4.4's change proposals are written, once the specification is approved? To
+  decide when v4.4 is written in full.

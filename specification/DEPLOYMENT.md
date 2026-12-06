@@ -128,6 +128,9 @@ The run monitor watches the delivery pipeline, not the application.
   logs are in `tracking/runs/`, gitignored.
 - **v0.17:** Praxora's own page shows the open project's runs in its Run panel, live; the dashboard keeps
   the charts until v3.1.
+- **v0.19:** a specification skill's run is a run too; the Spec panel shows it, from the runs folder of the
+  open project's configuration. In a project other than Praxora the skills write through the emitter that
+  the pipeline's install brings (v0.13); the hooks come only with the plugin (v1.3).
 - **v6.1:** the monitor runs on the box. The Run panel shows its runs; the dashboard is reached with its
   own tunnel, `ssh -N -L 8420:127.0.0.1:8420 <box>`.
 

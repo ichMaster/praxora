@@ -41,6 +41,8 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `turn_running` | 409 | an action that needs the chat to be idle |
   | `too_large` | 413 | an attachment over its limit (v0.13) |
   | `exists` | 409 | a clone into a folder that exists |
+  | `stale_plan` | 409 | a pipeline install whose plan no longer matches the project (v0.18) |
+  | `not_trial` | 409 | Dev's pipeline install into a branch that is not a trial branch (v0.18) |
   | `git_failed` | 502 | git exited with an error; `message` carries its output |
   | `sdk_failed` | 502 | the Agent SDK failed |
   | `not_subscription` | 503 | `system/init` reported an `apiKeySource` other than `none` |
@@ -280,6 +282,12 @@ it, case ignored; without it every document is listed.
 - **`POST /api/decisions/{id}/answer`:**
   - Request: `{"chosen": "…", "rationale": "…"}`; `chosen` must be one of the options.
   - Response: the record. A decision that is not open is `bad_request`.
+- **`POST /api/decisions/groups/{group}/answer`** (v0.20): a decision table answered at once.
+  - Request: `{"accept": "recommended", "rows": {"D-031": {"chosen": "…", "rationale": "…"}}}`: every open
+    record of the group not named in `rows` takes its recommended option; `rows` may be empty.
+  - Every record of the group must be open, and every named one must belong to it; otherwise
+    `bad_request`, and nothing is written. A record with no recommendation must be named in `rows`.
+  - Response: `{"records": [<record>…]}`, in id order. `DECISIONS.md` is generated once, after the last line.
 
 ### `GET /api/roadmap` (v0.16)
 
@@ -320,8 +328,10 @@ it, case ignored; without it every document is listed.
 
 ### Runs (v0.17)
 
-The open project's pipeline runs, from its runs folder (§The event log): `tracking/runs/` in v0, the folder
-the plugin's configuration names from v1. Both routes read only.
+The open project's pipeline runs, from its runs folder (§The event log): `tracking/runs/` in v0.17; from
+v0.19 the folder the open project's configuration names (`runs.dir` in `.claude/pipeline/config.yaml`), and
+`tracking/runs/` when it names none. Both routes read only. A specification skill's run (v0.19) has no
+versions or phases: its tree is its steps.
 
 **`GET /api/runs`:**
 
@@ -391,6 +401,63 @@ the plugin's configuration names from v1. Both routes read only.
 - **`run_id`:** it must match `run-YYYYMMDD-HHMMSS` (`bad_request` otherwise) and name a folder in the runs
   folder (`not_found` otherwise).
 
+### Pipeline (v0.18)
+
+The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeline;
+[features/pipeline-install.md](features/pipeline-install.md)). The same logic runs the command
+`praxora pipeline` (v0.13).
+
+**`GET /api/pipeline`:**
+
+```json
+{
+  "release": {"version": "0.18.0", "source": "stable"},
+  "installed": {"version": "0.17.0", "commit": "4e7edc5", "date": "2026-12-20T10:02:11.000Z"},
+  "update": true,
+  "changed": [".claude/skills/ship-phase/SKILL.md"],
+  "conflicts": [],
+  "config_missing": ["spec.deployment"],
+  "guide_missing": ["Design"],
+  "trial": false
+}
+```
+
+- **`release`:** the running Praxora's version; `source` is `stable`, or `dev` with the version
+  `<version>-dev+<commit>`.
+- **`installed`:** the manifest's version, commit and date, or `null` when the project has no manifest.
+- **`update`:** the release differs from the installed version.
+- **`changed`:** installed files whose hash no longer matches the manifest. **`conflicts`:** the project's
+  own skills that have a pipeline skill's name.
+- **`config_missing`, `guide_missing`:** the configuration's keys and the guide's sections the skills read
+  and the project lacks; both empty when the files are complete, and every item when a file is absent.
+- **`trial`:** the project's current branch is a trial branch; Dev installs only when it is.
+
+**`POST /api/pipeline/plan`:** no request body. Writes nothing.
+
+```json
+{
+  "plan_id": "9c1f…",
+  "add": [".claude/skills/design-options/SKILL.md"],
+  "replace": [".claude/skills/generate-issues/SKILL.md"],
+  "changed": [".claude/skills/ship-phase/SKILL.md"],
+  "keep": [".claude/pipeline/config.yaml"],
+  "conflicts": []
+}
+```
+
+- **`plan_id`:** a hash of the plan and of the state of every file it names.
+- **`changed`:** the files that wait for the owner's choice: keep the project's file or take the release's.
+- **`keep`:** the configuration and the guide when they exist, and every conflict; never written.
+
+**`POST /api/pipeline/install`:**
+- Request: `{"plan_id": "9c1f…", "choices": {".claude/skills/ship-phase/SKILL.md": "keep"}}`; every file of
+  `changed` must have a choice, `keep` or `take` (`bad_request` otherwise).
+- Writes the files of `add`, `replace` and each `take`, then the manifest. Runs no git command that changes
+  the repository.
+- `stale_plan` when the project's files no longer give the same `plan_id`; `not_trial` when Dev's target is
+  not on a trial branch.
+- Response: `{"written": [paths…], "installed": {"version", "commit", "date"}}`.
+
 ## The chat socket `WS /ws/chat` (v0.6; v0.7; v0.11; v0.12; v0.13)
 
 ### From the page
@@ -425,7 +492,7 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
 | `tool_result` | `tool_use_id`; `is_error`; `content`: text; `parent_tool_use_id` | v0.7 |
 | `permission_request` | `request_id`; `tool_use_id`; `tool`; `input`; `diff`: a unified diff for Edit and Write, else `null`; `suggestions`: `[{"rule": <the SDK's PermissionUpdate>, "label": "Bash(npm test:*)", "destination": "session" or "localSettings"}]`; `parent_tool_use_id` | v0.7 |
 | `permission_resolved` | `request_id`; `tool_use_id`; `decision`: `allow`, `allow_rule`, `deny` or `cancelled`; `label`: the rule's label with `allow_rule`; `note`; `by`: `owner`, or `interrupt` or `closed` when the turn stopped or the window closed | v0.7 |
-| `decision_request` | `decision_id`; `tool_use_id`; `question`; `options`; the chat links it to the queue | v0.15 |
+| `decision_request` | `decision_id`; `tool_use_id`; `question`; `options`; `recommended`: `{"option", "why"}` or `null`; the chat links it to the queue (v0.15). `detail`: Markdown shown with the question, or `null` (v0.19). `group` and `rows`: `[{"decision_id", "question", "options", "recommended"}]` for a decision table, `decision_id` and `question` then naming the table (v0.20) | v0.15 |
 | `turn_end` | `session_id`; `usage`: `{"input_tokens", "output_tokens"}` (v0.11); `stopped`: `true` after `interrupt` | v0.6 |
 | `error` | `code`; `message` | v0.6 |
 | `context` | `total_tokens`; `max_tokens`; `percentage`; `model`; `categories`: `[{"name", "tokens"}]`, from the SDK's `get_context_usage` | v0.12 |
@@ -559,6 +626,26 @@ One `[[entry]]` per route and socket, with `name`, `since`, `writes` (project pa
 `{projects_dir}/*` for the clone) and `git` (`none`, `read`, `clone` or `any`). The rows and a sample are in
 [ACCESS.md](ACCESS.md) §`access.toml`.
 
+### `.claude/pipeline/installed.json` (v0.13)
+
+Written by `praxora pipeline install` (v0.13) and the install route (v0.18), again on each install; read by
+the status. Never edited by hand.
+
+```json
+{
+  "source": "stable",
+  "version": "0.13.0",
+  "commit": "4e7edc5",
+  "date": "2026-12-20T10:02:11.000Z",
+  "files": {".claude/skills/ship-phase/SKILL.md": "sha256:…", ".claude/pipeline/config.yaml": "sha256:…"}
+}
+```
+
+- **`source`:** `stable`, or `dev` with `version` `<version>-dev+<commit>`.
+- **`files`:** each file the install wrote, with the SHA-256 of its content as written. A file the owner
+  changed later no longer matches; the configuration and the guide are listed only when the install wrote
+  them.
+
 ### `.praxora/documents.yaml` (v0.14)
 
 Written by the owner; Praxora only reads it.
@@ -584,7 +671,7 @@ One line per change of a decision. Each line is the whole record as of that chan
 state is its last line.
 
 ```json
-{"id": "D-007", "event": "decided", "ts": "…", "question": "Keep the server in Python?", "options": ["Python", "TypeScript"], "chosen": "Python", "decided_by": "owner", "rationale": "…", "links": [{"kind": "document", "ref": "specification/ARCHITECTURE.md"}], "due": null, "status": "decided", "supersedes": null, "superseded_by": null, "session_id": "5b0e…"}
+{"id": "D-007", "event": "decided", "ts": "…", "question": "Keep the server in Python?", "options": ["Python", "TypeScript"], "recommended": {"option": "Python", "why": "…"}, "chosen": "Python", "decided_by": "owner", "rationale": "…", "links": [{"kind": "document", "ref": "specification/ARCHITECTURE.md"}], "due": null, "group": null, "status": "decided", "supersedes": null, "superseded_by": null, "session_id": "5b0e…"}
 ```
 
 - **`event` and `status`.**
@@ -594,6 +681,10 @@ state is its last line.
 - **Ids.** `D-###`, sequential, never renumbered.
 - **`links`.** Each `{"kind", "ref"}`: `document` with a project path, `phase` with `vA.B`, `issue` with the
   issue id (`PRAX-###` in this repository), `commit` with a short sha.
+- **`recommended`.** The option the asker recommends, one of `options`, and `why`, the reason in one
+  sentence (the criterion that decided it, for a comparison); or `null`.
+- **`group`.** The id shared by the records asked together as one decision table (`G-###`, sequential), or
+  `null`; the table is answered at once (v0.20).
 - **`due`.** The phase `vA.B` before whose issues an open decision must be decided, or `null`.
   `generate-issues` does not start phase `vA.B` while a record is open with `due` at `vA.B` or before it.
 - **`session_id`.** The Praxora chat session that wrote the record (v0.15), or `null` for a record a delivery
@@ -608,12 +699,15 @@ state is its last line.
   - `specification/DECISIONS.md` is generated again from the file after each line.
 - **`specification/DECISIONS.md`.** Generated, never edited by hand; its first line says so and names the
   file it comes from. Two sections:
-  - **Open:** a table `Id | Question | Options | Due | Links`, by id;
+  - **Open:** a table `Id | Question | Options | Recommended | Due | Links`, by id;
   - **Decided:** a table `Id | Date | Question | Chosen | By | Rationale | Links`, newest first; a superseded
     record keeps its row, with `superseded by D-###` in its Chosen cell.
 - **The agent's tools** (custom tools given through the SDK):
-  - `request_decision` takes `{question, options, links?}`, waits for the owner's answer and returns
-    `{id, chosen, rationale}`;
+  - `request_decision` takes `{question, options, recommended?, links?}`, waits for the owner's answer and
+    returns `{id, chosen, rationale}`. From v0.19 it also takes `detail?`, Markdown shown with the question
+    and not kept in the log. From v0.20 it takes a table instead: `{title, rows: [{question, options,
+    recommended}], links?}`, opens one record per row with one `group`, waits until every row is answered,
+    and returns `{group, rows: [{id, chosen, rationale}]}`;
   - `record_decision` takes `{question, options, chosen, rationale, links?}` and returns `{id}`.
 
 ### The event log (v0.4; read by the server from v0.17)
@@ -693,6 +787,10 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - `step.*` and `gate.*`: `version`, `phase` and `step`. `step` is the name of the skill the step runs:
   `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (the owner's trial),
   `review-and-fix-issues` or `release-version`.
+- **A specification skill's run** (`design-options`, `spec-from-concept` from v0.19; `onboard-project` from
+  v1.1): `run.start` has the skill's command and, as `plan`, the names of its steps; its `step.*` events have
+  `step` alone in their scope, the step's name (`vision`, `architecture`, …), and `step.held` while the
+  owner answers; it has no `version.*`, `phase.*`, `wave.*` or `issue.*` events.
 - `wave.*`: those three and `wave`.
 - `issue.*`: those three and `issue`, plus `wave` when `execute-issues` runs in waves.
 
@@ -712,6 +810,8 @@ The tracker reads it, and Praxora's own [ROADMAP.md](ROADMAP.md) and its deliver
 - **Headings.** `## vA — {title}` for a version and `### vA.B — {title}` for a phase written in full.
   Under v1–v7, a phase only outlined is a `- vA.B — …` line.
 - **Status.** `**Status:** …` is the first paragraph of a phase.
+- **Other lines.** A version or a phase may hold lines the tracker does not read, such as a "Depends on"
+  line; the tracker skips them.
 - **Issues.** A phase's issues file `vA.B-issues.md` has the Issues Summary Table, with the columns `#`,
   `ID`, `Title`, `Size`, `Area`, `Phase` and `Dependencies`.
 - **Release tags.** `vA.B.C`.
@@ -749,11 +849,12 @@ placeholder the skill fills in.
 | `trial.base_branch` | The branch the trial branch is made from; only ever read. |
 | `trial.branch`, `trial.worktree` | The trial branch with `{phase}`, and the trial worktree's folder with `{project}` and `{phase}`. |
 | `trial.projects_dir` | Where the projects folder is set: the TOML `file`, its `key`, and the `default` folder. |
-| `trial.phases` | The phases whose owner checks run on a trial branch, as `vA.B-vA.D`. |
+| `trial.phases` | The phases whose owner checks run on a trial branch: ranges `vA.B-vA.D` and phases `vA.B`, separated by commas. |
 | `trial.start` | How the owner starts the build to try. |
 | `runs.dir` | The run monitor's logs. |
 
-**The guide's sections:** Implement, Decompose, Tests, Test audit, Security, Review, Owner trial, Release.
+**The guide's sections:** Implement, Writing a version, Decompose, Tests, Test audit, Security, Review,
+Owner trial, Release; from v0.19 also Design.
 
 Every path in `sources` and `shared_files` exists: the commit that adds a source folder or a shared file adds
 it here. Pinned by `tests/contract/test_pipeline_config.py`: the keys and their shapes, the paths, the guide's

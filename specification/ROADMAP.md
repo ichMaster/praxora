@@ -58,6 +58,9 @@ their GitHub issues, release notes and the design handoff keep the old ones.
 | v0.15 | Decision tracker, simplified | ⏳ planned | — |
 | v0.16 | Execution tracker | ⏳ planned | — |
 | v0.17 | Run panel | ⏳ planned | — |
+| v0.18 | Pipeline panel | ⏳ planned | — |
+| v0.19 | Design options | ⏳ planned | — |
+| v0.20 | Spec from concept | ⏳ planned | — |
 | v1.x | Pipeline plugin (phases outlined; written in full before the version starts) | ⏳ planned | — |
 | v2.x | Specification flow, visualized | ⏳ planned | — |
 | v3.x | Tracking | ⏳ planned | — |
@@ -75,14 +78,15 @@ approved design mocks and the static page made from them, the testing strategy, 
 every decision made on the way, and the run monitor that records and shows every later run of the delivery
 pipeline. v0.5–v0.13 replace VS Code and the Claude Code
 extension; v0.14–v0.16 add document access, a simplified decision tracker and a roadmap execution tracker;
-v0.17 shows the pipeline's runs in the page. The application itself contains no pipeline automation and no
-agent farm.
+v0.17 shows the pipeline's runs in the page; v0.18–v0.20 add the Pipeline panel, which installs the delivery
+pipeline in a project, and the specification skills with their Spec panel. The application itself contains no
+pipeline automation and no agent farm: a button that starts a skill sends the skill's command to the chat.
 
 **Success criterion:** once v0.13 is released, the owner works in it for a full week and opens VS Code only
 to edit code by hand, and one Stoa roadmap phase is shipped entirely from the application. It is not a
-phase, and nothing pauses for it: the work goes on. Every failure the owner meets is a bug in the bug log
-of the release in use, and every missing function an open record in the decision log; both reach a following
-phase. Every phase generates code.
+phase, and only v0.14's owner trial waits for it (§Development on Stoa below): the work goes on. Every
+failure the owner meets is a bug in the bug log of the release in use, and every missing function an open
+record in the decision log; both reach a following phase. Every phase generates code.
 
 **Out of scope for v0:**
 - Editing code in the application.
@@ -100,11 +104,23 @@ phase. Every phase generates code.
 - Search across the project, and a settings screen.
 
 **Development on Stoa** (ARCHITECTURE §Testing and CI): Stoa is the only test project: it is in the projects
-folder, with its specification, from v0.2, when `owner-trial` is built, and the application opens it from
+folder, with its concept, from v0.2, when `owner-trial` is built, and the application opens it from
 v0.5. From v0.5 on, each phase's Manual (owner) checks run Dev on a Stoa trial branch in a separate worktree,
 deleted afterwards ([DEPLOYMENT.md](DEPLOYMENT.md)). Until v0.7 is released, development happens in VS Code;
 from `v0.7.0` on, Stable is the daily tool. The application phases, v0.5–v0.16, are accepted on Stoa; v0.17 is
-accepted on this repository's own runs, because Stoa records none before v1.
+accepted on this repository's own runs, because Stoa records none before v1. v0.18 is accepted on Stoa,
+v0.19 on this repository, whose v1 phases it writes, and v0.20 on a Stoa branch made from the commit that
+holds only the concept.
+
+Two steps on Stoa are the owner's and are not phases
+([features/spec-from-concept.md](features/spec-from-concept.md) §Stoa):
+- **Before v0.5:** a proof of concept of Stoa's specification, run by hand in Claude Code on a Stoa branch in
+  a worktree of its own, deleted afterwards; Stoa's main branch keeps the concept only. Its findings go into
+  the feature document.
+- **Once v0.13 is released:** the pipeline installed in Stoa with `praxora pipeline install` (v0.13), Stoa's
+  specification written in Praxora's chat, and Stoa's first phase shipped from the application, as v0's
+  success criterion asks. v0.14's code is built meanwhile; its owner trial opens that phase's documents, so
+  it waits for this step.
 
 ### v0.1 — Design mocks
 
@@ -223,7 +239,8 @@ events of the log.
 - `tracking/decisions/`, standard library only: the decision log.
   - the record and the file of CONTRACTS.md §`.praxora/decisions.jsonl`: one appended line per change, a
     decision's current state being its last line, ids `D-###` sequential and never renumbered, a line that
-    does not parse reported and skipped;
+    does not parse reported and skipped; the recommended option with its reason, and the `group` of the
+    records asked together as one table;
   - `specification/DECISIONS.md` generated again after each line, in the format CONTRACTS.md gives;
   - the open decisions due at a phase or before it (`due`);
   - one command for the skill: open, answer, record, supersede, list and due.
@@ -245,15 +262,17 @@ events of the log.
 - The decisions the specification already records: one record per decision, in date order, decided by the
   owner on its date, even when several documents state it. Each place keeps the result and names the id
   (`D-###`). VISION §Open questions keeps each open question as a link to its open record, with the phase it
-  is due at where it has one.
+  is due at where it has one. The feature documents in `specification/features/` count too: each decision the
+  owner made in one is a record, and each one's open placement ("Where this … goes") and open questions are
+  open records, due at the phase each names.
 - `.claude/pipeline/config.yaml`: the log's path, the generated document's path and the command, with their
   shapes in the configuration's contract test.
 - CLAUDE.md: the `decision` skill, and where the log and the list are.
 
 **DoD:**
 - (Manual, owner) `specification/DECISIONS.md` lists every decision the specification records, once each and
-  with its date, and each place in the specification names its id; the open questions of VISION are open
-  records.
+  with its date, and each place in the specification names its id; the open questions of VISION and of the
+  feature documents are open records.
 - (Manual, owner) The owner answers an open question with `/decision answer` (the `Host` and `Origin` check is
   due at v0.5): its record moves from Open to Decided in `DECISIONS.md`, and `/generate-issues` would no
   longer stop on it.
@@ -261,10 +280,10 @@ events of the log.
   green.
 
 **Tests:** unit — the decision log (append-only lines, sequential ids never renumbered, the current state from
-the last line, answer and supersede, an answer to a record that is not open refused, a line that does not
-parse skipped, the decisions due at a phase, `DECISIONS.md` over golden fixtures); contract — every line of
-the repository's own `.praxora/decisions.jsonl` is a valid record, and the pipeline configuration has the
-decision log's keys; the standard-library rule for the decision log; lint green.
+the last line, a recommendation and a group kept, answer and supersede, an answer to a record that is not open
+refused, a line that does not parse skipped, the decisions due at a phase, `DECISIONS.md` over golden fixtures);
+contract — every line of the repository's own `.praxora/decisions.jsonl` is a valid record, and the pipeline
+configuration has the decision log's keys; the standard-library rule for the decision log; lint green.
 
 ### v0.4 — Run monitor
 
@@ -644,7 +663,8 @@ answer; an unknown model or effort is `bad_request`; lint green.
 
 **Status:** ⏳ planned.
 
-**Goal:** the prompt box offers the slash commands and skills by name, and takes files and images.
+**Goal:** the prompt box offers the slash commands and skills by name, and takes files and images; one
+command puts the delivery pipeline's skills into a project, so that the list offers them there too.
 
 **Tasks:**
 - The `/` list: typing `/` at the start of the prompt opens the commands the SDK's server info lists —
@@ -659,22 +679,44 @@ answer; an unknown model or effort is `bad_request`; lint green.
   tool.
 - The page: the `/` list, the Attach button, the drop target and the attachment chips above the prompt box,
   as the design adoption (v0.1) draws them; the attachments shown with the message in the conversation.
+- `praxora pipeline status <path>` and `praxora pipeline install <path>`
+  ([features/pipeline-install.md](features/pipeline-install.md), decided 2026-12-06): the delivery skills,
+  the testing skills and the `decision` skill, the configuration's and the guide's templates (written only
+  when absent) and the manifest `.claude/pipeline/installed.json`, copied from the running Praxora into a
+  project's `.claude/`. The plan is printed first; a skill file the owner changed is kept unless the owner
+  takes the release's; Dev writes only into a trial worktree. It reads git and never changes the repository
+  or commits. The skills and the templates become package data of the `praxora` package, and the decision log
+  and the run monitor's emitter (`tracking/decisions/`, `tracking/tracker/`) modules of it with their
+  commands, so that Stable installs them and the skills can call them in any project.
+- The manifest's format in ARCHITECTURE §Contracts and CONTRACTS.md, pinned by a test; the command's line in
+  ACCESS.md, beside the writes outside a project; the command in CLAUDE.md §Delivery workflow.
 
 **DoD:**
+- (Manual, owner) On the Stoa trial branch, `praxora pipeline install` from Dev prints its plan and writes the
+  skills, the templates and the manifest.
 - (Manual, owner) `/` lists Claude Code's commands and Stoa's skills; a skill chosen from the list runs.
 - (Manual, owner) A screenshot pasted into the prompt box reaches the agent, which describes it.
 - (Manual, owner) A PDF from outside the project, attached, is read by the agent.
+- An install leaves the project's HEAD, index and branches as they were; Dev refuses a target that is not a
+  trial worktree.
 
 **Tests:** unit — with the fake SDK client: `commands` from a canned server info; the `/` filter over plain
 data; the upload's kinds and limits and where it is kept, under a temporary home folder; a prompt with an
 image builds an image block, and one with another file names its kept path; an unknown attachment id is
-`bad_request`; lint green.
+`bad_request`; the pipeline's plan over plain data (a fresh project, an update, a changed file kept or taken,
+a project's own skill with a pipeline skill's name, the configuration present and absent, a stale plan
+refused, Dev's target not a trial branch refused); integration — an install into a temporary git repository
+writes only the plan's files and leaves HEAD and the index unchanged; contract — the manifest's format, and
+the package data holds every skill of `.claude/skills/`; lint green.
 
 ### v0.14 — Documents
 
 **Status:** ⏳ planned.
 
 **Goal:** any spec document or report opens in two clicks.
+
+Its owner trial opens the documents of a Stoa phase, so it waits for Stoa's first phase, shipped from the
+application once v0.13 is released (v0 §Development on Stoa). The trial's `ops` issue depends on that step.
 
 **Tasks:**
 - `app/server/documents.py` and `GET /api/documents?q=`: the groups (Specification, Issues, Execution
@@ -711,14 +753,16 @@ to the agent and the owner in Praxora's page; there is no event log of decisions
   import from `tracking/` into `app/`. Praxora never commits the two files; they are committed with the
   work.
 - Two custom tools given to the session through the SDK: `request_decision` pauses for the owner's
-  answer; `record_decision` logs a decision the agent made itself.
+  answer, and takes the recommended option with its reason; `record_decision` logs a decision the agent made
+  itself.
 - The session is told, by a line appended to its system prompt, to put every question for the owner
   through `request_decision` and to log its own decisions through `record_decision`.
 - While `request_decision` waits, the chat shows the question with a link to it (`decision_request`, sent
   again on reconnect).
 - From the owner: a Record decision button on any chat message, and a form in the panel.
-- The Decisions tab: the open queue on top with answer buttons; below it the history, filtered by document
-  and status. It is live: each appended record arrives as `decision` over `/ws/events`, without Update.
+- The Decisions tab: the open queue on top with answer buttons, the recommended option marked; below it the
+  history, filtered by document and status. It is live: each appended record arrives as `decision` over
+  `/ws/events`, without Update.
 - `GET /api/decisions`, `POST /api/decisions`, `POST /api/decisions/{id}/answer`. The two POST routes
   write only `.praxora/decisions.jsonl` and `specification/DECISIONS.md`, as ACCESS.md lists; their rows in
   `access.toml`.
@@ -728,11 +772,11 @@ to the agent and the owner in Praxora's page; there is no event log of decisions
 - (Manual, owner) Every question an agent asked during a week is in the list with its answer.
 - (Manual, owner) All decisions of the next Stoa phase are in the tracker.
 
-**Tests:** unit — the routes append through the decision log of v0.3 (an answer to a record that is not open
-and a supersede of an open one refused, `DECISIONS.md` generated again after each), both custom tools with
-the fake SDK client (`request_decision` waits until it is answered), `decision_request` sent again on
-reconnect, a `decision` message for each appended record, the appended system prompt line in the session
-options; lint green.
+**Tests:** unit — the routes append through the decision log of v0.3 (an answer to a record that is not open and
+a supersede of an open one refused, `DECISIONS.md` generated again after each), both custom tools with the fake
+SDK client (`request_decision` waits until it is answered, and its recommendation reaches the record and
+`decision_request`), `decision_request` sent again on reconnect, a `decision` message for each appended record,
+the appended system prompt line in the session options; lint green.
 
 ### v0.16 — Execution tracker
 
@@ -756,7 +800,8 @@ The tracker is derived from files and git only (ARCHITECTURE §Execution tracker
 **DoD:**
 - (Manual, owner) The tracker shows Stoa's roadmap with statuses that match its release tags.
 
-**Tests:** unit — the roadmap parser over fixtures (versions, phases, Status lines), the status derived
+**Tests:** unit — the roadmap parser over fixtures (versions, phases, Status lines, and lines it does not
+read, such as a "Depends on" line, skipped), the status derived
 from the artifacts, a Status line that disagrees with them flagged, the issue count from a summary table,
 the release tags of a temporary repository; lint green.
 
@@ -815,6 +860,152 @@ while it is written, a `run_id` that does not match the pattern or leaves the ru
 `run` message at most once a second, the missing folder; the access test with the two routes; the import
 rule; lint green.
 
+### v0.18 — Pipeline panel
+
+**Status:** ⏳ planned.
+
+**Goal:** the owner installs or updates the delivery pipeline in the open project from a panel, with one
+button.
+
+The command of v0.13 installs the pipeline from a terminal; this phase gives it the Pipeline panel
+([features/pipeline-install.md](features/pipeline-install.md), decided 2026-12-06). The panel and the Spec
+panel of v0.19–v0.20 look as the owner's second handoff from Claude Design shows, made from
+[design/brief-update-v0_18.md](design/brief-update-v0_18.md) and adopted here. v1.1 adds onboarding to the
+panel, and v1.3 turns Install into the plugin's installation.
+
+**Tasks:**
+- The adoption of the second handoff: the owner's mocks of the Pipeline and Spec panels in their own folder
+  in `specification/design/`, and the README's notes (what each file is, where the mocks differ from UX.md
+  and which one wins). An owner step (the mocks) and a docs issue (the notes).
+- `app/server/pipeline.py`, over the pure logic of v0.13: `GET /api/pipeline`, `POST /api/pipeline/plan`
+  and `POST /api/pipeline/install`, in the shapes of CONTRACTS.md; their rows in `access.toml`. The plan is
+  written nowhere; the install takes the plan's id and the owner's choices, and refuses a plan the project
+  has outgrown (`stale_plan`) and Dev's target on a branch that is not a trial branch (`not_trial`).
+- The Pipeline panel (UC-36): the status; Install or Update; the plan in a dialog, file names as text; for
+  each skill file the owner changed, Keep, Take or Diff, the diff shown as in Commits; Confirm. Its entry in
+  the rail.
+
+**DoD:**
+- (Manual, owner) The README adopts the mocks of both panels: each file named, and each difference from
+  UX.md settled.
+- (Manual, owner) On a Stoa trial branch, Install shows the plan and writes the skills, the templates and the
+  manifest; the `/` list then shows the skills.
+- (Manual, owner) After a skill file is changed by hand in the trial worktree, Update offers Keep, Take and
+  Diff, and keeps the owner's file on Keep.
+- The routes write only what ACCESS.md lists, and an install leaves HEAD, the index and the branches as they
+  were; `uv run ruff check .` and `uv run pytest` run green.
+
+**Tests:** unit — the routes over the logic of v0.13 (the status, a plan written nowhere, an install with
+the owner's choices, `stale_plan`, `not_trial`); integration — an install through the route into a
+temporary git repository writes only the plan's files and leaves HEAD and the index unchanged; contract —
+the routes' shapes and the access test with the three routes; page — the panel's states (not installed,
+installed, an update, changed files, an incomplete configuration, an error) and the plan dialog, file names
+rendered as text, no outside request; lint green.
+
+### v0.19 — Design options
+
+**Status:** ⏳ planned.
+
+**Goal:** one design question becomes two or three worked options, a comparison, a recommendation and the
+owner's recorded choice, started from the Spec panel and written into the specification.
+
+The `design-options` skill ([features/design-options.md](features/design-options.md), placed here
+2026-12-06): a phase written in full from its outline line, a new feature placed in the roadmap, or an open
+record of the decision log decided. Fresh read-only architects each design one option; the session rates
+them on seven criteria and recommends one; the owner chooses. Its first real use is writing v1's phases in
+full, at the end of v0.
+
+**Tasks:**
+- `.claude/skills/design-options/SKILL.md`, project-independent, as the feature document gives it. The
+  method (options, gates, criteria, decision rule) and the dependency check in one file of the skill, which
+  `spec-from-concept` (v0.20) reads too.
+- `spec.features` in the configuration; the guide's **Design** section (Praxora's thresholds and order of the
+  criteria); the guide's **Writing a version** section names `/design-options vA.B`; `KEYS` and
+  `GUIDE_SECTIONS` in the contract test; CONTRACTS.md §The pipeline configuration.
+- A specification skill's run in the run monitor's log: `run.start` with the skill's steps as its plan,
+  `step.start`, `step.held` while the owner answers, `step.end`; a step's scope is `step` alone. The
+  tracker's reducer and the dashboard take such a run (CONTRACTS.md §The event log).
+- The runs routes read the open project's runs folder from its configuration (`runs.dir`), and
+  `tracking/runs/` when it has none.
+- `request_decision` takes `detail`, Markdown shown with the question (the comparison table) and rendered
+  without raw HTML; `decision_request` carries it. The log does not keep it; the design document does.
+- The Spec panel (UC-37): Design options with its target (a phase, a feature and its idea, or an open
+  record), which sends the skill's command to the chat; the run's steps as they happen; the open question
+  with its comparison, the recommended option marked, and its answer; the design document and the commit
+  when the run ends. Its entry in the rail.
+- `*-design.md` in the default groups of `.praxora/documents.yaml`; ARCHITECTURE §Delivery pipeline;
+  CLAUDE.md §Delivery workflow.
+
+**DoD:**
+- (Manual, owner) From the Spec panel, Design options on an open record gives three options that differ, a
+  comparison in which every cell has a level, a fact and its evidence, and a recommendation that names the
+  criterion that decided it; the owner's choice answers the record, and each place that names its id holds
+  the result. No file under `sources` changed.
+- (Manual, owner) Design options on v1's first outline phase writes it in full, answering the questions of
+  the guide's **Writing a version** section, and `/test-plan` then runs on it without asking for a missing
+  section.
+- (Manual, owner) The run's steps show in the Spec panel as they happen, and a step that waits for the owner
+  shows as held.
+- `uv run ruff check .` and `uv run pytest` run green.
+
+**Tests:** contract — the skill reads the configuration and names no project value; `spec.features` exists;
+the guide has a **Design** section and a skill sends the reader to it; a specification skill's events pass
+the schema; unit — the tracker's reducer over a golden specification-skill run (steps at the top, a held
+step), the runs folder from a project's configuration, `detail` carried by `decision_request`; page — the
+Spec panel's states (no run, a running step, a held step with its question, an ended run), the comparison
+rendered as Markdown without raw HTML; lint green. No automated test runs the skill: that needs a real Claude
+session, so its behaviour is the owner's check.
+
+### v0.20 — Spec from concept
+
+**Status:** ⏳ planned.
+
+**Goal:** a project's concept, in any language, becomes the specification the pipeline builds from, in
+English, from the Spec panel; the owner chooses from recommendations instead of answering questions.
+
+The `spec-from-concept` skill ([features/spec-from-concept.md](features/spec-from-concept.md), placed here
+2026-12-06): six steps, from the vision to the design brief, each ending with its diff and one commit, and
+decision tables answered at once. It is written from two runs on Stoa: the proof of concept before v0.5 and
+the owner's run after v0.13 (§Development on Stoa). The owner tries it on a Stoa branch made from the commit
+that holds only the concept: the specification, and from it the code, are generated there from scratch, and
+the branch is deleted after the trial.
+
+**Tasks:**
+- `.claude/skills/spec-from-concept/SKILL.md`, project-independent; it reads the method and the dependency
+  check of v0.19.
+- The templates of VISION, ARCHITECTURE, ROADMAP, the screens and use cases, CONTRACTS, ACCESS, DEPLOYMENT
+  (with its section for when something goes wrong) and TESTING, with Praxora's values removed, installed with
+  the pipeline (v0.13, v0.18).
+- `spec.deployment` in the configuration; CONTRACTS.md §The pipeline configuration; `KEYS` in the contract
+  test.
+- Decision tables: `request_decision` takes a table, rows that share one `group`, each with its question,
+  options and recommended option, and waits until every row is answered.
+  `POST /api/decisions/groups/{group}/answer` answers a whole table at once; its row in `access.toml`.
+- The Spec panel (UC-38, UC-39): Spec from concept with the concept files, which sends the skill's command
+  to the chat; the steps as they happen, each with its commit; the open table with every row's
+  recommendation, Accept all, and a change per row.
+- ARCHITECTURE §Specification flow takes the skill's steps; v2's Spec panel extends this one.
+- `owner-trial` takes `--base <ref>`: the trial branch is made from that ref instead of the configuration's
+  base branch.
+
+**DoD:**
+- (Manual, owner) On a Stoa branch made from the commit that holds only the concept, Spec from concept
+  writes, in English, VISION, ARCHITECTURE with the contracts, access, deployment and testing documents, the
+  use cases, ROADMAP with its first version's phases in full, the design brief, and the configuration and
+  the guide; the concept is in the frozen folder; `/test-plan` runs on the first phase and
+  `/generate-issues` decomposes it.
+- (Manual, owner) Outside Step 1's constraints, every question was a row of a decision table, and Accept
+  all answered a whole table at once.
+- (Manual, owner) The check of Step 4 ran before the roadmap was written, and the dependency check before
+  each of its levels.
+- `uv run ruff check .` and `uv run pytest` run green.
+
+**Tests:** contract — the skill and the templates name no Praxora value; the configuration has
+`spec.deployment`; the group route's shape and the access test with it; unit — a table request waits for
+every row, a group answered whole and with changed rows, a row that is not open refused, `DECISIONS.md`
+after a group; page — the table with its recommendations, Accept all and a changed row, rendered as text;
+lint green. No automated test runs the skill; its behaviour is the owner's check.
+
 ---
 
 ## v1 — Pipeline plugin
@@ -833,12 +1024,15 @@ plugin, with no skill file edited for either project.
 
 **What it delivers:**
 - The plugin: the delivery skills (`generate-issues` with its reconcile step, `upload-issues`,
-  `execute-issues`, `review-and-fix-issues`, `release-version`, `harden-findings`, `ship-phase`) and the
-  testing skills of v0.2 (`test-plan`, `owner-trial`, `test-audit`), and the run monitor of v0.4 (the
-  tracker, the hooks and the dashboard).
+  `execute-issues`, `review-and-fix-issues`, `release-version`, `harden-findings`, `ship-phase`), the
+  testing skills of v0.2 (`test-plan`, `owner-trial`, `test-audit`), the `decision` skill with the decision
+  log of v0.3 (`tracking/decisions/`), the specification skills (`design-options` of v0.19,
+  `spec-from-concept` of v0.20, `onboard-project` of v1.1), and the run monitor of v0.4 (the tracker, the
+  hooks and the dashboard).
 - The project configuration of v0.2 as the plugin's contract (issue prefix, gate commands, source
-  directories, spec paths, the implementation folder, the runs folder, the trial project for the owner's
-  checks, the number of forks `execute-issues` runs at once), with what the plugin adds to it.
+  directories, spec paths, the implementation folder, the decision log's paths and command, the runs folder,
+  the trial project for the owner's checks, the number of forks `execute-issues` runs at once), with what the
+  plugin adds to it.
 - Praxora's and Stoa's own `.claude/skills/` replaced by the plugin and one configuration file each.
 - The pipeline started from Praxora's chat as a slash command; its results show in the Documents (v0.14)
   and Roadmap (v0.16) panels from files and tags, and its runs in the Run panel (v0.17), from the runs
@@ -852,12 +1046,20 @@ skills' own waves of forks are already in the skills); a pipeline runner of its 
 
 **Phases** (an outline; each phase is written in full, with Goal, Tasks, DoD and Tests, before the version
 starts):
-- v1.1 — Configuration: the v0.2 configuration and guide checked against a second project's needs, and the
-  values the plugin adds (the run monitor's hooks and folder).
-- v1.2 — The plugin: the skills packaged as one plugin, installed for Praxora and loaded by its chat
-  sessions through the project settings; a change to a skill measured by a pipeline run on a small fixture
-  project, with the real model and outside the gates (docs/TESTING-GUIDANCE.md G11).
-- v1.3 — Stoa on the plugin: Stoa's configuration and one Stoa phase shipped from the plugin.
+- v1.1 — Onboarding: the `onboard-project` skill, which assesses a project against what the pipeline needs
+  and adapts it ([features/project-onboarding.md](features/project-onboarding.md), placed here 2026-12-06),
+  with its part of the Pipeline panel: Onboard, the readiness table and the run's log. Its `--assess` on
+  matrix-agora gives v1.2 a second project's needs.
+- v1.2 — Configuration: the v0.2 configuration and guide checked against those needs, and the values the
+  plugin adds (the run monitor's hooks and folder).
+- v1.3 — The plugin: the skills packaged as one plugin, installed for Praxora and loaded by its chat
+  sessions through the project settings; the Pipeline panel's Install (v0.18) and `praxora pipeline install`
+  install it in a project and remove the copies of v0.13 that are unchanged
+  ([features/pipeline-install.md](features/pipeline-install.md) §From v1.3); a change to a skill measured by
+  a pipeline run on a small fixture project, with the real model and outside the gates
+  (docs/TESTING-GUIDANCE.md G11).
+- v1.4 — Stoa on the plugin: Stoa's copies of v0.13 replaced by the plugin, and one Stoa phase shipped from
+  the plugin.
 
 Depends on: v0.
 
@@ -875,18 +1077,18 @@ intake answers as decision records with the decision tracker (v4).
 their repositories, with no manual input.
 
 **What it delivers:**
-- The flow model: the steps (intake, mission, architecture, roadmap, feature documents, approval, change,
-  reconcile) and the documents of each, taken from the spec paths in the project configuration (v1), so
-  that Lumi's layout (`MISSION.md`) and Praxora's (`VISION.md`) both show.
-- The Spec panel: the flow step by step; for each document whether it exists, when it last changed and by
-  which commit, with links to Documents and Commits.
+- The flow model: the steps of ARCHITECTURE §Specification flow (those of `spec-from-concept` since v0.20, then
+  approval, change and reconcile) and the documents of each, taken from the spec paths in the project
+  configuration (v1), so that Lumi's layout (`MISSION.md`) and Praxora's (`VISION.md`) both show.
+- The Spec panel of v0.19–v0.20 extended: the flow step by step; for each document whether it exists, when
+  it last changed and by which commit, with links to Documents and Commits.
 - The reconcile record per phase: whether the spec was reconciled with the code before the phase, taken
   from the issues file's reconcile notes.
 - Read-only, from files and git only, like the execution tracker (v0.16); a change reaches it through the
   update notice.
 
 **Out of scope for v2:** which step runs now (v3); every status, the approvals, the approval gate, change
-proposals and the spec authoring skills (v4).
+proposals and the guided intake (v4).
 
 **Phases** (an outline; each phase is written in full, with Goal, Tasks, DoD and Tests, before the version
 starts):
@@ -959,8 +1161,8 @@ documents approved.
   type (functional, tests, contract, gates, manual).
 - The release gate: a phase is not released while any criterion is neither verified nor waived; a waiver
   is an owner decision.
-- The statuses of the specification flow: the spec authoring skills (the guided intake, one topic at a
-  time, each answer a decision record), each document's approval as a decision, the approval gate
+- The statuses of the specification flow: the specification skills of v0.19–v0.20 extended (decided
+  2026-12-06), each answer a decision event, each document's approval as a decision, the approval gate
   (nothing is built from an unapproved spec), and change proposals with a diff, a reason and a status.
 - The two-way interface: the open queue with one-click answers and the searchable history; the
   Validation panel; the statuses in the Spec panel.

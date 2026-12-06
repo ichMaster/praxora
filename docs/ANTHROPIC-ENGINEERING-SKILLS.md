@@ -168,7 +168,7 @@ the plugin comes from the account, and a project setting may not reach it.
 | P5 The backlog as decisions | `guide.md` §Writing a version | Done 2026-12-06; first used before v1 is written |
 | P6 Architecture by hand; the version questions in the guide | `guide.md` §Writing a version | The guide section: done 2026-12-06. `architecture`: when a question is decided |
 | P7 The second review | `review-and-fix-issues` | When the owner wants it; try it on one phase first |
-| P8 No dependency | The v1 plugin | v1.2 |
+| P8 No dependency | The v1 plugin | v1.3 |
 | P9 Descriptions | The project skills' front matter | If the wrong skill is picked in practice |
 
 ## 4. Anthropic's other plugins for development
@@ -228,7 +228,7 @@ The verdicts:
 | 10 | `claude-code-setup` | One skill that reads a repository and suggests hooks, skills, MCP servers and subagents | **Use, once.** Its list is a check of the pipeline from outside; nothing is applied without the owner. |
 | 11 | `claude-md-management` | An audit of `CLAUDE.md` and `/revise-claude-md`, which records what a session learned | **With care.** `CLAUDE.md` follows the project's own rules and is updated by `release-version`. Use the audit, and make the changes by hand. |
 | 12 | `hookify` | Hooks from rules written in Markdown or found in a conversation; hooks on `PreToolUse`, `PostToolUse`, `Stop`, `UserPromptSubmit` | **With care.** It could enforce the pipeline's "never" rules: no `git reset --hard` beyond the one allowed case, no `git clean`, no printing `.env`. It shares events with the run monitor's hooks, and by P8 such rules belong in the v1 plugin itself (P14). |
-| 13 | `plugin-dev` | Seven skills (plugin structure, hooks, commands, agents, skills, MCP, settings), agents `plugin-validator`, `skill-reviewer`, `agent-creator`, the command `/create-plugin` | **Later, v1.2.** `plugin-validator` on the packaged pipeline plugin, `skill-reviewer` on its skills, the hook skill for packaging the run monitor's hooks (P12). |
+| 13 | `plugin-dev` | Seven skills (plugin structure, hooks, commands, agents, skills, MCP, settings), agents `plugin-validator`, `skill-reviewer`, `agent-creator`, the command `/create-plugin` | **Later, v1.3.** `plugin-validator` on the packaged pipeline plugin, `skill-reviewer` on its skills, the hook skill for packaging the run monitor's hooks (P12). |
 | 14 | `skill-creator` | Creating and improving skills, and measuring them with evals and repeated runs | **Later, v1.** Already available here as `anthropic-skills:skill-creator`. Its evals are a way to measure a skill change ([TESTING-GUIDANCE.md](TESTING-GUIDANCE.md) G11, P12). |
 
 **Building on Claude**
@@ -294,7 +294,7 @@ after v0.5 and after v0.6, and give its findings to `review-and-fix-issues` as a
 phase's diff in the review, and `pr-test-analyzer` before `test-audit`. As with P7, they are opt-in, and each
 finding is checked and merged into the skill's own document; neither agent replaces a step.
 
-**P12. `plugin-dev` and `skill-creator` for v1.** In v1.2, run `plugin-validator` on the packaged pipeline
+**P12. `plugin-dev` and `skill-creator` for v1.** In v1.3, run `plugin-validator` on the packaged pipeline
 plugin and `skill-reviewer` on each of its skills. When skill changes are measured (G11), use
 `skill-creator`'s evals.
 

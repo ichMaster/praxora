@@ -21,6 +21,9 @@ What each route and socket of the server may write, and which git operations it 
   working tree stay as they were. `clone`: `git clone` into a new folder of the projects folder, then read
   commands in it. `any`: every git command. No route changes the git state of an existing repository; only the
   chat and the terminals may.
+- **The pipeline command** (v0.13). `praxora pipeline install` is not a route: it runs in a terminal, or
+  through the chat. It writes what `POST /api/pipeline/install` may write, under the same rules, and runs git
+  `read` only.
 - **Changing the table** is a contract change (ARCHITECTURE.md §Contracts): this document,
   `access.toml` and the test change in the same commit. A new route or socket is added here before it is
   built.
@@ -49,7 +52,10 @@ What each route and socket of the server may write, and which git operations it 
 | `GET /api/decisions` | v0.15 | nothing | none | |
 | `POST /api/decisions`, `POST /api/decisions/{id}/answer` | v0.15 | `.praxora/decisions.jsonl` (append only), `specification/DECISIONS.md` (regenerated) | none | Praxora never commits them |
 | `GET /api/roadmap` | v0.16 | nothing | read | the release tags |
-| `GET /api/runs`, `GET /api/runs/{run_id}` | v0.17 | nothing | none | read the runs folder: `tracking/runs/`, from v1 the folder the plugin's configuration names |
+| `GET /api/runs`, `GET /api/runs/{run_id}` | v0.17 | nothing | none | read the runs folder: `tracking/runs/`; from v0.19 the folder the open project's configuration names (`runs.dir`) |
+| `GET /api/pipeline`, `POST /api/pipeline/plan` | v0.18 | nothing | read | the status and the plan; the current branch for Dev's trial rule |
+| `POST /api/pipeline/install` | v0.18 | `.claude/skills/<a pipeline skill>/**`, `.claude/pipeline/installed.json`; `.claude/pipeline/config.yaml` and `.claude/pipeline/guide.md` only when absent | read | only the files of the confirmed plan; never a skill of the project's own; Praxora never commits them |
+| `POST /api/decisions/groups/{group}/answer` | v0.20 | `.praxora/decisions.jsonl` (append only), `specification/DECISIONS.md` (regenerated) | none | a decision table answered at once |
 | `WS /ws/chat` | v0.6 | anything | any | the agent's tools and its subagents', after the owner's approval or under the chosen permission mode, bypass permissions included; a rule the owner keeps for the project lands in `.claude/settings.local.json`, written by the CLI; from v0.15 also the decision tools, which write the two decision files |
 | `WS /ws/term/{id}` | v0.10 | anything | any | a real shell with the user's rights (from v6.1 in the environment's container on the Linux box) |
 
