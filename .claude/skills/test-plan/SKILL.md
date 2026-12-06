@@ -43,7 +43,8 @@ Under `/ship-phase` it runs before `/generate-issues` for each phase from `phase
 ### Step 0: Read the inputs
 
 1. **The phase.** Normalize the argument to `vA.B`. It must be a `### vA.B` heading in the roadmap with Goal,
-   Tasks, DoD and Tests. A phase that is only an outline line is not written yet: say so and stop.
+   Tasks, DoD and Tests. A phase that is only an outline line is not written yet: say so and stop (the guide's
+   **Writing a version** section says what writing it answers).
 2. **What to test:**
    - the roadmap §vA.B: its Tasks, its DoD (the **Manual (owner)** items included) and its Tests line;
    - the contracts the phase adds or changes, in the architecture's §Contracts and in the contracts document;

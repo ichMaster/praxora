@@ -32,7 +32,6 @@ spec:
   testing: specification/TESTING.md             # the testing strategy
   design: specification/design/                 # the approved design handoff
   implementation: specification/implementation/ # the per-phase documents the skills write
-  friction: docs/FRICTION.md                    # gaps found in daily use
   frozen:                                       # never updated, never a source of truth
     - specification/history/
 
@@ -71,7 +70,7 @@ release:
   lock: uv lock                 # run after the bump, so the lock records the new version
   installed:                    # the owner's installed release; moving it is always the owner's step
     name: Stable
-    from: 0.6.0                 # the first release that becomes it
+    from: 0.7.0                 # the first release that becomes it
     install: uv tool install --force git+ssh://git@github.com/ichMaster/praxora@v{version}
 
 trial:                          # the owner's trial of a build: a throwaway branch of the trial project
@@ -83,8 +82,8 @@ trial:                          # the owner's trial of a build: a throwaway bran
     file: ~/.praxora/config.toml
     key: projects_dir
     default: ~/praxora-projects
-  phases: v0.4-v0.15            # the phases whose owner checks run on a trial branch of the trial project
+  phases: v0.5-v0.16            # the phases whose owner checks run on a trial branch of the trial project
   start: uv run praxora         # how the owner starts the build to try, then opens the trial worktree in it
 
 runs:
-  dir: tracking/runs            # the run monitor's logs (from v0.3), gitignored
+  dir: tracking/runs            # the run monitor's logs (from v0.4), gitignored

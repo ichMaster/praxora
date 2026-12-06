@@ -19,6 +19,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the build file, and its lock | `release.manifest`, whose project version is bumped; `release.lock`, run after it |
 | the installed release | `release.installed`: its `name`, the first release that becomes it (`from`), and the `install` command with `{version}` |
 | the roadmap, the execution reports | `spec.roadmap`; `vA.B-execution-report.md` in the folder `spec.implementation` |
+| the bug logs | every `vA.B-bugs.md` in the folder `spec.implementation` |
 | the branch releases are made on | `project.default_branch` |
 
 The guide (`project.guide`), section **Release**, has the project's own release notes.
@@ -65,7 +66,12 @@ that calls it, is that confirmation.
 1. Collect the commits since the last tag (`git log --oneline <tag>..HEAD`), or all commits if there is no
    tag.
 2. Summarize them as concise bullets: group related commits and reference the phase and the issue ids.
-3. Show the changelog to the user and ask for confirmation; under `/ship-phase` or
+3. **Fixed bugs:** every open bug of the bug logs whose fix is among these commits gets a bullet with its id
+   and title; in its block, set the release that fixes it to this version and its status to `fixed`.
+4. **Format changes:** if a commit changed the format of a file the contracts document (`spec.contracts`)
+   defines, add a bullet `Format change: <file>`, so that a return to the previous release knows it may not
+   read that file.
+5. Show the changelog to the user and ask for confirmation; under `/ship-phase` or
    `/harden-findings --release`, show it without asking.
 
 ### Step 3: Update the version files
@@ -101,7 +107,7 @@ Touch only files that exist, except the version file and the release notes, whic
 ### Step 4: Commit
 
 Stage only the version files that **exist**: the version file, the release notes, `README.md`, `CLAUDE.md`,
-the roadmap, the build file and its lock file. `git add` is fatal on a pathspec that matches nothing:
+the roadmap, the build file and its lock file, and the bug logs Step 2 changed. `git add` is fatal on a pathspec that matches nothing:
 
 ```bash
 for f in <the files above>; do
@@ -146,8 +152,10 @@ Without a remote, say that the release is local only.
 From `release.installed.from` on, every release, a patch included, is the new installed release
 (`release.installed.name`): the version the owner uses for real work. Say so in the report. Moving the owner's
 installed copy to the new tag is the owner's step; never run it yourself. Print `release.installed.install`
-for the owner, with `{version}` filled in, and any note of the guide's **Release** section. Before that
-release there is no installed release; without a `release.installed` entry there is none at all.
+for the owner, with `{version}` filled in, and any note of the guide's **Release** section. When an earlier
+release was already installed, print the same command with that release's version too, as the way back,
+with the `Format change:` bullets of this release next to it. Before `release.installed.from` there is no
+installed release; without a `release.installed` entry there is none at all.
 
 ### Step 8: Report
 
@@ -158,6 +166,7 @@ Released v<version>
   Tag:       v<version>
   Pushed:    yes / no (no remote)
   Installed: v<version> is the new {installed name} / none yet
+  Way back:  <the install command with the previous installed version> / none (first installed release)
   Files updated:
     - the version file
     - the build file, its lock
@@ -174,7 +183,8 @@ Released v<version>
   manual DoD confirmed by the owner (or explicitly waived, and noted).
 - **Annotated tags only** (`git tag -a`).
 - **Version metadata only.** This skill touches the version file, the build file and its lock, the release
-  notes, `README.md`, CLAUDE.md's status line and the phase's Status in the roadmap, never application code.
+  notes, `README.md`, CLAUDE.md's status line, the phase's Status in the roadmap and the fixed bugs' status,
+  never application code.
 - **Confirm the changelog** when it is auto-generated, except under `/ship-phase` or
   `/harden-findings --release`.
 - **Plain-text release notes.**

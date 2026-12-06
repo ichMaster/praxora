@@ -17,8 +17,8 @@ The recommendations and the results live in **one document**.
 
 Under `/ship-phase` it runs **after** the owner has tried the phase build (the order: build → the owner's
 trial → test audit → review and fixes → release). A finding from the owner's trial, a finding of the phase's
-test audit (the Audit section of `vA.B-testing.md`, from `phases.testing_from`), or a line in the friction log,
-is an input to the review; a friction line it fixes is marked with the fix commit. The fixes ship with the
+test audit (the Audit section of `vA.B-testing.md`, from `phases.testing_from`), or an open bug given to this phase in a bug
+log, is an input to the review; a bug it fixes is marked with the fix commit. The fixes ship with the
 release, never on their own.
 
 This skill fixes only small, in-scope, high-value findings. It **never** bumps the version or cuts a
@@ -35,7 +35,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | `{impl}` | `spec.implementation`, the folder of the per-phase documents |
 | the gates | every command in `gates` |
 | the roadmap, the architecture, the contracts document | `spec.roadmap`, `spec.architecture`, `spec.contracts` |
-| the friction log | `spec.friction` |
+| the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the version file | `release.version_file` |
 
 The guide (`project.guide`): section **Review** is the project's checklist, its typical FIX NOW findings, its
@@ -93,7 +93,8 @@ that instead of treating it as new.
 ### Step 2: Write the recommendations document (the plan)
 
 Write **one** doc at `{impl}<scope>-code-review.md`, e.g. `vA.B-code-review.md`, `<component>-code-review.md`,
-or `branch-code-review.md` for the whole tree. Include:
+or `branch-YYYY-MM-DD-code-review.md` for the whole tree, dated so that a later whole-tree review keeps the
+earlier one. Include:
 
 - a header: date, reviewer, **scope**, method;
 - a **criticality-ranked summary table**: `# | Severity | Finding | Recommendation | Status`.

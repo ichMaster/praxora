@@ -26,7 +26,7 @@ testing skills write. ARCHITECTURE.md §Testing and CI is the summary of this do
   without a condition and the real clock, and the fix removes the cause.
 - **Size, not speed.** A test checks behaviour at a size, never how long something takes. The size is the
   smallest that shows the behaviour, usually a limit of CONTRACTS.md plus one. Speed is the owner's
-  observation, written in `docs/FRICTION.md` when it is a problem.
+  observation, written as a bug in the release's bug log when it is a problem.
 - **Not in the gates:**
   - a test against the real Agent SDK, even one marked and deselected by default: it is a skipped test under
     another name (recording a session is a separate command, §What is faked);
@@ -41,18 +41,19 @@ testing skills write. ARCHITECTURE.md §Testing and CI is the summary of this do
 
 | Layer | What it covers | How it runs | From |
 |---|---|---|---|
-| Unit | The pure logic, on plain data: path resolution, the clone URL check, ignore rules, the git output parsers, the change set, the chat message mapping, the permission round-trip, the fuzzy file search, document grouping, decision records, the roadmap parser, the run state | A function call; no server, no browser | v0.4 |
-| Contract | The seams of ARCHITECTURE.md §Contracts: each route's and socket message's shape against its example in CONTRACTS.md, the launch token rule, the access table (`access.toml` = ACCESS.md = the real routes), the file formats, the pipeline configuration (v0.2), the fake SDK client against the real one (v0.5) | The server in-process (FastAPI's `TestClient`); a file read against its format | v0.2 |
-| Integration | The server against a temporary git repository and a temporary projects folder: a route end to end, the file index and the change set, the terminals, the chat over the fake SDK client | `TestClient`, or uvicorn on port 0 where a real socket or process matters (`app/main.py`, the terminals) | v0.4 |
-| Page | The page in a real browser: every screen and state renders without an error; what the page does on a click; what it must never do: raw HTML from data, a request outside its own files or the server | Playwright (pytest-playwright) in the installed Chrome; the static page from the file now, the page served on port 0 from v0.4 | v0.2 |
+| Unit | The pure logic, on plain data: path resolution, the clone URL check, ignore rules, the git output parsers, the change set, the chat message mapping, the permission round-trip, the fuzzy file search, document grouping, decision records, the roadmap parser, the run state | A function call; no server, no browser | v0.5 |
+| Contract | The seams of ARCHITECTURE.md §Contracts: each route's and socket message's shape against its example in CONTRACTS.md, the launch token rule, the access table (`access.toml` = ACCESS.md = the real routes), the file formats, the pipeline configuration (v0.2), the fake SDK client against the real one (v0.6) | The server in-process (FastAPI's `TestClient`); a file read against its format | v0.2 |
+| Integration | The server against a temporary git repository and a temporary projects folder: a route end to end, the file index and the change set, the terminals, the chat over the fake SDK client | `TestClient`, or uvicorn on port 0 where a real socket or process matters (`app/main.py`, the terminals) | v0.5 |
+| Page | The page in a real browser: every screen and state renders without an error; what the page does on a click; what it must never do: raw HTML from data, a request outside its own files or the server | Playwright (pytest-playwright) in the installed Chrome; the static page from the file now, the page served on port 0 from v0.5 | v0.2 |
 | Owner | What needs the running application, a real Claude session or Stoa, and the page's look against the design handoff | The owner, on a Stoa trial branch (§The owner's checks and the trial) | v0.1 |
 
-The tracking code of v0.3 (`tracking/`) is tested in the same layers: unit tests for the event schema, the
-redaction and the reducer, and integration tests for the hooks and the dashboard.
+The tracking code (`tracking/`) is tested in the same layers: unit tests for the decision log (v0.3) and
+for the event schema, the redaction and the reducer (v0.4), and integration tests for the hooks and the
+dashboard (v0.4).
 
 ## What is faked
 
-- **The Agent SDK** (from v0.5): a fake client, `tests/fakes/sdk.py`, with the same methods as
+- **The Agent SDK** (from v0.6): a fake client, `tests/fakes/sdk.py`, with the same methods as
   `ClaudeSDKClient` that the chat uses: `connect`, `query`, `receive_response`, `interrupt`,
   `set_permission_mode`, `set_model` and the rest. It replays a script of messages (`system/init` with
   `apiKeySource`, partial messages, tool uses, results) and calls the permission callback where the script
@@ -70,30 +71,30 @@ redaction and the reducer, and integration tests for the hooks and the dashboard
 
     | Script | What the fake plays | From |
     |---|---|---|
-    | `stream_cut` | The stream stops in the middle of a turn, with no `turn_end` and no result message | v0.5 |
-    | `raises_mid_turn` | The client raises during `receive_response`, after some deltas | v0.5 |
-    | `connect_fails` | `connect` raises | v0.5 |
-    | `no_init` | `connect` succeeds, but `system/init` never arrives | v0.5 |
-    | `api_key` | `system/init` reports an `apiKeySource` other than `none` | v0.5 |
-    | `limit_mid_turn` | The usage limit is reached in the middle of a turn | v0.5 |
-    | `odd_tool_input` | A tool call whose input the page cannot show in short form: empty, very long, not JSON-like | v0.6 |
-    | `stop_while_pending` | The owner stops the turn while a tool call or a permission request is pending | v0.10 |
+    | `stream_cut` | The stream stops in the middle of a turn, with no `turn_end` and no result message | v0.6 |
+    | `raises_mid_turn` | The client raises during `receive_response`, after some deltas | v0.6 |
+    | `connect_fails` | `connect` raises | v0.6 |
+    | `no_init` | `connect` succeeds, but `system/init` never arrives | v0.6 |
+    | `api_key` | `system/init` reports an `apiKeySource` other than `none` | v0.6 |
+    | `limit_mid_turn` | The usage limit is reached in the middle of a turn | v0.6 |
+    | `odd_tool_input` | A tool call whose input the page cannot show in short form: empty, very long, not JSON-like | v0.7 |
+    | `stop_while_pending` | The owner stops the turn while a tool call or a permission request is pending | v0.11 |
 
-  - **Recorded scripts** (from v0.6). A recording command, run by the owner and never by a gate, starts a
+  - **Recorded scripts** (from v0.7). A recording command, run by the owner and never by a gate, starts a
     real session on a small sample project kept for it (never Stoa, so no project's content enters this
     repository) and writes the SDK messages it receives to a script file, with absolute paths replaced by a
     placeholder and the session id dropped. The owner reads the file before it is committed. The scripts are
     recorded again on each SDK upgrade.
-  - **Regressions from real use** (from v0.6). When a chat failure seen in daily use goes into
-    `docs/FRICTION.md`, its fix adds the session's messages as a script and a test that replays it.
-- **GitHub** (from v0.4): a local bare repository stands in for the clone source. The test's own git
+  - **Regressions from real use** (from v0.7). When a chat failure seen in daily use is written as a
+    bug (`vA.B-bugs.md`), its fix adds the session's messages as a script and a test that replays it.
+- **GitHub** (from v0.5): a local bare repository stands in for the clone source. The test's own git
   configuration (inside `isolated_home`) maps `https://github.com/` to it with `url.<path>.insteadOf`, so
   the clone route sees a real GitHub URL, the URL check runs as it does for the owner, and git clones from
   the local repository.
 - **The clock:** code that needs the time takes it from a parameter (`now: Callable[[], datetime]`), and a
   test passes a fixed clock. No test sleeps to wait for something; it waits for the condition with a
   timeout.
-- **Never faked:** the git CLI, the file system, the PTY (v0.9) and the browser.
+- **Never faked:** the git CLI, the file system, the PTY (v0.10) and the browser.
 
 ## The shared fixtures
 
@@ -111,7 +112,7 @@ In `tests/page/conftest.py` (v0.2):
 | Fixture | Gives |
 |---|---|
 | `browser_type_launch_args` | The installed Chrome (`channel="chrome"`) when it exists, else Playwright's Chromium; `--browser-channel` overrides it. |
-| `open_page` | `open_page(query) → Loaded`: loads `app/web/index.html?<query>` and waits for the window. `Loaded` holds `page`, `errors` (console errors and uncaught page errors) and `outside_requests` (every request, and every WebSocket, for anything outside `app/web/`). From v0.4 it opens the page from the server. |
+| `open_page` | `open_page(query) → Loaded`: loads `app/web/index.html?<query>` and waits for the window. `Loaded` holds `page`, `errors` (console errors and uncaught page errors) and `outside_requests` (every request, and every WebSocket, for anything outside `app/web/`). From v0.5 it opens the page from the server. |
 
 **Adding a fixture:**
 - A fixture used by one test file stays in that file.
@@ -119,12 +120,12 @@ In `tests/page/conftest.py` (v0.2):
 - A fixture used across folders goes into `tests/conftest.py`.
 
 A shared fixture is added to the tables above in the same commit. Planned fixtures, each added by its phase:
-- `server` (v0.4): the app with a projects folder and a token, and a `TestClient` that sends the token;
-- `github_remote` (v0.4): the bare repository and the `insteadOf` mapping;
-- `hostile_repo` (v0.4): a git repository whose folder name, file names, file content, commit message,
+- `server` (v0.5): the app with a projects folder and a token, and a `TestClient` that sends the token;
+- `github_remote` (v0.5): the bare repository and the `insteadOf` mapping;
+- `hostile_repo` (v0.5): a git repository whose folder name, file names, file content, commit message,
   author, branch and tag hold the hostile strings of `tests/hostile.py` (§How the page is tested), where git
   and the file system accept the characters;
-- `fake_sdk` (v0.5): the fake client, with a script loaded by name from `tests/fakes/scripts/`.
+- `fake_sdk` (v0.6): the fake client, with a script loaded by name from `tests/fakes/scripts/`.
 
 ## Where tests live and how they are named
 
@@ -132,17 +133,17 @@ A shared fixture is added to the tables above in the same commit. Planned fixtur
 tests/
   conftest.py               # the shared fixtures
   test_fixtures.py          # the shared fixtures themselves
-  hostile.py                # the hostile strings the page tests render (v0.4)
-  server/test_<module>.py   # unit and integration tests of app/server/<module>.py (v0.4 on)
+  hostile.py                # the hostile strings the page tests render (v0.5)
+  server/test_<module>.py   # unit and integration tests of app/server/<module>.py (v0.5 on)
   contract/test_<contract>.py   # one file per contract of ARCHITECTURE.md §Contracts (v0.2 on:
                             # test_pipeline_config.py)
   page/
     conftest.py             # the page fixtures
     test_static_page.py     # every screen and state renders; nothing remote (v0.2)
-    test_<panel>.py         # one panel's behaviour (v0.4 on)
-  tracking/test_<module>.py # the run monitor (v0.3)
-  fakes/                    # the fakes: sdk.py and scripts/<name>.json (v0.5)
-  test_main.py              # app/main.py: the one process, the window, the shutdown (v0.4)
+    test_<panel>.py         # one panel's behaviour (v0.5 on)
+  tracking/test_<module>.py # the decision log (v0.3), the run monitor (v0.4)
+  fakes/                    # the fakes: sdk.py and scripts/<name>.json (v0.6)
+  test_main.py              # app/main.py: the one process, the window, the shutdown (v0.5)
 ```
 
 - Test names say the behaviour, not the function: `test_a_url_that_is_not_githubs_is_refused`, not
@@ -173,24 +174,24 @@ tests/
   - a click does what UX.md says;
   - the page never puts data into the DOM as HTML;
   - the page never loads anything from outside its own files or the server.
-- **The static page** (v0.1–v0.3) is opened from the file; `test_static_page.py` loads every state of
+- **The static page** (v0.1–v0.4) is opened from the file; `test_static_page.py` loads every state of
   every panel, every docked layout and the window switches. The panels' states come from the page itself
   (`PX.panels[id].states`), so a new state is tested without changing the test.
-- **From v0.4** the same fixtures open the page from the server on port 0, with the token in the URL
+- **From v0.5** the same fixtures open the page from the server on port 0, with the token in the URL
   fragment. A panel's behaviour gets its own `test_<panel>.py`.
-- **The v0.1 review's findings** that v0.4 fixes are tested in this layer:
+- **The v0.1 review's findings** that v0.5 fixes are tested in this layer:
   - typed text, focus and scroll positions survive a repaint (finding 1);
   - `h()` refuses a string handler and an unsafe URL (finding 2);
   - the page has no inline script under the server's CSP (finding 3).
-- **Hostile content** (from v0.4; each panel in its own phase). One set of strings, `tests/hostile.py`, written
-  to break the rule that data is never rendered as HTML, served through `hostile_repo` and, from v0.5, through
+- **Hostile content** (from v0.5; each panel in its own phase). One set of strings, `tests/hostile.py`, written
+  to break the rule that data is never rendered as HTML, served through `hostile_repo` and, from v0.6, through
   the fake SDK:
   - a project, folder and file name with `<img src=x onerror=alert(1)>`;
   - file content and a diff with `<script>` and `</textarea>`;
   - Markdown with raw HTML, a `javascript:` link and an image with an `onerror` attribute;
   - a commit message, an author name, a branch name and a tag name with HTML;
-  - an agent reply, a tool input and a tool result with HTML (v0.5, v0.6);
-  - terminal output with escape sequences that set the window title or write a link (v0.9).
+  - an agent reply, a tool input and a tool result with HTML (v0.6, v0.7);
+  - terminal output with escape sequences that set the window title or write a link (v0.10).
 
   Each panel's page test renders them and checks that no element was created from them, no dialog opened and
   no request left the page and the server.
@@ -212,11 +213,11 @@ first list, so only a new one counts. The result goes into the trial's Cleanup l
 | Phases | Where the owner tries the build |
 |---|---|
 | v0.1 | The static page, opened from the file in a browser, next to the handoff. |
-| v0.2, v0.3 | No application to try: the owner checks TESTING.md and the testing skills (v0.2), and the run monitor's dashboard (v0.3). |
-| v0.4–v0.15 | Dev (`uv run praxora`) on a Stoa trial branch. |
-| v0.16 | Dev with this repository open, on its own pipeline runs. |
+| v0.2–v0.4 | No application to try: the owner checks TESTING.md and the testing skills (v0.2), the decision log (v0.3) and the run monitor's dashboard (v0.4). |
+| v0.5–v0.16 | Dev (`uv run praxora`) on a Stoa trial branch. |
+| v0.17 | Dev with this repository open, on its own pipeline runs. |
 
-**The trial on Stoa** (v0.4–v0.15), run by `owner-trial`. The skill takes the trial project, its branches,
+**The trial on Stoa** (v0.5–v0.16), run by `owner-trial`. The skill takes the trial project, its branches,
 the projects folder and the phases from the `trial` section of `.claude/pipeline/config.yaml`, so it tries a
 build on any project of the projects folder (`--project`); for Praxora the values are these:
 1. Stoa is in the projects folder (`projects_dir` in `~/.praxora/config.toml`; on the owner's Mac,

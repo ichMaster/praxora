@@ -39,7 +39,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `not_found` | 404 | the project, path, commit, terminal, session, decision or run does not exist |
   | `project_open` | 409 | opening a project while one is open, without the owner's confirmation |
   | `turn_running` | 409 | an action that needs the chat to be idle |
-  | `too_large` | 413 | an attachment over its limit (v0.12) |
+  | `too_large` | 413 | an attachment over its limit (v0.13) |
   | `exists` | 409 | a clone into a folder that exists |
   | `git_failed` | 502 | git exited with an error; `message` carries its output |
   | `sdk_failed` | 502 | the Agent SDK failed |
@@ -53,7 +53,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
 
 ## HTTP routes
 
-### `GET /api/projects` (v0.4)
+### `GET /api/projects` (v0.5)
 
 ```json
 {
@@ -75,7 +75,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
 - `environment` is `"stable"` or `"dev"` from v6.1, `null` before.
 - `open` is the open project's name, or `null`.
 
-### `POST /api/projects/clone` (v0.4)
+### `POST /api/projects/clone` (v0.5)
 
 Request: `{"url": "https://github.com/owner/repo.git"}`. An SSH URL (`git@github.com:owner/repo.git`)
 works too. The folder takes the repository's name.
@@ -88,7 +88,7 @@ Errors:
 - a missing projects folder is created first, and is not an error;
 - `git_failed`: the clone itself failed.
 
-### `POST /api/projects/open` (v0.4; v6.1)
+### `POST /api/projects/open` (v0.5; v6.1)
 
 Request: `{"name": "stoa", "confirm": false}`.
 
@@ -99,7 +99,7 @@ Request: `{"name": "stoa", "confirm": false}`.
 
 Response: the `GET /api/project` object.
 
-### `GET /api/project` (v0.4)
+### `GET /api/project` (v0.5)
 
 ```json
 {"name": "stoa", "root": "/Users/owner/praxora-projects/stoa", "branch": "main", "head": "3f2c1a9…", "environment": null}
@@ -107,7 +107,7 @@ Response: the `GET /api/project` object.
 
 `branch` is `null` on a detached HEAD, and `head` is `null` in a repository with no commit.
 
-### Settings (v0.4)
+### Settings (v0.5)
 
 `GET /api/settings` answers Praxora's settings; `PUT /api/settings` takes the same object, keeps it in
 `~/.praxora/settings.json` (§Files) and answers it. Both work before a project is open.
@@ -119,7 +119,7 @@ Response: the `GET /api/project` object.
 - **`theme`:** `system` (follow the system's appearance), `light` or `dark`; any other value is
   `bad_request`.
 
-### `GET /api/tree?path=` (v0.7)
+### `GET /api/tree?path=` (v0.8)
 
 `path` is a folder; missing means the root. The folders come first, then the files, each group sorted by
 name. `.git` and the entries git ignores (ARCHITECTURE §Files) are left out.
@@ -136,7 +136,7 @@ name. `.git` and the entries git ignores (ARCHITECTURE §Files) are left out.
 
 `kind` is `dir`, `file` or `symlink`; a symlink that leaves the project is listed and never followed.
 
-### `GET /api/file?path=` (v0.7)
+### `GET /api/file?path=` (v0.8)
 
 ```json
 {
@@ -158,7 +158,7 @@ name. `.git` and the entries git ignores (ARCHITECTURE §Files) are left out.
   with `<box>` the `host` of the server's own environment (§`~/.praxora/config.toml`;
   [DEPLOYMENT.md](DEPLOYMENT.md) §Open in VS Code on the box).
 
-### `GET /api/git/log?skip=&limit=` (v0.8)
+### `GET /api/git/log?skip=&limit=` (v0.9)
 
 `skip` defaults to 0, `limit` to 50 and is at most 200. Newest first. A repository with no commit gives
 `{"commits": [], "more": false}`.
@@ -169,14 +169,14 @@ name. `.git` and the entries git ignores (ARCHITECTURE §Files) are left out.
     {
       "sha": "3f2c1a9…", "short": "3f2c1a9", "date": "2026-12-04T14:22:31.000Z",
       "author": "owner", "subject": "PRAX-012: The file tree",
-      "parents": ["9b1e…"], "tags": ["v0.7.0"], "branches": ["main"]
+      "parents": ["9b1e…"], "tags": ["v0.8.0"], "branches": ["main"]
     }
   ],
   "more": true
 }
 ```
 
-### `GET /api/git/commit/{sha}` (v0.8)
+### `GET /api/git/commit/{sha}` (v0.9)
 
 `sha` is 4 to 40 hexadecimal characters; anything else is `bad_request`.
 
@@ -195,7 +195,7 @@ name. `.git` and the entries git ignores (ARCHITECTURE §Files) are left out.
 `status` is `added`, `modified`, `deleted` or `renamed`. `diff` is the unified diff, which the page shows
 with diff2html as text, never as HTML.
 
-### `GET /api/git/status` (v0.8)
+### `GET /api/git/status` (v0.9)
 
 ```json
 {
@@ -209,7 +209,7 @@ with diff2html as text, never as HTML.
 together, against HEAD, and each untracked file as a new file; a binary file is named without its content.
 `branch` is `null` on a detached HEAD; with no commit `head` is `null` and every file is new.
 
-### Terminals (v0.9)
+### Terminals (v0.10)
 
 - `GET /api/terminals` →
   `{"terminals": [{"id": "t1", "title": "zsh", "cwd": "", "started": "…", "running": true}]}`.
@@ -217,7 +217,7 @@ together, against HEAD, and each untracked file as a new file; a binary file is 
   shell starts in the project root.
 - `DELETE /api/terminals/{id}` → `204`; `not_found` for an unknown id.
 
-### `GET /api/sessions` (v0.10)
+### `GET /api/sessions` (v0.11)
 
 ```json
 {"sessions": [{"id": "5b0e…", "title": "Wire the file tree", "updated": "…", "current": true}]}
@@ -225,7 +225,7 @@ together, against HEAD, and each untracked file as a new file; a binary file is 
 
 From the SDK's `list_sessions`; `title` is the session's summary, or its first prompt.
 
-### `GET /api/files/search?q=&limit=` (v0.10)
+### `GET /api/files/search?q=&limit=` (v0.11)
 
 The `@` file search over the file index (ARCHITECTURE §Change detection). `limit` defaults to 20 and is at
 most 100. Best match first; an empty `q` returns no files.
@@ -234,7 +234,7 @@ most 100. Best match first; an empty `q` returns no files.
 {"files": [{"path": "app/server/files.py", "score": 0.92}]}
 ```
 
-### `POST /api/attachments` (v0.12)
+### `POST /api/attachments` (v0.13)
 
 A file the owner attaches to a chat message, sent as `multipart/form-data` with one part, `file`. The server
 keeps it as `~/.praxora/attachments/<id>/<name>`, where `<name>` is the file's base name, and answers `201`:
@@ -247,7 +247,7 @@ keeps it as `~/.praxora/attachments/<id>/<name>`, where `<name>` is the file's b
 - **Limits:** an image over 5 MiB, or any file over 32 MiB, is `too_large`, and nothing is kept.
 - **`id`:** random, 8 hex digits; the page passes it in `prompt.attachments`.
 
-### `GET /api/documents?q=` (v0.13)
+### `GET /api/documents?q=` (v0.14)
 
 ```json
 {
@@ -255,7 +255,7 @@ keeps it as `~/.praxora/attachments/<id>/<name>`, where `<name>` is the file's b
     {"name": "Specification", "documents": [{"path": "specification/ROADMAP.md", "title": "Roadmap — Stoa", "modified": "…"}]}
   ],
   "by_phase": [
-    {"phase": "v0.4", "issues": "specification/implementation/v0.4-issues.md",
+    {"phase": "v0.5", "issues": "specification/implementation/v0.5-issues.md",
      "execution_report": null, "review": null}
   ],
   "recent": ["specification/ROADMAP.md"]
@@ -265,13 +265,13 @@ keeps it as `~/.praxora/attachments/<id>/<name>`, where `<name>` is the file's b
 `title` is the document's first heading, or its file name. `q` keeps the documents whose title contains
 it, case ignored; without it every document is listed.
 
-### Decisions (v0.14)
+### Decisions (v0.15)
 
 - **`GET /api/decisions?status=&document=`:** `{"open": [<record>…], "history": [<record>…]}`, each record
   in its current state (§`.praxora/decisions.jsonl`).
 - **`POST /api/decisions`:**
   - Request: `{"question": "…", "options": ["…", "…"], "chosen": null, "rationale": null, "links": [],
-    "supersedes": null}`.
+    "due": null, "supersedes": null}`; `due` and `supersedes` may be left out.
   - With `chosen` set, the record is decided by the owner at once; without it, it opens in the queue.
   - With `supersedes: "D-###"`, the old record must be decided: the server appends the new record, then
     a `superseded` line for the old one with `superseded_by`. An unknown id is `not_found`; an open or
@@ -281,7 +281,7 @@ it, case ignored; without it every document is listed.
   - Request: `{"chosen": "…", "rationale": "…"}`; `chosen` must be one of the options.
   - Response: the record. A decision that is not open is `bad_request`.
 
-### `GET /api/roadmap` (v0.15)
+### `GET /api/roadmap` (v0.16)
 
 ```json
 {
@@ -290,13 +290,13 @@ it, case ignored; without it every document is listed.
       "id": "v0", "title": "Prototype", "status_line": null,
       "phases": [
         {
-          "id": "v0.4", "title": "Skeleton", "status": "completed",
-          "status_line": "✅ completed — released `v0.4.0` on 2026-12-20.", "mismatch": null, "outlined": false,
+          "id": "v0.5", "title": "Skeleton", "status": "completed",
+          "status_line": "✅ completed — released `v0.5.0` on 2026-12-20.", "mismatch": null, "outlined": false,
           "artifacts": {
-            "issues": "specification/implementation/v0.4-issues.md",
-            "execution_report": "specification/implementation/v0.4-execution-report.md",
-            "review": "specification/implementation/v0.4-code-review.md",
-            "tag": {"name": "v0.4.0", "sha": "3f2c1a9…"}
+            "issues": "specification/implementation/v0.5-issues.md",
+            "execution_report": "specification/implementation/v0.5-execution-report.md",
+            "review": "specification/implementation/v0.5-code-review.md",
+            "tag": {"name": "v0.5.0", "sha": "3f2c1a9…"}
           },
           "issue_count": 4
         }
@@ -318,7 +318,7 @@ it, case ignored; without it every document is listed.
   with no Status line and no artifacts.
 - **`total`** counts every phase, the outlined ones included; **`released`** the phases whose tag exists.
 
-### Runs (v0.16)
+### Runs (v0.17)
 
 The open project's pipeline runs, from its runs folder (§The event log): `tracking/runs/` in v0, the folder
 the plugin's configuration names from v1. Both routes read only.
@@ -332,7 +332,7 @@ the plugin's configuration names from v1. Both routes read only.
   "current": "run-20261204-142231",
   "runs": [
     {
-      "id": "run-20261204-142231", "command": "/ship-phase v0.7", "plan": ["v0.7"],
+      "id": "run-20261204-142231", "command": "/ship-phase v0.8", "plan": ["v0.8"],
       "started": "2026-12-04T14:22:31.482Z", "ended": null, "status": "running", "reason": null
     }
   ]
@@ -348,10 +348,10 @@ the plugin's configuration names from v1. Both routes read only.
 
 ```json
 {
-  "id": "run-20261204-142231", "command": "/ship-phase v0.7", "plan": ["v0.7"], "status": "running",
+  "id": "run-20261204-142231", "command": "/ship-phase v0.8", "plan": ["v0.8"], "status": "running",
   "reason": null, "started": "2026-12-04T14:22:31.482Z", "ended": null, "seq": 418, "set_aside": 0,
   "header": {
-    "running": ["v0", "v0.7", "execute-issues", "wave 2", "PRAX-012"],
+    "running": ["v0", "v0.8", "execute-issues", "wave 2", "PRAX-012"],
     "eta": {"low_s": 1800, "high_s": 3600}
   },
   "kpi": {
@@ -362,7 +362,7 @@ the plugin's configuration names from v1. Both routes read only.
     {
       "kind": "version", "id": "v0", "status": "running", "reason": null, "started": "…", "ended": null,
       "children": [
-        {"kind": "phase", "id": "v0.7", "status": "running", "started": "…", "ended": null, "children": [
+        {"kind": "phase", "id": "v0.8", "status": "running", "started": "…", "ended": null, "children": [
           {"kind": "step", "id": "execute-issues", "status": "running", "started": "…", "ended": null, "children": [
             {"kind": "wave", "id": "2", "status": "running", "started": "…", "ended": null, "children": [
               {"kind": "issue", "id": "PRAX-012", "status": "running", "started": "…", "ended": null,
@@ -377,7 +377,7 @@ the plugin's configuration names from v1. Both routes read only.
 }
 ```
 
-- **The state** is the tracker reducer's, the same the dashboard of v0.3 shows for the run.
+- **The state** is the tracker reducer's, the same the dashboard of v0.4 shows for the run.
 - **A node** is a version, phase, step, wave or issue, or the run's `harden` sweep at the top level. Every
   node has `kind`, `id`, `status`, `reason`, `started`, `ended` and `children`; the other nodes of the
   example leave `reason` out for brevity.
@@ -391,19 +391,19 @@ the plugin's configuration names from v1. Both routes read only.
 - **`run_id`:** it must match `run-YYYYMMDD-HHMMSS` (`bad_request` otherwise) and name a folder in the runs
   folder (`not_found` otherwise).
 
-## The chat socket `WS /ws/chat` (v0.5; v0.6; v0.10; v0.11; v0.12)
+## The chat socket `WS /ws/chat` (v0.6; v0.7; v0.11; v0.12; v0.13)
 
 ### From the page
 
 | Type | Fields | From |
 |---|---|---|
-| `prompt` | `text`; `mentions`: project paths picked with `@` (v0.10); `attachments`: ids from `POST /api/attachments` (v0.12) | v0.5 |
-| `permission_response` | `request_id`; `decision`: `allow`, `allow_rule` or `deny`; `rule`: one of the request's `suggestions[].rule`, unchanged, with `allow_rule`; `note`: with `deny`, optional | v0.6 |
-| `set_mode` | `mode`: `default`, `acceptEdits`, `plan` or `bypassPermissions`; `confirmed: true`, required for `bypassPermissions` | v0.6 |
-| `interrupt` | — | v0.10 |
-| `resume` | `session_id`: a session from `GET /api/sessions`, or `null` for a new session | v0.10 |
-| `set_model` | `model`: one of the `id`s of `session.models`, or `null` for the CLI's default | v0.11 |
-| `set_effort` | `effort`: `low`, `medium`, `high`, `xhigh` or `max`, or `null` for the CLI's default | v0.11 |
+| `prompt` | `text`; `mentions`: project paths picked with `@` (v0.11); `attachments`: ids from `POST /api/attachments` (v0.13) | v0.6 |
+| `permission_response` | `request_id`; `decision`: `allow`, `allow_rule` or `deny`; `rule`: one of the request's `suggestions[].rule`, unchanged, with `allow_rule`; `note`: with `deny`, optional | v0.7 |
+| `set_mode` | `mode`: `default`, `acceptEdits`, `plan` or `bypassPermissions`; `confirmed: true`, required for `bypassPermissions` | v0.7 |
+| `interrupt` | — | v0.11 |
+| `resume` | `session_id`: a session from `GET /api/sessions`, or `null` for a new session | v0.11 |
+| `set_model` | `model`: one of the `id`s of `session.models`, or `null` for the CLI's default | v0.12 |
+| `set_effort` | `effort`: `low`, `medium`, `high`, `xhigh` or `max`, or `null` for the CLI's default | v0.12 |
 
 A `prompt` or a `resume` while a turn runs is `turn_running`; a `resume` with an unknown `session_id` is
 `not_found`. After a `resume` the server sends `session` with the new `session_id`, then the resumed session's
@@ -418,37 +418,37 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
 
 | Type | Fields | From |
 |---|---|---|
-| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.11) | v0.5 |
-| `user_prompt` | `text`; `ts`; `attachments`: `[{"id", "name", "kind"}]` (v0.12) | v0.5 |
-| `text_delta` | `message_id`; `text`; `parent_tool_use_id` | v0.5 |
-| `tool_use` | `id`; `name`; `input`; `summary`: a short form of the input; `parent_tool_use_id` | v0.6 |
-| `tool_result` | `tool_use_id`; `is_error`; `content`: text; `parent_tool_use_id` | v0.6 |
-| `permission_request` | `request_id`; `tool_use_id`; `tool`; `input`; `diff`: a unified diff for Edit and Write, else `null`; `suggestions`: `[{"rule": <the SDK's PermissionUpdate>, "label": "Bash(npm test:*)", "destination": "session" or "localSettings"}]`; `parent_tool_use_id` | v0.6 |
-| `permission_resolved` | `request_id`; `tool_use_id`; `decision`: `allow`, `allow_rule`, `deny` or `cancelled`; `label`: the rule's label with `allow_rule`; `note`; `by`: `owner`, or `interrupt` or `closed` when the turn stopped or the window closed | v0.6 |
-| `decision_request` | `decision_id`; `tool_use_id`; `question`; `options`; the chat links it to the queue | v0.14 |
-| `turn_end` | `session_id`; `usage`: `{"input_tokens", "output_tokens"}` (v0.10); `stopped`: `true` after `interrupt` | v0.5 |
-| `error` | `code`; `message` | v0.5 |
-| `context` | `total_tokens`; `max_tokens`; `percentage`; `model`; `categories`: `[{"name", "tokens"}]`, from the SDK's `get_context_usage` | v0.11 |
-| `commands` | `commands`: `[{"name", "description", "argument_hint"}]`, from the SDK's server info | v0.12 |
+| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.12) | v0.6 |
+| `user_prompt` | `text`; `ts`; `attachments`: `[{"id", "name", "kind"}]` (v0.13) | v0.6 |
+| `text_delta` | `message_id`; `text`; `parent_tool_use_id` | v0.6 |
+| `tool_use` | `id`; `name`; `input`; `summary`: a short form of the input; `parent_tool_use_id` | v0.7 |
+| `tool_result` | `tool_use_id`; `is_error`; `content`: text; `parent_tool_use_id` | v0.7 |
+| `permission_request` | `request_id`; `tool_use_id`; `tool`; `input`; `diff`: a unified diff for Edit and Write, else `null`; `suggestions`: `[{"rule": <the SDK's PermissionUpdate>, "label": "Bash(npm test:*)", "destination": "session" or "localSettings"}]`; `parent_tool_use_id` | v0.7 |
+| `permission_resolved` | `request_id`; `tool_use_id`; `decision`: `allow`, `allow_rule`, `deny` or `cancelled`; `label`: the rule's label with `allow_rule`; `note`; `by`: `owner`, or `interrupt` or `closed` when the turn stopped or the window closed | v0.7 |
+| `decision_request` | `decision_id`; `tool_use_id`; `question`; `options`; the chat links it to the queue | v0.15 |
+| `turn_end` | `session_id`; `usage`: `{"input_tokens", "output_tokens"}` (v0.11); `stopped`: `true` after `interrupt` | v0.6 |
+| `error` | `code`; `message` | v0.6 |
+| `context` | `total_tokens`; `max_tokens`; `percentage`; `model`; `categories`: `[{"name", "tokens"}]`, from the SDK's `get_context_usage` | v0.12 |
+| `commands` | `commands`: `[{"name", "description", "argument_hint"}]`, from the SDK's server info | v0.13 |
 
 - **When `session` is sent:** on connect, and whenever the session, the mode, the model, the effort or the
   turn state changes.
-- **When `context` is sent** (v0.11): on connect, after a resume and after each turn.
-- **When `commands` is sent** (v0.12): on connect, and after a resume or a new session.
+- **When `context` is sent** (v0.12): on connect, after a resume and after each turn.
+- **When `commands` is sent** (v0.13): on connect, and after a resume or a new session.
 - **`parent_tool_use_id`:** `null` for the main agent; for a subagent, the id of the Agent call that
   started it.
-- **The turn's todo list** (v0.10) is the `input` of the last `TodoWrite` `tool_use`, which the page shows
+- **The turn's todo list** (v0.11) is the `input` of the last `TodoWrite` `tool_use`, which the page shows
   as a list.
 
 **On connect** the server sends:
-1. `session`, then `commands` (v0.12) and `context` (v0.11);
+1. `session`, then `commands` (v0.13) and `context` (v0.12);
 2. the messages of the session so far, in order (`user_prompt`, `text_delta`, `tool_use`, `tool_result`,
    `permission_resolved`, `turn_end`, `error`);
-3. every pending `permission_request`, and every waiting `decision_request` (v0.14).
+3. every pending `permission_request`, and every waiting `decision_request` (v0.15).
 
 A new connection replaces the old one, which the server closes.
 
-## The events socket `WS /ws/events` (v0.7)
+## The events socket `WS /ws/events` (v0.8)
 
 From the server, `changes`. It is sent on connect, after each `update`, and whenever the change set
 grows:
@@ -464,7 +464,7 @@ grows:
   "git": {
     "branch": {"from": "main", "to": "feature/x"},
     "head": {"from": "9b1e…", "to": "3f2c…"},
-    "tags": {"added": ["v0.7.0"], "removed": []},
+    "tags": {"added": ["v0.8.0"], "removed": []},
     "uncommitted": true,
     "ahead_behind": {"ahead": 2, "behind": 0}
   }
@@ -474,7 +474,7 @@ grows:
 - **`files`:**
   - `change` is `added`, `modified` or `deleted`;
   - `by` is `agent` when the change matches a tool call of the agent, `praxora` for a write of Praxora's
-    own (the decision files, v0.14), and `outside` otherwise.
+    own (the decision files, v0.15), and `outside` otherwise.
 - **`git`:**
   - a field is `null` when it did not change since `since`;
   - `uncommitted` is `true` when the uncommitted changes differ from the baseline's.
@@ -483,7 +483,7 @@ grows:
 From the page, `{"type": "update"}`. The server moves the baseline to the current state and answers with
 an empty `changes`.
 
-From the server, `decision` (v0.14):
+From the server, `decision` (v0.15):
 
 ```json
 {"type": "decision", "record": {…}}
@@ -494,7 +494,7 @@ From the server, `decision` (v0.14):
 - **Shown at once.** The Decisions panel adds or moves the decision without `update`; the two decision
   files still appear in `changes` with `by: "praxora"`.
 
-From the server, `run` (v0.16):
+From the server, `run` (v0.17):
 
 ```json
 {"type": "run", "run_id": "run-20261204-142231", "state": {…}}
@@ -505,7 +505,7 @@ From the server, `run` (v0.16):
 - **Shown at once.** It is not part of the change set and needs no `update`. A `run_id` the page has not
   seen is a new run, added to the top of the run list.
 
-## The terminal socket `WS /ws/term/{id}` (v0.9)
+## The terminal socket `WS /ws/term/{id}` (v0.10)
 
 | Direction | Type | Fields |
 |---|---|---|
@@ -519,7 +519,7 @@ output. A socket for an unknown id gets `error` with `not_found` and is closed (
 
 ## Files
 
-### `~/.praxora/config.toml` (v0.4; v6.1)
+### `~/.praxora/config.toml` (v0.5; v6.1)
 
 Written by the owner; Praxora reads it and never writes it. `~` is expanded to the home of the user Praxora
 runs as; in a container (v6.1) that home has the same path as the box user's. A missing file or key takes
@@ -531,7 +531,7 @@ the Mac, where the applications read `port` and `host`. A server learns its own 
 environment for its `vscode-remote` links.
 
 ```toml
-projects_dir = "~/praxora-projects"     # v0.4; the default
+projects_dir = "~/praxora-projects"     # v0.5; the default
 
 [environments.stable]                   # v6.1
 port = 8700                             # the default
@@ -542,7 +542,7 @@ port = 8701                             # the default
 host = "<ssh alias of the Linux box>"
 ```
 
-### `~/.praxora/settings.json` (v0.4)
+### `~/.praxora/settings.json` (v0.5)
 
 Written by Praxora, through `PUT /api/settings` only; the shape of §Settings. A missing file, a missing
 key or a value Praxora does not know takes the default, `system`. The server replaces the file whole
@@ -553,13 +553,13 @@ key or a value Praxora does not know takes the default, `system`. The server rep
 One line: the token (`secrets.token_urlsafe(32)`). Mode 0600, owned by the owner. The server replaces it
 at each start of its container; it is `/run/praxora/token` inside the container.
 
-### `app/server/access.toml` (v0.4)
+### `app/server/access.toml` (v0.5)
 
 One `[[entry]]` per route and socket, with `name`, `since`, `writes` (project paths, or
 `{projects_dir}/*` for the clone) and `git` (`none`, `read`, `clone` or `any`). The rows and a sample are in
 [ACCESS.md](ACCESS.md) §`access.toml`.
 
-### `.praxora/documents.yaml` (v0.13)
+### `.praxora/documents.yaml` (v0.14)
 
 Written by the owner; Praxora only reads it.
 
@@ -578,30 +578,45 @@ groups:
 - **Defaults.** The values above are the defaults, covering both layouts in use (ARCHITECTURE
   §Documents). A group in the file replaces its default; a group not in it keeps its default.
 
-### `.praxora/decisions.jsonl` (v0.14)
+### `.praxora/decisions.jsonl` (v0.3; the tools v0.15)
 
 One line per change of a decision. Each line is the whole record as of that change, so a decision's current
 state is its last line.
 
 ```json
-{"id": "D-007", "event": "decided", "ts": "…", "question": "Keep the server in Python?", "options": ["Python", "TypeScript"], "chosen": "Python", "decided_by": "owner", "rationale": "…", "links": [{"kind": "document", "ref": "specification/ARCHITECTURE.md"}], "status": "decided", "supersedes": null, "superseded_by": null, "session_id": "5b0e…"}
+{"id": "D-007", "event": "decided", "ts": "…", "question": "Keep the server in Python?", "options": ["Python", "TypeScript"], "chosen": "Python", "decided_by": "owner", "rationale": "…", "links": [{"kind": "document", "ref": "specification/ARCHITECTURE.md"}], "due": null, "status": "decided", "supersedes": null, "superseded_by": null, "session_id": "5b0e…"}
 ```
 
 - **`event` and `status`.**
   - `event` is `requested`, `decided` or `superseded`.
   - `status` is `open`, `decided` or `superseded`.
-  - `decided_by` is `owner` or `agent`.
+  - `decided_by` is `owner` or `agent`, and `null` while the record is open.
 - **Ids.** `D-###`, sequential, never renumbered.
+- **`links`.** Each `{"kind", "ref"}`: `document` with a project path, `phase` with `vA.B`, `issue` with the
+  issue id (`PRAX-###` in this repository), `commit` with a short sha.
+- **`due`.** The phase `vA.B` before whose issues an open decision must be decided, or `null`.
+  `generate-issues` does not start phase `vA.B` while a record is open with `due` at `vA.B` or before it.
+- **`session_id`.** The Praxora chat session that wrote the record (v0.15), or `null` for a record a delivery
+  skill wrote.
+- **`ts`.** When the line was written; a record moved from a "decided" line of the specification has the date
+  of that line, at `00:00:00.000Z`.
 - **Writing.**
+  - Only `tracking/decisions/` writes the file: the `decision` skill's command (v0.3) and Praxora's server
+    (v0.15).
   - Lines are only appended, one write each.
   - A line that does not parse is reported and skipped; it is never rewritten.
   - `specification/DECISIONS.md` is generated again from the file after each line.
+- **`specification/DECISIONS.md`.** Generated, never edited by hand; its first line says so and names the
+  file it comes from. Two sections:
+  - **Open:** a table `Id | Question | Options | Due | Links`, by id;
+  - **Decided:** a table `Id | Date | Question | Chosen | By | Rationale | Links`, newest first; a superseded
+    record keeps its row, with `superseded by D-###` in its Chosen cell.
 - **The agent's tools** (custom tools given through the SDK):
   - `request_decision` takes `{question, options, links?}`, waits for the owner's answer and returns
     `{id, chosen, rationale}`;
   - `record_decision` takes `{question, options, chosen, rationale, links?}` and returns `{id}`.
 
-### The event log (v0.3; read by the server from v0.16)
+### The event log (v0.4; read by the server from v0.17)
 
 Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora's terms.
 
@@ -610,7 +625,7 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - `tracking/runs/current` holds the active run's id.
 - The folder is gitignored.
 - A fork in a worktree writes to the main working tree's log through its absolute path.
-- The dashboard (v0.3) and, from v0.16, Praxora's server read it; neither writes it.
+- The dashboard (v0.4) and, from v0.17, Praxora's server read it; neither writes it.
 
 **The envelope.** One JSON object per line:
 
@@ -690,7 +705,7 @@ path, never a relative one:
 `Stop` is not registered: it fires after every response, so it would abort a run that waits for the
 owner.
 
-### The roadmap format (v0.15)
+### The roadmap format (v0.16)
 
 The tracker reads it, and Praxora's own [ROADMAP.md](ROADMAP.md) and its delivery skills use it:
 
@@ -719,7 +734,6 @@ placeholder the skill fills in.
 | `spec.vision`, `.architecture`, `.roadmap`, `.contracts`, `.access`, `.ux`, `.testing` | The specification's files. |
 | `spec.design` | The approved design handoff. |
 | `spec.implementation` | The folder of the per-phase documents the skills write. |
-| `spec.friction` | The friction log; it may not exist yet. |
 | `spec.frozen` | Folders never updated and never read as a source of truth. |
 | `sources` | The real code `generate-issues` reconciles a phase against. |
 | `shared_files` | Files many issues change; two issues that change one never run in the same wave. |

@@ -21,7 +21,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the roadmap, the vision, the architecture | `spec.roadmap`, `spec.vision`, `spec.architecture` |
 | the contracts, the access table, the UX, the design | `spec.contracts`, `spec.access`, `spec.ux`, `spec.design` |
 | the testing strategy | `spec.testing` |
-| the friction log | `spec.friction` |
+| the bug logs | every `vA.B-bugs.md` in the folder `spec.implementation` |
 | the frozen folders | `spec.frozen`: never read as a source of truth |
 | the real code | `sources` |
 | the first phase with a test plan | `phases.testing_from` |
@@ -46,7 +46,8 @@ regeneration runs**. Never reset them.
 
 1. Normalize the argument to `vA.B` and check it exists as a `### vA.B` heading in the roadmap. For anything
    else, name it and ask. A phase that appears only in a version's outline (a `- vA.B — …` line, not a
-   `### vA.B` heading with Goal, Tasks, DoD and Tests) is not written yet: say so and stop.
+   `### vA.B` heading with Goal, Tasks, DoD and Tests) is not written yet: say so and stop. The guide's
+   **Writing a version** section says what writing it answers.
 2. Read the roadmap §`vA.B`: the phase's **Goal**, description, **Tasks**, **DoD** (including which items are
    **Manual (owner)**) and **Tests**, plus the version heading (`## vA`) it sits under and that version's
    **Out of scope** list.
@@ -89,9 +90,10 @@ fixes and hardening in earlier phases may have moved the code away from the docs
    section says to note: the actual names, signatures and interfaces in use.
 2. Read the earlier phases' `{impl}*-execution-report.md` and `*code-review*.md`, especially their
    **"Fixes applied"** and **"Architecture impact"** notes.
-3. Read the friction log if it exists. A line not yet marked that falls inside this phase's scope becomes an
-   issue of this phase; mark the line with the issue's id. A line outside it is carried to the phase that owns
-   it, or to `backlog`, and marked so. No line is left unmarked.
+3. Read the bug logs, if any exist. Each open bug without an issue becomes an issue of this phase, unless its
+   block carries it to a named later phase; the issue's acceptance criteria include a regression test that
+   follows the bug's steps. Write the issue's id into the bug's block. No open bug is left without an issue or
+   a phase.
 4. Where the architecture or the roadmap is stale relative to a landed fix, the **code is ground truth** for
    this phase's issues. Note the drift, and put the architecture's correction into the issue that touches that
    contract.
@@ -137,7 +139,7 @@ pad. Each issue is a coherent, independently verifiable slice:
   - List the exact steps from the roadmap (where it is tried, what to try).
   - Mark which checks Claude can run read-only from the terminal (a port or process left behind, a file
     present).
-  - Name any repo artifact the issue produces (e.g. friction log lines).
+  - Name any repo artifact the issue produces (e.g. a bug's block, or a decision record).
 - **Stay within the phase:** the guide's fences, the version's out-of-scope list and the vision's non-goals.
 
 ### Step 2: Write the issues file

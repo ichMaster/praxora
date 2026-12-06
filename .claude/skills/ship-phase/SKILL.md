@@ -20,7 +20,7 @@ command:
 | `{prefix}` | `issues.prefix`: issue ids are `{prefix}-###` |
 | `{impl}` | `spec.implementation`, the folder of the per-phase documents |
 | the roadmap, the architecture, the testing strategy | `spec.roadmap`, `spec.architecture`, `spec.testing` |
-| the friction log | `spec.friction` |
+| the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the gates | every command in `gates` |
 | the first phase with a test plan and an audit | `phases.testing_from` |
 | the phases tried on a trial branch | `trial.phases`, on the trial project `trial.project` |
@@ -73,8 +73,9 @@ hardening, and releases per phase; each sub-skill keeps its own discipline.
 > 4. **release** — the tag, which from `release.installed.from` on is the new installed release (the owner
 >    moves it with `release.installed.install`).
 >
-> A fix found in the owner's trial ships in the phase's own `A.B.0`. A gap found in daily use is a line in
-> the friction log and becomes an issue of a following phase. HARDEN's fixes ship as one patch on the
+> A fix found in the owner's trial ships in the phase's own `A.B.0`. A failure found in daily use is a bug in
+> the bug log of the release in use and becomes an issue of a following phase; a function the owner misses
+> is an open record of the decision log. HARDEN's fixes ship as one patch on the
 > latest release, with no review or trial of their own: each is a review finding with its regression test,
 > and moving the installed release to the patch stays the owner's step.
 
@@ -98,7 +99,8 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
 > On a repo released through `vA.C.0`, `/ship-phase vA.D` does exactly one phase's work.
 >
 > A phase that is only outlined (a `- vA.B — …` line under its version, until it is written in full as a
-> `### vA.B` section) cannot be shipped: name it and stop.
+> `### vA.B` section) cannot be shipped: name it and stop. The guide's **Writing a version** section says
+> what writing it answers.
 
 ## Instructions
 
@@ -159,7 +161,7 @@ sub-skill through the **Skill tool** and follow its instructions fully.
 
 0. **RECONCILE.** This happens inside `generate-issues` (its Step 0.5). It reads the real code, the
    earlier execution reports, the earlier code-review docs ("Fixes applied", "Architecture impact") and
-   the friction log. Where fixes moved the code away from the architecture, the code is ground truth.
+   the open bugs of the bug logs. Where fixes moved the code away from the architecture, the code is ground truth.
 0b. **`test-plan vA.B`** (from `phases.testing_from`) writes the Test plan section of `{impl}vA.B-testing.md`:
    every DoD item and Tests line mapped to a test or an owner check (the testing strategy), and commits it.
 1. **`generate-issues vA.B`** writes `{impl}vA.B-issues.md`, giving each issue its tests from the plan.

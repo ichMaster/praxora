@@ -27,7 +27,7 @@ adopts it. [UX.md](../UX.md) says what the page does; this folder says how it lo
 
 ### Accepted into UX.md
 
-- **Docked panels** (UC-34, built in v0.4). Any panel opens on the left, on the right or at the bottom of
+- **Docked panels** (UC-34, built in v0.5). Any panel opens on the left, on the right or at the bottom of
   the main panel, from the rail's menu or by dragging its icon onto an edge; docks resize; a narrow dock
   shows the panel's compact layout. UX.md's "one panel shown at a time" became "one in the main area, up to
   three docked beside it". Decided by the owner on 2026-12-05.
@@ -44,7 +44,7 @@ adopts it. [UX.md](../UX.md) says what the page does; this folder says how it lo
 - **A decision asked during a run:** the handoff's Decisions queue shows a source line "asked during run …
   PRAX-014 held", and the Run panel links a held issue to its decision. Linking a decision to a run needs the
   decision events of v3; in v0 a decision is asked from the chat (UC-23). The static page keeps both as
-  sample data; v0.14 and v0.16 build them only as far as UX.md describes.
+  sample data; v0.15 and v0.17 build them only as far as UX.md describes.
 
 ### Sample data only
 
@@ -62,11 +62,11 @@ mocks are illustrative. Each phase replaces its panel's sample data with what th
   and JetBrains Mono, latin subset, from Fontsource. Nocturne's sheet is vendored without its Google Fonts
   import.
 - **The mocks' state index** and their saving of it in `localStorage`: the static page has its own switcher
-  (below), which v0.4 removes.
+  (below), which v0.5 removes.
 
 ### Not in the handoff, built from its patterns
 
-The owner added these to v0 after the handoff (v0.4, v0.11 and v0.12). The static page draws them from the
+The owner added these to v0 after the handoff (v0.5, v0.12 and v0.13). The static page draws them from the
 handoff's own patterns, so no second Claude Design round was needed; the owner checks them with the rest.
 
 - **The theme button** (UC-35): an icon at the right of the header (half circle, sun or moon), opening a

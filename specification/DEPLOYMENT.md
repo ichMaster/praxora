@@ -42,7 +42,7 @@ v6.1 on: the Linux box
 |---|---|---|
 | What it runs | the last release tag | the working tree of this repository |
 | How it starts | `uv tool install git+ssh://git@github.com/ichMaster/praxora@vA.B.C`, then `praxora` | `uv run praxora` |
-| Used for | daily work on the projects, Stoa's main branch among them (from `v0.6.0`) | the owner's trial of the next build |
+| Used for | daily work on the projects, Stoa's main branch among them (from `v0.7.0`) | the owner's trial of the next build |
 | Switched by | the owner: the same `uv tool install` with `--force` and the new tag | every change to the working tree |
 
 Each launch is one process:
@@ -63,33 +63,70 @@ opens a VS Code Remote-SSH window on the box instead.
 
 ### The owner's trial
 
-Every trial, from v0.4 on:
+Every trial, from v0.5 on:
 
 1. `owner-trial` creates a trial branch of Stoa in a separate worktree inside the projects folder;
 2. Dev opens that worktree;
 3. the owner runs the phase's Manual (owner) checks;
 4. `owner-trial` removes the worktree and deletes the trial branch; it is never merged.
 
-Before `v0.6.0` there is no Stable, and Stoa's main branch is worked on in VS Code; from `v0.6.0` on, only
+Before `v0.7.0` there is no Stable, and Stoa's main branch is worked on in VS Code; from `v0.7.0` on, only
 from Stable.
 
 ### After a release
 
-`/release-version` tags `vA.B.C`; from `v0.6.0` on it prints the owner's step:
+`/release-version` tags `vA.B.C`; from `v0.7.0` on it prints the owner's step:
 
 ```bash
 uv tool install --force git+ssh://git@github.com/ichMaster/praxora@vA.B.C
 ```
 
-Switching Stable is always the owner's decision.
+Switching Stable is always the owner's decision. From the second Stable on, `/release-version` also prints the
+same command with the previous release's tag, for procedure 1 below.
 
-## The run monitor (v0.3)
+### When something goes wrong
+
+The owner's procedures, each a numbered list of steps (decided 2026-12-06).
+
+1. **Return Stable to the previous release** (from `v0.7.0`).
+   1. Read the notes of the release being left in `RELEASE.txt`. A `Format change:` line names a file whose
+      format changed (`~/.praxora/settings.json`, `.praxora/decisions.jsonl`, `.praxora/documents.yaml`);
+      the previous release may not read that file as the newer one wrote it.
+   2. `uv tool install --force git+ssh://git@github.com/ichMaster/praxora@v<previous>`.
+   3. `uv tool list` shows `praxora` at the previous version; start it and open a project.
+   4. Write the reason as a bug in the bug log of the release being left (ARCHITECTURE.md §Testing and CI).
+2. **A `/ship-phase` run stopped half way.**
+   1. Run the same `/ship-phase` command again. It skips the released phases, and each step resumes:
+      `generate-issues` asks before it overwrites, `upload-issues` skips the issues that exist,
+      `execute-issues` skips the closed ones. From v0.4 the run monitor asks whether to resume the
+      unfinished run or start a new one.
+   2. A trial that did not end: `/owner-trial vA.B --reuse` goes on with it, `/owner-trial vA.B --cleanup`
+      removes its worktree and branch.
+   3. A fork that failed keeps its worktree, and the execution report names its path. After reading it,
+      `git worktree remove <path>` and `git branch -D <branch>` remove it.
+   4. If the run stopped or did damage because of a skill, the guide or the configuration, not because of
+      the phase's code, write it as a bug found in the pipeline (ARCHITECTURE.md §Testing and CI).
+3. **The window hangs or does not close** (from v0.5).
+   1. `pgrep -fl praxora` gives the process; `pgrep -lP <pid>` lists what it started (the `claude` process of
+      the chat, the terminals' shells). Note them first: once the parent stops, they no longer show as its
+      children. The owner's own Claude Code sessions are not among them, and are left alone.
+   2. `kill <pid>`; if it is still there after a few seconds, `kill -9 <pid>`. Then the same for each child
+      noted in step 1 that is still running.
+   3. `lsof -nP -iTCP -sTCP:LISTEN` shows no port left by it.
+   4. Write it as a bug in the bug log of the release in use.
+4. **A bug in Stable blocks the work** (from `v0.7.0`).
+   1. Write it in the bug log of the release in use, with the steps that reproduce it.
+   2. If the previous release does not have the bug, return to it (procedure 1).
+   3. The fix reaches Stable as the open question of VISION.md on fixes to Stable decides; until it is
+      decided, the fix comes with the next phase's release.
+
+## The run monitor (v0.4)
 
 The run monitor watches the delivery pipeline, not the application.
 
-- **v0.3:** it runs on the host beside the repository: `tracking/dashboard/` on `127.0.0.1:8420`. Its event
+- **v0.4:** it runs on the host beside the repository: `tracking/dashboard/` on `127.0.0.1:8420`. Its event
   logs are in `tracking/runs/`, gitignored.
-- **v0.16:** Praxora's own page shows the open project's runs in its Run panel, live; the dashboard keeps
+- **v0.17:** Praxora's own page shows the open project's runs in its Run panel, live; the dashboard keeps
   the charts until v3.1.
 - **v6.1:** the monitor runs on the box. The Run panel shows its runs; the dashboard is reached with its
   own tunnel, `ssh -N -L 8420:127.0.0.1:8420 <box>`.

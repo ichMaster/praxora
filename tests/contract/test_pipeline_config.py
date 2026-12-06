@@ -23,7 +23,7 @@ KEYS = {
     "issues": {"prefix", "areas"},
     "spec": {
         "vision", "architecture", "roadmap", "contracts", "access", "ux", "testing", "design",
-        "implementation", "friction", "frozen",
+        "implementation", "frozen",
     },
     "gates": {"lint", "tests"},
     "commands": {"test_one", "tests_report"},
@@ -40,7 +40,8 @@ PHASE_NUMBER = re.compile(r"(?<![\w.])v\d+\.\d+(?:\.\d+)?\b")
 
 # The guide's sections the skills send the reader to.
 GUIDE_SECTIONS = {
-    "Implement", "Decompose", "Tests", "Test audit", "Security", "Review", "Owner trial", "Release",
+    "Implement", "Writing a version", "Decompose", "Tests", "Test audit", "Security", "Review",
+    "Owner trial", "Release",
 }
 
 
@@ -78,7 +79,6 @@ def test_the_values_have_their_shapes():
 def test_every_path_the_configuration_names_exists():
     config = load()
     spec = dict(config["spec"])
-    spec.pop("friction")  # written when the first gap is found in daily use
     paths = [config["project"]["guide"], *spec.pop("frozen"), *spec.values(), *config["sources"]]
     paths += config["shared_files"]
     paths += [config["release"][key] for key in ("version_file", "notes_file", "manifest")]

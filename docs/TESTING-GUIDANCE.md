@@ -17,8 +17,8 @@ write code and that is split into a client (the page) and a server.
 | 3 | The model in tests | How the agent engine is replaced, how the replacement is kept equal to the real one, which failures it can play | Partly: the fake client is described; nothing keeps it equal to the real SDK; no list of failure scripts |
 | 4 | Quality of generated code | How the agent's output is measured, outside the gates | Not Praxora's in v0 (§2); missing for the delivery pipeline (G11) |
 | 5 | Security | Path rule, token, access table, API key, permission callback, rendering data as text | Mostly covered; missing: hostile-content fixtures (G5), the no-answer permission cases (G4) |
-| 6 | Client and server | Contracts, streaming, reconnect, ordering, versions | Contracts covered; reconnect is in the v0.5, v0.6 and v0.9 Tests lines; missing: replay and live messages racing (G7), version checks for v6.1 (G10) |
-| 7 | Size and resources | Large repositories, long sessions, processes and sockets left behind | Partly: terminals are killed on shutdown (v0.9 Tests); nothing on size (G8) or on the chat session's shutdown (G6) |
+| 6 | Client and server | Contracts, streaming, reconnect, ordering, versions | Contracts covered; reconnect is in the v0.6, v0.7 and v0.10 Tests lines; missing: replay and live messages racing (G7), version checks for v6.1 (G10) |
+| 7 | Size and resources | Large repositories, long sessions, processes and sockets left behind | Partly: terminals are killed on shutdown (v0.10 Tests); nothing on size (G8) or on the chat session's shutdown (G6) |
 | 8 | Test data | Fixtures, sample projects, recorded sessions, regressions from real use | Fixtures covered; recorded sessions and regressions from real use missing (G3) |
 | 9 | Owner checks | What needs a human, where it runs, how a result is recorded | Covered (§The owner's checks and the trial) |
 | 10 | Gates and process | What runs on every change and before a release; DoD to test mapping; audit; unreliable tests | Covered, except a rule for a test that fails without a code change (G9) |
@@ -43,7 +43,7 @@ what comes back. The one place where Praxora itself has an agent write code is t
 
 Each item gives what to add, why, where it goes in TESTING.md and the phase that needs it first.
 
-### G1. Keep the fake SDK client equal to the real one (v0.5)
+### G1. Keep the fake SDK client equal to the real one (v0.6)
 
 **Why.** `tests/fakes/sdk.py` copies `ClaudeSDKClient` by hand. When an SDK upgrade renames a method, changes
 a signature or changes a message field, every chat test stays green while the application is broken.
@@ -58,9 +58,9 @@ a signature or changes a message field, every chat test stays green while the ap
 
 **Where.** §What is faked, the Agent SDK paragraph.
 
-### G2. A list of failure scripts for the fake (v0.5, v0.6, v0.10)
+### G2. A list of failure scripts for the fake (v0.6, v0.7, v0.11)
 
-**Why.** The v0.5 Tests line has one failure case: an SDK error becomes `error`. The cases that make a chat
+**Why.** The v0.6 Tests line has one failure case: an SDK error becomes `error`. The cases that make a chat
 hang or lose a reply are the ones between a normal reply and a clean error.
 
 **What to add.** A named script for each case, each with a test that the page gets a defined message and the
@@ -68,14 +68,14 @@ session is left in a defined state:
 - the stream stops in the middle of a turn, with no `turn_end` and no result message;
 - the client raises during `receive_response`, after some deltas;
 - `connect` fails, and `connect` succeeds but `system/init` never arrives;
-- `system/init` reports an `apiKeySource` other than `none` (already in the v0.5 Tests line);
+- `system/init` reports an `apiKeySource` other than `none` (already in the v0.6 Tests line);
 - the model's rate or usage limit is reached in the middle of a turn;
-- the owner stops a turn (v0.10) while a tool call or a permission request is pending;
+- the owner stops a turn (v0.11) while a tool call or a permission request is pending;
 - a tool call arrives with input the page cannot show in short form (empty, very long, not JSON-like).
 
 **Where.** §What is faked; a table of scripts and the case each one plays.
 
-### G3. Scripts as data, recorded sessions, regressions from real use (v0.5, v0.6)
+### G3. Scripts as data, recorded sessions, regressions from real use (v0.6, v0.7)
 
 **Why.** A hand-written script shows what the author expects the SDK to send. A recorded one shows what it
 sends.
@@ -87,21 +87,21 @@ sends.
   id. The owner reads the file before it is committed, because it holds real model output and project
   content.
 - Recordings are made again on each SDK upgrade (G1).
-- From v0.6, when a chat failure seen in daily use goes into `docs/FRICTION.md`, its fix adds the session's
-  messages as a script and a test that replays it.
+- From v0.7, when a chat failure seen in daily use is written as a bug (`vA.B-bugs.md`), its fix adds the
+  session's messages as a script and a test that replays it.
 
 **Where.** §What is faked and §The shared fixtures (a `fake_sdk` fixture that loads a script by name).
 
-### G4. No answer is never an allow (v0.6)
+### G4. No answer is never an allow (v0.7)
 
-**Why.** The v0.6 Tests line covers the three answers: allow, allow with a rule and deny. The risky cases are
+**Why.** The v0.7 Tests line covers the three answers: allow, allow with a rule and deny. The risky cases are
 the ones where no answer arrives. A server that resolves them by itself would let the agent act without the
 owner.
 
 **What to add.** Tests that, outside bypass permissions mode:
 - a permission request with no page connected stays pending; it is not allowed or denied by the server;
 - the chat socket closing while a request is pending leaves it pending (it is sent again on reconnect, as
-  v0.6 already tests);
+  v0.7 already tests);
 - the window closing while a request is pending ends the turn without allowing the call;
 - a `permission_response` for an id that is not pending, or sent twice, changes nothing;
 - the callback never returns an allow that no `permission_response` asked for.
@@ -111,7 +111,7 @@ and is shown by the page while it is on.
 
 **Where.** §The layers, the Unit and Contract rows; or a short §The permission boundary.
 
-### G5. Hostile-content fixtures for the page (v0.4, then each panel's phase)
+### G5. Hostile-content fixtures for the page (v0.5, then each panel's phase)
 
 **Why.** The rule is that agent replies, files, diffs and git data are rendered as text, highlighted code or
 Markdown without raw HTML. The rule is tested best with data written to break it.
@@ -122,14 +122,14 @@ Markdown without raw HTML. The rule is tested best with data written to break it
 - Markdown with raw HTML, a `javascript:` link and an image with an `onerror` attribute;
 - a commit message, an author name, a branch name and a tag name containing HTML;
 - an agent reply, a tool input and a tool result containing HTML (served by the fake SDK, G3);
-- a terminal output with escape sequences that set the window title or write a link (v0.9).
+- a terminal output with escape sequences that set the window title or write a link (v0.10).
 
 Each panel's page test renders them and checks that no element was created from them, no dialog opened and
 no request left the page and the server.
 
 **Where.** §How the page is tested, and a `hostile_repo` fixture in §The shared fixtures.
 
-### G6. Nothing left behind when the window closes (v0.4, v0.5, v0.9)
+### G6. Nothing left behind when the window closes (v0.5, v0.6, v0.10)
 
 **Why.** The application is one process that starts others: the CLI behind the SDK, the shells, the
 uvicorn server. A process left behind keeps running with the owner's rights.
@@ -137,15 +137,15 @@ uvicorn server. A process left behind keeps running with the owner's rights.
 **What to add.**
 - A test that stopping the server calls the chat client's `disconnect` (the fake records the call) and ends
   the running turn.
-- The v0.9 test that every shell is killed when the server stops stays as written.
+- The v0.10 test that every shell is killed when the server stops stays as written.
 - The owner check after each trial includes a read-only look for a left-behind `claude` process, shell or
   listening port (`pgrep`, `lsof`), which Claude may run.
 
 **Where.** §The layers, the Integration row, and §The owner's checks and the trial.
 
-### G7. Socket ordering between replay and live messages (v0.5)
+### G7. Socket ordering between replay and live messages (v0.6)
 
-**Why.** A page that connects in the middle of a turn gets the messages so far and then the rest (v0.5 Tests
+**Why.** A page that connects in the middle of a turn gets the messages so far and then the rest (v0.6 Tests
 line). A delta that arrives while the server is still sending the replay can be sent twice, lost or sent out
 of order.
 
@@ -160,7 +160,7 @@ of order.
 
 **Where.** §The layers, the Integration row.
 
-### G8. Size, without timing assertions (v0.7, v0.10)
+### G8. Size, without timing assertions (v0.8, v0.11)
 
 **Why.** Real projects are larger than the test repositories, and long sessions are larger than the
 scripts. Timing assertions fail on a busy machine, so a gate checks behaviour at size, not speed.
@@ -171,7 +171,7 @@ scripts. Timing assertions fail on a busy machine, so a gate checks behaviour at
   holds one change.
 - A long script (thousands of deltas, hundreds of tool calls): the replay to a reconnecting page is complete
   and in order.
-- Speed stays an owner observation, written in `docs/FRICTION.md` when it is a problem.
+- Speed stays an owner observation, written as a bug in the release's bug log when it is a problem.
 
 **Where.** §The layers, the Integration row.
 
@@ -221,14 +221,14 @@ changed on the way; the change is in the row.
 
 | Item | First phase | Adopted |
 |------|-------------|---------|
-| G1 The fake equal to the real SDK | v0.5 | TESTING.md §What is faked; the v0.5 Tests line. The audit rule in `.claude/pipeline/guide.md` now allows importing the SDK's classes and reading its signatures |
-| G2 Failure scripts | v0.5, v0.6, v0.10 | TESTING.md §What is faked, the table of scripts; the v0.5, v0.6 and v0.10 Tests lines |
-| G3 Scripts as data, recordings, regressions | v0.5, v0.6 | TESTING.md §What is faked and §The shared fixtures; the v0.6 Tasks and Tests line. Changed: recordings are made on a small sample project, not on Stoa, so no project's content enters this repository |
-| G4 No answer is never an allow | v0.6 | The v0.6 Tests line |
-| G5 Hostile-content fixtures | v0.4 | TESTING.md §How the page is tested and §The shared fixtures (`hostile_repo`, `tests/hostile.py`); the v0.4 Tests line; v0.4 plan rows 63–64 |
-| G6 Nothing left behind | v0.4, v0.5, v0.9 | TESTING.md §The owner's checks and the trial (processes and ports recorded before a trial and compared after); the v0.5 Tests line; v0.4 already had it (plan rows 3–4) and v0.9 keeps its shells test |
-| G7 Replay and live ordering; the Origin decision | v0.5 | The v0.5 Tests line. Changed: the `Host` and `Origin` check is a security decision, an open question in VISION.md and ARCHITECTURE.md §Security and access, before v0.4's issues |
-| G8 Size without timing | v0.7, v0.10 | TESTING.md §Principles; the v0.7 and v0.10 Tests lines. Changed: the size is a limit of CONTRACTS.md plus one, not tens of thousands of files |
+| G1 The fake equal to the real SDK | v0.6 | TESTING.md §What is faked; the v0.6 Tests line. The audit rule in `.claude/pipeline/guide.md` now allows importing the SDK's classes and reading its signatures |
+| G2 Failure scripts | v0.6, v0.7, v0.11 | TESTING.md §What is faked, the table of scripts; the v0.6, v0.7 and v0.11 Tests lines |
+| G3 Scripts as data, recordings, regressions | v0.6, v0.7 | TESTING.md §What is faked and §The shared fixtures; the v0.7 Tasks and Tests line. Changed: recordings are made on a small sample project, not on Stoa, so no project's content enters this repository |
+| G4 No answer is never an allow | v0.7 | The v0.7 Tests line |
+| G5 Hostile-content fixtures | v0.5 | TESTING.md §How the page is tested and §The shared fixtures (`hostile_repo`, `tests/hostile.py`); the v0.5 Tests line; v0.5 plan rows 63–64 |
+| G6 Nothing left behind | v0.5, v0.6, v0.10 | TESTING.md §The owner's checks and the trial (processes and ports recorded before a trial and compared after); the v0.6 Tests line; v0.5 already had it (plan rows 3–4) and v0.10 keeps its shells test |
+| G7 Replay and live ordering; the Origin decision | v0.6 | The v0.6 Tests line. Changed: the `Host` and `Origin` check is a security decision, an open question in VISION.md and ARCHITECTURE.md §Security and access, before v0.5's issues |
+| G8 Size without timing | v0.8, v0.11 | TESTING.md §Principles; the v0.8 and v0.11 Tests lines. Changed: the size is a limit of CONTRACTS.md plus one, not tens of thousands of files |
 | G9 A test that fails without a code change | now | TESTING.md §Principles |
 | G10 Client and server versions | v6.1 | The v6.1 outline line in ROADMAP.md |
 | G11 The pipeline's own code generation | v1 | The v1.2 outline line in ROADMAP.md |

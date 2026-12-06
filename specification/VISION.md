@@ -22,8 +22,8 @@ are adapted from its copy) and agent-arena-sandbox (the event log, the hooks and
 The build order proves the shell before the product. **v0**, the prototype, is a desktop application for daily
 work on one project: a Claude Code chat, the project's files and commits and a terminal, then document access,
 a simplified decision tracker and a roadmap execution tracker. The application contains no pipeline automation
-and no agent farm; the run monitor (v0.3) records the delivery pipeline's runs beside it, and the application
-shows them in its Run panel from v0.16. The versions after it add the pipeline plugin, the specification flow,
+and no agent farm; beside it, the decision log (v0.3) records every decision, and the run monitor (v0.4)
+records the delivery pipeline's runs, which the application shows in its Run panel from v0.17. The versions after it add the pipeline plugin, the specification flow,
 tracking, decisions and validation, the farm, the server and deployment.
 
 ## For whom
@@ -77,7 +77,10 @@ These rules hold in every version. A design that breaks one of them is wrong.
 - [ ] How other users authenticate once Praxora serves them (v6): Anthropic's approval to offer
   subscription login, or API keys.
 - [ ] Whether the server checks the `Host` and `Origin` headers besides the launch token (ARCHITECTURE.md
-  §Security and access), to decide before v0.4's issues are generated.
+  §Security and access), to decide before v0.5's issues are generated.
+- [ ] How a fix reaches Stable while the next phase is half built on the default branch: only between phases,
+  or from a branch made from the release tag. To decide before v0.7's issues are generated, since a bug in
+  Stable needs it (ARCHITECTURE.md §Testing and CI, the bug log).
 - [x] Whether GitHub is required or the offline flow is the default. **Decided (2026-12-04): GitHub
   only** — the delivery pipeline runs through GitHub Issues, and there is no offline flow
   (ARCHITECTURE.md §Delivery pipeline).
@@ -85,9 +88,9 @@ These rules hold in every version. A design that breaks one of them is wrong.
   every user can do everything** — each user has all of the owner's rights; there are no roles or
   permissions.
 - [x] Cost limits per run and per agent. **Decided (2026-12-04), for now: no limits.** Token usage is
-  shown (v0.10) but never capped.
+  shown (v0.11) but never capped.
 - [x] Where the run logs (`runs/<run-id>/events.jsonl`) live. **Decided (2026-12-04): in the project
-  repository, gitignored** — `tracking/runs/` in this repository from v0.3, and the folder the plugin's
+  repository, gitignored** — `tracking/runs/` in this repository from v0.4, and the folder the plugin's
   configuration names for other projects from v1 (ARCHITECTURE.md §Event log).
 - [x] Where Praxora runs. **Decided (2026-12-04): in v0, one process on the Mac, in two copies, Stable
   and Dev; from v6.1, the server in a Docker container on a Linux box, where development moves, and the
@@ -129,7 +132,7 @@ These rules hold in every version. A design that breaks one of them is wrong.
 - **Trial branch** — a temporary Stoa branch, in a separate worktree, on which Dev is tried; it is deleted
   after the trial and not merged.
 - **Run monitor** — the tracker, the hooks and the dashboard that record and show every run of the delivery
-  pipeline (v0.3; adopted from agent-arena-sandbox); Praxora's Run panel shows them from v0.16.
-- **Friction log** — `docs/FRICTION.md`: one line per return to VS Code or manual workaround, with its
-  reason. A line inside the next phase's scope becomes one of its issues; any other is carried to a named
-  phase, and each line is marked with where it went.
+  pipeline (v0.4; adopted from agent-arena-sandbox); Praxora's Run panel shows them from v0.17.
+- **Bug log** — `specification/implementation/vA.B-bugs.md`, one file per release in use: each failure found
+  in daily use, with the steps that reproduce it, its cause, its fix and the release that fixes it. A function
+  the owner misses is not a bug but an open record in the decision log.

@@ -13,14 +13,14 @@ How `execute-issues` builds each component. Follow CLAUDE.md and ARCHITECTURE.md
 - **`app/main.py`:** the one process. It starts the server on `127.0.0.1` on a free port, opens the
   pywebview window on it at `/#<token>`, hands `vscode://` links to the operating system, and stops the
   server, the agent session and every terminal when the window closes.
-- **`tracking/`** (from v0.3): the run monitor. `tracker/` and `hooks/` import only the standard library, and
-  nothing in `tracking/` imports from `app/`; from v0.16 `app/` imports the tracker's reducer and nothing else
-  from `tracking/`.
+- **`tracking/`** (from v0.3): the decision log (v0.3) and the run monitor (v0.4). `tracker/`, `hooks/` and `decisions/`
+  import only the standard library, and nothing in `tracking/` imports from `app/`; `app/` imports the
+  decision log from v0.15 and the tracker's reducer from v0.17, and nothing else from `tracking/`.
 - **`app/server/`:** FastAPI, one module per concern (`auth.py`, `projects.py`, `chat.py`, `files.py`,
   `git.py`, `term.py`, `events.py`; later `documents.py`, `decisions.py`, `roadmap.py`, `runs.py`).
   - The launch token on every `/api/*` route and every socket.
   - A view of the project updates only after the owner's Update on the update notice (ARCHITECTURE §Change
-    detection), while the chat, the Decisions queue (v0.14) and the Run panel (v0.16) are live.
+    detection), while the chat, the Decisions queue (v0.15) and the Run panel (v0.17) are live.
   - Every path parameter under the path rule.
   - Every write and every git operation of a route follows the access table (`specification/ACCESS.md` =
     `app/server/access.toml`); a new route or a new write updates both and the test in the same commit.
@@ -35,14 +35,56 @@ How `execute-issues` builds each component. Follow CLAUDE.md and ARCHITECTURE.md
   and diffs are rendered as text, highlighted code or Markdown without raw HTML.
 - **Scope:** inside the issue, the phase and the version's out-of-scope list.
 - **The configuration:** the commit that adds a source folder (`tracking/` in v0.3) or a file most issues
-  change (`app/server/access.toml` in v0.4) adds it to `sources` or `shared_files` in `config.yaml`.
+  change (`app/server/access.toml` in v0.5) adds it to `sources` or `shared_files` in `config.yaml`.
+
+## Writing a version
+
+How a version's outlined phases are written in full before the version starts: each `- vA.B — …` line of the
+roadmap becomes a `### vA.B` section with Goal, Tasks, DoD and Tests. No skill does it; the owner and Claude
+write it in a conversation, and the skills stop on a phase that is only outlined.
+
+Before it is written, at the boundary between two versions:
+
+1. **The whole tree is reviewed:** `/review-and-fix-issues` with no argument. Each review sees only its own
+   phase's changes, so duplication between modules, dead code and drift between the code and the
+   specification across phases show only here. Its FIX NOW items are fixed as the skill says.
+2. **The dependencies are checked:** `uv tree --outdated --depth 1` lists the direct dependencies that have a
+   newer release (it needs the network, so it is never a gate). An upgrade worth taking is a finding of that
+   review.
+3. **Every finding still open goes to the owner:** the LOW findings and the `DEFER → backlog` items of every
+   code review, and what the whole-tree review deferred. Each is an open record in the decision log: which
+   phase takes it, or none. A finding taken is written into that phase's Tasks in the roadmap.
+
+For each new component the version brings (a process, a session, a store, a connection, a container), the
+written phases answer:
+
+- **Failure and recovery:** what can fail (a process, a session, a connection, a write, an outside service),
+  what the owner sees when it does, and how the work goes on: which steps are retried and which are refused.
+  For a component other users use (from v6), who is told of a failure, and how.
+- **Deploy and undo:** for a version that deploys (Praxora on the box from v6.1, the projects from v7), what is
+  checked right after a deploy, which result of that check undoes it, decided before the deploy, and the
+  command that undoes it.
+- **State and restart:** what lives only in memory and ends with the process, what is on disk, and what each
+  restart keeps (the window, the server, the container, the machine).
+- **Concurrency:** what runs at the same time (sessions, forks, users, writers of one file), and what keeps
+  them from overwriting each other.
+- **Limits:** what grows with use (messages, logs, scrollback, files, runs, users), and the limit of each,
+  written as a number a test can pin.
+- **Access:** who may reach the component (the launch token, `127.0.0.1`, other users from v6), and what it
+  may write (the access table).
+- **Contracts:** each new route, message or file format, in ARCHITECTURE §Contracts and CONTRACTS.md.
+- **The owner's checks:** what only the owner can confirm, as the phase's Manual (owner) DoD items.
+- **Decisions:** each choice between options made while writing is a record in the decision log, and an
+  open one is due at the phase that needs it.
+
+The version's section of ARCHITECTURE §Target design is updated in the same change.
 
 ## Decompose
 
 How `generate-issues` splits a phase.
 
 - **The gate issue** that everything builds on: in v0.2, `pyproject.toml` with the shared test fixtures; in
-  v0.4, the one-process start and the launch token; in v0.5, the chat session behind a fake SDK client.
+  v0.5, the one-process start and the launch token; in v0.6, the chat session behind a fake SDK client.
 - **An owner-run phase** may be smaller: v0.1 is the brief, the owner's mocks in Claude Design, their adoption
   and the static page generated from them. The adoption and the static page depend on the owner's mocks.
 - **Pure decision logic**, unit-tested with plain data: path resolution, ignore rules, git output parsing, the
@@ -51,7 +93,7 @@ How `generate-issues` splits a phase.
 - **The access table:** an issue that adds a route or socket, or a new write or git operation, updates
   `specification/ACCESS.md`, `app/server/access.toml` and the test that pins them, in the same issue.
 - **Owner-run steps:** the mocks in Claude Design; a trial of Dev on a Stoa trial branch.
-- **Fences:** no tool cards in v0.5; no git writes from the interface in any phase; nothing from v0's
+- **Fences:** no tool cards in v0.6; no git writes from the interface in any phase; nothing from v0's
   out-of-scope list or VISION.md's non-goals.
 - **What the reconcile step notes in the real code:** the module and function names, signatures, route
   paths, socket message fields and the Agent SDK options in use.
@@ -60,7 +102,7 @@ How `generate-issues` splits a phase.
 
 What every test of this project keeps to (TESTING.md has the whole strategy).
 
-- The Agent SDK is faked (`tests/fakes/sdk.py` from v0.5); git runs against a temporary repository; GitHub is
+- The Agent SDK is faked (`tests/fakes/sdk.py` from v0.6); git runs against a temporary repository; GitHub is
   a local bare repository; no test touches the network or a paid API, or starts a real Claude session.
 - Tests pass when several worktrees run them at once: temporary folders only, port 0, nothing written to
   `~/.praxora` or the real projects folder. `uv run` creates each worktree's own environment on first use.
@@ -76,7 +118,7 @@ The project's checks that `test-audit` adds to its own.
   with a script from `tests/fakes/scripts/`; no test reads `ANTHROPIC_*` variables.
 - **Contracts:** a contract the phase changed has a test in `tests/contract/` changed in the same commit; the
   access table test passes.
-- **The page rules** (from v0.4, once the page is served): each rule of TESTING.md §How the page is tested that
+- **The page rules** (from v0.5, once the page is served): each rule of TESTING.md §How the page is tested that
   the phase touched has a page test (renders without error, clicks do what UX.md says, no data as HTML, no
   remote request). The page fixture's request check must be in use.
 - **Isolation:** no `Path.home()` outside the home guard, no absolute path into the owner's folders.
@@ -114,8 +156,8 @@ What `review-and-fix-issues` looks for, highest risk first.
 - **The path rule:**
   - Is every path parameter resolved against the project root before use? Try `..`, an absolute path, a
     symlink that points out, an encoded separator.
-  - Do the `documents.yaml` patterns (v0.13) stay inside the project?
-- **Projects (v0.4):**
+  - Do the `documents.yaml` patterns (v0.14) stay inside the project?
+- **Projects (v0.5):**
   - Can a clone URL or a project name reach git as an option, or put a folder outside the projects folder? Is
     a URL that is not GitHub's refused?
   - Does any route or socket other than the project routes answer before a project is open? Can a second open
@@ -157,26 +199,29 @@ What `review-and-fix-issues` looks for, highest risk first.
   - Is the token file mode 0600, replaced at each start, and never echoed? Does `praxora-deploy stable` refuse
     anything but a release tag, and build from a clean checkout of it?
   - Is the projects folder mounted at the same path, so worktrees and `vscode://` links stay valid?
-- **The run monitor (v0.3):** do `tracker/` and `hooks/` import only the standard library? Can `emit` or a
+- **The decision log (v0.3):** does only `tracking/decisions/` write `.praxora/decisions.jsonl`, and only by
+  appending? Are ids never reused or renumbered? Does a fork never write the log? Does `generate-issues` stop
+  on an open decision due at its phase?
+- **The run monitor (v0.4):** do `tracker/` and `hooks/` import only the standard library? Can `emit` or a
   hook fail a pipeline step or block a tool call? Do forks in worktrees write to the main tree's log? Are
   credential-shaped values redacted?
-- **Files (v0.7):** are git's ignore rules honored (nested `.gitignore` files, `.git/info/exclude`, the
+- **Files (v0.8):** are git's ignore rules honored (nested `.gitignore` files, `.git/info/exclude`, the
   global excludes)? What happens on a binary or very large file?
-- **Change detection (v0.7):** does the rescan find a change the watcher missed? Does a view ever update
+- **Change detection (v0.8):** does the rescan find a change the watcher missed? Does a view ever update
   before the owner's `update`? Is the baseline moved only by `update`, and is the change set sent again on
   reconnect? Is a change marked as the agent's only when it matches a tool call? Does a large project make the
   index slow or heavy? Does anything in it fetch or otherwise change git state?
-- **Commits (v0.8):** an empty repository, a detached HEAD, a repository without tags, a merge commit, paging
+- **Commits (v0.9):** an empty repository, a detached HEAD, a repository without tags, a merge commit, paging
   past the end?
-- **Terminals (v0.9):** is resize applied? When a socket drops, is the same shell kept, and its scrollback
+- **Terminals (v0.10):** is resize applied? When a socket drops, is the same shell kept, and its scrollback
   sent to the page that reconnects? Do two terminals stay apart, does `DELETE` kill only its own shell, and is
   every shell killed when the window closes?
-- **Documents, decisions, roadmap (v0.13–v0.15):**
+- **Documents, decisions, roadmap (v0.14–v0.16):**
   - Are `decisions.jsonl` writes append-only and atomic, and are ids never renumbered?
   - Is `DECISIONS.md` only ever generated, never edited by hand?
   - Does `request_decision` block only its own turn?
   - Does a malformed `ROADMAP.md` or issues file degrade the panel instead of crashing it?
-- **The Run panel (v0.16):** can a `run_id` reach a folder outside the runs folder? Does a malformed line, or
+- **The Run panel (v0.17):** can a `run_id` reach a folder outside the runs folder? Does a malformed line, or
   a log being written, break the panel? Does the server ever write the runs folder? Is `run` sent at most once
   a second per run? Does `app/` import from `tracking/` anything but the tracker's reducer?
 - **Secrets and logging:** do the launch token or Claude credentials appear in logs, argv, exceptions or
@@ -187,20 +232,20 @@ into the page, a process or port left behind, a crash that kills the chat socket
 
 **Components** a review can be scoped to: `app`, `tracking`, `server`, `web`, `tests`.
 
-**DEFER homes:** a later phase (`v0.2`…`v0.16`), a version (`v1`…`v7`), `backlog` or `cleanup (/simplify)`.
+**DEFER homes:** a later phase (`v0.2`…`v0.17`), a version (`v1`…`v7`), `backlog` or `cleanup (/simplify)`.
 
 ## Owner trial
 
 Where the owner tries each phase (its Manual (owner) DoD says the same).
 
 - **v0.1:** the static page, opened from the file in a browser next to the design handoff.
-- **v0.2–v0.3:** no application to try: the owner checks TESTING.md and the testing skills (v0.2), and the run
-  monitor's dashboard (v0.3).
-- **v0.4–v0.15:** Dev (`uv run praxora` from this repository) on a Stoa trial branch, in its own worktree in
-  the projects folder; `owner-trial` makes and removes it. Before v0.4 there is no Dev to open in it.
-- **v0.16:** this repository open in Dev.
+- **v0.2–v0.4:** no application to try: the owner checks TESTING.md and the testing skills (v0.2), the
+  decision log (v0.3) and the run monitor's dashboard (v0.4).
+- **v0.5–v0.16:** Dev (`uv run praxora` from this repository) on a Stoa trial branch, in its own worktree in
+  the projects folder; `owner-trial` makes and removes it. Before v0.5 there is no Dev to open in it.
+- **v0.17:** this repository open in Dev.
 - **Never touched:** Stoa's main branch, and Stable (`uv tool install …`).
-- **Read-only checks around a trial** (from v0.4, when there is a build to start; TESTING.md §The owner's
+- **Read-only checks around a trial** (from v0.5, when there is a build to start; TESTING.md §The owner's
   checks and the trial): before the owner starts Dev, record the `praxora` and `claude` processes and the
   listening ports (`pgrep -fl praxora`, `pgrep -fl claude`, `lsof -nP -iTCP -sTCP:LISTEN`); after the window
   closes, run them again and report any process or port that is new. The `claude` processes of the session
@@ -208,7 +253,7 @@ Where the owner tries each phase (its Manual (owner) DoD says the same).
 
 ## Release
 
-- From v0.6.0 every release, a patch included, is the new Stable: the version the owner uses for real work on
+- From v0.7.0 every release, a patch included, is the new Stable: the version the owner uses for real work on
   Stoa (DEPLOYMENT.md).
 - From v6.1, when Praxora runs on the Linux box, the owner moves Stable with `praxora-deploy stable v<version>`
   on the box instead of the install command (DEPLOYMENT.md §v6.1).

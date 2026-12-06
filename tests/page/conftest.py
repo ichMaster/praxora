@@ -5,7 +5,7 @@ Where Chrome is not installed, Playwright's own Chromium is used instead: instal
 `uv run playwright install chromium` (the only step that needs the network). `--browser-channel` on the
 command line overrides both.
 
-Until v0.4 the page is the static page of v0.1, opened from the file; from v0.4 the same fixtures open it
+Until v0.5 the page is the static page of v0.1, opened from the file; from v0.5 the same fixtures open it
 from the server.
 """
 
