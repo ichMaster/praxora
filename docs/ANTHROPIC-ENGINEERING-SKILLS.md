@@ -118,13 +118,17 @@ on the owner's Mac, as a copy in `~/.claude/plugins/marketplaces/claude-plugins-
 
 The claude.ai directory adds the `knowledge-work-plugins` set, to which `engineering` belongs. A plugin from
 the catalog is installed with `/plugin install <name>@claude-plugins-official`. The descriptions below come
-from the catalog and from the list of each plugin's files; the plugins' files were not read in full. On
-2026-12-06 the only plugin installed from the catalog is `github` (row 27).
+from the catalog and from the list of each plugin's files; the plugins' files were not read in full, except
+the hooks of the two security plugins (§5.4, row 10). On 2026-12-06 six plugins were installed for this
+project: `pyright-lsp`, `agent-sdk-dev`, `plugin-dev`, `security-guidance`, `claude-security` and
+`claude-code-setup`; `github` was removed (§5.4).
 
 **What a plugin does inside Praxora.** Praxora's chat session loads the project and user setting sources
 (ARCHITECTURE §Chat). A plugin enabled for the user is therefore also active in every chat Praxora opens, on
 every project, with its skills, agents and hooks. A plugin with hooks is safer installed for one project
-than for the user.
+than for the user. A plugin installed for the project is listed under `enabledPlugins` in the repository's
+`.claude/settings.json`: it is active in every session on this repository and its worktrees (the forks of
+`execute-issues` included), and in a Praxora chat on this repository, not on Stoa or another project.
 
 ### 4.1 The plugins
 
@@ -139,15 +143,15 @@ The verdicts:
 | # | Plugin | What it contains | For Praxora |
 |---|---|---|---|
 | 1 | `code-review` | `/code-review`: a pull-request review by several agents, with a confidence score per finding to drop false ones | **No.** The built-in `/code-review` covers the same, under the same command name. |
-| 2 | `pr-review-toolkit` | `/review-pr` and six agents: `code-reviewer` (the project's guidelines and `CLAUDE.md`), `code-simplifier`, `comment-analyzer`, `pr-test-analyzer` (test coverage of a change), `silent-failure-hunter` (swallowed errors, bad fallbacks), `type-design-analyzer` | **Use, two agents** (§5, P11). `silent-failure-hunter` for the code where a lost error hangs the chat: the socket handlers (from v0.5), the SDK calls (from v0.6), the git subprocesses, the file watcher (v0.8). `pr-test-analyzer` as a second opinion before `test-audit`. The other four overlap `review-and-fix-issues` and `/simplify`. |
+| 2 | `pr-review-toolkit` | `/review-pr` and six agents: `code-reviewer` (the project's guidelines and `CLAUDE.md`), `code-simplifier`, `comment-analyzer`, `pr-test-analyzer` (test coverage of a change), `silent-failure-hunter` (swallowed errors, bad fallbacks), `type-design-analyzer` | **No** (§5.3, row 12). Two of its agents were proposed as review inputs (P11): `silent-failure-hunter` for the code where a lost error hangs the chat, `pr-test-analyzer` before `test-audit`. The owner declined them on 2026-12-06, as a second review beside `review-and-fix-issues` (like P7); the other four overlap `review-and-fix-issues` and `/simplify`. |
 | 3 | `code-simplifier` | One agent that simplifies recently changed code | **No.** The built-in `/simplify` does this, and the review's `cleanup (/simplify)` home already names it. |
 
 **Security**
 
 | # | Plugin | What it contains | For Praxora |
 |---|---|---|---|
-| 4 | `security-guidance` | Hooks only, on `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`: pattern warnings when a file is edited, a model review of the diff when a turn stops, a commit reviewer; more than 25 classes (injection, XSS, SSRF, secrets in code) | **With care** (§5, P13). It checks code at the moment it is written, which suits a server that guards a token, paths and an agent. It runs on every edit and every stop, in every fork of `execute-issues`, so it adds time and tokens to each, and it shares `PostToolUse` with the run monitor's hooks (v0.4). |
-| 5 | `claude-security` | A scan by a team of agents: the attack surface, a threat model, each finding checked, patches checked by other agents; a GitHub Action for pull requests; triage of other scanners' results. Hooks on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest` and `UserPromptExpansion` | **Later, with care** (§5, P13). A threat model and a scan before `v0.7.0`, the first Stable, when the chat starts making real tool calls on Stoa (v0.7), and again before v6, when the server is shared. Its `PermissionRequest` hook must be checked first: Praxora's approvals go through the SDK's callback and nothing may answer them for the owner. |
+| 4 | `security-guidance` | Hooks only, on `SessionStart`, `UserPromptSubmit`, `PostToolUse` and `Stop`: pattern warnings when a file is edited, a model review of the diff when a turn stops, a commit reviewer; more than 25 classes (injection, XSS, SSRF, secrets in code) | **With care** (§5, P13). It checks code at the moment it is written, which suits a server that guards a token, paths and an agent. It runs on every edit and every stop, in every fork of `execute-issues`, so it adds time and tokens to each, and it shares `PostToolUse` with the run monitor's hooks (v0.4). **Installed for the project on 2026-12-06**, version 2.0.23. |
+| 5 | `claude-security` | A scan by a team of agents: the attack surface, a threat model, each finding checked, patches checked by other agents; a GitHub Action for pull requests; triage of other scanners' results. Hooks on `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PermissionRequest` and `UserPromptExpansion` | **Later, with care** (§5, P13). A threat model and a scan before `v0.7.0`, the first Stable, when the chat starts making real tool calls on Stoa (v0.7), and again before v6, when the server is shared. Its `PermissionRequest` hook must be checked first: Praxora's approvals go through the SDK's callback and nothing may answer them for the owner. **Installed for the project on 2026-12-06**, version 0.13.1; the hook was checked (§5.4, row 10). |
 
 **Development workflows**
 
@@ -162,17 +166,17 @@ The verdicts:
 
 | # | Plugin | What it contains | For Praxora |
 |---|---|---|---|
-| 10 | `claude-code-setup` | One skill that reads a repository and suggests hooks, skills, MCP servers and subagents | **Use, once** (§5, P16). Its list is a check of the pipeline from outside, and a second view beside `onboard-project` (v1.1); nothing is applied without the owner. |
+| 10 | `claude-code-setup` | One skill that reads a repository and suggests hooks, skills, MCP servers and subagents | **Use, once** (§5, P16). Its list is a check of the pipeline from outside, and a second view beside `onboard-project` (v1.1); nothing is applied without the owner. **Installed for the project and run on 2026-12-06** (P16 has its list). |
 | 11 | `claude-md-management` | An audit of `CLAUDE.md` and `/revise-claude-md`, which records what a session learned | **With care.** `CLAUDE.md` follows the project's own rules and is updated by `release-version`; for a new project, `onboard-project` (v1.1) writes it with `/init`. The audit is usable; the changes are made by hand. |
 | 12 | `hookify` | Hooks from rules written in Markdown or found in a conversation; hooks on `PreToolUse`, `PostToolUse`, `Stop`, `UserPromptSubmit` | **With care.** It could enforce the pipeline's "never" rules: no `git reset --hard` beyond the one allowed case, no `git clean`, no printing `.env`. It shares events with the run monitor's hooks, and such rules belong in the v1 plugin itself (§5, P8, P14). |
-| 13 | `plugin-dev` | Seven skills (plugin structure, hooks, commands, agents, skills, MCP, settings), agents `plugin-validator`, `skill-reviewer`, `agent-creator`, the command `/create-plugin` | **Later, v1.3** (§5, P12). `plugin-validator` on the packaged pipeline plugin, `skill-reviewer` on its skills, the hook skill for packaging the run monitor's hooks. |
+| 13 | `plugin-dev` | Seven skills (plugin structure, hooks, commands, agents, skills, MCP, settings), agents `plugin-validator`, `skill-reviewer`, `agent-creator`, the command `/create-plugin` | **Later, v1.3** (§5, P12). `plugin-validator` on the packaged pipeline plugin, `skill-reviewer` on its skills, the hook skill for packaging the run monitor's hooks. **Installed for the project on 2026-12-06**, ahead of its use. |
 | 14 | `skill-creator` | Creating and improving skills, and measuring them with evals and repeated runs | **Later, v0.19–v0.20 and v1.3** (§5, P12). Already available here as `anthropic-skills:skill-creator`. `spec-from-concept` names it for its skill file and evals (v0.20); its evals are a way to measure a skill change in v1.3 ([TESTING-GUIDANCE.md](TESTING-GUIDANCE.md) G11). |
 
 **Building on Claude**
 
 | # | Plugin | What it contains | For Praxora |
 |---|---|---|---|
-| 15 | `agent-sdk-dev` | Agents `agent-sdk-verifier-py` and `agent-sdk-verifier-ts`, which check an Agent SDK application's configuration against the SDK's documentation; `/new-sdk-app` | **Use, from v0.6** (§5, P10). `agent-sdk-verifier-py` on `app/server/chat.py` after each phase that changes it (v0.6, v0.7, v0.11–v0.13), as an input to the review. |
+| 15 | `agent-sdk-dev` | Agents `agent-sdk-verifier-py` and `agent-sdk-verifier-ts`, which check an Agent SDK application's configuration against the SDK's documentation; `/new-sdk-app` | **Use, from v0.6** (§5, P10). `agent-sdk-verifier-py` on `app/server/chat.py` after each phase that changes it (v0.6, v0.7, v0.11–v0.13), as an input to the review. **Installed for the project on 2026-12-06.** |
 | 16 | `mcp-server-dev` | Skills for building MCP servers (remote HTTP, MCPB, local) and MCP applications, with tool design patterns | **Later, v0.15.** The decision tracker gives the agent custom tools through the SDK (`request_decision`, `record_decision`); its tool design patterns apply there. |
 | 17 | `mcp-tunnels` | A private MCP server reached through an Anthropic tunnel | **No.** From v6.1 the Mac reaches the box through an SSH tunnel. |
 
@@ -187,7 +191,7 @@ The verdicts:
 
 | # | Plugin | What it contains | For Praxora |
 |---|---|---|---|
-| 20 | `pyright-lsp` | Pyright as a language server for `.py` files: type errors, go to definition, find references | **Use, now** (§5, P10). It gives Claude type errors and navigation in `app/`, `tracking/` and `tests/`. It needs the `pyright-langserver` command on the path (the npm package `pyright`). It is not a gate: ruff stays the lint gate, and a type-check gate is a separate decision. |
+| 20 | `pyright-lsp` | Pyright as a language server for `.py` files: type errors, go to definition, find references | **Use, now** (§5, P10). It gives Claude type errors and navigation in `app/`, `tracking/` and `tests/`. It needs the `pyright-langserver` command on the path (the npm package `pyright`). It is not a gate: ruff stays the lint gate, and a type-check gate is a separate decision. **Installed for the project on 2026-12-06**, with `pyright` 1.1.414. |
 | 21 | `typescript-lsp` | The TypeScript and JavaScript language server | **No.** The page is plain JavaScript in a few files, without a build. |
 | 22 | Other language servers | `gopls`, `rust-analyzer`, `clangd`, `jdtls`, `kotlin`, `csharp`, `php`, `ruby`, `lua`, `swift` | **No.** Not Praxora's languages. |
 
@@ -204,7 +208,7 @@ The verdicts:
 
 | # | Plugin | For Praxora |
 |---|---|---|
-| 27 | `github` | **Installed for the user, not working.** Its MCP server still fails with "Authorization header is badly formatted" (2026-12-06). The pipeline uses `gh` and does not need it (§5, P15). |
+| 27 | `github` | **Removed on 2026-12-06.** It held only an MCP server, which sent `Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}` with that variable unset, and so failed at every start with "Authorization header is badly formatted". The pipeline uses `gh`, which removing the plugin does not touch (§5, P15). |
 | 28 | `playwright` (Microsoft) | **By hand only.** Claude drives the page in a browser, useful to reproduce a page bug while debugging. The gates stay `pytest-playwright`, which also runs the design checks; checks in the window stay the owner's. |
 | 29 | `context7` | **Optional.** Current documentation of FastAPI, xterm.js and other libraries while writing code. It sends the queries to an outside service. |
 | 30 | `serena` | **No.** Code navigation over a language server; `pyright-lsp` covers it. |
@@ -223,8 +227,8 @@ The verdicts:
 
 ## 5. Recommendations
 
-Every change this file recommends, numbered P1–P16 (P7, a second review, was declined by the owner on
-2026-12-06: §5.3); the ids of the first revision are kept, so a reference to
+Every change this file recommends, numbered P1–P16 (P7, a second review, and P11, two review agents of
+`pr-review-toolkit`, were declined by the owner on 2026-12-06: §5.3); the ids of the first revision are kept, so a reference to
 one elsewhere (for example [spec-from-concept.md](../specification/features/spec-from-concept.md) on P8)
 still holds. §5.4 lists what is done, §5.5 the order.
 
@@ -309,23 +313,26 @@ project is onboarded (v1.1).
 **P10. Install `pyright-lsp` and `agent-sdk-dev` for this project.** Install them for the project, not for the
 user, so that they do not load in every Praxora chat. Run `agent-sdk-verifier-py` on the chat code after each
 phase that changes it (v0.6, v0.7, v0.11–v0.13), and give its findings to `review-and-fix-issues` as an input.
-Neither is installed on 2026-12-06.
-
-**P11. Two agents of `pr-review-toolkit` as optional review inputs.** Use `silent-failure-hunter` on the
-phase's diff in the review, from v0.5, when the server's socket handlers and subprocesses exist, and
-`pr-test-analyzer` before `test-audit`. They are opt-in, and each finding is checked and merged
-into the skill's own document; neither agent replaces a step.
+Both were installed for the project on 2026-12-06 (§5.4, row 7); the verifier's runs are still to come.
 
 **P12. `skill-creator` and `plugin-dev` for the new skills and for v1.** Use `skill-creator` when
 `design-options` (v0.19) and `spec-from-concept` (v0.20) are written, for their skill files and their evals.
 In v1.3, run `plugin-validator` on the packaged pipeline plugin and `skill-reviewer` on each of its skills,
-and measure skill changes (G11) with `skill-creator`'s evals.
+and measure skill changes (G11) with `skill-creator`'s evals. `plugin-dev` was installed for the project on
+2026-12-06, ahead of v1.3; `skill-creator` needs no install (§5.4, row 8).
 
 **P13. Security, in two steps.**
 - `claude-security` (a threat model and a scan) once before `v0.7.0`, the first Stable, and once before v6.
   Its findings go into a review document as `review-and-fix-issues` writes them.
 - `security-guidance` on one phase of v0.5–v0.7, installed for the project; measure the time and the tokens
   it adds to each fork before keeping it.
+
+Both were installed for the project on 2026-12-06, at the owner's word, earlier than proposed (§5.4, row 9).
+`security-guidance` therefore runs from then on, not on one phase: its pattern warnings on every edit, a
+model review of the diff at every stop and a review of every commit and push. Measure what it adds on the
+first phase built after the install (v0.3) and keep it or turn it off then. `ENABLE_STOP_REVIEW=0` drops the
+review at every stop and keeps the commit review; `SECURITY_GUIDANCE_DISABLE=1` turns the whole plugin off.
+The scans of `claude-security` before `v0.7.0` and before v6 are still to come.
 
 **P14. Check every plugin with hooks before it is enabled.** For `security-guidance`, `claude-security`,
 `hookify` and anything else with hooks, check two things:
@@ -336,13 +343,36 @@ and measure skill changes (G11) with `skill-creator`'s evals.
 The pipeline's "never" rules are better shipped as hooks of the v1 plugin itself than through `hookify`, which
 the pipeline would then need.
 
+The first check was made on 2026-12-06 for `security-guidance` and `claude-security` (§5.4, row 10). The
+second waits for the run monitor's hooks (v0.4): its test plan checks that they record every event with both
+plugins enabled.
+
 **P15. Fix or remove the `github` plugin.** Its MCP server fails at every start, and the pipeline does not
-use it.
+use it. Removed on 2026-12-06 (§5.4, row 11).
 
 **P16. Run `claude-code-setup` once.** Its suggestions for this repository are a check of the pipeline from
 outside; each one goes to the owner, and nothing is applied without the owner. Run it again on a project
 when `onboard-project` (v1.1) is written, to compare its list with the skill's assessment. (In the first
 revision this was a verdict in §4.1 without an id.)
+
+It was run on 2026-12-06 (`claude-code-setup` 1.0.1, its skill `claude-automation-recommender`, on the tree
+of `v0.2.0` plus the design checks). It read Python 3.11 with uv and no runtime dependencies yet, the plain
+JavaScript page, pytest with Playwright, ruff, GitHub through `gh`, no CI workflow, no `.mcp.json` and the ten
+delivery skills. Its suggestions, filtered by Praxora's rules, each for the owner to decide:
+
+| # | Kind | Suggestion | Why for Praxora | Against it |
+|---|---|---|---|---|
+| 1 | MCP server | `context7` (§4.1, row 29) | The current documentation of FastAPI, the Agent SDK, pywebview and Playwright when the server code starts (v0.5) | It sends the queries to an outside service |
+| 2 | Hook | `PreToolUse` on `Edit` and `Write`: refuse a path under `specification/history/` or `specification/design/design_handoff_praxora_*`, and `uv.lock` | Turns three rules of `CLAUDE.md` into a check: the history is frozen, the handoffs are the owner's, and the lock changes only by `uv lock` | It shares `PreToolUse` with the run monitor's hooks (v0.4); the pipeline's "never" rules may belong in the v1 plugin (P14) |
+| 3 | Hook | `PostToolUse` on `Edit` and `Write` of a `.py` file: `uv run ruff check` on that file | A lint error shows at the edit, not at the gate; useful in the forks of `execute-issues` | The gate catches it anyway; it adds a second or so to each edit. Check only: not every file is ruff-formatted, so the hook must not format |
+
+Nothing more in the other kinds:
+- skills: the delivery skills already cover what its templates offer (release notes, a test generator, a pull
+  request check);
+- subagents: a code reviewer would be the second review the owner declined (P7), and the forks already carry
+  the full context;
+- plugins: the six above are installed; `pr-review-toolkit` was declined (P11, §5.3);
+- the `github` MCP server, which it suggests for a GitHub repository: removed (P15), `gh` covers it.
 
 ### 5.3 Not recommended
 
@@ -359,6 +389,7 @@ revision this was a verdict in §4.1 without an id.)
 | 9 | The plugins `code-review`, `code-simplifier`, `code-modernization`, `ralph-loop`, `commit-commands`, `typescript-lsp` and the other language servers, `mcp-tunnels`, `receipts`, `project-artifact`, the output styles, `serena`, the stacks and the message channels | §4.1 gives each one's reason. |
 | 10 | Product Management as a plugin | Its two useful methods are in `spec-from-concept`'s own text (§4.1, row 36). |
 | 11 | P7, a second review: the built-in `/code-review` run inside `review-and-fix-issues` on the phase's diff | Not needed, decided by the owner on 2026-12-06. |
+| 12 | P11, two agents of `pr-review-toolkit` as review inputs: `silent-failure-hunter` on the phase's diff from v0.5, `pr-test-analyzer` before `test-audit` | Not needed, decided by the owner on 2026-12-06: like P7, a second review beside `review-and-fix-issues` and `test-audit`. The plugin is not installed. |
 
 ### 5.4 Done
 
@@ -370,6 +401,18 @@ revision this was a verdict in §4.1 without an id.)
 | 4 | P8, for the new features | `design-options` and `spec-from-concept` carry the methods they take from `engineering:architecture`, `engineering:system-design`, `engineering:testing-strategy`, `feature-dev`, Product Management and `skill-creator` in their own text and depend on no plugin | [design-options.md](../specification/features/design-options.md), [spec-from-concept.md](../specification/features/spec-from-concept.md) | 2026-12-06; built in v0.19 and v0.20 |
 | 5 | P8 Anthropic's plugin optional | `optional_skills` in the configuration (`failure: engineering:debug`); `execute-issues` and `owner-trial` run the skill on a failure when the session lists it, check its cause and write it with the plugin's version; the contract and its test | `.claude/pipeline/config.yaml`, CONTRACTS.md, ARCHITECTURE.md, the two skills, `tests/contract/test_pipeline_config.py` | 2026-12-06 |
 | 6 | P9, its first half | The rule that the project's skills come first, also for a request in plain words | `CLAUDE.md` §Delivery workflow | 2026-12-06 |
+| 7 | P10 Installed | `pyright-lsp` 1.0.0 and `agent-sdk-dev` 1.0.1 installed for the project; `pyright` 1.1.414 installed with npm for the user gives `pyright-langserver` | `.claude/settings.json` `enabledPlugins`; `/opt/homebrew/bin/pyright-langserver` | 2026-12-06 |
+| 8 | P12 Installed | `plugin-dev` 0.1.2 installed for the project; `skill-creator` is already available as `anthropic-skills:skill-creator` and was not installed | `.claude/settings.json` | 2026-12-06 |
+| 9 | P13 Installed | `security-guidance` 2.0.23 and `claude-security` 0.13.1 installed for the project. `security-guidance`'s model reviews use the owner's Claude Code sign-in, the subscription, not an API key; on its first session it installs the Agent SDK with pip into `~/.claude/security/`. `claude-security`'s option `live_view` (a live map of a scan, drawn by the plugin's own code inside Claude Code) is not set; it is asked at the first scan, or set with `/plugin configure claude-security@claude-plugins-official` | `.claude/settings.json` | 2026-12-06 |
+| 10 | P14, its first check, for the two security plugins | No hook takes an approval from the owner. `security-guidance` has no `PermissionRequest` hook; its hooks are `SessionStart`, `UserPromptSubmit`, `PostToolUse` (edits; `git commit` and `git push`, in the background) and `Stop` (in the background, and may wake the session with findings). `claude-security`'s `PermissionRequest` hook matches only `AskUserQuestion` and returns at once unless the question is one of the plugin's own two confirmations before a scan, which it refuses after 60 seconds unanswered; its `PreToolUse` guard refuses commands only to the plugin's own agents; after `git push` and `gh pr create` it may print a tip suggesting a scan (`CLAUDE_SECURITY_SCAN_TIP=off` stops it). The second check, the run monitor's hooks, waits for v0.4 | The plugins' `hooks/hooks.json` and `hooks/hooks.py` | 2026-12-06 |
+| 11 | P15 Removed | The `github` plugin uninstalled for the user. It held only an MCP server whose header needed `GITHUB_PERSONAL_ACCESS_TOKEN`, which is not set; `gh` (logged in through the keyring) is untouched | `~/.claude/settings.json` | 2026-12-06 |
+| 12 | P16 Run once | Its three suggestions are in P16, for the owner | This file, P16 | 2026-12-06 |
+
+**How they were installed.** `claude plugin install <name>@claude-plugins-official --scope project`, run with
+the Claude Code of the VS Code extension (2.1.337). The `claude` first on the path is Homebrew's 2.1.29
+(`/opt/homebrew/bin/claude`): it finds none of the catalog's plugins and cannot update the catalog, so a
+plugin command run from the terminal fails until it is updated or removed from the path. The plugins load in
+the next session, not in the one that installed them.
 
 ### 5.5 Order
 
@@ -383,10 +426,9 @@ revision this was a verdict in §4.1 without an id.)
 | 6 | P6 `architecture` by hand | The conversation; the decision log (v0.3) | When an open question is decided, until v0.19 | Open; its guide half done 2026-12-06 |
 | 7 | P8 Anthropic's plugin optional | `config.yaml` `optional_skills`; `execute-issues` and `owner-trial` | — ; kept in the v1 plugin (v1.3) | Done 2026-12-06 |
 | 8 | P9 The project's skills first | `CLAUDE.md`; the `description` line of each project skill's `SKILL.md` | The descriptions: now; in a new project at its onboarding (v1.1) | `CLAUDE.md` done 2026-12-06; the descriptions open |
-| 9 | P10 `pyright-lsp`, `agent-sdk-dev` | Installed for the project | Now; the verifier after v0.6, v0.7 and v0.11–v0.13 | Open |
-| 10 | P11 `pr-review-toolkit` agents | Inputs to `review-and-fix-issues` and `test-audit` | From v0.3, if the owner wants them; `silent-failure-hunter` from v0.5 | Open |
-| 11 | P12 `skill-creator`, `plugin-dev` | The new skills; the v1 plugin | v0.19 and v0.20; v1.3 | Open |
-| 12 | P13 `claude-security`, `security-guidance` | A review document | Before `v0.7.0` and before v6; `security-guidance` on one phase of v0.5–v0.7 | Open |
-| 13 | P14 The hooks check | Every plugin with hooks | Before any plugin with hooks is enabled | Open |
-| 14 | P15 The `github` plugin | The user's plugins | Now | Open |
-| 15 | P16 `claude-code-setup` | A list for the owner | Now; again when v1.1 is written | Open |
+| 9 | P10 `pyright-lsp`, `agent-sdk-dev` | Installed for the project | Now; the verifier after v0.6, v0.7 and v0.11–v0.13 | Installed 2026-12-06; the verifier's runs open |
+| 10 | P12 `skill-creator`, `plugin-dev` | The new skills; the v1 plugin | v0.19 and v0.20; v1.3 | `plugin-dev` installed 2026-12-06; their use open |
+| 11 | P13 `claude-security`, `security-guidance` | A review document | Before `v0.7.0` and before v6; `security-guidance` measured on v0.3 | Installed 2026-12-06; the measurement and the scans open |
+| 12 | P14 The hooks check | Every plugin with hooks | Before any plugin with hooks is enabled; the run monitor's half in v0.4 | Done 2026-12-06 for the two security plugins; the run monitor's half open |
+| 13 | P15 The `github` plugin | The user's plugins | Now | Done 2026-12-06: removed |
+| 14 | P16 `claude-code-setup` | A list for the owner | Now; again when v1.1 is written | Run 2026-12-06; its three suggestions wait for the owner |
