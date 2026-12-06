@@ -208,7 +208,10 @@ written.
 
     Its DoD: the owner opens the page from the file next to the handoff and confirms every screen and state.
     Its Tests: the testing strategy's page layer over the opened file (every state renders without an error,
-    no request leaves the page); the gates green. The later phases connect the page to the server. A client
+    no request leaves the page) and the design checks against the handoff, as Praxora's TESTING.md §The design
+    checks has them: the tokens and the base sheet equal to the handoff's, no colour outside the tokens, only
+    the handoff's fonts and icons, the README's sizes, and each screen's drift from its screenshot within a
+    baseline; the gates green. The later phases connect the page to the server. A client
     with no page (a command line, an API only) has no static page, and Step 6 writes no brief.
   - **Output:** ROADMAP; the use cases tagged with versions; the configuration and the guide complete; one
     commit.

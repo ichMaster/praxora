@@ -109,6 +109,14 @@ What every test of this project keeps to (TESTING.md has the whole strategy).
 - Tests pass when several worktrees run them at once: temporary folders only, port 0, nothing written to
   `~/.praxora` or the real projects folder. `uv run` creates each worktree's own environment on first use.
 - The gates exist from v0.2 (`pyproject.toml`); before it they are `n/a`.
+- The page keeps to the design handoff: the design checks of TESTING.md §The design checks pass. A change that
+  raises a screen's drift above its baseline is fixed, or goes to the owner as a decision before the baseline
+  is raised (`uv run python -m tests.design.report --only <screen> --raise D-###`); a drift that falls below
+  its baseline is lowered with `--lower` in the same commit. A newly adopted handoff's screenshots are mapped
+  in `tests/design/screens.py` and recorded with `--record`.
+- From v0.5, a phase that connects a panel to the server writes the fixtures that put the server into the
+  state of each of the panel's handoff screens, with the mocks' sample data, and maps them in
+  `tests/design/screens.py`; `test-plan` lists them as the phase's design items.
 
 ## Test audit
 
@@ -124,6 +132,10 @@ The project's checks that `test-audit` adds to its own.
   the phase touched has a page test (renders without error, clicks do what UX.md says, no data as HTML, no
   remote request). The page fixture's request check must be in use.
 - **Isolation:** no `Path.home()` outside the home guard, no absolute path into the owner's folders.
+- **The design checks:** `tests/page/test_design.py` and `tests/page/test_design_drift.py` pass; every
+  baseline raised in the phase (`raised` in `tests/design/drift.json`) names an owner decision in the decision
+  log; a handoff adopted in the phase has every screenshot mapped; a phase that connected a panel mapped its
+  handoff screens to its fixtures.
 
 ## Security
 
@@ -190,6 +202,8 @@ What `review-and-fix-issues` looks for, highest risk first.
   - Does the page hold state or logic the server does not have, so that it would break in an ordinary
     browser?
   - Is every library loaded from `app/web/vendor/`, never from a CDN?
+  - Does the page drift from the design handoff: a colour, font or size that is not the handoff's, a drift
+    baseline raised without the owner's decision? Read the design report's highest screens.
 - **Lifecycle:**
   - Does closing the window stop the server, the agent session and the terminals? Does a crash in one of them
     leave a port, a process or a zombie behind?
@@ -258,6 +272,9 @@ Where the owner tries each phase (its Manual (owner) DoD says the same).
 - **v0.20:** Dev on a Stoa trial branch made from the commit that holds only Stoa's concept
   (`owner-trial v0.20 --base <that commit>`); the specification, and from it the code, are generated there
   from scratch, and the branch is deleted after the trial.
+- **The design report** for a phase that changes the page (v0.1, and from v0.5 each phase that connects a
+  panel): Claude runs `uv run python -m tests.design.report` and gives the owner the report's path as a check
+  of the list; the owner looks at its highest screens next to the handoff.
 - **Never touched:** Stoa's main branch, and Stable (`uv tool install …`).
 - **Read-only checks around a trial** (from v0.5, when there is a build to start; TESTING.md §The owner's
   checks and the trial): before the owner starts Dev, record the `praxora` and `claude` processes and the

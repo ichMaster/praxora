@@ -1,0 +1,240 @@
+"""Every screenshot of the design handoffs, and the state of the page that shows the same screen.
+
+The drift test (`tests/page/test_design_drift.py`) and the report (`python -m tests.design.report`) render
+each screen here in both themes and compare it with its screenshot. A screenshot of a handoff is either mapped
+here or listed in `NOT_COMPARED` with the reason; `test_every_screenshot_is_mapped` fails on one that is
+neither, so a new handoff's screenshots are mapped when the handoff is adopted.
+
+The first handoff's screens show the branch `main`, the second's `trial/v0.18` (the page's `head=v018`).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+DESIGN = Path(__file__).resolve().parents[2] / "specification" / "design"
+THEMES = ("dark", "light")
+
+FIRST = "v0"
+SECOND = "v0_18"
+HANDOFFS = (FIRST, SECOND)
+
+
+@dataclass(frozen=True)
+class Screen:
+    handoff: str  # FIRST or SECOND
+    shot: str  # the screenshot's file name without ".png"
+    query: str  # the page's query string for the same screen; the theme is added
+    scroll: str = ""  # the id of a Decisions card scrolled to the top of the queue, as the screenshot shows
+
+    def key(self, theme: str) -> str:
+        return f"{self.handoff}/{theme}/{self.shot}"
+
+    def path(self, theme: str) -> Path:
+        return shot_path(self.handoff, theme, self.shot)
+
+    def url_query(self, theme: str) -> str:
+        return f"{self.query}&theme={theme}" if self.query else f"theme={theme}"
+
+
+def shot_path(handoff: str, theme: str, shot: str) -> Path:
+    return DESIGN / f"design_handoff_praxora_{handoff}" / "screenshots" / theme / f"{shot}.png"
+
+
+def _panel(handoff: str, panel: str, head: str, pairs: list[tuple[str, str]]) -> list[Screen]:
+    return [Screen(handoff, shot, f"screen={panel}&view={view}{head}") for shot, view in pairs]
+
+
+_V018 = "&head=v018"
+
+SCREENS: list[Screen] = [
+    *_panel(
+        FIRST,
+        "projects",
+        "",
+        [
+            ("01-projects-01-list", "list"),
+            ("01-projects-02-cloning", "cloning"),
+            ("01-projects-03-clone-error-url", "err-url"),
+            ("01-projects-04-clone-error-exists", "err-exists"),
+            ("01-projects-05-clone-error-git", "err-git"),
+            ("01-projects-06-empty", "empty"),
+            ("01-projects-07-folder-missing", "missing"),
+            ("01-projects-08-loading", "loading"),
+            ("01-projects-09-error", "error"),
+        ],
+    ),
+    *_panel(
+        FIRST,
+        "chat",
+        "",
+        [
+            ("02-chat-01-running", "running"),
+            ("02-chat-02-permission-prompts", "permission"),
+            ("02-chat-03-waiting-decision", "waiting"),
+            ("02-chat-04-turn-ended", "ended"),
+            ("02-chat-05-at-file-list", "mention"),
+            ("02-chat-06-sessions", "sessions"),
+            ("02-chat-07-mode-selector", "mode"),
+            ("02-chat-08-bypass-confirm", "bypass"),
+            ("02-chat-09-stopped", "stopped"),
+            ("02-chat-10-sdk-error", "sdk-error"),
+            ("02-chat-11-api-key-refusal", "refusal"),
+            ("02-chat-12-new-session", "empty"),
+            ("02-chat-13-loading", "loading"),
+            ("02-chat-14-error", "error"),
+        ],
+    ),
+    *_panel(
+        FIRST,
+        "files",
+        "",
+        [
+            ("03-files-01-code", "code"),
+            ("03-files-02-markdown-rendered", "markdown"),
+            ("03-files-03-markdown-source", "source"),
+            ("03-files-04-binary", "binary"),
+            ("03-files-05-deleted", "deleted"),
+            ("03-files-06-loading", "loading"),
+            ("03-files-07-error", "error"),
+        ],
+    ),
+    *_panel(
+        FIRST,
+        "commits",
+        "",
+        [
+            ("04-commits-01-history-commit", "commit"),
+            ("04-commits-02-working-tree", "worktree"),
+            ("04-commits-03-empty", "empty"),
+            ("04-commits-04-loading", "loading"),
+            ("04-commits-05-error", "error"),
+        ],
+    ),
+    *_panel(
+        FIRST,
+        "terminal",
+        "",
+        [
+            ("05-terminal-01-terminals", "running"),
+            ("05-terminal-02-exited", "exited"),
+            ("05-terminal-03-empty", "empty"),
+            ("05-terminal-04-loading", "loading"),
+            ("05-terminal-05-error", "error"),
+        ],
+    ),
+    *_panel(
+        FIRST,
+        "documents",
+        "",
+        [
+            ("06-documents-01-groups-document", "doc"),
+            ("06-documents-02-by-phase", "phase"),
+            ("06-documents-03-search", "search"),
+            ("06-documents-04-empty", "empty"),
+            ("06-documents-05-loading", "loading"),
+            ("06-documents-06-error", "error"),
+        ],
+    ),
+    *_panel(
+        FIRST,
+        "decisions",
+        "",
+        [
+            ("07-decisions-02-record-form", "form"),
+            ("07-decisions-03-history", "history"),
+            ("07-decisions-04-empty", "empty"),
+            ("07-decisions-05-loading", "loading"),
+            ("07-decisions-06-error", "error"),
+        ],
+    ),
+    *_panel(
+        FIRST,
+        "roadmap",
+        "",
+        [
+            ("08-roadmap-01-phases", "roadmap"),
+            ("08-roadmap-02-empty", "empty"),
+            ("08-roadmap-03-loading", "loading"),
+            ("08-roadmap-04-error", "error"),
+        ],
+    ),
+    *_panel(
+        FIRST,
+        "run",
+        "",
+        [
+            ("09-run-01-active", "active"),
+            ("09-run-02-finished", "done"),
+            ("09-run-03-empty", "empty"),
+            ("09-run-04-loading", "loading"),
+            ("09-run-05-error", "error"),
+        ],
+    ),
+    Screen(FIRST, "10-docked-01-chat-right", "layout=right-chat"),
+    Screen(FIRST, "10-docked-02-terminal-bottom", "layout=bottom-term"),
+    Screen(FIRST, "10-docked-03-left-right-bottom", "layout=full"),
+    Screen(FIRST, "10-docked-04-dock-menu", "layout=menu"),
+    Screen(FIRST, "10-docked-05-drag-to-edge", "layout=drag"),
+    Screen(FIRST, "11-window-01-bypass-header", "screen=chat&view=running&mode=bypass"),
+    Screen(FIRST, "11-window-02-update-notice-open", "screen=files&view=code&update=open"),
+    Screen(FIRST, "11-window-03-reconnecting", "screen=chat&view=running&conn=lost"),
+    Screen(FIRST, "11-window-04-server-gone", "screen=chat&view=running&conn=gone"),
+    *_panel(
+        SECOND,
+        "pipeline",
+        _V018,
+        [
+            ("01-pipeline-01-not-installed", "not-installed"),
+            ("01-pipeline-02-installed", "installed"),
+            ("01-pipeline-03-update-available", "update"),
+            ("01-pipeline-04-not-on-trial-branch", "blocked"),
+            ("01-pipeline-05-plan", "plan"),
+            ("01-pipeline-06-plan-diff-open", "plan-diff"),
+            ("01-pipeline-07-plan-outgrown", "outgrown"),
+            ("01-pipeline-08-after-install", "done"),
+            ("01-pipeline-09-onboarding-v1_1", "onboard"),
+            ("01-pipeline-10-loading", "loading"),
+            ("01-pipeline-11-error", "error"),
+        ],
+    ),
+    *_panel(
+        SECOND,
+        "spec",
+        _V018,
+        [
+            ("02-spec-01-start", "start"),
+            ("02-spec-02-start-chat-busy", "start-busy"),
+            ("02-spec-03-run-running", "running"),
+            ("02-spec-04-held-open-points", "held-points"),
+            ("02-spec-05-held-comparison", "held-comparison"),
+            ("02-spec-06-held-decision-table", "held-table"),
+            ("02-spec-07-ended-design-options", "ended-options"),
+            ("02-spec-08-ended-spec-from-concept", "ended-concept"),
+            ("02-spec-09-empty-no-run", "empty"),
+            ("02-spec-10-empty-no-pipeline", "no-pipeline"),
+            ("02-spec-11-loading", "loading"),
+            ("02-spec-12-error", "error"),
+        ],
+    ),
+    Screen(SECOND, "03-decisions-01-open-queue-recommended", "screen=decisions&view=queue" + _V018),
+    Screen(SECOND, "03-decisions-02-open-queue-lower", "screen=decisions&view=queue" + _V018, scroll="D-035"),
+    Screen(SECOND, "04-docked-01-pipeline-right", "layout=pipeline-right" + _V018),
+    Screen(SECOND, "04-docked-02-pipeline-plan-right", "layout=pipeline-right-plan" + _V018),
+    Screen(SECOND, "04-docked-03-spec-table-right", "layout=spec-right-table" + _V018),
+    Screen(SECOND, "04-docked-04-spec-comparison-right", "layout=spec-right-comparison" + _V018),
+    Screen(SECOND, "04-docked-05-spec-open-points-left", "layout=spec-left-points" + _V018),
+    Screen(SECOND, "05-window-01-spec-reconnecting", "screen=spec&view=held-table&conn=lost" + _V018),
+    Screen(SECOND, "05-window-02-pipeline-server-gone", "screen=pipeline&view=update&conn=gone" + _V018),
+]
+
+NOT_COMPARED: dict[str, str] = {
+    f"{FIRST}/07-decisions-01-open-queue": (
+        "superseded by the second handoff's 03-decisions-01-open-queue-recommended "
+        "(the recommended tag and the decision table's rows)"
+    ),
+    f"{FIRST}/12-design-tokens": (
+        "the token sheet, not a screen of the page; tokens.css is checked to equal it"
+    ),
+}

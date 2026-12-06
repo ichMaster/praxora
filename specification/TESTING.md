@@ -31,7 +31,8 @@ testing skills write. ARCHITECTURE.md §Testing and CI is the summary of this do
   - a test against the real Agent SDK, even one marked and deselected by default: it is a skipped test under
     another name (recording a session is a separate command, §What is faked);
   - a timing assertion;
-  - a screenshot comparison (§How the page is tested);
+  - a screenshot of the page compared with an earlier screenshot of itself: the page is compared only with the
+    design handoff's screenshots (§The design checks);
   - a coverage percentage: the test plan maps every DoD item and Tests line to a test, and `test-audit` checks
     it;
   - a test of the model's answers. Praxora's tests stop at the SDK's boundary: the session options, the
@@ -44,8 +45,8 @@ testing skills write. ARCHITECTURE.md §Testing and CI is the summary of this do
 | Unit | The pure logic, on plain data: path resolution, the clone URL check, ignore rules, the git output parsers, the change set, the chat message mapping, the permission round-trip, the fuzzy file search, document grouping, decision records, the roadmap parser, the run state | A function call; no server, no browser | v0.5 |
 | Contract | The seams of ARCHITECTURE.md §Contracts: each route's and socket message's shape against its example in CONTRACTS.md, the launch token rule, the access table (`access.toml` = ACCESS.md = the real routes), the file formats, the pipeline configuration (v0.2), the fake SDK client against the real one (v0.6) | The server in-process (FastAPI's `TestClient`); a file read against its format | v0.2 |
 | Integration | The server against a temporary git repository and a temporary projects folder: a route end to end, the file index and the change set, the terminals, the chat over the fake SDK client | `TestClient`, or uvicorn on port 0 where a real socket or process matters (`app/main.py`, the terminals) | v0.5 |
-| Page | The page in a real browser: every screen and state renders without an error; what the page does on a click; what it must never do: raw HTML from data, a request outside its own files or the server | Playwright (pytest-playwright) in the installed Chrome; the static page from the file now, the page served on port 0 from v0.5 | v0.2 |
-| Owner | What needs the running application, a real Claude session or Stoa, and the page's look against the design handoff | The owner, on a Stoa trial branch (§The owner's checks and the trial) | v0.1 |
+| Page | The page in a real browser: every screen and state renders without an error; what the page does on a click; what it must never do: raw HTML from data, a request outside its own files or the server; the look against the design handoff (§The design checks) | Playwright (pytest-playwright) in the installed Chrome; the static page from the file now, the page served on port 0 from v0.5 | v0.2 |
+| Owner | What needs the running application, a real Claude session or Stoa, and the look where a measure cannot judge it: the design report's screens next to the handoff (§The design checks) | The owner, on a Stoa trial branch (§The owner's checks and the trial) | v0.1 |
 
 The tracking code (`tracking/`) is tested in the same layers: unit tests for the decision log (v0.3) and
 for the event schema, the redaction and the reducer (v0.4), and integration tests for the hooks and the
@@ -137,9 +138,12 @@ tests/
   server/test_<module>.py   # unit and integration tests of app/server/<module>.py (v0.5 on)
   contract/test_<contract>.py   # one file per contract of ARCHITECTURE.md §Contracts (v0.2 on:
                             # test_pipeline_config.py)
+  design/                   # the design checks' code and data: the screen map, the drift baselines, the report
   page/
     conftest.py             # the page fixtures
     test_static_page.py     # every screen and state renders; nothing remote (v0.2)
+    test_design.py          # the handoff's tokens, sheet, fonts, icons and sizes (§The design checks)
+    test_design_drift.py    # each screen against its handoff screenshot (§The design checks)
     test_<panel>.py         # one panel's behaviour (v0.5 on)
   tracking/test_<module>.py # the decision log (v0.3), the run monitor (v0.4)
   fakes/                    # the fakes: sdk.py and scripts/<name>.json (v0.6)
@@ -161,6 +165,7 @@ tests/
 - Without the page tests, for a quick run while working: `uv run pytest --ignore=tests/page`. The gate is
   always the full run.
 - **Ruff** checks `E F W I B UP` at line length 110; `app`, `tests` and `tracking` are first-party.
+- **The design report** (not a gate): `uv run python -m tests.design.report` (§The design checks).
 - **The browser:** on the owner's Mac the page tests use the installed Google Chrome. Where Chrome is not
   installed, run `uv run playwright install chromium` once.
 - **CI:** none in the prototype; the gates run locally, and `execute-issues` reruns them on every merged
@@ -169,7 +174,7 @@ tests/
 ## How the page is tested
 
 - **Playwright, inside `uv run pytest`** (decided by the owner on 2026-12-05). The page tests check
-  behaviour, not pixels:
+  behaviour; the design checks (§The design checks) check the look against the handoff:
   - every screen and state renders without a console error or a page error;
   - a click does what UX.md says;
   - the page never puts data into the DOM as HTML;
@@ -195,8 +200,73 @@ tests/
 
   Each panel's page test renders them and checks that no element was created from them, no dialog opened and
   no request left the page and the server.
-- **The look** — colours, spacing, type against the design handoff — is the owner's check, not a test.
-  There are no screenshot comparisons in the gates.
+- **The look** — colours, spacing, type against the design handoff — is checked by §The design checks, and
+  the owner looks at the design report where a number cannot say whether a difference matters.
+
+## The design checks
+
+Decided by the owner on 2026-12-06: the page is built to the design handoff in `specification/design/`, and
+the gates measure how far it is from it. There is no skill of its own: `test-plan`, `test-audit`,
+`review-and-fix-issues` and `owner-trial` apply these rules (`.claude/pipeline/guide.md`). The code and the
+data are in `tests/design/`; the tests are `tests/page/test_design.py` and `tests/page/test_design_drift.py`.
+
+| # | Check | Fails when | Test |
+|---|---|---|---|
+| 1 | The tokens | `app/web/tokens.css` is not byte for byte each handoff's `praxora-tokens.css` | `test_design.py` |
+| 2 | The base sheet | The vendored Nocturne differs from the handoffs' sheet other than by its first-line note and the removed Google Fonts import | `test_design.py` |
+| 3 | Colours | The page's CSS or JavaScript (outside `tokens.css` and `vendor/`) writes a colour instead of a token: a hex value, a colour function with numbers, or a named colour on a colour property | `test_design.py` |
+| 4 | Fonts | A font other than Inter and JetBrains Mono is declared; in any state, an element with text, or a text field, is set in another font; a font file fails to load | `test_design.py` |
+| 5 | Icons | In any state, an icon has no glyph in the vendored Phosphor | `test_design.py` |
+| 6 | Sizes | A size the handoff's README gives differs on the page: the header, the toolbar, the reconnect banner, the rail and its items, the side columns, the docks, the dialogs, the compact layout below 760px. Each row cites its README line, and the test checks that the line holds the number | `test_design.py` |
+| 7 | The drift | A screen's drift is more than the tolerance above or below its baseline | `test_design_drift.py` |
+
+Each check has a test that plants the fault it looks for (a colour literal, another font, an icon name Phosphor
+does not have, a header 4px taller), so a clean result means something.
+
+**The drift.**
+- **The screens.** `tests/design/screens.py` maps every screenshot of every handoff, in both themes, to the
+  state of the page that shows the same screen, or lists it as not compared with the reason (the first
+  handoff's open queue, superseded by the second's; the token sheet). A handoff added to `specification/design/`
+  fails `test_every_screenshot_is_mapped` until its screenshots are mapped.
+- **The measure.** The page is rendered at 1440×872: the screenshots' 1440×900 less the window's title bar
+  (28px), which every screenshot carries above the header. Animations are stopped and the static page's
+  switcher is hidden. The comparison runs in the browser, on a blank page, from the two PNGs: no image library
+  and no request. A pixel differs when one colour channel differs by more than 40 of 255; the drift is the
+  percentage of differing pixels, to two decimals. The 202 screens take about 30 seconds.
+- **Never zero.** The drift holds the sample data, the anti-aliasing of small text (the handoff was rendered
+  with other copies of the fonts) and what the page has beyond the handoff (the Pipeline and Spec rail entries
+  on the first handoff's screens, the theme button). The baseline records it per screen, and the test catches
+  a change from it. Measured on 2026-12-06: from 0.06% (a loading state) to 9.06% (Spec's comparison); a
+  header 4px taller adds 0.8 to 4.5 points to a screen; two runs give the same numbers, and turning the GPU
+  off moves them by 0.04 at most.
+- **The baselines,** `tests/design/drift.json`: the `threshold` (40), the `tolerance` (0.5 points), each
+  screen's `recorded` (its first measurement) and `baseline`, and `raised`.
+- **The ratchet.**
+  - **Above** the baseline by more than the tolerance: the page moved away from the design. Fix the page.
+    If the change is wanted, the owner decides it: a record in the decision log, then `--only <screen>
+    --raise D-###`, which keeps the decision's id in `raised`. A baseline above its recorded value with no
+    raise fails `test_a_baseline_is_raised_only_by_a_recorded_decision`.
+  - **Below** it by more than the tolerance: the page came closer. `--lower` lowers the baseline, in the same
+    commit, so the page cannot drift back.
+  - **A new screen** (a new handoff, a newly mapped state): `--record`.
+- **The report,** `uv run python -m tests.design.report [--only TEXT] [--theme dark|light]`, writes an HTML
+  page into a new temporary folder and prints its path: each screen's handoff screenshot, the page, the
+  differing pixels in red, the drift and the baseline, highest first. The same command lowers, records and
+  raises baselines.
+- **The owner's eye.** The drift says how much differs, not whether it matters. The owner's trial of a phase
+  that changes the page includes the report: the owner looks at its highest screens next to the handoff.
+
+**From v0.5,** when the server serves the page:
+- the design checks run on the page opened from the server on port 0, like every page test;
+- a panel connected to the server takes its states from the server's test data, not from the page: the phase
+  that connects it writes the fixtures that put the server into the state of each of its handoff screens (a
+  projects folder, a repository, a fake SDK script, a decision log), with the mocks' sample data, and maps them
+  in `tests/design/screens.py`; `test-plan` lists them;
+- a panel not connected yet keeps the static page's sample data, and its query, until its phase;
+- the drift on the served page stays within its baselines (the DoD of v0.5).
+
+**Another project** (v0.20): `spec-from-concept` gives the first phase of a project's roadmap, its static page,
+the same checks against the project's own handoff.
 
 ## The owner's checks and the trial
 
@@ -231,6 +301,10 @@ tries a build on any project of the projects folder (`--project`); for Praxora t
 4. `owner-trial` records each answer.
 5. `owner-trial` removes the worktree and deletes the branch. The branch is never merged or pushed, and
    Stoa's main branch is never checked out, committed to or reset.
+
+**A phase that changes the page** (v0.1, and from v0.5 each phase that connects a panel): the owner's
+checklist includes the design report (§The design checks), and the owner looks at its highest screens next to
+the handoff.
 
 A check that fails is fixed on Praxora's branch (`fix(<area>): … (owner trial, PRAX-###)`) and asked again.
 Stable is never touched by a trial.
@@ -295,6 +369,7 @@ _Written by `test-audit` on {date}._
 | No test touches the network or a real Agent SDK | ✓ | |
 | No skipped or xfailed test | ✓ | |
 | Every page rule of TESTING.md has a test | ✓ | |
+| The design checks pass; every baseline raised in the phase names an owner decision | ✓ | |
 | Every owner check is confirmed or waived | ✓ | |
 
 **Findings:**

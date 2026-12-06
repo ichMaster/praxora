@@ -566,7 +566,7 @@
     ];
   }
 
-  /* ── The static page's state switcher (v0.1 only; v0.4 drops it) ───────────────────────────────── */
+  /* ── The static page's state switcher (v0.1 only; v0.5 drops it) ───────────────────────────────── */
 
   function mockSwitcher() {
     const btn = h('button', { class: 'px-mock-toggle', title: 'Screens and states of the static page (`)', onClick: () => { S.index = !S.index; render(); } },

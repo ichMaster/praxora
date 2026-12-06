@@ -136,6 +136,10 @@ layouts were added from the second handoff on 2026-12-06.
 - **Or from the address:**
   `index.html?screen=chat&view=permission&theme=light&conn=lost&mode=bypass&update=open&head=detached&layout=full`;
   `thememenu=1` opens the theme menu.
+- **The design checks:** the gates check the page against both handoffs: the tokens, Nocturne, the colours,
+  fonts, icons and sizes, and each screen's drift from its screenshot ([TESTING.md](../TESTING.md) §The
+  design checks). `uv run python -m tests.design.report` shows every screen next to its screenshot. A new
+  handoff's screenshots are mapped in `tests/design/screens.py` when it is adopted.
 - **Layout:** `app.js` and `style.css` are the window (header, rail, docks, overlays) and the patterns every
   panel shares; `tokens.css` is the handoff's tokens; `panels/<panel>.js` and `.css` are one screen each,
   with its sample data; `vendor/` holds the fonts, the icons and Nocturne.

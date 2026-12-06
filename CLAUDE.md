@@ -73,6 +73,11 @@ git services run against a temporary git repository.
 
 - **Both gates run on every change** from v0.2 on; ruff and pytest are dev dependencies in `pyproject.toml`.
   Tests never write to the real home folder: an autouse fixture points `HOME` at a temporary folder.
+- **The design checks** run inside `uv run pytest`: the page's tokens, base sheet, colours, fonts, icons and
+  sizes against the design handoff, and each screen's drift from its handoff screenshot within a baseline in
+  `tests/design/drift.json` (TESTING.md §The design checks). `uv run python -m tests.design.report` writes
+  the drift report; `--lower` lowers a baseline the page now beats; a baseline is raised only by the owner's
+  decision (`--only <screen> --raise D-###`).
 - **Manual gates:** the ROADMAP DoD items marked **Manual (owner)** need the running application, a real
   Claude session or Stoa. Claude may run read-only checks from the terminal; everything in the window, in
   a live Claude session or on Stoa is done or confirmed by the owner.

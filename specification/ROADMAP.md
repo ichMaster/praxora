@@ -408,6 +408,9 @@ of v0.1 connected to the server and tested as TESTING.md (v0.2) says.
 - (Manual, owner) Light, chosen with the theme button, is still on after the window is closed and Praxora
   starts again; System follows the system's appearance.
 - A request without the token is refused; the server listens on `127.0.0.1` only.
+- The design checks pass on the page served from the server (TESTING.md §The design checks): the handoff's
+  tokens, fonts, icons and sizes, and each screen's drift within its baseline, with the project list and the
+  window in their handoff states from the server's test data.
 
 **Tests:** unit — the token check (in the header, in the WebSocket subprotocol, missing, in a query string —
 refused), the free-port choice, the project list over a temporary folder (git repositories and linked
@@ -418,7 +421,9 @@ existing folder refused, a second open refused, the other routes refused before 
 `system`, a theme other than `system`, `light` or `dark` refused); the access table as a contract
 (`access.toml` matches the real routes and the ACCESS.md rows of the phases built so far; a write the table
 does not list is refused); page — the project list, and the open project's name and branch, built from the
-hostile strings (TESTING.md §How the page is tested) and shown as text; lint green.
+hostile strings (TESTING.md §How the page is tested) and shown as text; design — the design checks on the
+served page, and the fixtures for the project list's and the window's handoff screens mapped in
+`tests/design/screens.py`; lint green.
 
 ### v0.6 — Chat: text only
 
@@ -1000,8 +1005,9 @@ the branch is deleted after the trial.
   decomposes it.
 - (Manual, owner) The first phase is the static page, as v0.1 here: made from the adopted handoff in the
   page's folder of the generated repository layout (as `app/web/` here), every first-version screen and
-  state on sample data, no server and no request, and in its DoD the owner's check of the page opened from
-  the file next to the handoff. The page itself is built when the owner's run ships Stoa's first phase
+  state on sample data, no server and no request, in its DoD the owner's check of the page opened from the
+  file next to the handoff, and in its Tests the design checks against the project's handoff (TESTING.md
+  §The design checks). The page itself is built when the owner's run ships Stoa's first phase
   (§Development on Stoa): the trial branch is never pushed, so `ship-phase` does not run on it.
 - (Manual, owner) Outside Step 1's constraints, every question was a row of a decision table, and Accept
   all answered a whole table at once.
