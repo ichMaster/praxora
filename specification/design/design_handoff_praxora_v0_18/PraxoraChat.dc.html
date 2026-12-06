@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+
+  <div style="height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px 0 {{ padX }};border-bottom:1px solid var(--px-border-subtle)">
+    <span style="font-weight:500;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis">{{ title }}</span>
+    <span style="font-size:12px;color:var(--px-text-muted);white-space:nowrap">{{ titleMeta }}</span>
+    <span style="flex:1"></span>
+    <sc-if value="{{ statusRunning }}" hint-placeholder-val="{{ true }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--px-accent-text);white-space:nowrap"><i class="ph ph-circle-notch px-spin"></i>Turn running · 1:12</span></sc-if>
+    <sc-if value="{{ statusWaiting }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--px-warning);white-space:nowrap"><i class="ph ph-hand-palm"></i>{{ waitingText }}</span></sc-if>
+    <span style="width:1px;height:16px;background:var(--px-border-subtle);margin:0 4px"></span>
+    <sc-if value="{{ busy }}" hint-placeholder-val="{{ true }}">
+      <button class="btn btn-secondary" disabled="true" title="Available when the turn ends" style="font-size:12.5px;padding:4px 10px"><i class="ph ph-clock-counter-clockwise"></i>Sessions</button>
+      <button class="btn btn-secondary" disabled="true" title="Available when the turn ends" style="font-size:12.5px;padding:4px 10px"><i class="ph ph-plus"></i>New</button>
+    </sc-if>
+    <sc-if value="{{ idle }}" hint-placeholder-val="{{ false }}">
+      <button class="btn btn-secondary" onClick="{{ openSessions }}" style="font-size:12.5px;padding:4px 10px;{{ sessBtnStyle }}"><i class="ph ph-clock-counter-clockwise"></i>Sessions</button>
+      <button class="btn btn-secondary" onClick="{{ newSession }}" style="font-size:12.5px;padding:4px 10px"><i class="ph ph-plus"></i>New</button>
+    </sc-if>
+  </div>
+
+  <div style="flex:1;min-height:0;display:flex;position:relative">
+    <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;padding:56px 32px;display:flex;flex-direction:column;gap:8px;max-width:640px">
+        <i class="ph ph-chat-circle-text" style="font-size:26px;color:var(--px-text-muted)"></i>
+        <div style="font-size:17px;font-weight:500">New session</div>
+        <div style="color:var(--px-text-muted);line-height:1.6;text-wrap:pretty">Messages go to Claude Code, working in <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">~/Projects/stoa</span> on <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">main</span>. Start a message with <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">/</span> to run a command; type <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">@</span> to point at a file.</div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ hasConvo }}" hint-placeholder-val="{{ true }}">
+      <div class="px-scroll" style="flex:1;min-width:0;overflow:auto;display:flex;flex-direction:column-reverse;padding:8px {{ padX }} 20px">
+        <div style="max-width:860px;width:100%;display:flex;flex-direction:column;gap:10px">
+          <sc-for list="{{ blocks }}" as="b" hint-placeholder-count="6">
+            <sc-if value="{{ b.user }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:4px;margin-top:14px">
+                <div style="display:flex;gap:8px;font-size:11.5px;color:var(--px-text-muted)">You<span style="color:var(--px-text-faint)">{{ b.time }}</span><sc-if value="{{ b.notSent }}" hint-placeholder-val="{{ false }}"><span style="color:var(--px-danger)">not sent</span></sc-if></div>
+                <div style="align-self:flex-start;max-width:720px;padding:9px 12px;border-radius:8px;background:var(--px-surface);font-size:13.5px;line-height:1.55;white-space:pre-wrap">{{ b.text }}</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.md }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.6;max-width:760px">
+                <sc-if value="{{ b.head }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:8px;font-size:11.5px;color:var(--px-text-muted);margin-top:10px"><span style="color:var(--px-accent-text)">Claude</span><span style="color:var(--px-text-faint)">{{ b.time }}</span></div></sc-if>
+                <sc-for list="{{ b.paras }}" as="pa" hint-placeholder-count="1">
+                  <sc-if value="{{ pa.p }}" hint-placeholder-val="{{ true }}"><div style="text-wrap:pretty"><sc-for list="{{ pa.segs }}" as="sg"><sc-if value="{{ sg.plain }}"><span>{{ sg.t }}</span></sc-if><sc-if value="{{ sg.code }}"><code style="font-family:var(--px-font-mono);font-size:12.5px;padding:1px 5px;border-radius:4px;background:var(--px-surface)">{{ sg.t }}</code></sc-if><sc-if value="{{ sg.link }}"><a onClick="{{ sg.go }}" title="Open in Files" style="font-family:var(--px-font-mono);font-size:12.5px;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px">{{ sg.t }}</a></sc-if><sc-if value="{{ sg.b }}"><strong style="font-weight:600">{{ sg.t }}</strong></sc-if><sc-if value="{{ sg.caret }}"><span class="px-caret" style="display:inline-block;width:7px;height:15px;margin-left:2px;vertical-align:-2px;background:var(--px-accent)"></span></sc-if></sc-for></div></sc-if>
+                  <sc-if value="{{ pa.li }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:16px minmax(0,1fr)"><span style="color:var(--px-text-muted)">•</span><span><sc-for list="{{ pa.segs }}" as="sg"><sc-if value="{{ sg.plain }}"><span>{{ sg.t }}</span></sc-if><sc-if value="{{ sg.code }}"><code style="font-family:var(--px-font-mono);font-size:12.5px;padding:1px 5px;border-radius:4px;background:var(--px-surface)">{{ sg.t }}</code></sc-if><sc-if value="{{ sg.link }}"><a onClick="{{ sg.go }}" title="Open in Files" style="font-family:var(--px-font-mono);font-size:12.5px;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px">{{ sg.t }}</a></sc-if><sc-if value="{{ sg.b }}"><strong style="font-weight:600">{{ sg.t }}</strong></sc-if></sc-for></span></div></sc-if>
+                </sc-for>
+                <sc-if value="{{ b.actions }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;gap:4px;margin-top:2px">
+                    <button class="btn btn-ghost" onClick="{{ recordDecision }}" style="font-size:12px;padding:2px 8px;gap:5px;white-space:nowrap"><i class="ph ph-signpost"></i>Record decision</button>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.code }}" hint-placeholder-val="{{ false }}">
+              <div style="max-width:760px;border-radius:8px;background:var(--px-chrome);border:1px solid var(--px-border-subtle);overflow:hidden">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 10px;font-size:11px;color:var(--px-text-muted);border-bottom:1px solid var(--px-border-subtle)"><span>{{ b.lang }}</span><span style="display:inline-flex;gap:4px;align-items:center"><i class="ph ph-copy"></i>Copy</span></div>
+                <div class="px-scroll" style="padding:8px 12px;font-family:var(--px-font-mono);font-size:12.5px;line-height:1.6;overflow:auto">
+                  <sc-for list="{{ b.lines }}" as="ln" hint-placeholder-count="6"><div style="white-space:pre;min-height:1.6em"><sc-for list="{{ ln }}" as="tk"><span style="color:{{ tk.c }}">{{ tk.t }}</span></sc-for></div></sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.tool }}" hint-placeholder-val="{{ false }}">
+              <dc-import name="PraxoraToolCard" card="{{ b.card }}" go="{{ go }}" hint-size="100%,34px"></dc-import>
+            </sc-if>
+            <sc-if value="{{ b.agent }}" hint-placeholder-val="{{ false }}">
+              <div style="border:1px solid {{ b.border }};border-radius:8px;background:color-mix(in srgb, var(--px-surface) 25%, transparent)">
+                <div onClick="{{ b.toggle }}" style="display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;cursor:pointer" style-hover="background:var(--px-hover)">
+                  <i class="{{ b.caret }}" style="font-size:10px;color:var(--px-text-faint);width:10px"></i>
+                  <i class="ph ph-robot" style="font-size:15px;color:var(--px-accent)"></i>
+                  <span style="font-weight:500;font-size:12.5px">Agent</span>
+                  <span style="flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ b.title }}</span>
+                  <span style="font-family:var(--px-font-mono);font-size:11px;color:var(--px-text-faint);white-space:nowrap">{{ b.kind }}</span>
+                  <span style="font-size:12px;color:var(--px-text-muted);white-space:nowrap">{{ b.calls }}</span>
+                  <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:{{ b.sColor }};white-space:nowrap"><i class="{{ b.sIcon }}" style="font-size:13px"></i>{{ b.sText }}</span>
+                </div>
+                <sc-if value="{{ b.open }}" hint-placeholder-val="{{ true }}">
+                  <div style="position:relative;display:flex;flex-direction:column;gap:6px;padding:2px 10px 10px 30px">
+                    <span style="position:absolute;left:15px;top:0;bottom:14px;width:1px;background:var(--px-border)"></span>
+                    <sc-for list="{{ b.children }}" as="ch" hint-placeholder-count="2">
+                      <dc-import name="PraxoraToolCard" card="{{ ch.card }}" go="{{ go }}" hint-size="100%,34px"></dc-import>
+                    </sc-for>
+                    <sc-if value="{{ b.say }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:var(--px-text-muted);padding:2px 2px 0;display:flex;gap:6px;align-items:center"><i class="ph ph-circle-notch px-spin" style="font-size:12px;color:var(--px-accent-text)"></i><span>{{ b.say }}</span></div></sc-if>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.decision }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:10px;max-width:760px;padding:9px 12px;border-radius:8px;border:1px solid color-mix(in srgb, var(--px-accent) 45%, transparent);background:var(--px-accent-tint)">
+                <i class="ph ph-signpost" style="font-size:17px;color:var(--px-accent-text)"></i>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+                  <span style="font-size:12px;color:var(--px-accent-text)">This turn waits for a decision · D-021</span>
+                  <span style="font-size:13.5px">Which watcher backend should the file tree use?</span>
+                </div>
+                <button class="btn btn-primary" onClick="{{ openDecision }}" style="font-size:12.5px;padding:4px 12px">Open in Decisions<i class="ph ph-arrow-right"></i></button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.stopped }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;color:var(--px-text-muted)"><i class="ph ph-stop-circle" style="font-size:16px;color:var(--px-warning)"></i><span style="color:var(--px-text)">Turn stopped by you at 14:08:31.</span>The running calls were interrupted; nothing else was undone.</div>
+            </sc-if>
+            <sc-if value="{{ b.error }}" hint-placeholder-val="{{ false }}">
+              <div style="max-width:760px;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:8px;border:1px solid color-mix(in oklab, var(--px-danger) 55%, transparent);background:var(--px-danger-tint)">
+                <div style="display:flex;align-items:center;gap:7px"><i class="ph ph-warning-circle" style="font-size:16px;color:var(--px-danger)"></i><span style="font-weight:500">The turn ended on an error from the Claude Code SDK</span></div>
+                <div style="font-family:var(--px-font-mono);font-size:12px;line-height:1.6;padding:7px 10px;border-radius:6px;background:var(--px-bg);white-space:pre-wrap;color:var(--px-text)">API Error: 529 {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}</div>
+                <div style="font-size:12.5px;color:var(--px-text-muted)">The conversation is kept as it was. Send a message to carry on.</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.refusal }}" hint-placeholder-val="{{ false }}">
+              <div style="max-width:760px;display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:8px;border:1px solid color-mix(in oklab, var(--px-danger) 55%, transparent);background:var(--px-danger-tint)">
+                <div style="display:flex;align-items:center;gap:7px"><i class="ph ph-hand-palm" style="font-size:16px;color:var(--px-danger)"></i><span style="font-weight:500">Praxora didn't send this message</span></div>
+                <div style="font-size:13px;line-height:1.6;text-wrap:pretty">The session would be billed to an API key instead of your Claude subscription: <span style="font-family:var(--px-font-mono);font-size:12px;padding:1px 5px;border-radius:4px;background:var(--px-bg)">ANTHROPIC_API_KEY</span> is set in the environment Praxora was started from.</div>
+                <div style="font-size:12.5px;color:var(--px-text-muted)">Unset it and restart Praxora; your message is back in the prompt box.</div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ b.usage }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:12px;padding:2px 0 6px;font-family:var(--px-font-mono);font-size:11px;color:var(--px-text-faint);white-space:nowrap"><span>{{ b.usage }}</span></div>
+            </sc-if>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showTurn }}" hint-placeholder-val="{{ true }}">
+      <div style="width:232px;flex:none;padding:18px 20px 0 8px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:baseline;gap:8px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Todo<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint)">{{ todoCount }}</span></div>
+        <sc-for list="{{ todos }}" as="t" hint-placeholder-count="5">
+          <div style="display:grid;grid-template-columns:16px minmax(0,1fr);gap:7px;font-size:12px;line-height:1.45;color:{{ t.color }}"><i class="{{ t.icon }}" style="font-size:13px;position:relative;top:2px;color:{{ t.iconColor }}"></i><span style="text-decoration:{{ t.deco }}">{{ t.text }}</span></div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showSessions }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;top:6px;right:12px;width:min(460px, calc(100% - 24px));z-index:10;display:flex;flex-direction:column;padding:6px 0 8px;border-radius:10px;background:var(--px-surface-raised);box-shadow:var(--shadow-md)">
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 10px 8px 14px">
+          <span style="font-weight:500;white-space:nowrap">Sessions in stoa</span><span style="font-size:12px;color:var(--px-text-muted)">7</span><span style="flex:1"></span>
+          <button class="btn btn-ghost" onClick="{{ newSession }}" style="font-size:12.5px;padding:3px 8px;white-space:nowrap"><i class="ph ph-plus"></i>New session</button>
+        </div>
+        <sc-for list="{{ sessions }}" as="s" hint-placeholder-count="7">
+          <sc-if value="{{ s.current }}" hint-placeholder-val="{{ false }}">
+            <div style="display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;margin:0 6px;padding:6px 8px;border-radius:6px;background:var(--px-selected)">
+              <span style="font-size:12px;color:var(--px-text-muted)">{{ s.date }}</span>
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.summary }}</span>
+              <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--px-accent-text);padding-right:6px"><span style="width:6px;height:6px;border-radius:50%;background:var(--px-accent)"></span>current</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ s.other }}" hint-placeholder-val="{{ true }}">
+            <div style="display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;margin:0 6px;padding:4px 8px;border-radius:6px" style-hover="background:var(--px-hover)">
+              <span style="font-size:12px;color:var(--px-text-muted)">{{ s.date }}</span>
+              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.summary }}</span>
+              <button class="btn btn-ghost" style="font-size:12px;padding:2px 8px">Resume</button>
+            </div>
+          </sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="flex:none;padding:0 {{ padX }} 16px">
+    <div style="max-width:860px;position:relative">
+      <sc-if value="{{ showMention }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;bottom:calc(100% + 6px);left:{{ mentionLeft }};width:min(440px, 100%);z-index:10;display:flex;flex-direction:column;padding:6px;border-radius:10px;background:var(--px-surface-raised);box-shadow:var(--shadow-md)">
+          <div style="padding:2px 8px 6px;font-size:11px;color:var(--px-text-muted)">Files matching <span style="font-family:var(--px-font-mono);color:var(--px-text)">chat</span></div>
+          <sc-for list="{{ mentions }}" as="m" hint-placeholder-count="5">
+            <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:center;padding:5px 8px;border-radius:6px;background:{{ m.bg }}">
+              <i class="{{ m.icon }}" style="font-size:15px;color:var(--px-text-muted)"></i>
+              <span style="display:flex;align-items:baseline;gap:8px;min-width:0;font-family:var(--px-font-mono);font-size:12px"><span style="white-space:nowrap;flex:none">{{ m.pre }}<span style="color:var(--px-accent-text);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb, var(--px-accent) 60%, transparent)">{{ m.match }}</span>{{ m.post }}</span><span style="flex:1;min-width:0;color:var(--px-text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.dir }}</span></span>
+            </div>
+          </sc-for>
+          <div style="display:flex;gap:12px;padding:6px 8px 2px;font-size:11px;color:var(--px-text-faint);white-space:nowrap"><span>↑↓ move</span><span>↵ insert</span><span>esc close</span></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ showModeMenu }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;bottom:calc(100% - 34px);left:6px;width:400px;z-index:10;display:flex;flex-direction:column;padding:6px;border-radius:10px;background:var(--px-surface-raised);box-shadow:var(--shadow-md)">
+          <div style="padding:2px 8px 6px;font-size:11px;color:var(--px-text-muted)">Permission mode</div>
+          <sc-for list="{{ modes }}" as="m" hint-placeholder-count="4">
+            <sc-if value="{{ m.safe }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ m.pick }}" style="display:grid;grid-template-columns:18px minmax(0,1fr) 16px;gap:10px;align-items:start;text-align:left;padding:7px 8px;border:0;border-radius:6px;background:{{ m.bg }};color:var(--px-text);cursor:pointer" style-hover="background:var(--px-hover)">
+                <i class="{{ m.icon }}" style="font-size:16px;color:var(--px-text-muted);position:relative;top:1px"></i>
+                <span style="display:flex;flex-direction:column;gap:1px"><span style="font-size:13px">{{ m.label }}</span><span style="font-size:12px;color:var(--px-text-muted)">{{ m.desc }}</span></span>
+                <i class="{{ m.check }}" style="font-size:14px;color:var(--px-accent-text);position:relative;top:2px"></i>
+              </button>
+            </sc-if>
+            <sc-if value="{{ m.danger }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ m.pick }}" style="display:grid;grid-template-columns:18px minmax(0,1fr) 16px;gap:10px;align-items:start;text-align:left;padding:7px 8px;margin-top:4px;border:0;border-top:1px solid var(--px-border-subtle);border-radius:0 0 6px 6px;background:{{ m.bg }};color:var(--px-text);cursor:pointer" style-hover="background:var(--px-danger-tint)">
+                <i class="ph ph-warning-octagon" style="font-size:16px;color:var(--px-danger);position:relative;top:1px"></i>
+                <span style="display:flex;flex-direction:column;gap:1px"><span style="font-size:13px;color:var(--px-danger)">{{ m.label }}</span><span style="font-size:12px;color:var(--px-text-muted)">{{ m.desc }}</span></span>
+                <i class="{{ m.check }}" style="font-size:14px;color:var(--px-danger);position:relative;top:2px"></i>
+              </button>
+            </sc-if>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <div style="display:flex;flex-direction:column;border-radius:10px;border:1px solid {{ boxBorder }};background:var(--px-surface)">
+        <sc-if value="{{ boxRunning }}" hint-placeholder-val="{{ true }}">
+          <div style="min-height:58px;padding:10px 12px;font-size:13.5px;color:var(--px-text-faint)">Claude is working. Stop interrupts the turn.</div>
+        </sc-if>
+        <sc-if value="{{ boxIdle }}" hint-placeholder-val="{{ false }}">
+          <textarea placeholder="Message Claude — / runs a command, @ points at a file" style="min-height:58px;resize:none;padding:10px 12px;border:0;outline:0;background:transparent;color:var(--px-text);font:inherit;font-size:13.5px;line-height:1.55"></textarea>
+        </sc-if>
+        <sc-if value="{{ boxMention }}" hint-placeholder-val="{{ false }}">
+          <div style="min-height:58px;padding:10px 12px;font-size:13.5px;line-height:1.55">Compare the reload path in <span style="font-family:var(--px-font-mono);font-size:12.5px;color:var(--px-accent-text);background:var(--px-accent-tint);border-radius:4px;padding:1px 3px">@chat</span><span class="px-caret" style="display:inline-block;width:1.5px;height:16px;vertical-align:-3px;background:var(--px-accent)"></span></div>
+        </sc-if>
+        <sc-if value="{{ boxRefused }}" hint-placeholder-val="{{ false }}">
+          <div style="min-height:58px;padding:10px 12px;font-size:13.5px;line-height:1.55;white-space:pre-wrap">Run the server tests, and have two agents check the UX rule and every caller of list_tree in parallel.</div>
+        </sc-if>
+        <div style="display:flex;align-items:center;gap:10px;padding:5px 8px 7px 8px">
+          <sc-if value="{{ modeCalm }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ openMode }}" style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:6px;border:1px solid {{ modeBtnBorder }};background:transparent;color:var(--px-text-muted);font-size:12px;cursor:pointer" style-hover="color:var(--px-text);background:var(--px-hover)"><i class="{{ modeIcon }}" style="font-size:14px"></i>{{ modeLabel }}<i class="ph ph-caret-up" style="font-size:10px"></i></button>
+          </sc-if>
+          <sc-if value="{{ modeBypass }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ openMode }}" style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px;border-radius:6px;border:1px solid var(--px-danger);background:var(--px-danger-tint);color:var(--px-danger);font-size:12px;font-weight:500;cursor:pointer"><i class="ph-fill ph-warning-octagon" style="font-size:14px"></i>Bypass permissions<i class="ph ph-caret-up" style="font-size:10px"></i></button>
+          </sc-if>
+          <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="font-size:11.5px;color:var(--px-text-faint);white-space:nowrap">@ file · / command</span></sc-if>
+          <span style="flex:1"></span>
+          <sc-if value="{{ boxRunning }}" hint-placeholder-val="{{ true }}">
+            <button class="btn" style="font-size:12.5px;padding:4px 12px;color:var(--px-danger);border-color:color-mix(in oklab, var(--px-danger) 70%, transparent)" style-hover="background:var(--px-danger-tint)"><i class="ph-fill ph-stop"></i>Stop</button>
+          </sc-if>
+          <sc-if value="{{ boxReady }}" hint-placeholder-val="{{ false }}">
+            <span style="font-size:11.5px;color:var(--px-text-faint)">⌘↵</span>
+            <button class="btn btn-primary" style="font-size:12.5px;padding:4px 12px"><i class="ph ph-arrow-up"></i>Send</button>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const KW = new Set('def class return if elif else for in while import from as with try except finally raise yield async await not and or is None True False lambda pass'.split(' '));
+function hl(line) {
+  const out = []; const re = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][A-Za-z0-9_]*)|(\s+)|(.)/g; let m;
+  const push = (t, c) => { const l = out[out.length - 1]; if (l && l.c === c) l.t += t; else out.push({ t, c }); };
+  while ((m = re.exec(line))) {
+    if (m[1]) push(m[1], 'var(--hl-comment)');
+    else if (m[2]) push(m[2], 'var(--hl-string)');
+    else if (m[3]) push(m[3], 'var(--hl-number)');
+    else if (m[4]) { const w = m[4], nx = line[re.lastIndex]; push(w, KW.has(w) ? 'var(--hl-keyword)' : nx === '(' ? 'var(--hl-function)' : /^[A-Z]/.test(w) ? 'var(--hl-type)' : w === 'self' ? 'var(--hl-keyword)' : 'var(--px-text)'); }
+    else if (m[5]) push(m[5], 'var(--px-text)');
+    else push(m[0], 'var(--hl-punct)');
+  }
+  return out;
+}
+const CODE = `class ProjectWatcher:
+    def __init__(self, root: Path, notify: Callable[[Pending], None]):
+        self.root = root
+        self.pending = Pending()
+        self._notify = notify
+
+    async def run(self) -> None:
+        async for changes in awatch(self.root, watch_filter=ignore_git):
+            self.pending.add(changes)
+            self._notify(self.pending)  # the header shows it; views keep theirs`;
+const EDIT_DIFF = `@@ -38,9 +38,14 @@ from .tree import Entry, ignore_git
+ 
+-def list_tree(root: Path) -> list[Entry]:
+-    return [Entry.from_path(p) for p in sorted(root.iterdir())]
++def list_tree(root: Path, snapshot: Snapshot) -> list[Entry]:
++    """Serve the snapshot taken at the last Update, never the live folder."""
++    return snapshot.entries(root)
++
++
++def take_snapshot(root: Path) -> Snapshot:
++    return Snapshot.read(root, ignore=ignore_git)
+ 
+ 
+ class ProjectWatcher:`;
+const ROUTES_DIFF = `@@ -84,7 +84,8 @@ async def tree(request: Request) -> JSONResponse:
+     project = request.app.state.project
+-    entries = list_tree(project.root)
++    snapshot = project.snapshot  # replaced only by POST /update
++    entries = list_tree(project.root, snapshot)
+     return JSONResponse([e.to_json() for e in entries])`;
+const PYTEST_LIVE = `........................................ [ 61%]
+.........................`;
+const PYTEST_DONE = `...................................... [100%]
+38 passed in 4.21s`;
+const SESSIONS = [
+  ['Today 13:41', 'File tree: notice outside changes', true],
+  ['Today 09:12', 'PRAX-011 — a reload keeps the running reply'],
+  ['Yesterday 17:50', 'Execution report for v0.6'],
+  ['Yesterday 11:03', 'Review v0.6 — Commits panel'],
+  ['Dec 2', 'Decide the diff library: diff2html'],
+  ['Dec 1', 'Split v0.7 into phases on the roadmap'],
+  ['Nov 28', 'Terminal tabs on xterm.js']
+];
+const MODE_LIST = [
+  ['default', 'Default', 'Asks before each edit and each command.', 'ph ph-shield-check'],
+  ['accept', 'Accept edits', 'Edits apply without asking; commands still ask.', 'ph ph-pencil-simple-line'],
+  ['plan', 'Plan', 'Reads and plans; changes nothing.', 'ph ph-compass'],
+  ['bypass', 'Bypass permissions', 'Nothing asks. Confirmed first; the header shows it on every panel.', '']
+];
+const MODE_LABEL = { default: ['Default', 'ph ph-shield-check'], accept: ['Accept edits', 'ph ph-pencil-simple-line'], plan: ['Plan', 'ph ph-compass'] };
+
+const tool = (id, icon, name, input, status, meta, x = {}) => ({ tool: true, card: { id, icon, name, input, status, meta, ...x } });
+const I = { read: 'ph ph-file-text', grep: 'ph ph-magnifying-glass', bash: 'ph ph-terminal', edit: 'ph ph-pencil-simple', write: 'ph ph-file-plus' };
+const BASH_RULES = [
+  { rule: 'Bash(uv run pytest:*)', where: '· this session', short: 'this session' },
+  { rule: 'Bash(uv run pytest:*)', where: '· this project, in .claude/settings.local.json', short: 'this project' }
+];
+const EDIT_RULES = [
+  { rule: 'Edit(app/server/**)', where: '· this session', short: 'this session' },
+  { rule: 'Edit(app/server/**)', where: '· this project, in .claude/settings.local.json', short: 'this project' }
+];
+const AST = {
+  running: ['ph ph-circle-notch px-spin', 'var(--px-accent-text)'],
+  done: ['ph ph-check', 'var(--px-success)'],
+  waiting: ['ph ph-hand-palm', 'var(--px-warning)'],
+  interrupted: ['ph ph-prohibit', 'var(--px-warning)']
+};
+
+class Component extends DCLogic {
+  state = { agentOpen: {} };
+  segs(s) {
+    const out = []; const re = /`([^`]+)`|\[\[([^\]]+)\]\]|\*\*([^*]+)\*\*|(▍)/g; let i = 0, m;
+    while ((m = re.exec(s))) {
+      if (m.index > i) out.push({ plain: true, t: s.slice(i, m.index) });
+      if (m[1]) out.push({ code: true, t: m[1] });
+      else if (m[2]) out.push({ link: true, t: m[2], go: () => this.props.go && this.props.go('files', 'code') });
+      else if (m[3]) out.push({ b: true, t: m[3] });
+      else out.push({ caret: true });
+      i = re.lastIndex;
+    }
+    if (i < s.length) out.push({ plain: true, t: s.slice(i) });
+    return out;
+  }
+  md(paras, x = {}) {
+    return { md: true, paras: paras.map(p => p.startsWith('- ') ? { li: true, segs: this.segs(p.slice(2)) } : { p: true, segs: this.segs(p) }), ...x };
+  }
+  agent(id, title, kind, status, calls, children, x = {}) {
+    const open = this.state.agentOpen[id] ?? (x.open ?? status !== 'done');
+    const st = AST[status];
+    const sText = { running: 'running', done: x.time || 'done', waiting: 'waiting for you', interrupted: 'interrupted' }[status];
+    return {
+      agent: true, title, kind, calls, children, open, say: x.say,
+      border: status === 'waiting' ? 'var(--px-warning-line)' : 'var(--px-border-subtle)',
+      caret: open ? 'ph ph-caret-down' : 'ph ph-caret-right',
+      toggle: () => this.setState(s => ({ agentOpen: { ...s.agentOpen, [id]: !open } })),
+      sIcon: st[0], sColor: st[1], sText
+    };
+  }
+  blocks(v) {
+    const turn1 = [
+      { user: true, time: '13:41', text: "PRAX-012: the file tree should notice changes made outside Praxora, but nothing may refresh until I press Update. Start from app/server/files.py." },
+      this.md(["I'll read the tree code and the update rule first."], { head: true, time: '13:41' }),
+      tool('t1', I.read, 'Read', 'app/server/files.py', 'done', '214 lines', { result: '    1  from __future__ import annotations\n    2  \n    3  from pathlib import Path\n  …\n   41  def list_tree(root: Path) -> list[Entry]:\n   42      return [Entry.from_path(p) for p in sorted(root.iterdir())]' }),
+      tool('t2', I.grep, 'Grep', '"def list_tree|list_tree\\(" in app/', 'done', '3 matches', { result: 'app/server/files.py:41:  def list_tree(root: Path) -> list[Entry]:\napp/server/routes.py:88:      entries = list_tree(project.root)\napp/server/routes.py:131:     return list_tree(project.root / sub)' }),
+      this.md(["The tree is rebuilt on every request in `list_tree()` and nothing watches the folder. I'll add a `ProjectWatcher` that only collects changes and raises the update notice, while [[app/server/files.py]] keeps serving the last snapshot until **Update** is pressed:"]),
+      { code: true, lang: 'python', lines: CODE.split('\n').map(hl) },
+      tool('t3', I.edit, 'Edit', 'app/server/files.py', 'done', '', { open: true, diff: EDIT_DIFF, stat: true, add: '+7', del: '−2', answered: 'Allowed by you, once' }),
+      { usage: 'in 9.8k · out 2.1k · cache read 148k · 1m 04s' }
+    ];
+    const ask2 = { user: true, time: '14:06', text: 'Run the server tests, and have two agents check the UX rule and every caller of list_tree in parallel.' };
+    const lead = this.md(['Running the tests while two agents look at the spec and at the callers.'], { head: true, time: '14:06' });
+    const agentUX = (status, kids, x) => this.agent('a1', 'Check the update rule in specification/UX.md', 'Explore', status, kids.length + ' calls', kids, x);
+    const agentCallers = (status, kids, x) => this.agent('a2', 'Find every caller of list_tree and pass the snapshot', 'general-purpose', status, kids.length + ' calls', kids, x);
+    const uxKids = (last) => [
+      tool('a1a', I.read, 'Read', 'specification/UX.md', 'done', '0.1s'),
+      tool('a1b', I.grep, 'Grep', '"nothing changes under" in specification/', 'done', '2 matches', { result: 'specification/UX.md:212: Nothing changes under the owner\'s eyes: a view keeps what it shows\nspecification/issues/PRAX-012.md:9: …until the owner presses Update.' }),
+      tool('a1c', I.read, 'Read', 'specification/issues/PRAX-012.md', last, last === 'done' ? '0.1s' : '')
+    ];
+    const callerKids = (editStatus) => [
+      tool('a2a', I.grep, 'Grep', '"list_tree\\(" in app/ tests/', 'done', '4 matches'),
+      tool('a2b', I.read, 'Read', 'app/server/routes.py', 'done', '0.1s'),
+      ...(editStatus ? [tool('a2c', I.edit, 'Edit', 'app/server/routes.py', editStatus, '', {
+        diff: ROUTES_DIFF, stat: true, add: '+2', del: '−1',
+        perm: { ask: 'Allow this edit?', detail: 'app/server/routes.py', rules: EDIT_RULES },
+        answered: editStatus === 'done' ? 'Allowed by you · rule Edit(app/server/**) kept for this session' : ''
+      })] : [])
+    ];
+    if (v === 'running') return [...turn1, ask2, lead,
+      tool('b1', I.bash, 'Bash', 'uv run pytest tests/server -q', 'running', '', { open: true, result: PYTEST_LIVE, answered: 'Allowed by you · rule Bash(uv run pytest:*) kept for this session' }),
+      agentUX('running', uxKids('running'), { say: 'Reading the issue to compare its wording with UX.md…' }),
+      agentCallers('running', callerKids(null), { say: 'Two callers in routes.py; preparing the edit…' }),
+      this.md(['While those run: the watcher ignores `.git/`, so a `git status` from a terminal raises no notice by itself; a branch switch still does, through `HEAD`▍'])
+    ];
+    if (v === 'permission') return [...turn1, ask2, lead,
+      tool('b1', I.bash, 'Bash', 'uv run pytest tests/server -q', 'waiting', '', { perm: { ask: 'Allow this command?', detail: 'runs in ~/Projects/stoa', cmd: 'uv run pytest tests/server -q', rules: BASH_RULES } }),
+      agentUX('running', uxKids('running'), { open: false }),
+      agentCallers('waiting', callerKids('waiting'))
+    ];
+    if (v === 'waiting') return [...turn1, ask2, lead,
+      tool('b1', I.bash, 'Bash', 'uv run pytest tests/server -q', 'done', '4.2s', { result: PYTEST_DONE, answered: 'Allowed by you · rule Bash(uv run pytest:*) kept for this session' }),
+      agentUX('done', uxKids('done'), { time: '18s' }),
+      agentCallers('done', callerKids('done'), { time: '26s' }),
+      this.md(['Tests pass and both agents agree the rule holds. One choice is yours before I write the pending set: `watchfiles` (Rust, one dependency) or polling the tree every two seconds (no dependency, slower to notice).']),
+      { decision: true }
+    ];
+    if (v === 'ended') return [...turn1, ask2, lead,
+      tool('b1', I.bash, 'Bash', 'uv run pytest tests/server -q', 'done', '4.2s', { result: PYTEST_DONE, answered: 'Allowed by you · rule Bash(uv run pytest:*) kept for this session' }),
+      agentUX('done', uxKids('done'), { time: '18s' }),
+      agentCallers('done', callerKids('done'), { time: '26s' }),
+      tool('b2', I.write, 'Write', 'specification/reports/v0.7-files-execution.md', 'done', '48 lines', { openDoc: true }),
+      this.md([
+        'Done. The tree now serves a snapshot, and nothing on screen moves until **Update**:',
+        '- [[app/server/watch.py]] — new: `ProjectWatcher` and the pending set',
+        '- [[app/server/files.py]] — `list_tree` reads the snapshot',
+        '- [[app/server/routes.py]] — `POST /update` takes a new snapshot',
+        'Tests: 38 passed. I chose `watchfiles` over polling for the watcher; that is worth recording.'
+      ], { actions: true }),
+      { usage: 'in 18.2k · out 4.9k · cache read 212k · 2m 31s' }
+    ];
+    if (v === 'stopped') return [...turn1, ask2, lead,
+      tool('b1', I.bash, 'Bash', 'uv run pytest tests/server -q', 'interrupted', '', { open: true, result: PYTEST_LIVE + '\n^C' }),
+      agentUX('interrupted', uxKids('interrupted'), { open: false }),
+      agentCallers('interrupted', callerKids(null), { open: false }),
+      { stopped: true },
+      { usage: 'in 11.0k · out 1.2k · cache read 160k · 0m 22s' }
+    ];
+    if (v === 'sdk-error') return [...turn1, ask2, lead,
+      tool('b1', I.bash, 'Bash', 'uv run pytest tests/server -q', 'done', '4.2s', { result: PYTEST_DONE }),
+      { error: true }
+    ];
+    if (v === 'refusal') return [...turn1, { ...ask2, time: '14:06', notSent: true }, { refusal: true }];
+    return turn1;
+  }
+  renderVals() {
+    const v = this.props.view || 'running';
+    const mode = this.props.mode || 'default';
+    const go = this.props.go || (() => {});
+    const busy = ['running', 'permission', 'waiting'].includes(v);
+    const todoState = { running: [2, 2], permission: [2, 2], waiting: [3, 4], stopped: [2, 2] }[v];
+    const TODO = ['Add ProjectWatcher and the snapshot to files.py', 'Serve list_tree from the snapshot', 'Run the server tests', 'Pass the snapshot from routes.py', 'Write tests for the pending set'];
+    const todos = todoState ? TODO.map((t, i) => {
+      const done = i < todoState[0], cur = !done && i <= todoState[1] && i === todoState[0];
+      const stopped = v === 'stopped' && cur;
+      return {
+        text: t,
+        icon: done ? 'ph-fill ph-check-circle' : cur ? (stopped ? 'ph ph-prohibit' : 'ph ph-circle-notch px-spin') : 'ph ph-circle',
+        iconColor: done ? 'var(--px-success)' : cur ? (stopped ? 'var(--px-warning)' : 'var(--px-accent-text)') : 'var(--px-text-faint)',
+        color: done ? 'var(--px-text-muted)' : cur ? 'var(--px-text)' : 'var(--px-text-muted)',
+        deco: 'none'
+      };
+    }) : [];
+    const bypass = mode === 'bypass';
+    const compact = !!this.props.compact;
+    const ml = MODE_LABEL[mode] || MODE_LABEL.default;
+    return {
+      go,
+      title: v === 'empty' ? 'New session' : 'File tree: notice outside changes',
+      titleMeta: compact ? '' : (v === 'empty' ? 'not started' : 'Today 13:41'),
+      wide: !compact, padX: compact ? '14px' : '32px', mentionLeft: compact ? '0px' : '150px',
+      statusRunning: v === 'running' && !compact,
+      statusWaiting: (v === 'permission' || v === 'waiting') && !compact,
+      waitingText: v === 'permission' ? 'Waiting for you · 2 prompts' : 'Waiting for decision D-021',
+      busy, idle: !busy,
+      sessBtnStyle: v === 'sessions' ? 'background:var(--px-hover)' : '',
+      openSessions: () => go('chat', v === 'sessions' ? 'ended' : 'sessions'),
+      newSession: () => go('chat', 'empty'),
+      isEmpty: v === 'empty', hasConvo: v !== 'empty',
+      blocks: this.blocks(v),
+      recordDecision: () => go('decisions', 'form'),
+      openDecision: () => go('decisions', 'queue'),
+      showTurn: !!todoState && !compact,
+      todos, todoCount: todoState ? `${todoState[0]} of ${TODO.length}` : '',
+      showSessions: v === 'sessions',
+      sessions: SESSIONS.map(([date, summary, current]) => ({ date, summary, current: !!current, other: !current })),
+      showMention: v === 'mention',
+      mentions: [
+        ['app/server/', '', 'chat', '.py', 'ph ph-file-py'],
+        ['app/web/', '', 'chat', '.js', 'ph ph-file-js'],
+        ['app/web/', '', 'chat', '.css', 'ph ph-file-css'],
+        ['tests/server/', 'test_', 'chat', '.py', 'ph ph-file-py'],
+        ['specification/issues/', 'PRAX-011-', 'chat', '-reload.md', 'ph ph-file-md']
+      ].map(([dir, pre, match, post, icon], i) => ({ dir, pre, match, post, icon, bg: i === 0 ? 'var(--px-selected)' : 'transparent' })),
+      showModeMenu: v === 'mode' || v === 'bypass',
+      modes: MODE_LIST.map(([id, label, desc, icon]) => ({
+        label, desc, icon, safe: id !== 'bypass', danger: id === 'bypass',
+        check: mode === id ? 'ph ph-check' : '',
+        bg: mode === id ? (id === 'bypass' ? 'var(--px-danger-tint)' : 'var(--px-selected)') : 'transparent',
+        pick: () => this.props.pickMode && this.props.pickMode(id)
+      })),
+      boxRunning: busy,
+      boxIdle: !busy && v !== 'mention' && v !== 'refusal',
+      boxMention: v === 'mention',
+      boxRefused: v === 'refusal',
+      boxReady: !busy,
+      boxBorder: v === 'mention' ? 'var(--px-accent)' : 'var(--px-border)',
+      modeCalm: !bypass, modeBypass: bypass,
+      modeLabel: ml[0], modeIcon: ml[1],
+      modeBtnBorder: (v === 'mode' || v === 'bypass') ? 'var(--px-accent)' : 'var(--px-border)',
+      openMode: () => go('chat', v === 'mode' ? 'ended' : 'mode')
+    };
+  }
+}
+</script>
+</body>
+</html>

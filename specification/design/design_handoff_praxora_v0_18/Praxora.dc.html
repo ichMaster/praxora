@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+<style>body{margin:0;background:#0c0d15}a{color:var(--color-accent-300);text-decoration-color:color-mix(in srgb,var(--color-accent) 50%,transparent)}a:hover{color:var(--color-accent-200)}button{font-family:inherit}</style>
+</helmet>
+<div style="min-height:100vh;width:max-content;display:flex;gap:36px;align-items:flex-start;padding:32px 36px 56px;background:#0c0d15;font-family:var(--px-font-ui);color:var(--px-text);font-size:13px;line-height:1.5">
+
+<sc-if value="{{ showIndex }}" hint-placeholder-val="{{ true }}">
+<div style="width:264px;flex:none;display:flex;flex-direction:column;gap:22px">
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="font-size:18px;font-weight:500;letter-spacing:-0.01em">Praxora v0 — mocks</div>
+    <div style="color:var(--px-text-muted);font-size:12px;line-height:1.5;text-wrap:pretty">Every screen and state in one window. Pick a state on the left; the rail, header chips and in-page links work too.</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <sc-for list="{{ globals }}" as="g" hint-placeholder-count="5">
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:11px;color:var(--px-text-muted)">{{ g.label }}</div>
+        <div class="seg" style="display:flex">
+          <sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="3">
+            <label class="seg-opt" style="flex:1;justify-content:center;padding:5px 2px;font-size:11px;white-space:nowrap"><input type="radio" name="{{ g.key }}" checked="{{ o.on }}" onChange="{{ o.pick }}">{{ o.label }}</label>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <sc-for list="{{ index }}" as="sec" hint-placeholder-count="9">
+      <div style="display:flex;flex-direction:column;gap:1px">
+        <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted);padding:0 8px 4px">{{ sec.name }}</div>
+        <sc-for list="{{ sec.states }}" as="st" hint-placeholder-count="3">
+          <sc-if value="{{ st.active }}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{ st.pick }}" style="text-align:left;border:0;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:12.5px;background:var(--px-selected);color:var(--px-accent-text)">{{ st.label }}</button>
+          </sc-if>
+          <sc-if value="{{ st.inactive }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ st.pick }}" style="text-align:left;border:0;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:12.5px;background:transparent;color:var(--px-text)" style-hover="background:var(--px-hover)">{{ st.label }}</button>
+          </sc-if>
+        </sc-for>
+      </div>
+    </sc-for>
+    <div style="display:flex;flex-direction:column;gap:1px">
+      <div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted);padding:0 8px 4px">Handoff</div>
+      <sc-if value="{{ tokensActive }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ showTokens }}" style="text-align:left;border:0;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:12.5px;background:var(--px-selected);color:var(--px-accent-text)">Design tokens</button>
+      </sc-if>
+      <sc-if value="{{ tokensInactive }}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{ showTokens }}" style="text-align:left;border:0;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:12.5px;background:transparent;color:var(--px-text)" style-hover="background:var(--px-hover)">Design tokens</button>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</sc-if>
+
+<div style="flex:none;display:flex;flex-direction:column;gap:10px">
+  <div style="display:flex;gap:10px;align-items:baseline;font-size:12px;color:var(--px-text-muted);white-space:nowrap"><span style="color:var(--px-text);font-weight:500">{{ caption }}</span><span>{{ sizeLabel }}</span></div>
+  <div data-theme="{{ theme }}" style="width:{{ winW }};height:{{ winH }};color:var(--px-text);font-family:var(--px-font-ui);position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:10px;background:var(--px-bg);box-shadow:0 0 0 1px #3f424d, 0 24px 60px rgba(0,0,0,0.6)">
+
+    <div style="height:28px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--px-chrome);position:relative">
+      <span style="width:12px;height:12px;border-radius:50%;background:var(--color-neutral-700)"></span>
+      <span style="width:12px;height:12px;border-radius:50%;background:var(--color-neutral-700)"></span>
+      <span style="width:12px;height:12px;border-radius:50%;background:var(--color-neutral-700)"></span>
+      <span style="position:absolute;left:0;right:0;text-align:center;font-size:12px;color:var(--px-text-muted);pointer-events:none">{{ windowTitle }}</span>
+    </div>
+
+    <sc-if value="{{ tokensActive }}" hint-placeholder-val="{{ false }}">
+      <div style="flex:1;min-height:0;position:relative"><dc-import name="PraxoraTokens" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></div>
+    </sc-if>
+
+    <sc-if value="{{ isProjects }}" hint-placeholder-val="{{ false }}">
+      <div style="height:40px;flex:none;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--px-chrome);border-bottom:1px solid var(--px-border-subtle)">
+        <span style="font-size:14px;font-weight:500">Praxora</span>
+        <span style="color:var(--px-text-faint)">/</span>
+        <span style="color:var(--px-text-muted)">Projects</span>
+        <span style="flex:1"></span>
+        <sc-if value="{{ connLost }}" hint-placeholder-val="{{ false }}">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--px-warning)"><i class="ph ph-wifi-slash"></i>Reconnecting</span>
+        </sc-if>
+      </div>
+      <sc-if value="{{ connLost }}" hint-placeholder-val="{{ false }}">
+        <div style="height:30px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--px-warning-tint);color:var(--px-warning);font-size:12px"><i class="ph ph-arrows-clockwise px-spin"></i><span style="color:var(--px-text)">Connection to Praxora lost — reconnecting (attempt 3).</span><span style="color:var(--px-text-muted)">You're seeing the last state it sent, at 14:06:12.</span></div>
+      </sc-if>
+      <div style="flex:1;min-height:0;position:relative">
+        <sc-if value="{{ projectsPanel }}" hint-placeholder-val="{{ false }}">
+          <dc-import name="PraxoraProjects" view="{{ projectsView }}" go="{{ go }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import>
+        </sc-if>
+        <sc-if value="{{ genericLoading }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;padding:22px 28px;display:flex;flex-direction:column;gap:16px;background:var(--px-bg)">
+            <div style="display:flex;align-items:center;gap:8px;color:var(--px-text-muted);font-size:12.5px"><i class="ph ph-circle-notch px-spin"></i>Loading {{ noun }}…</div>
+            <div style="display:flex;flex-direction:column;gap:11px;max-width:640px">
+              <div style="height:11px;border-radius:4px;background:var(--px-surface);width:62%"></div>
+              <div style="height:11px;border-radius:4px;background:var(--px-surface);width:88%"></div>
+              <div style="height:11px;border-radius:4px;background:var(--px-surface);width:74%"></div>
+              <div style="height:11px;border-radius:4px;background:var(--px-surface);width:41%"></div>
+              <div style="height:11px;border-radius:4px;background:var(--px-surface);width:80%"></div>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ genericError }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;padding:40px 56px;background:var(--px-bg)">
+            <div style="max-width:560px;display:flex;flex-direction:column;gap:10px">
+              <i class="ph ph-warning-circle" style="font-size:24px;color:var(--px-danger)"></i>
+              <div style="font-size:16px;font-weight:500">Couldn't load {{ noun }}</div>
+              <div style="color:var(--px-text-muted)">The server answered:</div>
+              <div style="font-family:var(--px-font-mono);font-size:12px;line-height:1.6;padding:10px 12px;border-radius:6px;background:var(--px-surface);color:var(--px-text);white-space:pre-wrap">{{ errReason }}</div>
+              <div style="color:var(--px-text-muted)">The rest of the window keeps working.</div>
+              <div style="display:flex;gap:8px"><button class="btn btn-secondary" style="font-size:13px">Try again</button></div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isProject }}" hint-placeholder-val="{{ true }}">
+      <div style="height:40px;flex:none;display:flex;align-items:center;gap:12px;padding:0 10px 0 16px;background:var(--px-chrome);border-bottom:1px solid var(--px-border-subtle)">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <span style="font-size:14px;font-weight:500">stoa</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted);white-space:nowrap"><i class="{{ headIcon }}" style="font-size:14px"></i>{{ headLabel }}</span>
+        </div>
+        <span style="width:1px;height:16px;background:var(--px-border)"></span>
+        <sc-if value="{{ modeCalm }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ openModeMenu }}" style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--px-border);background:transparent;color:var(--px-text-muted);font-size:12px;cursor:pointer" style-hover="color:var(--px-text);background:var(--px-hover)"><i class="{{ modeIcon }}" style="font-size:14px"></i>{{ modeLabel }}</button>
+        </sc-if>
+        <sc-if value="{{ bypass }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ openModeMenu }}" style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:6px;border:1px solid var(--px-danger);background:var(--px-danger-tint);color:var(--px-danger);font-size:12px;font-weight:600;letter-spacing:0.01em;white-space:nowrap;cursor:pointer"><i class="ph-fill ph-warning-octagon" style="font-size:15px"></i>Bypass permissions<span style="font-weight:400;color:var(--px-text-muted)">— nothing asks</span></button>
+        </sc-if>
+        <span style="flex:1"></span>
+        <sc-if value="{{ updateShown }}" hint-placeholder-val="{{ true }}">
+          <button onClick="{{ toggleUpdate }}" style="display:inline-flex;align-items:center;gap:8px;height:26px;padding:0 10px;border-radius:13px;border:1px solid color-mix(in srgb, var(--px-accent) 55%, transparent);background:var(--px-accent-tint);color:var(--px-accent-text);font-size:12px;white-space:nowrap;cursor:pointer" style-hover="background:color-mix(in srgb, var(--px-accent) 22%, transparent)"><span style="width:6px;height:6px;border-radius:50%;background:var(--px-accent)"></span>Project changed<span style="color:var(--px-text-muted)">5 files · 2 commits</span><i class="ph ph-caret-down" style="font-size:12px"></i></button>
+        </sc-if>
+        <sc-if value="{{ connLost }}" hint-placeholder-val="{{ false }}">
+          <span style="display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 6px;font-size:12px;color:var(--px-warning)"><i class="ph ph-wifi-slash" style="font-size:14px"></i>Reconnecting</span>
+        </sc-if>
+      </div>
+      <sc-if value="{{ bypass }}" hint-placeholder-val="{{ false }}">
+        <div style="height:2px;flex:none;background:var(--px-danger)"></div>
+      </sc-if>
+      <sc-if value="{{ connLost }}" hint-placeholder-val="{{ false }}">
+        <div style="height:30px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--px-warning-tint);color:var(--px-warning);font-size:12px"><i class="ph ph-arrows-clockwise px-spin"></i><span style="color:var(--px-text)">Connection to Praxora lost — reconnecting (attempt 3).</span><span style="color:var(--px-text-muted)">You're seeing the last state it sent, at 14:06:12. A running reply resumes where it left off.</span></div>
+      </sc-if>
+
+      <div style="flex:1;min-height:0;display:flex;position:relative">
+        <div style="width:{{ railW }};flex:none;display:flex;flex-direction:column;gap:2px;padding:6px 0 8px;background:var(--px-chrome);border-right:1px solid var(--px-border-subtle)">
+          <sc-for list="{{ rail }}" as="e" hint-placeholder-count="8">
+            <sc-if value="{{ e.active }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ e.pick }}" onContextMenu="{{ e.menu }}" draggable="true" onDragStart="{{ e.dragStart }}" onDragEnd="{{ endDrag }}" title="{{ e.title }}" style="position:relative;height:{{ railItemH }};margin:0 6px;border:0;border-radius:8px;background:var(--px-selected);color:var(--px-accent-text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer">
+                <span style="position:absolute;left:-6px;top:12px;bottom:12px;width:2px;border-radius:0 2px 2px 0;background:var(--px-accent)"></span>
+                <i class="{{ e.icon }}" style="font-size:20px"></i>
+                <sc-if value="{{ railLabels }}" hint-placeholder-val="{{ true }}"><span style="font-size:10.5px;white-space:nowrap">{{ e.label }}</span></sc-if>
+                <sc-if value="{{ e.docked }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:{{ dockTop }};left:calc(50% + 13px);color:var(--px-accent-text)"><span style="position:relative;display:block;width:11px;height:9px;border:1.25px solid currentColor;border-radius:2px;box-sizing:border-box"><span style="position:absolute;background:currentColor;{{ e.dockFill }}"></span></span></span></sc-if>
+                <sc-if value="{{ e.countWarn }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:4px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--px-warning);color:var(--px-chrome);font-size:10px;font-weight:600;display:grid;place-items:center">{{ e.countWarn }}</span></sc-if>
+                <sc-if value="{{ e.countAccent }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:4px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--color-accent-700);color:var(--color-accent-100);font-size:10px;font-weight:600;display:grid;place-items:center">{{ e.countAccent }}</span></sc-if>
+                <sc-if value="{{ e.dot }}" hint-placeholder-val="{{ false }}"><span class="px-pulse" style="position:absolute;top:8px;right:13px;width:7px;height:7px;border-radius:50%;background:var(--px-accent)"></span></sc-if>
+              </button>
+            </sc-if>
+            <sc-if value="{{ e.inactive }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ e.pick }}" onContextMenu="{{ e.menu }}" draggable="true" onDragStart="{{ e.dragStart }}" onDragEnd="{{ endDrag }}" title="{{ e.title }}" style="position:relative;height:{{ railItemH }};margin:0 6px;border:0;border-radius:8px;background:transparent;color:{{ e.color }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer" style-hover="background:var(--px-hover);color:var(--px-text)">
+                
+                <i class="{{ e.icon }}" style="font-size:20px"></i>
+                <sc-if value="{{ railLabels }}" hint-placeholder-val="{{ true }}"><span style="font-size:10.5px;white-space:nowrap">{{ e.label }}</span></sc-if>
+                <sc-if value="{{ e.docked }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:{{ dockTop }};left:calc(50% + 13px);color:var(--px-accent-text)"><span style="position:relative;display:block;width:11px;height:9px;border:1.25px solid currentColor;border-radius:2px;box-sizing:border-box"><span style="position:absolute;background:currentColor;{{ e.dockFill }}"></span></span></span></sc-if>
+                <sc-if value="{{ e.countWarn }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:4px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--px-warning);color:var(--px-chrome);font-size:10px;font-weight:600;display:grid;place-items:center">{{ e.countWarn }}</span></sc-if>
+                <sc-if value="{{ e.countAccent }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;top:4px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--color-accent-700);color:var(--color-accent-100);font-size:10px;font-weight:600;display:grid;place-items:center">{{ e.countAccent }}</span></sc-if>
+                <sc-if value="{{ e.dot }}" hint-placeholder-val="{{ false }}"><span class="px-pulse" style="position:absolute;top:8px;right:13px;width:7px;height:7px;border-radius:50%;background:var(--px-accent)"></span></sc-if>
+              </button>
+            </sc-if>
+          </sc-for>
+          <sc-if value="{{ futurePanels }}" hint-placeholder-val="{{ true }}">
+            <div style="height:1px;margin:6px 14px;background:var(--px-border-subtle)"></div>
+            <sc-for list="{{ future }}" as="f" hint-placeholder-count="3">
+              <div title="{{ f.title }}" style="height:{{ railItemH }};margin:0 6px;border-radius:8px;color:var(--px-text-faint);opacity:0.55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+                <i class="{{ f.icon }}" style="font-size:20px"></i>
+                <sc-if value="{{ railLabels }}" hint-placeholder-val="{{ true }}"><span style="font-size:10.5px;white-space:nowrap">{{ f.label }}</span></sc-if>
+              </div>
+            </sc-for>
+          </sc-if>
+          <span style="flex:1"></span>
+          <sc-if value="{{ futurePanels }}" hint-placeholder-val="{{ true }}">
+            <div title="Project switcher — later version" style="height:{{ railItemH }};margin:0 6px;border-radius:8px;color:var(--px-text-faint);opacity:0.55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+              <i class="ph ph-squares-four" style="font-size:20px"></i>
+              <sc-if value="{{ railLabels }}" hint-placeholder-val="{{ true }}"><span style="font-size:10.5px;white-space:nowrap">Projects</span></sc-if>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="flex:1;min-width:0;display:flex;position:relative">
+          <sc-if value="{{ dockLeft }}" hint-placeholder-val="{{ false }}">
+            <div style="width:{{ leftW }};flex:none;position:relative;border-right:1px solid var(--px-border-subtle)">
+              <dc-import name="PraxoraDock" d="{{ dl }}" mode="{{ mode }}" go="{{ go }}" pick-mode="{{ pickMode }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import>
+              <div onMouseDown="{{ resizeLeft }}" title="Drag to resize" style="position:absolute;top:0;bottom:0;right:-4px;width:7px;z-index:6;cursor:col-resize" style-hover="background:linear-gradient(to right, transparent 3px, var(--px-accent) 3px, var(--px-accent) 5px, transparent 5px)"></div>
+            </div>
+          </sc-if>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+            <div style="flex:1;min-height:0;position:relative;overflow:hidden">
+              <dc-import name="PraxoraPanelHost" panel="{{ main.id }}" view="{{ main.view }}" compact="{{ main.compact }}" chat-busy="{{ main.chatBusy }}" mode="{{ mode }}" go="{{ go }}" pick-mode="{{ pickMode }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import>
+            </div>
+            <sc-if value="{{ dockBottom }}" hint-placeholder-val="{{ false }}">
+              <div style="height:{{ bottomH }};flex:none;position:relative;border-top:1px solid var(--px-border-subtle)">
+                <dc-import name="PraxoraDock" d="{{ db }}" mode="{{ mode }}" go="{{ go }}" pick-mode="{{ pickMode }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import>
+                <div onMouseDown="{{ resizeBottom }}" title="Drag to resize" style="position:absolute;left:0;right:0;top:-4px;height:7px;z-index:6;cursor:row-resize" style-hover="background:linear-gradient(to bottom, transparent 3px, var(--px-accent) 3px, var(--px-accent) 5px, transparent 5px)"></div>
+              </div>
+            </sc-if>
+          </div>
+          <sc-if value="{{ dockRight }}" hint-placeholder-val="{{ false }}">
+            <div style="width:{{ rightW }};flex:none;position:relative;border-left:1px solid var(--px-border-subtle)">
+              <dc-import name="PraxoraDock" d="{{ dr }}" mode="{{ mode }}" go="{{ go }}" pick-mode="{{ pickMode }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import>
+              <div onMouseDown="{{ resizeRight }}" title="Drag to resize" style="position:absolute;top:0;bottom:0;left:-4px;width:7px;z-index:6;cursor:col-resize" style-hover="background:linear-gradient(to right, transparent 3px, var(--px-accent) 3px, var(--px-accent) 5px, transparent 5px)"></div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ dragging }}" hint-placeholder-val="{{ false }}">
+            <div onClick="{{ cancelDrag }}" style="position:absolute;inset:0;z-index:15;background:color-mix(in srgb, var(--px-chrome) 88%, transparent)">
+              <sc-for list="{{ zones }}" as="z" hint-placeholder-count="4">
+                <div onDragOver="{{ z.over }}" onDrop="{{ z.drop }}" style="position:absolute;{{ z.pos }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:10px;border:1px {{ z.borderStyle }} {{ z.border }};background:{{ z.bg }};color:{{ z.color }};font-size:12.5px;text-align:center;padding:8px">
+                  <span style="position:relative;display:block;width:26px;height:21px;border:1.5px solid currentColor;border-radius:3px;box-sizing:border-box"><span style="position:absolute;background:currentColor;{{ z.fill }}"></span></span>
+                  <span>{{ z.label }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeMenu }}" onContextMenu="{{ closeMenu }}" style="position:absolute;inset:0;z-index:30"></div>
+          <div style="position:absolute;left:{{ menuLeft }};top:{{ menuTop }};z-index:31;width:248px;display:flex;flex-direction:column;padding:6px;border-radius:10px;background:var(--px-surface-raised);box-shadow:var(--shadow-md);font-size:13px">
+            <div style="display:flex;align-items:center;gap:7px;padding:3px 8px 7px;font-size:12px;color:var(--px-text-muted)"><i class="{{ menu.icon }}" style="font-size:14px"></i>{{ menu.label }}</div>
+            <sc-for list="{{ menu.items }}" as="m" hint-placeholder-count="4">
+              <button onClick="{{ m.pick }}" style="display:grid;grid-template-columns:18px minmax(0,1fr) 14px;gap:10px;align-items:center;padding:6px 8px;border:0;border-radius:6px;background:{{ m.bg }};color:var(--px-text);text-align:left;font-size:13px;cursor:pointer" style-hover="background:var(--px-hover)">
+                <span style="display:grid;place-items:center;color:var(--px-text-muted)"><span style="position:relative;display:block;width:15px;height:13px;border:1.5px solid currentColor;border-radius:3px;box-sizing:border-box"><span style="position:absolute;background:currentColor;{{ m.fill }}"></span></span></span>
+                <span style="white-space:nowrap">{{ m.label }}</span>
+                <i class="{{ m.check }}" style="font-size:13px;color:var(--px-accent-text)"></i>
+              </button>
+            </sc-for>
+            <sc-if value="{{ menu.canClose }}" hint-placeholder-val="{{ false }}">
+              <div style="height:1px;margin:5px 4px;background:var(--px-border-subtle)"></div>
+              <button onClick="{{ menu.close }}" style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--px-text);text-align:left;font-size:13px;cursor:pointer" style-hover="background:var(--px-hover)"><i class="ph ph-x" style="font-size:14px;color:var(--px-text-muted);justify-self:center"></i><span>Close this panel</span></button>
+            </sc-if>
+            <div style="margin-top:5px;padding:7px 8px 3px;border-top:1px solid var(--px-border-subtle);font-size:11.5px;color:var(--px-text-faint);text-wrap:pretty">Or drag the icon onto an edge of the window.</div>
+          </div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{ updateOpen }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;top:72px;right:10px;width:500px;z-index:20;display:flex;flex-direction:column;border-radius:10px;background:var(--px-surface-raised);box-shadow:var(--shadow-md);font-size:12.5px">
+          <div style="padding:12px 16px 10px;display:flex;flex-direction:column;gap:2px">
+            <div style="font-size:14px;font-weight:500">The project changed</div>
+            <div style="color:var(--px-text-muted);font-size:12px">Since 14:02. Every view still shows the earlier state until you update.</div>
+          </div>
+          <div style="padding:4px 16px 2px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Files · 5</div>
+          <div style="display:flex;flex-direction:column;padding:0 8px 8px">
+            <sc-for list="{{ upFiles }}" as="u" hint-placeholder-count="5">
+              <div style="display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 8px;border-radius:6px">
+                <span style="font-family:var(--px-font-mono);font-size:11.5px;font-weight:500;color:{{ u.color }}">{{ u.st }}</span>
+                <span style="display:flex;align-items:center;gap:8px;min-width:0"><span style="font-family:var(--px-font-mono);font-size:12px;white-space:nowrap">{{ u.path }}</span><sc-if value="{{ u.open }}" hint-placeholder-val="{{ false }}"><span style="font-size:10.5px;color:var(--px-accent-text);border:1px solid color-mix(in srgb, var(--px-accent) 50%, transparent);border-radius:4px;padding:0 5px;white-space:nowrap">open in Files</span></sc-if></span>
+                <sc-if value="{{ u.agent }}" hint-placeholder-val="{{ true }}"><span class="tag tag-accent" style="padding:1px 7px;font-size:10.5px;white-space:nowrap">the agent's</span></sc-if>
+                <sc-if value="{{ u.outside }}" hint-placeholder-val="{{ false }}"><span class="tag tag-neutral" style="padding:1px 7px;font-size:10.5px;white-space:nowrap">made outside Praxora</span></sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding:4px 16px 2px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Git</div>
+          <div style="display:flex;flex-direction:column;padding:0 8px 10px">
+            <sc-for list="{{ upGit }}" as="g" hint-placeholder-count="5">
+              <div style="display:grid;grid-template-columns:18px minmax(0,1fr);align-items:baseline;gap:8px;padding:4px 8px">
+                <i class="{{ g.icon }}" style="font-size:14px;color:var(--px-text-muted);position:relative;top:2px"></i>
+                <span><span>{{ g.text }}</span> <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted)">{{ g.detail }}</span></span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-top:1px solid var(--px-border-subtle)">
+            <span style="flex:1;color:var(--px-text-muted);font-size:12px">Nothing in the window moves until then.</span>
+            <button class="btn btn-secondary" onClick="{{ toggleUpdate }}" style="font-size:13px">Later</button>
+            <button class="btn btn-primary" onClick="{{ applyUpdate }}" style="font-size:13px"><i class="ph ph-arrows-clockwise"></i>Update</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ bypassConfirm }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;inset:28px 0 0 0;z-index:25;display:flex;align-items:center;justify-content:center;background:var(--px-scrim)">
+          <div class="dialog" style="width:500px;gap:12px">
+            <div style="display:flex;align-items:center;gap:10px"><i class="ph-fill ph-warning-octagon" style="font-size:22px;color:var(--px-danger)"></i><span class="dialog-title" style="font-size:17px;white-space:nowrap">Switch to Bypass permissions?</span></div>
+            <div class="dialog-body" style="font-size:13px;line-height:1.6">The agent will edit files and run commands without asking you first — no permission prompts at all — until you choose another mode. While it is on, the header shows it on every panel.</div>
+            <div class="dialog-actions"><button class="btn btn-secondary" onClick="{{ cancelBypass }}" style="font-size:13px;white-space:nowrap">Keep Default</button><button class="btn" onClick="{{ confirmBypass }}" style="font-size:13px;white-space:nowrap;color:var(--px-danger);border-color:var(--px-danger)" style-hover="background:var(--px-danger-tint)">Bypass permissions</button></div>
+          </div>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{ serverGone }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:28px 0 0 0;z-index:40;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb, var(--color-bg) 82%, transparent)">
+        <div style="width:460px;display:flex;flex-direction:column;gap:10px;padding:22px 24px;border-radius:14px;background:var(--px-surface);box-shadow:var(--shadow-lg)">
+          <i class="ph ph-plugs" style="font-size:26px;color:var(--px-text-muted)"></i>
+          <div style="font-size:17px;font-weight:500">Praxora is no longer running</div>
+          <div style="color:var(--px-text-muted);line-height:1.6;text-wrap:pretty">This tab was opened from the Praxora window for <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">stoa</span>, which has since been closed, so nothing is left to answer it. Start Praxora and open the project to carry on; this tab can be closed.</div>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;railLabels&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Navigation&quot;},&quot;futurePanels&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Navigation&quot;},&quot;showIndex&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Presentation&quot;}}">
+const SCREENS = [
+  { id: 'projects', name: 'Projects', states: [['list', 'Repositories'], ['cloning', 'Cloning'], ['err-url', 'Clone error — not GitHub'], ['err-exists', 'Clone error — folder exists'], ['err-git', "Clone error — git's message"], ['empty', 'No repositories'], ['missing', 'Folder missing'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'chat', name: 'Chat', states: [['running', 'Turn running'], ['permission', 'Permission prompts'], ['waiting', 'Waiting for a decision'], ['ended', 'Turn ended'], ['mention', '@ file list'], ['sessions', 'Session list'], ['mode', 'Mode selector'], ['bypass', 'Bypass confirmation'], ['stopped', 'Stopped turn'], ['sdk-error', 'SDK error'], ['refusal', 'API-key refusal'], ['empty', 'New session'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'files', name: 'Files', states: [['code', 'Code file'], ['markdown', 'Markdown — rendered'], ['source', 'Markdown — source'], ['binary', 'Binary / too large'], ['deleted', 'Deleted file'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'commits', name: 'Commits', states: [['commit', 'History + commit'], ['worktree', 'Working tree'], ['empty', 'No commit yet'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'terminal', name: 'Terminal', states: [['running', 'Terminals'], ['exited', 'Shell exited'], ['empty', 'No terminal'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'documents', name: 'Documents', states: [['doc', 'Groups + document'], ['phase', 'By roadmap phase'], ['search', 'Search'], ['empty', 'No documents'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'decisions', name: 'Decisions', states: [['queue', 'Open queue'], ['form', 'Record form'], ['history', 'History'], ['empty', 'Queue empty'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'roadmap', name: 'Roadmap', states: [['roadmap', 'Versions and phases'], ['empty', 'No roadmap'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'run', name: 'Run', states: [['active', 'Active run'], ['done', 'Finished run'], ['empty', 'No runs folder'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'pipeline', name: 'Pipeline', states: [['not-installed', 'Not installed'], ['installed', 'Installed'], ['update', 'Update available'], ['blocked', 'Not on a trial branch'], ['plan', 'Plan'], ['plan-diff', 'Plan — Diff open'], ['outgrown', 'Plan outgrown'], ['done', 'After the install'], ['onboard', 'Onboarding (v1.1)'], ['loading', 'Loading'], ['error', 'Error']] },
+  { id: 'spec', name: 'Spec', states: [['start', 'Start'], ['start-busy', 'Start — chat turn running'], ['running', 'Run — running'], ['held-points', 'Held — open points'], ['held-comparison', 'Held — comparison'], ['held-table', 'Held — decision table'], ['ended-options', 'Ended — design options'], ['ended-concept', 'Ended — spec from concept'], ['empty', 'No run yet'], ['no-pipeline', 'Pipeline not installed'], ['loading', 'Loading'], ['error', 'Error']] }
+];
+const PANELS = [
+  { id: 'chat', label: 'Chat', icon: 'ph ph-chat-circle-text' },
+  { id: 'files', label: 'Files', icon: 'ph ph-folder-simple' },
+  { id: 'commits', label: 'Commits', icon: 'ph ph-git-commit' },
+  { id: 'terminal', label: 'Terminal', icon: 'ph ph-terminal-window' },
+  { id: 'documents', label: 'Documents', icon: 'ph ph-book-open-text' },
+  { id: 'decisions', label: 'Decisions', icon: 'ph ph-signpost' },
+  { id: 'roadmap', label: 'Roadmap', icon: 'ph ph-map-trifold' },
+  { id: 'run', label: 'Run', icon: 'ph ph-pulse' },
+  { id: 'pipeline', label: 'Pipeline', icon: 'ph ph-package' },
+  { id: 'spec', label: 'Spec', icon: 'ph ph-file-text' }
+];
+const FUTURE = [
+  { label: 'Validation', icon: 'ph ph-seal-check', title: 'Validation — later version' },
+  { label: 'Deploy', icon: 'ph ph-rocket-launch', title: 'Deploy — later version' }
+];
+const ERR_PROJECTS = "PermissionError: [Errno 13] Permission denied: '/Users/ada/Projects'";
+const MODES = {
+  default: ['Default', 'ph ph-shield-check'],
+  accept: ['Accept edits', 'ph ph-pencil-simple-line'],
+  plan: ['Plan', 'ph ph-compass'],
+  bypass: ['Bypass permissions', 'ph-fill ph-warning-octagon']
+};
+const SIDES = { left: 'on the left', right: 'on the right', bottom: 'at the bottom', main: 'in the main area' };
+const FILL = { left: 'left:0;top:0;bottom:0;width:38%', right: 'right:0;top:0;bottom:0;width:38%', bottom: 'left:0;right:0;bottom:0;height:40%', main: 'left:1.5px;right:1.5px;top:1.5px;bottom:1.5px;border-radius:1px;opacity:0.45' };
+const ZONES = [
+  ['left', 'left:12px;top:12px;bottom:12px;width:22%'],
+  ['right', 'right:12px;top:12px;bottom:12px;width:22%'],
+  ['bottom', 'left:calc(22% + 24px);right:calc(22% + 24px);bottom:12px;height:30%'],
+  ['main', 'left:calc(22% + 24px);right:calc(22% + 24px);top:12px;bottom:calc(30% + 24px)']
+];
+const NO_DOCKS = { left: null, right: null, bottom: null };
+const LAYOUTS = [
+  ['one', 'One panel', { screen: 'chat', docks: NO_DOCKS }],
+  ['right-chat', 'Chat on the right', { screen: 'files', docks: { left: null, right: 'chat', bottom: null }, views: { files: 'code', chat: 'ended' } }],
+  ['bottom-term', 'Terminal at the bottom', { screen: 'chat', docks: { left: null, right: null, bottom: 'terminal' }, views: { chat: 'ended', terminal: 'running' } }],
+  ['full', 'Left, right and bottom', { screen: 'chat', docks: { left: 'commits', right: 'files', bottom: 'terminal' }, views: { chat: 'running', files: 'code', commits: 'commit', terminal: 'running' } }],
+  ['menu', 'Dock menu (right-click)', { screen: 'chat', docks: { left: null, right: null, bottom: 'terminal' }, views: { chat: 'ended', terminal: 'running' }, menu: 'files' }],
+  ['drag', 'Dragging onto an edge', { screen: 'chat', docks: NO_DOCKS, views: { chat: 'ended' }, dragging: 'files', dropHover: 'right' }],
+  ['pipeline-right', 'Pipeline on the right', { screen: 'chat', docks: { left: null, right: 'pipeline', bottom: null }, views: { chat: 'ended', pipeline: 'update' } }],
+  ['pipeline-right-plan', 'Pipeline plan, docked', { screen: 'chat', docks: { left: null, right: 'pipeline', bottom: null }, views: { chat: 'ended', pipeline: 'plan-diff' } }],
+  ['spec-right-table', 'Spec on the right — table', { screen: 'chat', docks: { left: null, right: 'spec', bottom: null }, views: { chat: 'running', spec: 'held-table' } }],
+  ['spec-right-comparison', 'Spec on the right — comparison', { screen: 'documents', docks: { left: null, right: 'spec', bottom: null }, views: { documents: 'doc', chat: 'running', spec: 'held-comparison' } }],
+  ['spec-left-points', 'Spec on the left — open points', { screen: 'chat', docks: { left: 'spec', right: null, bottom: null }, views: { chat: 'running', spec: 'held-points' } }]
+];
+const RUNNINGISH = { spec: ['running', 'held-points', 'held-table', 'held-comparison', 'start-busy'], pipeline: ['onboard'] };
+const DEFAULTS = {
+  screen: 'chat', tokens: false, theme: 'dark', size: '1440', conn: 'ok', mode: 'default', update: 'shown', head: 'main',
+  views: { projects: 'list', chat: 'running', files: 'code', commits: 'commit', terminal: 'running', documents: 'doc', decisions: 'queue', roadmap: 'roadmap', run: 'active', pipeline: 'update', spec: 'held-table' },
+  docks: NO_DOCKS, sizes: { left: 300, right: 460, bottom: 250 }, layout: 'one', menu: null, dragging: null, dropHover: null
+};
+const KEY = 'praxora-mock-v2';
+const labelOf = id => (PANELS.find(p => p.id === id) || {}).label;
+
+class Component extends DCLogic {
+  state = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && s.views) return { ...DEFAULTS, ...s, views: { ...DEFAULTS.views, ...s.views }, docks: { ...NO_DOCKS, ...(s.docks || {}) }, sizes: { ...DEFAULTS.sizes, ...(s.sizes || {}) }, dragging: null, dropHover: null };
+    } catch (e) {}
+    return DEFAULTS;
+  })();
+  set(p) { this.setState(p, () => { try { const { dragging, dropHover, ...keep } = this.state; localStorage.setItem(KEY, JSON.stringify(keep)); } catch (e) {} }); }
+  whereIs(id, s = this.state) { return Object.keys(s.docks).find(k => s.docks[k] === id) || (s.screen === id ? 'main' : null); }
+  go = (screen, view) => {
+    const s = this.state;
+    const views = { ...s.views };
+    if (view) views[screen] = view;
+    const docked = Object.values(s.docks).includes(screen);
+    this.set({ screen: docked ? s.screen : screen, views, tokens: false, menu: null });
+  };
+  dock = (id, where) => {
+    if (!id) return;
+    const s = this.state;
+    const docks = { ...s.docks };
+    Object.keys(docks).forEach(k => { if (docks[k] === id) docks[k] = null; });
+    let screen = s.screen;
+    if (where === 'main') screen = id;
+    else if (where) {
+      docks[where] = id;
+      if (screen === id) screen = (PANELS.find(p => p.id !== id && !Object.values(docks).includes(p.id)) || PANELS[0]).id;
+    }
+    this.set({ docks, screen, menu: null, dragging: null, dropHover: null, layout: null, tokens: false });
+  };
+  resize = (side) => (e) => {
+    e.preventDefault();
+    const start = side === 'bottom' ? e.clientY : e.clientX;
+    const orig = this.state.sizes[side];
+    const [min, max] = side === 'bottom' ? [140, 560] : [260, 720];
+    const move = (ev) => {
+      const d = (side === 'bottom' ? ev.clientY : ev.clientX) - start;
+      const v = Math.max(min, Math.min(max, side === 'left' ? orig + d : orig - d));
+      this.setState(st => ({ sizes: { ...st.sizes, [side]: v } }));
+    };
+    const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); this.set({}); };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+  pickLayout(id) {
+    const L = LAYOUTS.find(x => x[0] === id)[2];
+    const s = this.state;
+    this.set({ screen: L.screen, docks: { ...L.docks }, views: { ...s.views, ...(L.views || {}) }, menu: L.menu || null, dragging: L.dragging || null, dropHover: L.dropHover || null, layout: id, tokens: false });
+  }
+  pickMode = (m) => {
+    if (m === 'bypass') this.go('chat', 'bypass');
+    else { this.set({ mode: m }); this.go('chat', 'running'); }
+  };
+  renderVals() {
+    const s = this.state, pr = this.props;
+    const view = s.views[s.screen];
+    const generic = view === 'loading' || view === 'error';
+    const isProjects = !s.tokens && s.screen === 'projects';
+    const isProject = !s.tokens && s.screen !== 'projects';
+    const railLabels = (pr.railLabels ?? true);
+    const railStep = railLabels ? 52 : 44;
+    const railWpx = railLabels ? 68 : 52;
+    const winW = s.size === '1440' ? 1440 : 1280;
+    const chatView = s.views.chat;
+    const chatBusy = ['running', 'permission', 'waiting'].includes(chatView);
+    const head = { main: ['ph ph-git-branch', 'main'], trial: ['ph ph-git-branch', 'trial/v0.7'], v018: ['ph ph-git-branch', 'trial/v0.18'], detached: ['ph ph-git-commit', 'detached at 4f2a9c1'] }[s.head];
+    const scr = SCREENS.find(x => x.id === s.screen);
+    const stLabel = (scr.states.find(x => x[0] === view) || [0, ''])[1];
+    const mode = s.mode;
+    const docksOn = Object.keys(s.docks).filter(k => s.docks[k]);
+    const mainW = winW - railWpx - (s.docks.left ? s.sizes.left : 0) - (s.docks.right ? s.sizes.right : 0);
+    const dockObj = (side) => {
+      const id = s.docks[side];
+      if (!id) return {};
+      const pn = PANELS.find(p => p.id === id);
+      return {
+        id, label: pn.label, icon: pn.icon, view: s.views[id], compact: side !== 'bottom', chatBusy,
+        moves: ['left', 'right', 'bottom'].map(w => ({
+          fill: FILL[w], title: w === side ? 'Open ' + SIDES[w] + ' — here now' : 'Move ' + SIDES[w],
+          bg: w === side ? 'var(--px-selected)' : 'transparent', color: w === side ? 'var(--px-accent-text)' : 'var(--px-text-muted)',
+          pick: () => { if (w !== side) this.dock(id, w); }
+        })),
+        toMain: () => this.dock(id, 'main'), close: () => this.dock(id, null)
+      };
+    };
+    const menuPanel = s.menu ? PANELS.find(p => p.id === s.menu) : null;
+    const menuWhere = menuPanel ? this.whereIs(menuPanel.id) : null;
+    const dragLabel = s.dragging ? labelOf(s.dragging) : '';
+    const layoutSection = { name: 'Docked panels', states: LAYOUTS.map(([id, label]) => { const active = !s.tokens && s.layout === id; return { label, active, inactive: !active, pick: () => this.pickLayout(id) }; }) };
+    return {
+      theme: s.theme || 'dark',
+      showIndex: pr.showIndex ?? true,
+      futurePanels: pr.futurePanels ?? true,
+      railLabels,
+      railW: railWpx + 'px',
+      railItemH: railLabels ? '50px' : '42px',
+      dockTop: railLabels ? '22px' : '18px',
+      globals: [
+        { key: 'theme', label: 'Theme', opts: [['dark', 'Dark'], ['light', 'Light']] },
+        { key: 'size', label: 'Window', opts: [['1440', '1440 × 900'], ['1280', '1280 × 800']] },
+        { key: 'conn', label: 'Connection', opts: [['ok', 'Connected'], ['lost', 'Reconnecting'], ['gone', 'Server gone']] },
+        { key: 'mode', label: 'Permission mode', opts: [['default', 'Default'], ['accept', 'Accept'], ['plan', 'Plan'], ['bypass', 'Bypass']] },
+        { key: 'update', label: 'Update notice', opts: [['none', 'None'], ['shown', 'Shown'], ['open', 'Open']] },
+        { key: 'head', label: 'HEAD', opts: [['main', 'main'], ['trial', 'trial/v0.7'], ['v018', 'trial/v0.18'], ['detached', 'Detached']] }
+      ].map(g => ({ key: g.key, label: g.label, opts: g.opts.map(([v, l]) => ({ label: l, on: s[g.key] === v, pick: () => this.set({ [g.key]: v }) })) })),
+      index: [...SCREENS.map(sc => ({
+        name: sc.name,
+        states: sc.states.map(([id, label]) => {
+          const active = !s.tokens && s.screen === sc.id && s.views[sc.id] === id;
+          return { label, active, inactive: !active, pick: () => {
+            const rn = RUNNINGISH[sc.id];
+            if (rn) {
+              const busyChat = ['running', 'permission', 'waiting'].includes(this.state.views.chat);
+              const wantBusy = rn.includes(id);
+              if (wantBusy !== busyChat) this.setState(st => ({ views: { ...st.views, chat: wantBusy ? 'running' : 'ended' } }));
+            }
+            this.go(sc.id, id);
+          } };
+        })
+      })), layoutSection],
+      tokensActive: s.tokens, tokensInactive: !s.tokens,
+      showTokens: () => this.set({ tokens: true }),
+      caption: s.tokens ? 'Design tokens' : `${scr.name} — ${stLabel}` + (isProject && docksOn.length ? '  ·  ' + docksOn.map(k => labelOf(s.docks[k]) + ' ' + SIDES[k]).join(', ') : ''),
+      sizeLabel: (s.size === '1440' ? '1440 × 900' : '1280 × 800') + ' · ' + ((s.theme || 'dark') === 'light' ? 'light' : 'dark') + ' theme',
+      winW: winW + 'px',
+      winH: s.size === '1440' ? '900px' : '800px',
+      windowTitle: isProjects ? 'Praxora' : (s.tokens ? 'Praxora — tokens' : 'stoa — Praxora'),
+      sizeLabel2: '',
+      isProjects, isProject,
+      projectsPanel: isProjects && !generic,
+      projectsView: s.views.projects,
+      genericLoading: isProjects && view === 'loading',
+      genericError: isProjects && view === 'error',
+      noun: 'projects', errReason: ERR_PROJECTS,
+      headIcon: head[0], headLabel: head[1],
+      modeCalm: mode !== 'bypass', bypass: isProject && mode === 'bypass',
+      modeLabel: MODES[mode][0], modeIcon: MODES[mode][1],
+      openModeMenu: () => this.go('chat', 'mode'),
+      updateShown: isProject && s.update !== 'none',
+      updateOpen: isProject && s.update === 'open',
+      toggleUpdate: () => this.set({ update: s.update === 'open' ? 'shown' : 'open' }),
+      applyUpdate: () => this.set({ update: 'none' }),
+      connLost: s.conn === 'lost',
+      serverGone: !s.tokens && s.conn === 'gone',
+      rail: PANELS.map(x => {
+        const where = Object.keys(s.docks).find(k => s.docks[k] === x.id);
+        const active = s.screen === x.id && !where;
+        return {
+          ...x, active, inactive: !active,
+          docked: !!where, dockFill: where ? FILL[where] : '',
+          color: where ? 'var(--px-text)' : 'var(--px-text-muted)',
+          title: where ? x.label + ' — open ' + SIDES[where] + '. Right-click to move.' : x.label + ' — right-click or drag to open beside the main panel',
+          pick: () => this.go(x.id),
+          menu: (e) => { e.preventDefault(); this.set({ menu: x.id }); },
+          dragStart: (e) => { try { e.dataTransfer.setData('text/plain', x.id); e.dataTransfer.effectAllowed = 'move'; } catch (_) {} setTimeout(() => this.setState({ dragging: x.id, dropHover: null, menu: null }), 0); },
+          countWarn: x.id === 'chat' && chatView === 'permission' ? '2' : (x.id === 'spec' && /^held/.test(s.views.spec) ? '1' : null),
+          countAccent: x.id === 'decisions' && s.views.decisions !== 'empty' ? '7' : null,
+          dot: (x.id === 'chat' && chatView === 'running') || (x.id === 'run' && s.views.run === 'active') || (x.id === 'spec' && s.views.spec === 'running') || (x.id === 'pipeline' && s.views.pipeline === 'onboard')
+        };
+      }),
+      endDrag: () => { if (this.state.dragging) this.setState({ dragging: null, dropHover: null }); },
+      future: FUTURE,
+      views: s.views, mode,
+      go: this.go, pickMode: this.pickMode,
+      main: { id: s.screen, view, compact: mainW < 760, chatBusy },
+      dockLeft: isProject && !!s.docks.left, dockRight: isProject && !!s.docks.right, dockBottom: isProject && !!s.docks.bottom,
+      dl: dockObj('left'), dr: dockObj('right'), db: dockObj('bottom'),
+      leftW: s.sizes.left + 'px', rightW: s.sizes.right + 'px', bottomH: s.sizes.bottom + 'px',
+      resizeLeft: this.resize('left'), resizeRight: this.resize('right'), resizeBottom: this.resize('bottom'),
+      dragging: isProject && !!s.dragging,
+      cancelDrag: () => this.setState({ dragging: null, dropHover: null }),
+      zones: ZONES.map(([w, pos]) => {
+        const hot = s.dropHover === w;
+        return {
+          pos, fill: FILL[w],
+          label: w === 'main' ? 'Open ' + dragLabel + ' in the main area' : 'Open ' + dragLabel + ' ' + SIDES[w],
+          border: hot ? 'var(--px-accent)' : 'var(--px-border)', borderStyle: hot ? 'solid' : 'dashed',
+          bg: hot ? 'color-mix(in srgb, var(--px-accent) 16%, var(--px-bg))' : 'var(--px-bg)',
+          color: hot ? 'var(--px-accent-text)' : 'var(--px-text-muted)',
+          over: (e) => { e.preventDefault(); if (this.state.dropHover !== w) this.setState({ dropHover: w }); },
+          drop: (e) => { e.preventDefault(); this.dock(this.state.dragging, w); }
+        };
+      }),
+      menuOpen: isProject && !!menuPanel,
+      closeMenu: (e) => { if (e && e.preventDefault) e.preventDefault(); this.set({ menu: null }); },
+      menuLeft: (railWpx + 6) + 'px',
+      menuTop: (6 + Math.max(0, PANELS.findIndex(p => p.id === s.menu)) * railStep) + 'px',
+      menu: menuPanel ? {
+        label: menuPanel.label, icon: menuPanel.icon,
+        canClose: !!menuWhere && menuWhere !== 'main',
+        close: () => this.dock(menuPanel.id, null),
+        items: ['main', 'left', 'right', 'bottom'].map(w => ({
+          label: w === 'main' ? 'Open in the main area' : 'Open ' + SIDES[w],
+          fill: FILL[w], check: menuWhere === w ? 'ph ph-check' : '',
+          bg: menuWhere === w ? 'var(--px-selected)' : 'transparent',
+          pick: () => this.dock(menuPanel.id, w)
+        }))
+      } : {},
+      bypassConfirm: isProject && chatView === 'bypass',
+      cancelBypass: () => this.go('chat', 'mode'),
+      confirmBypass: () => { this.set({ mode: 'bypass' }); this.go('chat', 'running'); },
+      upFiles: [
+        { st: 'M', color: 'var(--px-warning)', path: 'app/server/chat.py', open: true, agent: true, outside: false },
+        { st: 'M', color: 'var(--px-warning)', path: 'app/server/files.py', agent: true, outside: false },
+        { st: 'A', color: 'var(--px-success)', path: 'tests/server/test_watch.py', agent: true, outside: false },
+        { st: 'M', color: 'var(--px-warning)', path: 'README.md', agent: false, outside: true },
+        { st: 'D', color: 'var(--px-danger)', path: 'app/web/legacy-tree.js', agent: false, outside: true }
+      ],
+      upGit: [
+        { icon: 'ph ph-git-branch', text: 'Branch switched', detail: 'main → trial/v0.7' },
+        { icon: 'ph ph-git-commit', text: '2 new commits', detail: 'a41f0c2 · 9be33d1' },
+        { icon: 'ph ph-tag', text: 'Tag added', detail: 'v0.6.2' },
+        { icon: 'ph ph-pencil-simple', text: 'Uncommitted changes in 3 files', detail: '' },
+        { icon: 'ph ph-arrows-down-up', text: '2 ahead, 0 behind', detail: 'origin/trial/v0.7' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

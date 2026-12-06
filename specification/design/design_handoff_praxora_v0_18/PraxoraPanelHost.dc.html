@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;overflow:hidden;font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <sc-if value="{{ is.chat }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraChat" view="{{ view }}" mode="{{ mode }}" go="{{ go }}" pick-mode="{{ pickMode }}" compact="{{ compact }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.files }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraFiles" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.commits }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraCommits" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.terminal }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraTerminal" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.documents }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraDocuments" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.decisions }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraDecisions" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.roadmap }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraRoadmap" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.run }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraRun" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.pipeline }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraPipeline" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" chat-busy="{{ chatBusy }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ is.spec }}" hint-placeholder-val="{{ false }}"><dc-import name="PraxoraSpec" view="{{ view }}" go="{{ go }}" compact="{{ compact }}" chat-busy="{{ chatBusy }}" hint-size="100%,100%" style="position:absolute;inset:0"></dc-import></sc-if>
+  <sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;padding:22px 28px;display:flex;flex-direction:column;gap:16px;background:var(--px-bg)">
+      <div style="display:flex;align-items:center;gap:8px;color:var(--px-text-muted);font-size:12.5px"><i class="ph ph-circle-notch px-spin"></i>Loading {{ noun }}…</div>
+      <div style="display:flex;flex-direction:column;gap:11px;max-width:720px">
+        <div style="height:11px;border-radius:4px;background:var(--px-surface);width:62%"></div>
+        <div style="height:11px;border-radius:4px;background:var(--px-surface);width:88%"></div>
+        <div style="height:11px;border-radius:4px;background:var(--px-surface);width:74%"></div>
+        <div style="height:11px;border-radius:4px;background:var(--px-surface);width:41%"></div>
+        <div style="height:11px;border-radius:4px;background:var(--px-surface);width:80%"></div>
+        <div style="height:11px;border-radius:4px;background:var(--px-surface);width:55%"></div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ error }}" hint-placeholder-val="{{ false }}">
+    <div class="px-scroll" style="position:absolute;inset:0;overflow:auto;padding:{{ errPad }};background:var(--px-bg)">
+      <div style="max-width:580px;display:flex;flex-direction:column;gap:10px">
+        <i class="ph ph-warning-circle" style="font-size:24px;color:var(--px-danger)"></i>
+        <div style="font-size:16px;font-weight:500">Couldn't load {{ noun }}</div>
+        <div style="color:var(--px-text-muted)">The server answered:</div>
+        <div style="font-family:var(--px-font-mono);font-size:12px;line-height:1.6;padding:10px 12px;border-radius:6px;background:var(--px-surface);color:var(--px-text);white-space:pre-wrap;overflow-wrap:anywhere">{{ errReason }}</div>
+        <div style="color:var(--px-text-muted)">Other panels keep working.</div>
+        <div style="display:flex;gap:8px"><button class="btn btn-secondary" style="font-size:13px">Try again</button></div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:900,&quot;height&quot;:600},&quot;panel&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;chat&quot;,&quot;files&quot;,&quot;commits&quot;,&quot;terminal&quot;,&quot;documents&quot;,&quot;decisions&quot;,&quot;roadmap&quot;,&quot;run&quot;],&quot;default&quot;:&quot;chat&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;view&quot;:{&quot;editor&quot;:&quot;text&quot;,&quot;default&quot;:&quot;running&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;compact&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;mode&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;go&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;},&quot;pickMode&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;}}">
+const NOUN = { chat: 'the conversation', files: 'the file tree', commits: 'the history', terminal: 'terminals', documents: 'documents', decisions: 'decisions', roadmap: 'the roadmap', run: 'runs', pipeline: 'the pipeline', spec: 'spec runs' };
+const ERR = {
+  chat: 'The Claude Code SDK did not start: the claude executable was not found on PATH.',
+  files: "PermissionError: [Errno 13] Permission denied: 'app/server/secrets'",
+  commits: 'git log exited with status 128:\nfatal: bad object refs/heads/trial/v0.7',
+  terminal: 'Could not start /bin/zsh: [Errno 2] No such file or directory',
+  documents: 'UnicodeDecodeError: specification/ISSUES-v0.6.md is not UTF-8 (byte 0xe9 at position 2041)',
+  decisions: "tracking/decisions.jsonl, line 14: not valid JSON (Expecting ',' delimiter: column 88)",
+  roadmap: "specification/ROADMAP.md has no version headings (expected '## v0 — …')",
+  run: "PermissionError: [Errno 13] Permission denied: 'tracking/runs/2026-12-05-0912'",
+  pipeline: 'The release 0.18.0 could not be read: .claude/pipeline/manifest.json is missing its "files" list.',
+  spec: "tracking/spec-runs/2026-12-06-1420/steps.jsonl, line 9: not valid JSON (Unterminated string: column 61)"
+};
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props.panel, v = this.props.view;
+    const generic = v === 'loading' || v === 'error';
+    const is = {};
+    Object.keys(NOUN).forEach(k => { is[k] = !generic && p === k; });
+    return {
+      is, view: v, compact: !!this.props.compact,
+      mode: this.props.mode, go: this.props.go, pickMode: this.props.pickMode, chatBusy: !!this.props.chatBusy,
+      loading: v === 'loading', error: v === 'error',
+      noun: NOUN[p] || '', errReason: ERR[p] || '',
+      errPad: this.props.compact ? '28px 20px' : '40px 48px'
+    };
+  }
+}
+</script>
+</body>
+</html>

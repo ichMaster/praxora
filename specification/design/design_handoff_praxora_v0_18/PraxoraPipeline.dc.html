@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <div style="height:40px;flex:none;display:flex;align-items:center;gap:12px;padding:0 16px 0 {{ padX }};border-bottom:1px solid var(--px-border-subtle)">
+    <span style="font-weight:500">Pipeline</span>
+    <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted);white-space:nowrap">the delivery pipeline in .claude/skills/</span></sc-if>
+    <span style="flex:1"></span>
+    <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted);white-space:nowrap">{{ versionChip }}</span>
+  </div>
+
+  <div class="px-scroll" style="flex:1;min-height:0;overflow:auto">
+    <div style="padding:{{ pad }};max-width:880px;display:flex;flex-direction:column;gap:24px">
+
+      <div style="display:flex;gap:14px;align-items:flex-start">
+        <span style="width:38px;height:38px;flex:none;border-radius:8px;display:grid;place-items:center;background:{{ st.iconBg }};color:{{ st.iconColor }}"><i class="{{ st.icon }}" style="font-size:20px"></i></span>
+        <div style="display:flex;flex-direction:column;gap:10px;min-width:0;flex:1">
+          <div style="display:flex;flex-direction:column;gap:2px">
+            <span style="font-size:16px;font-weight:500;letter-spacing:-0.01em;white-space:nowrap">{{ st.title }}</span>
+            <span style="color:var(--px-text-muted);text-wrap:pretty"><sc-for list="{{ st.sub }}" as="sg"><sc-if value="{{ sg.mono }}"><span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">{{ sg.t }}</span></sc-if><sc-if value="{{ sg.plain }}"><span>{{ sg.t }}</span></sc-if></sc-for></span>
+          </div>
+          <sc-if value="{{ st.action }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <sc-if value="{{ st.actionOn }}" hint-placeholder-val="{{ true }}"><button class="btn btn-primary" onClick="{{ openPlan }}" style="font-size:13px;white-space:nowrap"><i class="{{ st.actionIcon }}"></i>{{ st.action }}</button></sc-if>
+              <sc-if value="{{ st.actionOff }}" hint-placeholder-val="{{ false }}"><button class="btn btn-primary" disabled="true" style="font-size:13px;white-space:nowrap"><i class="{{ st.actionIcon }}"></i>{{ st.action }}</button></sc-if>
+              <span style="font-size:12px;color:var(--px-text-muted);flex:1;min-width:220px">Shows the plan first. Nothing is written until you confirm, and nothing is committed.</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ blocked }}" hint-placeholder-val="{{ false }}">
+            <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;max-width:640px;padding:9px 12px;border-radius:8px;background:var(--px-warning-tint)">
+              <i class="ph ph-lock-simple" style="font-size:15px;color:var(--px-warning);position:relative;top:2px"></i>
+              <span style="text-wrap:pretty">Update is unavailable: this Praxora is the development copy, which installs the pipeline only on a trial branch, and stoa is on <span style="font-family:var(--px-font-mono);font-size:12px">main</span>. Switch to a trial branch from a terminal or through the chat.</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:8px;max-width:640px">
+              <span style="text-wrap:pretty">Nothing is committed. The changes wait in the working tree; commit them through the chat or a terminal.</span>
+              <div><button class="btn btn-secondary" onClick="{{ toWorktree }}" style="font-size:13px;white-space:nowrap"><i class="ph ph-git-diff"></i>Review the uncommitted changes<i class="ph ph-arrow-right"></i></button></div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+
+      <sc-if value="{{ showChanged }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column">
+          <div style="display:flex;align-items:baseline;gap:8px;padding:0 0 6px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Changed in the project since the install<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint)">1</span></div>
+          <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:4px 10px;align-items:baseline;padding:8px 0 10px;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+            <span style="font-family:var(--px-font-mono);font-size:11.5px;font-weight:500;color:var(--px-warning)">M</span>
+            <span style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-width:0"><span style="font-family:var(--px-font-mono);font-size:12.5px;white-space:nowrap">.claude/skills/ship-phase/SKILL.md</span><span style="font-size:12px;color:var(--px-text-muted)">changed by you on Dec 3 · you choose Keep or Take in the plan</span></span>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ showMissing }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-direction:column">
+          <div style="display:flex;align-items:baseline;gap:8px;padding:0 0 6px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Missing from the project<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint)">2</span></div>
+          <div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 0;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+            <span style="color:var(--px-text-muted)">Configuration</span><span>key <span style="font-family:var(--px-font-mono);font-size:12.5px">spec.deployment</span></span>
+          </div>
+          <div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px;align-items:baseline;padding:8px 0;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+            <span style="color:var(--px-text-muted)">Guide</span><span>section <span style="font-family:var(--px-font-mono);font-size:12.5px">Design</span></span>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column">
+          <div style="display:flex;align-items:baseline;gap:8px;padding:0 0 6px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">What the update did<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint)">8 files</span></div>
+          <sc-for list="{{ doneRows }}" as="d" hint-placeholder-count="5">
+            <div style="display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:6px 0;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+              <span style="font-family:var(--px-font-mono);font-size:11.5px;font-weight:500;color:{{ d.color }}">{{ d.st }}</span>
+              <span style="font-family:var(--px-font-mono);font-size:12.5px;overflow-wrap:anywhere;min-width:0">{{ d.path }}</span>
+              <span style="font-size:12px;color:var(--px-text-muted);white-space:nowrap">{{ d.note }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isOnboard }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:16px;padding-top:4px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;align-items:center;gap:10px"><span style="font-size:16px;font-weight:500;letter-spacing:-0.01em">Onboarding</span><span class="tag tag-outline" style="padding:1px 8px">v1.1</span></div>
+            <span style="color:var(--px-text-muted);max-width:640px;text-wrap:pretty">Assesses stoa against what the pipeline expects and adapts it, one step and one commit at a time. Assess only checks and changes nothing.</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" disabled="{{ busy }}" title="{{ busyTitle }}" style="font-size:13px;white-space:nowrap"><i class="ph ph-play"></i>Onboard</button>
+            <button class="btn btn-secondary" disabled="{{ busy }}" title="{{ busyTitle }}" style="font-size:13px;white-space:nowrap"><i class="ph ph-magnifying-glass"></i>Assess only</button>
+            <sc-if value="{{ busy }}" hint-placeholder-val="{{ false }}"><span style="align-self:center;font-size:12px;color:var(--px-text-muted);white-space:nowrap">Available when the chat turn ends.</span></sc-if>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:baseline;gap:8px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Readiness<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint);white-space:nowrap">assessed 15:02 · 4 present, 2 partial, 1 missing</span></div>
+            <div class="px-scroll" style="overflow-x:auto;overflow-y:hidden">
+              <table class="table" style="font-size:13px;min-width:{{ tableMin }}">
+                <thead><tr><th style="width:150px">Item</th><th style="width:96px">State</th><th>Evidence</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{ readiness }}" as="r" hint-placeholder-count="7">
+                    <tr>
+                      <td style="white-space:nowrap">{{ r.item }}</td>
+                      <td><span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;color:{{ r.color }}"><i class="{{ r.icon }}" style="font-size:14px"></i>{{ r.state }}</span></td>
+                      <td style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted);white-space:pre-wrap;overflow-wrap:anywhere">{{ r.evidence }}</td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px"><span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Run</span><span style="font-family:var(--px-font-mono);font-size:12px;white-space:nowrap">onboard · 2026-12-06-1502</span><span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--px-accent-text)"><i class="ph ph-circle-notch px-spin"></i>running</span></div>
+            <dc-import name="PraxoraSteps" steps="{{ onboardSteps }}" compact="{{ compact }}" busy="{{ busy }}" go="{{ go }}" hint-size="100%,200px"></dc-import>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{ showPlan }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px 12px;background:var(--px-scrim)">
+      <div class="dialog" style="width:min(780px, 100%);max-height:100%;padding:0;gap:0;overflow:hidden">
+        <div style="flex:none;display:flex;flex-direction:column;gap:2px;padding:16px 18px 12px">
+          <span style="font-size:17px;font-weight:500">Update to 0.18.0 — the plan</span>
+          <span style="font-size:12.5px;color:var(--px-text-muted)">From 0.17.0. Nothing is written until you confirm, and nothing is committed.</span>
+        </div>
+        <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;padding:0 18px 14px;display:flex;flex-direction:column;gap:14px">
+          <sc-if value="{{ outgrown }}" hint-placeholder-val="{{ false }}">
+            <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;padding:9px 12px;border-radius:8px;background:var(--px-warning-tint)">
+              <i class="ph ph-arrows-clockwise" style="font-size:15px;color:var(--px-warning);position:relative;top:2px"></i>
+              <span style="font-size:12.5px;text-wrap:pretty"><span style="font-weight:500">Confirm was refused: the project changed after this plan was made.</span> <span style="font-family:var(--px-font-mono);font-size:12px">.claude/skills/review-phase/SKILL.md</span> was edited at 14:41. This is the plan as it is now; check it and confirm again.</span>
+            </div>
+          </sc-if>
+          <sc-for list="{{ groups }}" as="g" hint-placeholder-count="5">
+            <div style="display:flex;flex-direction:column">
+              <div style="display:flex;align-items:center;gap:7px;padding:0 0 4px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted);white-space:nowrap"><i class="{{ g.icon }}" style="font-size:13px;color:{{ g.color }}"></i>{{ g.label }}<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint)">{{ g.count }}</span></div>
+              <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="2">
+                <div style="display:flex;flex-direction:column;padding:5px 0;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:26px">
+                    <span style="font-family:var(--px-font-mono);font-size:12.5px;overflow-wrap:anywhere;min-width:0;flex:1 1 260px">{{ r.path }}</span>
+                    <sc-if value="{{ r.isNew }}" hint-placeholder-val="{{ false }}"><span class="tag tag-outline" style="padding:0 7px;font-size:10.5px;white-space:nowrap">new in this plan</span></sc-if>
+                    <sc-if value="{{ r.note }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--px-text-muted);white-space:nowrap">{{ r.note }}</span></sc-if>
+                    <sc-if value="{{ r.choose }}" hint-placeholder-val="{{ false }}">
+                      <span style="display:flex;align-items:center;gap:6px">
+                        <span class="seg">
+                          <label class="seg-opt" style="padding:3px 12px;font-size:12px"><input type="radio" name="{{ r.name }}" checked="{{ r.keep }}" onChange="{{ r.pickKeep }}">Keep</label>
+                          <label class="seg-opt" style="padding:3px 12px;font-size:12px"><input type="radio" name="{{ r.name }}" checked="{{ r.take }}" onChange="{{ r.pickTake }}">Take</label>
+                        </span>
+                        <button class="btn btn-ghost" onClick="{{ r.toggleDiff }}" style="font-size:12px;padding:3px 8px;white-space:nowrap;{{ r.diffBtn }}"><i class="ph ph-git-diff"></i>Diff<i class="{{ r.diffCaret }}" style="font-size:10px"></i></button>
+                      </span>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ r.showDiff }}" hint-placeholder-val="{{ false }}">
+                    <div style="margin:6px 0 4px;border:1px solid var(--px-border-subtle);border-radius:8px;overflow:hidden">
+                      <div style="display:flex;align-items:center;gap:12px;height:32px;padding:0 12px;background:var(--px-surface);border-bottom:1px solid var(--px-border-subtle);font-size:12px;white-space:nowrap;overflow:hidden">
+                        <span><span style="font-family:var(--px-font-mono);color:var(--px-danger)">−</span> <span style="color:var(--px-text-muted)">the project's file</span></span>
+                        <span><span style="font-family:var(--px-font-mono);color:var(--px-success)">+</span> <span style="color:var(--px-text-muted)">the release's file, 0.18.0</span></span>
+                        <span style="flex:1"></span>
+                        <span style="font-family:var(--px-font-mono);font-size:11.5px"><span style="color:var(--px-success)">+4</span> <span style="color:var(--px-danger)">−2</span></span>
+                      </div>
+                      <div class="px-scroll" style="background:var(--px-chrome);font-family:var(--px-font-mono);font-size:12px;line-height:1.65;overflow:auto">
+                        <sc-for list="{{ diff }}" as="l" hint-placeholder-count="8">
+                          <div style="display:grid;grid-template-columns:40px 40px 18px minmax(0,1fr);background:{{ l.bg }}">
+                            <span style="text-align:right;padding-right:10px;color:var(--px-text-faint)">{{ l.o }}</span>
+                            <span style="text-align:right;padding-right:10px;color:var(--px-text-faint)">{{ l.n }}</span>
+                            <span style="color:{{ l.sc }}">{{ l.sign }}</span>
+                            <span style="white-space:pre;color:{{ l.tc }};padding-right:16px">{{ l.text }}</span>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <div style="flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 18px;border-top:1px solid var(--px-border-subtle)">
+          <span style="flex:1 1 220px;font-size:12px;color:{{ footColor }};text-wrap:pretty">{{ footNote }}</span>
+          <button class="btn btn-secondary" onClick="{{ cancel }}" style="white-space:nowrap;font-size:13px">Cancel</button>
+          <button class="btn btn-primary" onClick="{{ confirm }}" disabled="{{ cantConfirm }}" style="white-space:nowrap;font-size:13px">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:800},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;not-installed&quot;,&quot;installed&quot;,&quot;update&quot;,&quot;blocked&quot;,&quot;plan&quot;,&quot;plan-diff&quot;,&quot;outgrown&quot;,&quot;done&quot;,&quot;onboard&quot;],&quot;default&quot;:&quot;update&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;compact&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;chatBusy&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;go&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;}}">
+function parseDiff(txt) {
+  const out = []; let o = 0, n = 0;
+  for (const raw of txt.split('\n')) {
+    const h = raw.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (h) { o = +h[1]; n = +h[2]; out.push({ o: '', n: '', sign: '', text: raw, bg: 'color-mix(in srgb, var(--px-accent) 8%, transparent)', tc: 'var(--px-text-muted)', sc: '' }); continue; }
+    const s = raw[0], t = raw.slice(1);
+    if (s === '+') out.push({ o: '', n: String(n++), sign: '+', text: t, bg: 'var(--px-diff-added-bg)', tc: 'var(--px-diff-added-text)', sc: 'var(--px-success)' });
+    else if (s === '-') out.push({ o: String(o++), n: '', sign: '−', text: t, bg: 'var(--px-diff-removed-bg)', tc: 'var(--px-diff-removed-text)', sc: 'var(--px-danger)' });
+    else out.push({ o: String(o++), n: String(n++), sign: '', text: t, bg: 'transparent', tc: 'var(--px-text)', sc: '' });
+  }
+  return out;
+}
+const SHIP_DIFF = `@@ -12,9 +12,11 @@ Ship one roadmap phase: plan its issues, execute them, review, release.
+ ## Steps
+ 
+ 1. Plan the phase's issues with \`plan-issues\`.
+-2. Execute them with \`execute-issues\`, one wave at a time; stop on the first failure.
++2. Execute them with \`execute-issues\`, one wave at a time.
++   A failed issue is sent back up to twice before the wave stops.
+ 3. Review the phase with \`review-phase\`.
+-4. Tag the release and write the notes.
++4. Ask the owner before tagging; then tag the release and write the notes.
++5. Record each decision taken on the way in tracking/decisions.jsonl.`;
+const SHIP = '.claude/skills/ship-phase/SKILL.md';
+const REVIEW = '.claude/skills/review-phase/SKILL.md';
+const STATUS = {
+  'not-installed': { icon: 'ph ph-package', iconBg: 'var(--px-surface)', iconColor: 'var(--px-text-muted)', title: 'Not installed', sub: 'The delivery pipeline isn\'t in stoa. The newest release is |0.18.0|.', action: 'Install 0.18.0', actionIcon: 'ph ph-download-simple' },
+  installed: { icon: 'ph ph-check-circle', iconBg: 'var(--px-success-tint)', iconColor: 'var(--px-success)', title: 'Installed 0.18.0', sub: 'Up to date with the newest release. Installed today at 14:44.' },
+  update: { icon: 'ph ph-package', iconBg: 'var(--px-accent-tint)', iconColor: 'var(--px-accent-text)', title: 'Update available', sub: 'Installed |0.17.0| · newest release |0.18.0|', action: 'Update to 0.18.0', actionIcon: 'ph ph-arrow-circle-up' },
+  done: { icon: 'ph ph-check-circle', iconBg: 'var(--px-success-tint)', iconColor: 'var(--px-success)', title: 'Installed 0.18.0', sub: 'Updated from |0.17.0| today at 14:44: 6 files written, 1 kept as yours, 1 conflict not written.' }
+};
+class Component extends DCLogic {
+  state = { choice: null, diff: null };
+  componentDidUpdate(prev) { if (prev.view !== this.props.view && (this.state.choice || this.state.diff)) this.setState({ choice: null, diff: null }); }
+  renderVals() {
+    const v = this.props.view || 'update';
+    const go = this.props.go || (() => {});
+    const compact = !!this.props.compact;
+    const busy = !!this.props.chatBusy || v === 'onboard';
+    const planView = ['plan', 'plan-diff', 'outgrown'].includes(v);
+    const outgrown = v === 'outgrown';
+    const stKey = v === 'blocked' || planView ? 'update' : v === 'onboard' ? 'installed' : (STATUS[v] ? v : 'update');
+    const st0 = STATUS[stKey];
+    const defChoice = v === 'plan-diff' ? { [SHIP]: 'take' } : outgrown ? { [SHIP]: 'take' } : {};
+    const defDiff = v === 'plan-diff' ? { [SHIP]: true } : {};
+    const choice = this.state.choice || defChoice;
+    const diff = this.state.diff || defDiff;
+    const changed = outgrown ? [SHIP, REVIEW] : [SHIP];
+    const unresolved = changed.filter(p => !choice[p]).length;
+    const row = (path, x = {}) => ({ path, note: x.note || '', isNew: !!x.isNew, choose: false, ...x });
+    const chooseRow = (path, isNew) => ({
+      path, note: '', isNew, choose: true, name: 'kt-' + path,
+      keep: choice[path] === 'keep', take: choice[path] === 'take',
+      pickKeep: () => this.setState({ choice: { ...choice, [path]: 'keep' } }),
+      pickTake: () => this.setState({ choice: { ...choice, [path]: 'take' } }),
+      showDiff: !!diff[path],
+      diffCaret: diff[path] ? 'ph ph-caret-up' : 'ph ph-caret-down',
+      diffBtn: diff[path] ? 'background:var(--px-hover)' : '',
+      toggleDiff: () => this.setState({ diff: { ...diff, [path]: !diff[path] } })
+    });
+    const replace = ['.claude/skills/plan-issues/SKILL.md', '.claude/skills/execute-issues/SKILL.md', '.claude/skills/design-options/SKILL.md'];
+    if (!outgrown) replace.push(REVIEW);
+    const groups = [
+      { label: 'Add', icon: 'ph ph-plus-circle', color: 'var(--px-success)', rows: ['.claude/skills/spec-from-concept/SKILL.md', '.claude/skills/spec-from-concept/STEPS.md', '.claude/skills/design-options/CRITERIA.md'].map(p => row(p)) },
+      { label: 'Replace', icon: 'ph ph-arrows-clockwise', color: 'var(--px-accent-text)', rows: replace.map(p => row(p)) },
+      { label: 'Changed by you — choose', icon: 'ph ph-user', color: 'var(--px-warning)', rows: changed.map(p => chooseRow(p, outgrown && p === REVIEW)) },
+      { label: 'Keep', icon: 'ph ph-check', color: 'var(--px-text-muted)', rows: [row('.claude/skills/stoa-deploy/SKILL.md', { note: 'stoa\'s own skill' }), row('.claude/settings.local.json', { note: 'not part of the release' })] },
+      { label: 'Conflict', icon: 'ph ph-warning', color: 'var(--px-danger)', rows: [row('.claude/skills/release-notes/SKILL.md', { note: 'stoa\'s own skill has the name of a pipeline skill: listed, never written' })] }
+    ].map(g => ({ ...g, count: String(g.rows.length) }));
+    return {
+      wide: !compact, compact, go, busy,
+      busyTitle: busy ? 'Available when the chat turn ends' : '',
+      padX: compact ? '14px' : '28px',
+      pad: compact ? '18px 14px 36px' : '24px 28px 48px',
+      tableMin: compact ? '420px' : '0',
+      versionChip: stKey === 'update' ? '0.17.0 → 0.18.0' : stKey === 'not-installed' ? 'not installed' : '0.18.0',
+      st: {
+        ...st0,
+        sub: st0.sub.split('|').map((t, i) => ({ t, mono: i % 2 === 1, plain: i % 2 === 0 })),
+        action: st0.action || '',
+        actionOn: !!st0.action && v !== 'blocked',
+        actionOff: !!st0.action && v === 'blocked'
+      },
+      openPlan: () => go('pipeline', 'plan'),
+      blocked: v === 'blocked',
+      isDone: v === 'done',
+      toWorktree: () => go('commits', 'worktree'),
+      showChanged: stKey === 'update',
+      showMissing: stKey === 'update',
+      doneRows: [
+        ['A', 'var(--px-success)', '.claude/skills/spec-from-concept/SKILL.md', 'added'],
+        ['A', 'var(--px-success)', '.claude/skills/spec-from-concept/STEPS.md', 'added'],
+        ['A', 'var(--px-success)', '.claude/skills/design-options/CRITERIA.md', 'added'],
+        ['M', 'var(--px-warning)', '.claude/skills/plan-issues/SKILL.md', 'replaced'],
+        ['M', 'var(--px-warning)', '.claude/skills/execute-issues/SKILL.md', 'replaced'],
+        ['M', 'var(--px-warning)', '.claude/skills/design-options/SKILL.md', 'replaced'],
+        ['M', 'var(--px-warning)', SHIP, 'taken from the release'],
+        ['!', 'var(--px-danger)', '.claude/skills/release-notes/SKILL.md', 'conflict, not written']
+      ].map(([st, color, path, note]) => ({ st, color, path, note })),
+      isOnboard: v === 'onboard',
+      readiness: [
+        ['Git repository', 'present', 'git rev-parse --is-inside-work-tree → true'],
+        ['Specification', 'present', 'specification/SPEC.md, UX.md, ARCHITECTURE.md'],
+        ['Roadmap', 'partial', 'specification/ROADMAP.md: v1 and v2 have no Status line'],
+        ['Tests', 'present', 'uv run pytest -q → 412 passed in 9.8s'],
+        ['Configuration', 'partial', 'no key spec.deployment'],
+        ['Project guide', 'partial', 'CLAUDE.md has no section Design'],
+        ['Release notes', 'missing', 'specification/release-notes/ not found']
+      ].map(([item, state, evidence]) => ({
+        item, state, evidence,
+        icon: state === 'present' ? 'ph ph-check-circle' : state === 'partial' ? 'ph ph-circle-half' : 'ph ph-x-circle',
+        color: state === 'present' ? 'var(--px-success)' : state === 'partial' ? 'var(--px-warning)' : 'var(--px-danger)'
+      })),
+      onboardSteps: [
+        { name: 'Assess', status: 'done', detail: '7 items: 4 present, 2 partial, 1 missing', start: '15:02', dur: '0:41' },
+        { name: 'Add the configuration keys', status: 'done', detail: 'spec.deployment', start: '15:03', dur: '0:12', commit: '3d9a0f1' },
+        { name: 'Add the guide section', status: 'running', detail: 'Design in CLAUDE.md', start: '15:03', dur: '0:38' },
+        { name: 'Add Status lines to the roadmap', status: 'planned', detail: 'v1, v2' },
+        { name: 'Start the release notes', status: 'planned', detail: 'specification/release-notes/' }
+      ],
+      showPlan: planView,
+      outgrown,
+      groups,
+      diff: parseDiff(SHIP_DIFF),
+      cantConfirm: unresolved > 0,
+      footNote: unresolved ? (unresolved === 1 ? '1 file waits for Keep or Take.' : unresolved + ' files wait for Keep or Take.') : 'Nothing is committed: the changes stay in the working tree.',
+      footColor: unresolved ? 'var(--px-warning)' : 'var(--px-text-muted)',
+      cancel: () => go('pipeline', 'update'),
+      confirm: () => go('pipeline', 'done')
+    };
+  }
+}
+</script>
+</body>
+</html>

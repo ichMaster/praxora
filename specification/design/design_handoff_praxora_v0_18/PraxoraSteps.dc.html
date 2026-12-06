@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="display:flex;flex-direction:column;font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+  <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+    <div style="display:grid;grid-template-columns:{{ cols }};gap:12px;padding:0 8px 6px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)"><span>Step</span><span>Status</span><span>Started</span><span style="text-align:right">Time</span><span>Commit</span><span></span></div>
+  </sc-if>
+  <sc-for list="{{ rows }}" as="s" hint-placeholder-count="6">
+    <div style="display:flex;flex-direction:column;border-radius:6px;background:{{ s.bg }}" style-hover="background-color:var(--px-hover)">
+      <div style="display:grid;grid-template-columns:{{ cols }};gap:12px;align-items:center;min-height:32px;padding:0 8px">
+        <span style="display:flex;align-items:center;gap:8px;min-width:0">
+          <span style="width:14px;flex:none;text-align:right;font-size:11px;color:var(--px-text-faint);font-variant-numeric:tabular-nums">{{ s.n }}</span>
+          <i class="{{ s.icon }}" style="font-size:15px;flex:none;color:{{ s.color }}"></i>
+          <span style="font-weight:{{ s.weight }};white-space:nowrap">{{ s.name }}</span>
+          <span style="flex:1;min-width:0;font-size:12px;color:var(--px-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.detail }}</span>
+        </span>
+        <span style="font-size:12.5px;color:{{ s.color }};white-space:nowrap">{{ s.status }}</span>
+        <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}"><span style="font-size:12.5px;color:var(--px-text-muted);font-variant-numeric:tabular-nums">{{ s.start }}</span></sc-if>
+        <span style="text-align:right;font-size:12.5px;color:var(--px-text-muted);font-variant-numeric:tabular-nums">{{ s.dur }}</span>
+        <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+          <span style="min-width:0"><sc-if value="{{ s.commit }}" hint-placeholder-val="{{ false }}"><a onClick="{{ s.openCommit }}" title="Open in Commits" style="display:inline-flex;align-items:center;gap:4px;font-family:var(--px-font-mono);font-size:11.5px;cursor:pointer;white-space:nowrap"><i class="ph ph-git-commit" style="font-size:12px"></i>{{ s.commit }}</a></sc-if></span>
+        </sc-if>
+        <span style="display:flex;justify-content:flex-end;min-width:0">
+          <sc-if value="{{ s.canRun }}" hint-placeholder-val="{{ false }}"><button class="btn btn-ghost" disabled="{{ busy }}" title="{{ runTitle }}" style="font-size:12px;padding:2px 8px;white-space:nowrap"><i class="ph ph-play"></i>Run step</button></sc-if>
+        </span>
+      </div>
+      <sc-if value="{{ s.reason }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:0 8px 8px 52px;font-size:12.5px;line-height:1.5;color:var(--px-text);max-width:760px;text-wrap:pretty"><span style="color:{{ s.color }}">{{ s.reasonLabel }}</span> {{ s.reason }}</div>
+      </sc-if>
+      <sc-if value="{{ s.compactCommit }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:0 8px 6px 52px"><a onClick="{{ s.openCommit }}" style="display:inline-flex;align-items:center;gap:4px;font-family:var(--px-font-mono);font-size:11.5px;cursor:pointer"><i class="ph ph-git-commit" style="font-size:12px"></i>{{ s.commit }}</a></div>
+      </sc-if>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:900,&quot;height&quot;:260},&quot;steps&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Array&lt;{name,status,detail?,start?,dur?,commit?,canRun?,reason?,reasonLabel?}&gt;&quot;},&quot;compact&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;busy&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;go&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;}}">
+const S = {
+  planned: ['ph ph-circle', 'var(--px-text-faint)', 'planned'],
+  running: ['ph ph-circle-notch px-spin', 'var(--px-accent-text)', 'running'],
+  held: ['ph ph-pause-circle', 'var(--px-warning)', 'held'],
+  done: ['ph ph-check-circle', 'var(--px-success)', 'done'],
+  failed: ['ph ph-x-circle', 'var(--px-danger)', 'failed'],
+  stopped: ['ph ph-stop-circle', 'var(--px-warning)', 'stopped']
+};
+class Component extends DCLogic {
+  renderVals() {
+    const compact = !!this.props.compact;
+    const go = this.props.go || (() => {});
+    const busy = !!this.props.busy;
+    return {
+      wide: !compact,
+      busy,
+      runTitle: busy ? 'Available when the chat turn ends' : 'Run this step again',
+      cols: compact ? 'minmax(0,1fr) auto 48px auto' : 'minmax(0,1fr) 72px 64px 56px 92px 92px',
+      rows: (this.props.steps || []).map((s, i) => {
+        const st = S[s.status] || S.planned;
+        return {
+          n: String(i + 1), name: s.name, detail: s.detail || '',
+          icon: st[0], color: st[1], status: st[2],
+          weight: s.status === 'held' || s.status === 'running' ? '500' : '400',
+          start: s.start || '', dur: s.dur || '',
+          commit: s.commit || '', compactCommit: compact && !!s.commit,
+          openCommit: () => go('commits', 'commit'),
+          canRun: !!s.canRun && s.status === 'done',
+          bg: s.status === 'held' ? 'var(--px-warning-tint)' : 'transparent',
+          reason: s.reason || '', reasonLabel: s.reasonLabel || ''
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

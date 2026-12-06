@@ -43,7 +43,8 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
   card that wrote a Markdown document opens it in Documents (v0.14); a question the agent asks opens in
   Decisions (v0.15); an artifact in the Roadmap opens in Documents or Commits (v0.16); an issue in the Run
   panel opens its commit in Commits, and a phase its issues file in Documents (v0.17); a step of a run in the
-  Spec panel opens its commit in Commits, and the run's design document in Documents (v0.19).
+  Spec panel opens its commit in Commits, the run's design document in Documents, and the run its turn in
+  Chat (v0.19).
 
 ## Use cases
 
@@ -630,7 +631,8 @@ the owner opens the Run panel.
 2. The owner presses **Install** or **Update**. The panel shows the plan: the files to add, to replace and to
    keep. Nothing is written yet.
 3. For each skill file the owner changed in the project, the plan offers **Keep** (the project's file),
-   **Take** (the release's file) and **Diff**, which shows the two as a unified diff.
+   **Take** (the release's file) and **Diff**, which shows the two as a unified diff. **Confirm** is
+   unavailable until each of these files has Keep or Take.
 4. The owner presses **Confirm**. The files of the plan are written, and the update notice reports them.
 5. The panel shows the version now installed, and what the configuration and the guide still lack.
 
@@ -653,13 +655,16 @@ files show as uncommitted changes, which the owner commits through the chat or a
 decision decided.
 
 1. The owner opens the Spec panel, presses **Design options** and chooses the target: a phase still
-   outlined, a feature with its name and idea, or an open record of the decision log.
-2. The panel sends the skill's command to the chat, and the run appears in the panel with its steps.
+   outlined, a feature with its name and idea, or an open record of the decision log. The panel shows the
+   command it will send.
+2. The panel sends the skill's command to the chat, and the run appears in the panel with its steps and a
+   link to its turn in Chat.
 3. Each step shows as it starts and ends. When the skill asks the owner, its step is held and the panel shows
    the question: the open points of the target as a numbered list, then the comparison, a row per option,
    each cell with its level, its fact and its evidence, and the recommended option marked with the
    criterion that decided it.
-4. The owner answers in the panel, or in the chat.
+4. The owner answers in the panel, or in the chat. Each open point takes an answer or **Your call**, which
+   leaves it to the agent; **Answer** is unavailable while a point has neither.
 5. When the run ends, the panel links the design document (Documents) and the commit (Commits).
 
 **Variations**
@@ -674,13 +679,15 @@ decision decided.
 
 **Starts when** a project holds only a concept, and the pipeline is installed in it (UC-36).
 
-1. The owner presses **Spec from concept** and chooses the concept files.
+1. The owner presses **Spec from concept** and chooses the concept files. The panel shows the command it
+   will send.
 2. The run shows its six steps: vision, architecture, use cases, check, roadmap, design.
 3. A step that asks the owner shows a decision table (UC-39). Each step ends with its diff, which the owner
    reviews in Changes, and one commit, linked from the step.
 4. At the design step the run is held while the owner makes the mocks in Claude Design and commits the
    handoff; the owner says so in the chat.
-5. When the run ends, the panel names the next command: `ship-phase` on the first phase.
+5. When the run ends, the panel names the next command, `ship-phase` on the first phase, with **Send to the
+   chat**.
 
 **Variations**
 - The pipeline is not installed: the run stops at its first step and names the Pipeline panel.

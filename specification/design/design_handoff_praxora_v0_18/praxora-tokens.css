@@ -1,0 +1,167 @@
+/* Praxora design tokens — two themes on Nocturne (styles.css).
+   Dark is the default (:root). Light applies under [data-theme="light"].
+   Each block re-declares the Nocturne base variables it relies on, so a
+   theme can be scoped to any element (the window, a swatch) and nests safely.
+   Component code only ever reads --px-*, --hl-*, --ansi-* (and the Nocturne
+   classes, which read --color-* / --shadow-*). */
+
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  /* Nocturne base */
+  --color-bg: #161826;
+  --color-surface: #232532;
+  --color-text: #e9e9ed;
+  --color-accent: #9184d9;
+  --color-divider: color-mix(in srgb, #e9e9ed 16%, transparent);
+  --color-neutral-100: #f3f5fe; --color-neutral-200: #e4e7f5; --color-neutral-300: #cfd3e5;
+  --color-neutral-400: #b2b6ca; --color-neutral-500: #9397ab; --color-neutral-600: #75798c;
+  --color-neutral-700: #595d6c; --color-neutral-800: #3f424d; --color-neutral-900: #292b31;
+  --color-accent-100: #f5f4ff; --color-accent-200: #e7e5fe; --color-accent-300: #d2cefd;
+  --color-accent-400: #b5abfc; --color-accent-500: #968ae0; --color-accent-600: #796cbf;
+  --color-accent-700: #5d5294; --color-accent-800: #423a6a; --color-accent-900: #2b2741;
+  --shadow-sm: 0 0 0 1px #3f424d;
+  --shadow-md: 0 0 0 1px #595d6c, 0 6px 18px rgba(0,0,0,0.55);
+  --shadow-lg: 0 0 0 1px #9397ab, 0 16px 40px rgba(0,0,0,0.65);
+
+  /* ground & surfaces */
+  --px-bg: #161826;               /* content ground */
+  --px-chrome: #10121c;           /* header, rail, side lists, code blocks */
+  --px-surface: #232532;          /* cards, bubbles, inline code */
+  --px-surface-raised: #2c2e3c;   /* popovers, menus */
+  --px-hover: color-mix(in srgb, #e9e9ed 5%, transparent);
+  --px-selected: color-mix(in srgb, #9184d9 13%, transparent);
+  --px-scrim: rgba(16,18,28,0.62);
+  /* borders */
+  --px-border: color-mix(in srgb, #e9e9ed 14%, transparent);
+  --px-border-subtle: color-mix(in srgb, #e9e9ed 8%, transparent);
+  /* text */
+  --px-text: #e9e9ed;
+  --px-text-muted: #9397ab;
+  --px-text-faint: #75798c;       /* meta only */
+  /* accent (one voice) */
+  --px-accent: #9184d9;           /* lines, marks, focus */
+  --px-accent-text: #d2cefd;      /* accent at text size */
+  --px-accent-tint: color-mix(in srgb, #9184d9 14%, transparent);
+  --px-on-accent-badge: #f5f4ff;  /* text on --color-accent-700 badges */
+  /* status */
+  --px-success: oklch(0.76 0.11 158);
+  --px-warning: oklch(0.81 0.11 78);
+  --px-danger: oklch(0.71 0.14 22);
+  --px-success-tint: oklch(0.76 0.11 158 / 0.13);
+  --px-warning-tint: oklch(0.81 0.11 78 / 0.12);
+  --px-danger-tint: oklch(0.71 0.14 22 / 0.14);
+  --px-warning-line: oklch(0.81 0.11 78 / 0.5);
+  /* diff (diff2html, unified) */
+  --px-diff-added-bg: oklch(0.76 0.11 158 / 0.11);
+  --px-diff-added-text: oklch(0.87 0.08 158);
+  --px-diff-removed-bg: oklch(0.71 0.14 22 / 0.12);
+  --px-diff-removed-text: oklch(0.87 0.07 22);
+  /* syntax (highlight.js) */
+  --hl-keyword: #b5abfc;
+  --hl-string: oklch(0.83 0.08 150);
+  --hl-number: oklch(0.84 0.08 70);
+  --hl-comment: #75798c;
+  --hl-function: oklch(0.83 0.07 235);
+  --hl-type: oklch(0.85 0.06 195);
+  --hl-punct: #b2b6ca;
+  /* terminal (xterm.js ANSI) */
+  --ansi-bg: #0e101a;
+  --ansi-red: oklch(0.71 0.14 22);
+  --ansi-green: oklch(0.78 0.12 150);
+  --ansi-yellow: oklch(0.83 0.11 85);
+  --ansi-blue: oklch(0.74 0.09 255);
+  --ansi-magenta: #b5abfc;
+  --ansi-cyan: oklch(0.80 0.08 200);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  /* Nocturne base, re-pointed for a light ground (ramps reversed: 100↔900) */
+  --color-bg: #f8f8fb;
+  --color-surface: #fdfdfe;
+  --color-text: #1c1e2a;
+  --color-accent: #6a5dbb;
+  --color-divider: color-mix(in srgb, #1c1e2a 16%, transparent);
+  --color-neutral-100: #292b31; --color-neutral-200: #3f424d; --color-neutral-300: #595d6c;
+  --color-neutral-400: #75798c; --color-neutral-500: #9397ab; --color-neutral-600: #b2b6ca;
+  --color-neutral-700: #cfd3e5; --color-neutral-800: #e4e7f5; --color-neutral-900: #f3f5fe;
+  --color-accent-100: #2b2741; --color-accent-200: #423a6a; --color-accent-300: #5d5294;
+  --color-accent-400: #796cbf; --color-accent-500: #968ae0; --color-accent-600: #b5abfc;
+  --color-accent-700: #d2cefd; --color-accent-800: #e7e5fe; --color-accent-900: #f5f4ff;
+  --shadow-sm: 0 0 0 1px #dfe1ea;
+  --shadow-md: 0 0 0 1px #d3d6e2, 0 8px 24px rgba(24,26,44,0.12);
+  --shadow-lg: 0 0 0 1px #c6c9d8, 0 18px 44px rgba(24,26,44,0.18);
+
+  --px-bg: #f8f8fb;
+  --px-chrome: #eef0f5;
+  --px-surface: #e9ebf2;
+  --px-surface-raised: #fdfdfe;
+  --px-hover: color-mix(in srgb, #1c1e2a 5%, transparent);
+  --px-selected: color-mix(in srgb, #6a5dbb 12%, transparent);
+  --px-scrim: rgba(24,26,44,0.32);
+  --px-border: color-mix(in srgb, #1c1e2a 15%, transparent);
+  --px-border-subtle: color-mix(in srgb, #1c1e2a 9%, transparent);
+  --px-text: #1c1e2a;
+  --px-text-muted: #5c6072;
+  --px-text-faint: #7b7f91;
+  --px-accent: #6a5dbb;
+  --px-accent-text: #4f4396;
+  --px-accent-tint: color-mix(in srgb, #6a5dbb 11%, transparent);
+  --px-on-accent-badge: #2b2741;
+  --px-success: oklch(0.55 0.11 158);
+  --px-warning: oklch(0.58 0.12 68);
+  --px-danger: oklch(0.55 0.17 25);
+  --px-success-tint: oklch(0.55 0.11 158 / 0.11);
+  --px-warning-tint: oklch(0.72 0.13 78 / 0.16);
+  --px-danger-tint: oklch(0.55 0.17 25 / 0.09);
+  --px-warning-line: oklch(0.62 0.12 72 / 0.55);
+  --px-diff-added-bg: oklch(0.62 0.12 158 / 0.13);
+  --px-diff-added-text: oklch(0.36 0.09 158);
+  --px-diff-removed-bg: oklch(0.6 0.16 25 / 0.11);
+  --px-diff-removed-text: oklch(0.42 0.14 25);
+  --hl-keyword: oklch(0.5 0.16 289);
+  --hl-string: oklch(0.48 0.11 150);
+  --hl-number: oklch(0.53 0.13 55);
+  --hl-comment: #8a8ea0;
+  --hl-function: oklch(0.47 0.12 250);
+  --hl-type: oklch(0.49 0.08 200);
+  --hl-punct: #5c6072;
+  --ansi-bg: #f3f4f8;
+  --ansi-red: oklch(0.52 0.17 25);
+  --ansi-green: oklch(0.5 0.13 150);
+  --ansi-yellow: oklch(0.56 0.12 75);
+  --ansi-blue: oklch(0.48 0.13 255);
+  --ansi-magenta: oklch(0.5 0.15 300);
+  --ansi-cyan: oklch(0.5 0.09 210);
+}
+
+:root {
+  /* type */
+  --px-font-ui: "Inter", system-ui, sans-serif;
+  --px-font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --px-text-2xs: 10.5px;  /* rail labels */
+  --px-text-xs: 11px;     /* meta, tags, section labels */
+  --px-text-sm: 12px;     /* secondary, mono in chips */
+  --px-text-base: 13px;   /* interface body, line-height 1.5 */
+  --px-text-md: 14px;     /* reading text in chat & documents, 1.6 */
+  --px-text-lg: 16px;     /* panel titles */
+  --px-text-xl: 20px;     /* screen titles */
+  --px-mono-size: 12.5px; /* code, diffs, terminal; line-height 1.6 */
+  /* shape */
+  --px-radius-sm: 4px;
+  --px-radius-md: 6px;
+  --px-radius-lg: 8px;
+  --px-radius-xl: 12px;
+  --px-header-h: 40px;
+  --px-rail-w: 68px;
+}
+[data-theme] { color: var(--px-text); }
+.px-spin { animation: px-spin 0.9s linear infinite; display: inline-block; }
+.px-pulse { animation: px-pulse 1.6s ease-in-out infinite; }
+.px-caret { animation: px-blink 1s steps(1) infinite; }
+@keyframes px-spin { to { transform: rotate(360deg); } }
+@keyframes px-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes px-blink { 50% { opacity: 0; } }
+.px-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.px-scroll::-webkit-scrollbar-thumb { background: var(--px-border); border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+.px-scroll::-webkit-scrollbar-track { background: transparent; }

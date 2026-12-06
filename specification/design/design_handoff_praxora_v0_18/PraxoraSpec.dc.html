@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="position:absolute;inset:0;display:flex;background:var(--px-bg);font-family:var(--px-font-ui);font-size:13px;line-height:1.5;color:var(--px-text)">
+
+  <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+    <div style="width:272px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--px-border-subtle);background:color-mix(in srgb, var(--px-chrome) 55%, var(--px-bg))">
+      <div style="height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Spec<span style="flex:1"></span><span style="letter-spacing:0;text-transform:none;font-family:var(--px-font-mono);color:var(--px-text-faint)">specification/</span></div>
+      <div style="flex:none;display:flex;flex-direction:column;gap:6px;padding:0 10px 14px">
+        <sc-for list="{{ starts }}" as="s" hint-placeholder-count="2">
+          <button class="btn btn-secondary" onClick="{{ s.pick }}" disabled="{{ startOff }}" title="{{ startTitle }}" style="justify-content:flex-start;font-size:13px;padding:7px 10px;white-space:nowrap;background:{{ s.bg }}"><i class="{{ s.icon }}" style="font-size:16px"></i><span style="flex:1;text-align:left">{{ s.label }}</span><i class="ph ph-caret-right" style="font-size:11px"></i></button>
+        </sc-for>
+        <sc-if value="{{ startNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;color:var(--px-text-muted);padding:0 2px;white-space:nowrap">{{ startNote }}</span></sc-if>
+      </div>
+      <div style="flex:none;display:flex;align-items:baseline;gap:8px;padding:0 14px 6px;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Runs<span style="letter-spacing:0;text-transform:none;color:var(--px-text-faint)">{{ runCount }}</span></div>
+      <div class="px-scroll" style="flex:1;min-height:0;overflow:auto;padding:0 6px 10px;display:flex;flex-direction:column;gap:1px">
+        <sc-if value="{{ noRuns }}" hint-placeholder-val="{{ false }}"><div style="padding:4px 10px;font-size:12.5px;color:var(--px-text-muted)">No runs yet.</div></sc-if>
+        <sc-for list="{{ runs }}" as="r" hint-placeholder-count="5">
+          <div onClick="{{ r.pick }}" style="display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:start;padding:7px 10px;border-radius:7px;background:{{ r.bg }};cursor:pointer" style-hover="background-color:var(--px-hover)">
+            <i class="{{ r.icon }}" style="font-size:14px;color:{{ r.iconColor }};position:relative;top:2px"></i>
+            <span style="display:flex;flex-direction:column;min-width:0"><span style="font-family:var(--px-font-mono);font-size:12px;color:{{ r.color }}">{{ r.skill }}</span><span style="display:block;font-size:12px;color:var(--px-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.target }}</span></span>
+            <span style="display:flex;flex-direction:column;align-items:flex-end;font-size:11.5px;white-space:nowrap"><span style="color:{{ r.iconColor }}">{{ r.status }}</span><span style="color:var(--px-text-faint)">{{ r.when }}</span></span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <div style="flex:1;min-width:0;display:flex;flex-direction:column">
+    <sc-if value="{{ compact }}" hint-placeholder-val="{{ false }}">
+      <div style="height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 8px 0 14px;border-bottom:1px solid var(--px-border-subtle)">
+        <span style="font-weight:500">Spec</span>
+        <span style="display:block;flex:1;min-width:0;font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ compactTitle }}</span>
+        <sc-for list="{{ starts }}" as="s"><button class="btn btn-ghost" onClick="{{ s.pick }}" disabled="{{ startOff }}" title="{{ s.label }}" style="white-space:nowrap;padding:3px 7px"><i class="{{ s.icon }}" style="font-size:15px"></i></button></sc-for>
+      </div>
+    </sc-if>
+
+    <div class="px-scroll" style="flex:1;min-height:0;overflow:auto">
+      <div style="padding:{{ pad }};display:flex;flex-direction:column;gap:20px;max-width:1120px">
+
+        <sc-if value="{{ isStart }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <span style="font-size:16px;font-weight:500;letter-spacing:-0.01em">Start a run</span>
+            <span style="color:var(--px-text-muted);text-wrap:pretty">The command goes to the chat, which shows the run as a turn; its steps show here.</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-radius:10px;background:var(--px-surface);box-shadow:var(--shadow-sm);max-width:760px">
+            <div style="display:flex;align-items:center;gap:8px"><i class="ph ph-scales" style="font-size:18px;color:var(--px-text-muted)"></i><span style="font-size:15px;font-weight:500;white-space:nowrap">Design options</span></div>
+            <span style="color:var(--px-text-muted);text-wrap:pretty;margin-top:-6px">Turns one design question into two or three options, a comparison and your choice.</span>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:12px;color:var(--px-text-muted)">Target</span>
+              <div class="seg" style="align-self:flex-start;max-width:100%">
+                <label class="seg-opt" style="padding:4px 12px;font-size:12.5px;white-space:nowrap"><input type="radio" name="dotarget" checked="{{ tOutline }}" onChange="{{ toOutline }}">Outline phase</label>
+                <label class="seg-opt" style="padding:4px 12px;font-size:12.5px;white-space:nowrap"><input type="radio" name="dotarget" checked="{{ tFeature }}" onChange="{{ toFeature }}">Feature</label>
+                <label class="seg-opt" style="padding:4px 12px;font-size:12.5px;white-space:nowrap"><input type="radio" name="dotarget" checked="{{ tDecision }}" onChange="{{ toDecision }}">Open decision</label>
+              </div>
+            </div>
+            <sc-if value="{{ tOutline }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;gap:7px">
+                <span style="font-size:12px;color:var(--px-text-muted)">Phases on the roadmap that are still one outline line</span>
+                <sc-for list="{{ outlines }}" as="o" hint-placeholder-count="3"><label class="radio" style="font-size:13px"><input type="radio" name="outline" checked="{{ o.on }}" onChange="{{ o.pick }}"><span class="dot"></span><span style="font-family:var(--px-font-mono);font-size:12.5px">{{ o.id }}</span><span style="white-space:nowrap">{{ o.label }}</span></label></sc-for>
+              </div>
+            </sc-if>
+            <sc-if value="{{ tFeature }}" hint-placeholder-val="{{ false }}">
+              <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:10px">
+                <div class="field"><label>Name</label><input class="input" defaultValue="Session export" style="font-size:13px;min-height:32px;background:var(--px-bg)"></div>
+                <div class="field"><label>The idea, in a sentence</label><input class="input" defaultValue="Export a chat session as Markdown to share it outside Praxora." style="font-size:13px;min-height:32px;background:var(--px-bg)"></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{ tDecision }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:7px">
+                <span style="font-size:12px;color:var(--px-text-muted)">Open records in Decisions</span>
+                <sc-for list="{{ openRecords }}" as="o" hint-placeholder-count="2"><label class="radio" style="font-size:13px"><input type="radio" name="openrec" checked="{{ o.on }}" onChange="{{ o.pick }}"><span class="dot"></span><span style="font-family:var(--px-font-mono);font-size:12.5px">{{ o.id }}</span><span style="white-space:nowrap">— {{ o.label }}</span></label></sc-for>
+              </div>
+            </sc-if>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-top:2px">
+              <button class="btn btn-primary" disabled="{{ startOff }}" onClick="{{ startOptions }}" style="font-size:13px;white-space:nowrap"><i class="ph ph-play"></i>Start design options</button>
+              <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-faint);white-space:nowrap">{{ doCommand }}</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-radius:10px;background:var(--px-surface);box-shadow:var(--shadow-sm);max-width:760px">
+            <div style="display:flex;align-items:center;gap:8px"><i class="ph ph-list-numbers" style="font-size:18px;color:var(--px-text-muted)"></i><span style="font-size:15px;font-weight:500;white-space:nowrap">Spec from concept</span></div>
+            <span style="color:var(--px-text-muted);text-wrap:pretty;margin-top:-6px">Turns the project's concept into its specification in six steps: concept, open points, product, UX, architecture and roadmap.</span>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:12px;color:var(--px-text-muted)">Concept files, from the project's files</span>
+              <div style="position:relative;max-width:420px"><i class="ph ph-magnifying-glass" style="position:absolute;left:9px;top:8px;font-size:14px;color:var(--px-text-muted)"></i><input class="input" placeholder="Filter files" style="min-height:30px;padding:4px 10px 4px 30px;font-size:12.5px;background:var(--px-bg)"></div>
+              <div style="display:flex;flex-direction:column;max-width:420px">
+                <sc-for list="{{ conceptFiles }}" as="f" hint-placeholder-count="4">
+                  <button onClick="{{ f.toggle }}" style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:center;padding:5px 8px;border:0;border-radius:6px;background:{{ f.bg }};color:var(--px-text);text-align:left;cursor:pointer" style-hover="background:var(--px-hover)"><i class="{{ f.icon }}" style="font-size:16px;color:{{ f.iconColor }}"></i><span style="font-family:var(--px-font-mono);font-size:12.5px">{{ f.path }}</span></button>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding-top:2px">
+              <button class="btn btn-primary" disabled="{{ conceptOff }}" style="font-size:13px;white-space:nowrap"><i class="ph ph-play"></i>Start spec from concept</button>
+              <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-faint);white-space:nowrap">{{ sfcCommand }}</span>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:24px 12px 0;max-width:560px;display:flex;flex-direction:column;gap:8px">
+            <i class="ph ph-list-numbers" style="font-size:28px;color:var(--px-text-muted)"></i>
+            <div style="font-size:15px;font-weight:500">No spec runs yet</div>
+            <div style="color:var(--px-text-muted);text-wrap:pretty">Start one with <span style="color:var(--px-text)">Design options</span>, for a single design question, or <span style="color:var(--px-text)">Spec from concept</span>, to write the specification from the project's concept.</div>
+            <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap"><button class="btn btn-primary" onClick="{{ toStart }}" style="white-space:nowrap;font-size:13px"><i class="ph ph-scales"></i>Design options</button><button class="btn btn-secondary" onClick="{{ toStart }}" style="white-space:nowrap;font-size:13px"><i class="ph ph-list-numbers"></i>Spec from concept</button></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isNoPipeline }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:24px 12px 0;max-width:560px;display:flex;flex-direction:column;gap:8px">
+            <i class="ph ph-package" style="font-size:28px;color:var(--px-text-muted)"></i>
+            <div style="font-size:15px;font-weight:500">The pipeline isn't installed in stoa</div>
+            <div style="color:var(--px-text-muted);text-wrap:pretty">Design options and Spec from concept are skills of the delivery pipeline. Install it from the Pipeline panel, then start a run here.</div>
+            <div style="display:flex;margin-top:6px"><button class="btn btn-primary" onClick="{{ toPipeline }}" style="white-space:nowrap;font-size:13px"><i class="ph ph-package"></i>Open Pipeline</button></div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isRun }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;font-family:var(--px-font-mono);font-size:14px">
+              <sc-for list="{{ run.path }}" as="p"><span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><span style="color:{{ p.color }}">{{ p.t }}</span><sc-if value="{{ p.sep }}" hint-placeholder-val="{{ true }}"><span style="color:var(--px-text-faint)">›</span></sc-if></span></sc-for>
+              <span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--px-font-ui);font-size:12px;white-space:nowrap;color:{{ run.color }}"><i class="{{ run.icon }}"></i>{{ run.status }}</span>
+            </div>
+            <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--px-text-muted)">
+              <span style="white-space:nowrap">{{ run.meta }}</span>
+              <a onClick="{{ toChat }}" style="cursor:pointer;white-space:nowrap">Show the turn in Chat</a>
+            </div>
+          </div>
+          <dc-import name="PraxoraSteps" steps="{{ run.steps }}" compact="{{ compact }}" busy="{{ busy }}" go="{{ go }}" hint-size="100%,230px"></dc-import>
+        </sc-if>
+
+        <sc-if value="{{ isPoints }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:14px;max-width:820px">
+            <div style="display:flex;flex-direction:column;gap:3px">
+              <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-warning);white-space:nowrap">Step 2 waits for you</span>
+              <span style="font-size:16px;font-weight:500;letter-spacing:-0.01em">Open points</span>
+              <span style="color:var(--px-text-muted);text-wrap:pretty">The concept leaves four points open. Answer what you can; Your call leaves a point to the agent.</span>
+            </div>
+            <sc-for list="{{ points }}" as="q" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;padding:10px 0 12px;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+                <span style="color:var(--px-text-muted);font-variant-numeric:tabular-nums;font-size:14px">{{ q.n }}.</span>
+                <div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+                  <span style="font-size:14px;text-wrap:pretty">{{ q.text }}</span>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <sc-if value="{{ q.mine }}" hint-placeholder-val="{{ true }}"><input class="input" defaultValue="{{ q.answer }}" onChange="{{ q.edit }}" placeholder="Your answer" style="flex:1 1 260px;min-height:32px;font-size:13px"></sc-if>
+                    <sc-if value="{{ q.yours }}" hint-placeholder-val="{{ false }}"><div style="flex:1 1 260px;min-height:32px;display:flex;align-items:center;padding:0 12px;border-radius:8px;border:1px dashed var(--px-border);color:var(--px-text-muted);font-size:13px">Left to the agent</div></sc-if>
+                    <button class="btn btn-secondary" onClick="{{ q.toggle }}" style="font-size:12.5px;padding:5px 12px;white-space:nowrap;{{ q.callStyle }}"><i class="{{ q.callIcon }}"></i>Your call</button>
+                  </div>
+                </div>
+              </div>
+            </sc-for>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
+              <button class="btn btn-primary" disabled="{{ pointsOff }}" style="white-space:nowrap;font-size:13px">Answer</button>
+              <span style="font-size:12.5px;color:{{ pointsNoteColor }}">{{ pointsNote }}</span>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isComparison }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;flex-direction:column;gap:3px;max-width:820px">
+              <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-warning)">Step 4 waits for you</span>
+              <span style="font-size:16px;font-weight:500;letter-spacing:-0.01em">Comparison</span>
+              <span style="color:var(--px-text-muted);text-wrap:pretty">Three options for <span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-text)">v1.1</span> — Features in the spec, against seven criteria.</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;max-width:860px;padding:10px 12px;border-radius:8px;background:var(--px-accent-tint)">
+              <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start"><i class="ph ph-seal-check" style="font-size:15px;color:var(--px-accent-text);position:relative;top:2px"></i><span style="text-wrap:pretty"><span style="font-weight:500">Recommended: B — the clean design.</span> Decided by <span style="color:var(--px-accent-text)">Contracts and access</span>: B settles the configuration contract now; A and C would change it again in v2.</span></div>
+              <div style="display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;color:var(--px-text-muted)"><span></span><span style="text-wrap:pretty">What the others do better: <span style="color:var(--px-text)">A</span> is smaller, quicker to review and easiest to undo; <span style="color:var(--px-text)">C</span> changes no contract now and takes less of your time.</span></div>
+            </div>
+
+            <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+              <div class="px-scroll" style="overflow-x:auto;overflow-y:hidden">
+                <table class="table" style="font-size:12px;table-layout:fixed;min-width:1010px;width:100%">
+                  <thead><tr>
+                    <th style="width:128px;vertical-align:bottom;padding-bottom:8px">Option</th>
+                    <sc-for list="{{ criteria }}" as="c"><th style="color:{{ c.color }};white-space:normal;line-height:1.35;vertical-align:bottom;padding-bottom:8px">{{ c.name }}<sc-if value="{{ c.decides }}" hint-placeholder-val="{{ false }}"> <i class="ph ph-seal-check" title="Decided the recommendation" style="vertical-align:-1px"></i></sc-if></th></sc-for>
+                    <th style="width:84px"></th>
+                  </tr></thead>
+                  <tbody>
+                    <sc-for list="{{ options }}" as="o" hint-placeholder-count="3">
+                      <tr style="background-color:{{ o.bg }}">
+                        <td style="vertical-align:top"><div style="display:flex;flex-direction:column;gap:5px"><span style="font-size:13px;font-weight:500;line-height:1.35">{{ o.name }}</span><sc-if value="{{ o.rec }}" hint-placeholder-val="{{ false }}"><span class="tag tag-accent" style="padding:0 7px;font-size:10.5px;align-self:flex-start">recommended</span></sc-if></div></td>
+                        <sc-for list="{{ o.cells }}" as="c">
+                          <td style="vertical-align:top">
+                            <div style="display:flex;flex-direction:column;gap:4px">
+                              <span class="tag tag-neutral" style="padding:1px 7px;font-size:10.5px;gap:5px;align-self:flex-start;white-space:nowrap"><span style="display:inline-flex;gap:2px"><sc-for list="{{ c.dots }}" as="d"><span style="width:5px;height:5px;border-radius:50%;background:{{ d }}"></span></sc-for></span>{{ c.level }}</span>
+                              <span style="line-height:1.45;text-wrap:pretty"><sc-for list="{{ c.fact }}" as="sg"><sc-if value="{{ sg.mono }}"><code style="font-family:var(--px-font-mono);font-size:11px">{{ sg.t }}</code></sc-if><sc-if value="{{ sg.plain }}"><span>{{ sg.t }}</span></sc-if></sc-for></span>
+                              <sc-if value="{{ c.unverified }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--px-warning)"><i class="ph ph-seal-question"></i>unverified</span></sc-if>
+                              <span style="font-family:var(--px-font-mono);font-size:10.5px;line-height:1.4;color:var(--px-text-muted);overflow-wrap:anywhere">{{ c.ev }}</span>
+                            </div>
+                          </td>
+                        </sc-for>
+                        <td style="vertical-align:top;text-align:right">
+                          <sc-if value="{{ o.open }}" hint-placeholder-val="{{ true }}"><button class="{{ o.btnClass }}" onClick="{{ o.choose }}" style="white-space:nowrap;font-size:12.5px;padding:4px 12px">Choose</button></sc-if>
+                          <sc-if value="{{ o.chosen }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--px-success);white-space:nowrap"><i class="ph ph-check-circle"></i>Chosen</span></sc-if>
+                        </td>
+                      </tr>
+                    </sc-for>
+                  </tbody>
+                </table>
+              </div>
+            </sc-if>
+            <sc-if value="{{ compact }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <sc-for list="{{ options }}" as="o" hint-placeholder-count="3">
+                  <div style="display:flex;flex-direction:column;border-radius:8px;border:1px solid {{ o.border }};background:{{ o.bg }};overflow:hidden">
+                    <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--px-border-subtle)">
+                      <span style="font-weight:500;flex:1;min-width:0">{{ o.name }}</span>
+                      <sc-if value="{{ o.rec }}" hint-placeholder-val="{{ false }}"><span class="tag tag-accent" style="padding:0 7px;font-size:10.5px">recommended</span></sc-if>
+                      <sc-if value="{{ o.open }}" hint-placeholder-val="{{ true }}"><button class="{{ o.btnClass }}" onClick="{{ o.choose }}" style="white-space:nowrap;font-size:12px;padding:3px 10px">Choose</button></sc-if>
+                      <sc-if value="{{ o.chosen }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--px-success)"><i class="ph ph-check-circle"></i>Chosen</span></sc-if>
+                    </div>
+                    <sc-for list="{{ o.cells }}" as="c">
+                      <div style="display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:6px 10px;font-size:12px;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+                        <span style="color:{{ c.critColor }};line-height:1.35">{{ c.crit }}</span>
+                        <div style="display:flex;flex-direction:column;gap:3px;min-width:0">
+                          <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="tag tag-neutral" style="padding:1px 7px;font-size:10.5px;gap:5px;white-space:nowrap"><span style="display:inline-flex;gap:2px"><sc-for list="{{ c.dots }}" as="d"><span style="width:5px;height:5px;border-radius:50%;background:{{ d }}"></span></sc-for></span>{{ c.level }}</span><sc-if value="{{ c.unverified }}" hint-placeholder-val="{{ false }}"><span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--px-warning)"><i class="ph ph-seal-question"></i>unverified</span></sc-if></span>
+                          <span style="line-height:1.45"><sc-for list="{{ c.fact }}" as="sg"><sc-if value="{{ sg.mono }}"><code style="font-family:var(--px-font-mono);font-size:11px">{{ sg.t }}</code></sc-if><sc-if value="{{ sg.plain }}"><span>{{ sg.t }}</span></sc-if></sc-for></span>
+                          <span style="font-family:var(--px-font-mono);font-size:10.5px;color:var(--px-text-muted);overflow-wrap:anywhere">{{ c.ev }}</span>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <div style="display:flex;flex-direction:column;gap:5px;max-width:640px">
+              <label style="font-size:12px;color:var(--px-text-muted)">Rationale <span style="color:var(--px-text-faint)">— optional, sent with your choice</span></label>
+              <input class="input" placeholder="Why this option" style="min-height:32px;font-size:13px">
+            </div>
+            <sc-if value="{{ chosenLine }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><i class="ph-fill ph-check-circle" style="color:var(--px-success);font-size:15px"></i>{{ chosenLine }}</div></sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isTable }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;flex-direction:column;gap:3px;max-width:820px">
+              <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-warning)">Step 5 waits for you</span>
+              <span style="font-size:16px;font-weight:500;letter-spacing:-0.01em">Five decisions for the architecture</span>
+              <span style="color:var(--px-text-muted);text-wrap:pretty">Each row starts on its recommended option. Change any row, then Answer; the rows are in Decisions too.</span>
+            </div>
+            <sc-if value="{{ wide }}" hint-placeholder-val="{{ true }}">
+              <table class="table" style="font-size:13px;table-layout:fixed;width:100%">
+                <thead><tr><th style="width:236px">Decision</th><th>Options</th><th style="width:30%">Recommendation</th></tr></thead>
+                <tbody>
+                  <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+                    <tr style="background-color:{{ r.bg }}">
+                      <td style="vertical-align:top"><div style="display:flex;flex-direction:column;gap:3px"><span style="display:flex;align-items:center;gap:8px"><span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-accent-text)">{{ r.id }}</span><sc-if value="{{ r.changed }}" hint-placeholder-val="{{ false }}"><span class="tag tag-outline" style="padding:0 7px;font-size:10.5px">changed</span></sc-if></span><span style="font-weight:500;line-height:1.4">{{ r.q }}</span></div></td>
+                      <td style="vertical-align:top">
+                        <div style="display:flex;flex-direction:column;gap:8px">
+                          <div style="display:flex;flex-wrap:wrap;gap:6px">
+                            <sc-for list="{{ r.opts }}" as="o"><button onClick="{{ o.pick }}" style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:6px;font-size:12.5px;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.color }};cursor:pointer;white-space:nowrap" style-hover="border-color:var(--px-accent)"><i class="{{ o.icon }}" style="font-size:12px"></i>{{ o.label }}<sc-if value="{{ o.rec }}" hint-placeholder-val="{{ false }}"><i class="ph ph-seal-check" title="Recommended" style="font-size:13px;color:var(--px-accent-text)"></i></sc-if></button></sc-for>
+                          </div>
+                          <sc-if value="{{ r.changed }}" hint-placeholder-val="{{ false }}"><input class="input" defaultValue="{{ r.rationale }}" placeholder="Rationale for the change (optional)" style="min-height:30px;font-size:12.5px;max-width:420px"></sc-if>
+                        </div>
+                      </td>
+                      <td style="vertical-align:top;font-size:12.5px;line-height:1.45;color:{{ r.reasonColor }};text-wrap:pretty"><sc-if value="{{ r.hasRec }}" hint-placeholder-val="{{ true }}"><span style="color:var(--px-text)">{{ r.recLabel }}</span> — </sc-if>{{ r.reason }}</td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </sc-if>
+            <sc-if value="{{ compact }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+                  <div style="display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-radius:8px;border:1px solid var(--px-border-subtle);background:{{ r.bg }}">
+                    <span style="display:flex;align-items:center;gap:8px"><span style="font-family:var(--px-font-mono);font-size:12px;color:var(--px-accent-text)">{{ r.id }}</span><span style="font-weight:500;flex:1;min-width:0">{{ r.q }}</span><sc-if value="{{ r.changed }}" hint-placeholder-val="{{ false }}"><span class="tag tag-outline" style="padding:0 7px;font-size:10.5px">changed</span></sc-if></span>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                      <sc-for list="{{ r.opts }}" as="o"><button onClick="{{ o.pick }}" style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:6px;font-size:12.5px;border:1px solid {{ o.border }};background:{{ o.bg }};color:{{ o.color }};cursor:pointer;white-space:nowrap"><i class="{{ o.icon }}" style="font-size:12px"></i>{{ o.label }}<sc-if value="{{ o.rec }}" hint-placeholder-val="{{ false }}"><i class="ph ph-seal-check" style="font-size:13px;color:var(--px-accent-text)"></i></sc-if></button></sc-for>
+                    </div>
+                    <sc-if value="{{ r.changed }}" hint-placeholder-val="{{ false }}"><input class="input" defaultValue="{{ r.rationale }}" placeholder="Rationale for the change (optional)" style="min-height:30px;font-size:12.5px"></sc-if>
+                    <span style="font-size:12px;line-height:1.45;color:{{ r.reasonColor }}">{{ r.reason }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+            <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
+              <button class="btn btn-secondary" disabled="{{ acceptOff }}" title="{{ acceptTitle }}" style="white-space:nowrap;font-size:13px">Accept all</button>
+              <button class="btn btn-primary" disabled="{{ answerOff }}" style="white-space:nowrap;font-size:13px">Answer</button>
+              <span style="font-size:12.5px;color:{{ tableNoteColor }};text-wrap:pretty;flex:1 1 260px">{{ tableNote }}</span>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isEndedOptions }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;max-width:820px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><i class="ph-fill ph-check-circle" style="font-size:18px;color:var(--px-success)"></i><span style="font-size:16px;font-weight:500;letter-spacing:-0.01em;white-space:nowrap">Chosen: B — the clean design</span><span class="tag tag-accent" style="padding:0 7px;font-size:10.5px">recommended</span><span style="font-size:12.5px;color:var(--px-text-muted);white-space:nowrap">by you at 14:09</span></div>
+            <sc-for list="{{ outputs }}" as="x" hint-placeholder-count="2">
+              <div style="display:grid;grid-template-columns:18px 120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+                <i class="{{ x.icon }}" style="font-size:15px;color:var(--px-text-muted)"></i>
+                <span style="color:var(--px-text-muted)">{{ x.kind }}</span>
+                <span style="min-width:0;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline"><span style="font-family:var(--px-font-mono);font-size:12.5px;white-space:nowrap">{{ x.ref }}</span><span style="font-size:12.5px;color:var(--px-text-muted);white-space:nowrap">{{ x.note }}</span></span>
+                <button class="btn btn-secondary" onClick="{{ x.open }}" style="font-size:12.5px;padding:4px 12px;white-space:nowrap">{{ x.btn }}</button>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isEndedConcept }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;max-width:820px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><i class="ph-fill ph-check-circle" style="font-size:18px;color:var(--px-success)"></i><span style="font-size:16px;font-weight:500;letter-spacing:-0.01em;white-space:nowrap">The specification is written</span><span style="font-size:12.5px;color:var(--px-text-muted);white-space:nowrap">six steps, finished at 15:48</span></div>
+            <sc-for list="{{ outputs }}" as="x" hint-placeholder-count="5">
+              <div style="display:grid;grid-template-columns:18px 120px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;background:linear-gradient(to right, transparent, var(--px-border-subtle) 48px, var(--px-border-subtle) calc(100% - 48px), transparent) no-repeat bottom / 100% 1px">
+                <i class="{{ x.icon }}" style="font-size:15px;color:var(--px-text-muted)"></i>
+                <span style="color:var(--px-text-muted)">{{ x.kind }}</span>
+                <span style="min-width:0;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline"><span style="font-family:var(--px-font-mono);font-size:12.5px;white-space:nowrap">{{ x.ref }}</span><span style="font-size:12.5px;color:var(--px-text-muted);white-space:nowrap">{{ x.note }}</span></span>
+                <button class="btn btn-secondary" onClick="{{ x.open }}" style="font-size:12.5px;padding:4px 12px;white-space:nowrap">{{ x.btn }}</button>
+              </div>
+            </sc-for>
+            <div style="display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:10px;background:var(--px-surface);box-shadow:var(--shadow-sm);margin-top:6px">
+              <span style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--px-text-muted)">Next</span>
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px">
+                <span style="font-family:var(--px-font-mono);font-size:14px;white-space:nowrap">/ship-phase v0.1</span>
+                <span style="color:var(--px-text-muted);white-space:nowrap">the first phase on the roadmap, v0.1 — Shell</span>
+                <span style="flex:1"></span>
+                <button class="btn btn-primary" disabled="{{ busy }}" onClick="{{ toChat }}" style="font-size:13px;white-space:nowrap"><i class="ph ph-paper-plane-tilt"></i>Send to the chat</button>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1100,&quot;height&quot;:820},&quot;view&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;start&quot;,&quot;running&quot;,&quot;held-points&quot;,&quot;held-comparison&quot;,&quot;held-table&quot;,&quot;ended-options&quot;,&quot;ended-concept&quot;,&quot;empty&quot;,&quot;no-pipeline&quot;],&quot;default&quot;:&quot;held-table&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;compact&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;chatBusy&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;},&quot;go&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;}}">
+const SFC = [['Concept', 'stoa-concept.md'], ['Open points', '4 questions'], ['Product', 'SPEC.md'], ['UX', 'UX.md'], ['Architecture', 'ARCHITECTURE.md'], ['Roadmap', 'ROADMAP.md']];
+const SFC_T = [['14:20', '48s', '2b7e4c1'], ['14:21', '3m 05s', '5a90d3e'], ['14:24', '4m 10s', '91c0f2a'], ['14:28', '3m 22s', 'c3d7e18'], ['14:32', '9m 40s', '6f1a2b9'], ['15:43', '5m 02s', 'e4b81c0']];
+const DO = [['Frame the question', 'v1.1 — Features in the spec'], ['Gather evidence', '9 sources'], ['Options', '3 options'], ['Comparison', '7 criteria'], ['Design document', 'designs/v1.1-features.md'], ['Record the choice', 'D-036']];
+const DO_T = [['13:58', '1m 12s', ''], ['13:59', '2m 40s', ''], ['14:02', '1m 55s', 'a81d4c7'], ['14:04', '5m 02s', ''], ['14:09', '2m 18s', '7c2e1a9'], ['14:11', '24s', '0b3f6d4']];
+const CRIT = ['Reversibility', 'Contracts and access', 'Verification', 'Unknowns', 'Later versions', 'Size', 'The owner\'s time'];
+// [level, fact, evidence, unverified]
+const OPTS = [
+  ['A — the smallest change', false, [
+    ['High', 'One section in SPEC.md; deleting it undoes it', 'specification/SPEC.md'],
+    ['Low', 'No contract changes', 'CONTRACTS.md'],
+    ['Low', 'Nothing checks the section\'s shape', 'tests/spec/', true],
+    ['Low', 'Uses only what exists', 'phase v1.1'],
+    ['Low', 'v2 Validation reads features by key; redone then', 'ROADMAP.md §v2'],
+    ['Low', 'About 40 lines in one file', 'specification/SPEC.md'],
+    ['Low', 'One review', 'phase v1.1']]],
+  ['B — the clean design', true, [
+    ['Medium', 'A key and a folder to remove; no migration', 'CONTRACTS.md'],
+    ['Medium', 'A new key `spec.features`', 'CONTRACTS.md §The pipeline configuration'],
+    ['High', 'The configuration schema checks every feature', 'tests/pipeline/test_config.py'],
+    ['Medium', 'How older skills read the new key', 'skills 0.17.0', true],
+    ['High', 'v2 Validation and v3 Deploy read features by key', 'ROADMAP.md §v2, §v3'],
+    ['Medium', 'About 6 files and 1 key', 'phase v1.1'],
+    ['Medium', 'Two reviews: the key, then the skills', 'phase v1.1']]],
+  ['C — the balance', false, [
+    ['High', 'A section now; the key can follow', 'specification/SPEC.md'],
+    ['Low', 'No contract change now; a key in v2', 'CONTRACTS.md'],
+    ['Medium', 'A lint checks the section\'s headings', 'tests/spec/test_sections.py', true],
+    ['Medium', 'Whether v2 can migrate the section', 'ROADMAP.md §v2', true],
+    ['Medium', 'v2 migrates the section to the key', 'ROADMAP.md §v2'],
+    ['Low', 'About 2 files', 'phase v1.1'],
+    ['Low', 'One review now, one in v2', 'phase v1.1']]]
+];
+const TABLE = [
+  ['D-031', 'The language and its version', ['Python 3.12, uv', 'Python 3.13, uv', 'Node 22, pnpm'], 0, 'stoa-concept.md names a Python CLI; 3.12 is the newest with every library it lists.'],
+  ['D-032', 'The framework', ['FastAPI', 'Starlette', 'Flask'], 0, 'The concept asks for a typed HTTP API and a WebSocket; FastAPI has both.'],
+  ['D-033', 'The network and the port', ['127.0.0.1, a free port', '127.0.0.1:8417', '0.0.0.0, a free port'], 0, 'Local only, and a free port never collides with another app.'],
+  ['D-034', 'Logins and tokens', ['A launch token', 'No login', 'A password'], 0, 'One user on one machine; the token stops other local apps from calling stoa.'],
+  ['D-035', 'The storage engine', ['SQLite', 'JSON files', 'PostgreSQL'], -1, 'No recommendation yet: the concept doesn\'t say how much data a project keeps.']
+];
+const POINTS = [
+  ['Who uses stoa: one person on one machine, or a team sharing a project?', 'One person, one machine. No sharing in v1.'],
+  ['Does stoa have to work offline?', 'Yes — everything but the agent works offline.'],
+  ['Which platform comes first?', null],
+  ['Is there data from an earlier tool to import?', '']
+];
+const RST = {
+  running: ['ph-fill ph-circle px-pulse', 'var(--px-accent-text)', 'running'],
+  held: ['ph ph-pause-circle', 'var(--px-warning)', 'held'],
+  done: ['ph ph-check-circle', 'var(--px-success)', 'done'],
+  stopped: ['ph ph-stop-circle', 'var(--px-warning)', 'stopped'],
+  failed: ['ph ph-x-circle', 'var(--px-danger)', 'failed']
+};
+const segs = (s) => s.split('`').map((t, i) => ({ t, mono: i % 2 === 1, plain: i % 2 === 0 }));
+const levelDots = (l) => { const n = { Low: 1, Medium: 2, High: 3 }[l]; return [0, 1, 2].map(i => i < n ? 'currentColor' : 'color-mix(in srgb, currentColor 28%, transparent)'); };
+
+class Component extends DCLogic {
+  state = { target: 'outline', outline: 'v1.1', rec: 'D-021', files: { 'stoa-concept.md': true }, chosen: null, table: null, calls: null, answers: null };
+  componentDidUpdate(prev) { if (prev.view !== this.props.view && (this.state.chosen || this.state.table || this.state.calls || this.state.answers)) this.setState({ chosen: null, table: null, calls: null, answers: null }); }
+  sfcSteps(v) {
+    const upto = { running: 2, 'held-points': 1, 'held-table': 4, 'ended-concept': 6 }[v];
+    return SFC.map(([name, detail], i) => {
+      const t = SFC_T[i];
+      let status = i < upto ? 'done' : 'planned';
+      if (v === 'running' && i === 2) status = 'running';
+      if (v === 'held-points' && i === 1) status = 'held';
+      if (v === 'held-table' && i === 4) status = 'held';
+      const s = { name, detail, status, canRun: true };
+      if (status === 'done') Object.assign(s, { start: t[0], dur: t[1], commit: t[2] });
+      if (status === 'running') Object.assign(s, { start: t[0], dur: '2m 12s' });
+      if (status === 'held') Object.assign(s, { start: t[0], dur: v === 'held-points' ? '1m 40s' : '2m 10s', reasonLabel: 'Waits for you:', reason: v === 'held-points' ? 'four open points, below.' : 'five decisions in a table, below.' });
+      return s;
+    });
+  }
+  doSteps(v) {
+    return DO.map(([name, detail], i) => {
+      const t = DO_T[i];
+      let status = v === 'ended-options' || i < 3 ? 'done' : 'planned';
+      if (v === 'held-comparison' && i === 3) status = 'held';
+      const s = { name, detail, status };
+      if (status === 'done') Object.assign(s, { start: t[0], dur: t[1], commit: t[2] });
+      if (status === 'held') Object.assign(s, { start: t[0], dur: '3m 30s', reasonLabel: 'Waits for you:', reason: 'choose one of three options, below.' });
+      return s;
+    });
+  }
+  renderVals() {
+    const v0 = this.props.view || 'held-table';
+    const v = v0 === 'start-busy' ? 'start' : v0;
+    const go = this.props.go || (() => {});
+    const compact = !!this.props.compact;
+    const st = this.state;
+    const runningish = ['running', 'held-points', 'held-table', 'held-comparison'].includes(v);
+    const busy = !!this.props.chatBusy || runningish;
+    const noPipeline = v === 'no-pipeline';
+    const sfcRun = ['running', 'held-points', 'held-table', 'ended-concept'].includes(v);
+    const doRun = ['held-comparison', 'ended-options'].includes(v);
+
+    const R = {
+      sfc: (status, when) => ({ key: 'sfc', skill: 'spec-from-concept', target: 'stoa-concept.md', status, when }),
+      do11: (status, when) => ({ key: 'do11', skill: 'design-options', target: 'v1.1 — Features in the spec', status, when }),
+      d012: { key: 'd012', skill: 'design-options', target: 'D-012 — One theme or two', status: 'done', when: 'Nov 18' },
+      sess: { key: 'sess', skill: 'design-options', target: 'Session export', status: 'stopped', when: 'Dec 2' },
+      old: { key: 'old', skill: 'spec-from-concept', target: 'stoa-concept.md', status: 'failed', when: 'Dec 1' }
+    };
+    const tail = [R.d012, R.sess, R.old];
+    let runs = [];
+    if (v === 'start' || v === 'ended-options') runs = [R.do11('done', '14:11'), ...tail];
+    else if (v === 'held-comparison') runs = [R.do11('held', '13:58'), ...tail];
+    else if (v === 'running') runs = [R.sfc('running', '14:20'), R.do11('done', '14:11'), ...tail];
+    else if (v === 'held-points' || v === 'held-table') runs = [R.sfc('held', '14:20'), R.do11('done', '14:11'), ...tail];
+    else if (v === 'ended-concept') runs = [R.sfc('done', '15:48'), R.do11('done', '14:11'), ...tail];
+    const selKey = sfcRun ? 'sfc' : doRun ? 'do11' : null;
+
+    const runInfo = sfcRun ? {
+      path: ['spec-from-concept', 'stoa-concept.md'],
+      steps: this.sfcSteps(v),
+      meta: v === 'ended-concept' ? 'started 14:20 · finished 15:48' : 'started 14:20 · run 2026-12-06-1420'
+    } : {
+      path: ['design-options', 'v1.1 — Features in the spec'],
+      steps: this.doSteps(v),
+      meta: v === 'ended-options' ? 'started 13:58 · finished 14:11' : 'started 13:58 · run 2026-12-06-1358'
+    };
+    const rs = { running: RST.running, 'held-points': RST.held, 'held-table': RST.held, 'held-comparison': RST.held }[v] || RST.done;
+
+    const chosenOpt = st.chosen;
+    const options = OPTS.map(([name, rec, cells], i) => ({
+      name, rec,
+      bg: rec ? 'var(--px-selected)' : 'transparent',
+      border: rec ? 'color-mix(in srgb, var(--px-accent) 45%, transparent)' : 'var(--px-border-subtle)',
+      btnClass: rec ? 'btn btn-primary' : 'btn btn-secondary',
+      open: chosenOpt == null, chosen: chosenOpt === i,
+      choose: () => this.setState({ chosen: i }),
+      cells: cells.map(([level, fact, ev, unv], j) => ({ crit: CRIT[j], critColor: j === 1 ? 'var(--px-accent-text)' : 'var(--px-text-muted)', level, dots: levelDots(level), fact: segs(fact), ev, unverified: !!unv }))
+    }));
+
+    const tsel = st.table || { 'D-033': 1 };
+    const rows = TABLE.map(([id, q, opts, recI, reason]) => {
+      const sel = tsel[id] ?? (recI >= 0 ? recI : null);
+      const changed = recI >= 0 && sel !== recI;
+      return {
+        id, q, changed, hasRec: recI >= 0,
+        recLabel: recI >= 0 ? opts[recI] : '',
+        reason, reasonColor: recI >= 0 ? 'var(--px-text-muted)' : 'var(--px-warning)',
+        bg: recI < 0 ? 'var(--px-warning-tint)' : 'transparent',
+        rationale: id === 'D-033' ? 'One fixed port is easier to bookmark.' : '',
+        opts: opts.map((label, k) => {
+          const on = sel === k;
+          return {
+            label, rec: k === recI, icon: on ? 'ph ph-check' : '',
+            border: on ? 'color-mix(in srgb, var(--px-accent) 60%, transparent)' : 'var(--px-border)',
+            bg: on ? 'var(--px-accent-tint)' : 'transparent',
+            color: on ? 'var(--px-accent-text)' : 'var(--px-text-muted)',
+            pick: () => this.setState({ table: { ...tsel, [id]: k } })
+          };
+        }),
+        sel
+      };
+    });
+    const missingRec = rows.filter(r => !r.hasRec);
+    const unanswered = rows.filter(r => r.sel == null);
+    const changedN = rows.filter(r => r.changed).length;
+
+    const calls = st.calls || { 2: true };
+    const answers = st.answers || {};
+    const points = POINTS.map(([text, ans], i) => {
+      const yours = !!calls[i];
+      return {
+        n: String(i + 1), text, yours, mine: !yours,
+        answer: answers[i] ?? (ans || ''),
+        edit: (e) => this.setState({ answers: { ...answers, [i]: e.target.value } }),
+        toggle: () => this.setState({ calls: { ...calls, [i]: !yours } }),
+        callIcon: yours ? 'ph-fill ph-check-circle' : 'ph ph-robot',
+        callStyle: yours ? 'border-color:var(--px-accent);color:var(--px-accent-text);background:var(--px-accent-tint)' : ''
+      };
+    });
+    const emptyPoints = points.filter(p => p.mine && !String(p.answer).trim()).length;
+
+    const outlinesList = [['v1.1', 'Features in the spec'], ['v1.2', 'Session export'], ['v2.1', 'Deploy targets']];
+    const recs = [['D-021', 'Which watcher backend should the file tree use?'], ['D-022', 'Should the update notice list ignored files?']];
+    const files = ['stoa-concept.md', 'notes/interviews.md', 'notes/competitors.md', 'README.md'];
+    const doTarget = st.target === 'outline' ? st.outline : st.target === 'feature' ? '--feature "Session export"' : '--decision ' + st.rec;
+    const chosenFiles = files.filter(f => st.files[f]);
+    const toStart = () => go('spec', 'start');
+
+    return {
+      wide: !compact, compact, go, busy,
+      pad: compact ? '16px 14px 36px' : '22px 28px 48px',
+      compactTitle: v === 'start' ? 'start a run' : (sfcRun || doRun) ? runInfo.path.join(' › ') : '',
+      starts: [['Design options', 'ph ph-scales'], ['Spec from concept', 'ph ph-list-numbers']].map(([label, icon]) => ({ label, icon, pick: toStart, bg: v === 'start' ? 'var(--px-hover)' : '' })),
+      startOff: busy || noPipeline,
+      startTitle: noPipeline ? 'Needs the pipeline' : busy ? 'Available when the chat turn ends' : '',
+      startNote: noPipeline ? 'Needs the pipeline, from the Pipeline panel.' : busy ? 'Available when the chat turn ends.' : '',
+      runCount: runs.length ? String(runs.length) : '',
+      noRuns: !runs.length,
+      runs: runs.map(r => {
+        const s = RST[r.status];
+        const on = r.key === selKey;
+        const target = r.key === 'sfc' ? (v === 'held-points' || v === 'held-table' ? 'held-table' : v === 'running' ? 'running' : 'ended-concept') : r.key === 'do11' ? (v === 'held-comparison' ? 'held-comparison' : 'ended-options') : null;
+        return { ...r, icon: s[0], iconColor: s[1], status: r.status === 'running' ? 'running' : s[2], bg: on ? 'var(--px-selected)' : 'transparent', color: on ? 'var(--px-accent-text)' : 'var(--px-text)', pick: () => { if (target && target !== v) go('spec', target); } };
+      }),
+      isStart: v === 'start', isEmpty: v === 'empty', isNoPipeline: noPipeline,
+      isRun: sfcRun || doRun,
+      run: { ...runInfo, path: runInfo.path.map((t, i, a) => ({ t, sep: i < a.length - 1, color: i === a.length - 1 ? 'var(--px-text)' : 'var(--px-text-muted)' })), icon: rs[0], color: rs[1], status: rs[2] },
+      toChat: () => go('chat'), toPipeline: () => go('pipeline', 'not-installed'), toStart,
+      tOutline: st.target === 'outline', tFeature: st.target === 'feature', tDecision: st.target === 'decision',
+      toOutline: () => this.setState({ target: 'outline' }), toFeature: () => this.setState({ target: 'feature' }), toDecision: () => this.setState({ target: 'decision' }),
+      outlines: outlinesList.map(([id, label]) => ({ id, label, on: st.outline === id, pick: () => this.setState({ outline: id }) })),
+      openRecords: recs.map(([id, label]) => ({ id, label, on: st.rec === id, pick: () => this.setState({ rec: id }) })),
+      doCommand: '/design-options ' + doTarget,
+      startOptions: () => go('spec', 'held-comparison'),
+      conceptFiles: files.map(f => ({ path: f, icon: st.files[f] ? 'ph-fill ph-check-square' : 'ph ph-square', iconColor: st.files[f] ? 'var(--px-accent)' : 'var(--px-text-faint)', bg: st.files[f] ? 'var(--px-selected)' : 'transparent', toggle: () => this.setState({ files: { ...st.files, [f]: !st.files[f] } }) })),
+      conceptOff: busy || !chosenFiles.length,
+      sfcCommand: chosenFiles.length ? '/spec-from-concept ' + chosenFiles.join(' ') : 'Choose at least one file',
+      isPoints: v === 'held-points', points,
+      pointsOff: emptyPoints > 0,
+      pointsNote: emptyPoints ? (emptyPoints === 1 ? '1 point has no answer: answer it or choose Your call.' : emptyPoints + ' points have no answer: answer them or choose Your call.') : 'Your answers go to the skill; the run carries on.',
+      pointsNoteColor: emptyPoints ? 'var(--px-warning)' : 'var(--px-text-muted)',
+      isComparison: v === 'held-comparison',
+      criteria: CRIT.map((name, j) => ({ name, decides: j === 1, color: j === 1 ? 'var(--px-accent-text)' : 'var(--px-text-muted)' })),
+      options,
+      chosenLine: chosenOpt == null ? '' : 'Chosen: ' + OPTS[chosenOpt][0] + ' — sent to the skill with your rationale.',
+      isTable: v === 'held-table', rows,
+      acceptOff: missingRec.length > 0,
+      acceptTitle: missingRec.length ? 'Unavailable while a row has no recommendation' : '',
+      answerOff: unanswered.length > 0,
+      tableNote: missingRec.length && unanswered.length ? 'Accept all is unavailable: ' + missingRec.map(r => r.id).join(', ') + ' has no recommendation. Choose one of its options to Answer.' : (changedN ? changedN + ' row changed from its recommendation. Answer sends every row to the skill.' : 'Answer sends every row to the skill.'),
+      tableNoteColor: missingRec.length && unanswered.length ? 'var(--px-warning)' : 'var(--px-text-muted)',
+      isEndedOptions: v === 'ended-options', isEndedConcept: v === 'ended-concept',
+      outputs: v === 'ended-options' ? [
+        { icon: 'ph ph-file-md', kind: 'Design document', ref: 'specification/designs/v1.1-features.md', note: '', btn: 'Open in Documents', open: () => go('documents', 'doc') },
+        { icon: 'ph ph-git-commit', kind: 'Commit', ref: '7c2e1a9', note: 'Design options for v1.1: B — the clean design', btn: 'Open in Commits', open: () => go('commits', 'commit') }
+      ] : [
+        ['SPEC.md', 'the product'], ['UX.md', 'the screens and use cases'], ['ARCHITECTURE.md', 'with D-031 … D-035'], ['ROADMAP.md', 'v0 in nine phases']
+      ].map(([f, note]) => ({ icon: 'ph ph-file-md', kind: 'Document', ref: 'specification/' + f, note, btn: 'Open in Documents', open: () => go('documents', 'doc') })).concat([
+        { icon: 'ph ph-git-commit', kind: 'Commit', ref: 'e4b81c0', note: 'Specification from stoa-concept.md', btn: 'Open in Commits', open: () => go('commits', 'commit') }
+      ])
+    };
+  }
+}
+</script>
+</body>
+</html>

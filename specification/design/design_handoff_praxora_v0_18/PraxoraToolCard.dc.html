@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/styles.css">
+<script src="_ds/nocturne-f0321a84-d3e2-4056-979b-79b1016e5a42/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+<link rel="stylesheet" href="praxora-tokens.css">
+</helmet>
+<div style="border:1px solid {{ border }};border-radius:8px;background:color-mix(in srgb, var(--px-surface) 55%, transparent);overflow:hidden;font-family:var(--px-font-ui);font-size:12.5px;line-height:1.5;color:var(--px-text)">
+  <div onClick="{{ toggle }}" style="display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;cursor:pointer" style-hover="background:var(--px-hover)">
+    <i class="{{ caret }}" style="font-size:10px;color:var(--px-text-faint);width:10px"></i>
+    <i class="{{ c.icon }}" style="font-size:15px;color:var(--px-text-muted)"></i>
+    <span style="font-weight:500;white-space:nowrap">{{ c.name }}</span>
+    <span style="flex:1;min-width:0;font-family:var(--px-font-mono);font-size:12px;color:var(--px-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.input }}</span>
+    <sc-if value="{{ c.openDoc }}" hint-placeholder-val="{{ false }}"><button class="btn btn-secondary" onClick="{{ openDoc }}" style="font-size:12px;padding:2px 10px;gap:5px;white-space:nowrap"><i class="ph ph-book-open-text"></i>Open</button></sc-if>
+    <sc-if value="{{ c.stat }}" hint-placeholder-val="{{ false }}"><span style="font-family:var(--px-font-mono);font-size:11.5px;white-space:nowrap"><span style="color:var(--px-success)">{{ c.add }}</span> <span style="color:var(--px-danger)">{{ c.del }}</span></span></sc-if>
+    <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:{{ sColor }};white-space:nowrap"><i class="{{ sIcon }}" style="font-size:13px"></i>{{ sText }}</span>
+  </div>
+  <sc-if value="{{ answered }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;align-items:center;gap:6px;padding:0 10px 7px 46px;font-size:12px;color:var(--px-text-muted);white-space:nowrap;overflow:hidden"><span style="flex:none;display:inline-flex"><i class="{{ ansIcon }}" style="font-size:13px;color:{{ ansColor }}"></i></span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">{{ answered }}</span></div>
+  </sc-if>
+  <sc-if value="{{ showResult }}" hint-placeholder-val="{{ false }}">
+    <div class="px-scroll" style="margin:0 10px 10px;padding:8px 10px;border-radius:6px;background:var(--px-chrome);font-family:var(--px-font-mono);font-size:12px;line-height:1.6;color:var(--px-text-muted);white-space:pre;overflow:auto;max-height:220px">{{ c.result }}</div>
+  </sc-if>
+  <sc-if value="{{ showDiff }}" hint-placeholder-val="{{ false }}">
+    <div class="px-scroll" style="margin:0 10px 10px;border-radius:6px;border:1px solid var(--px-border-subtle);background:var(--px-chrome);font-family:var(--px-font-mono);font-size:12px;line-height:1.6;overflow:auto">
+      <sc-for list="{{ diff }}" as="l" hint-placeholder-count="6">
+        <div style="display:grid;grid-template-columns:38px 38px 16px minmax(0,1fr);background:{{ l.bg }}">
+          <span style="text-align:right;padding-right:8px;color:var(--px-text-faint)">{{ l.o }}</span>
+          <span style="text-align:right;padding-right:8px;color:var(--px-text-faint)">{{ l.n }}</span>
+          <span style="color:{{ l.sc }}">{{ l.sign }}</span>
+          <span style="white-space:pre;color:{{ l.tc }};padding-right:12px">{{ l.text }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{ showPerm }}" hint-placeholder-val="{{ false }}">
+    <div style="border-top:1px solid var(--px-warning-line);background:var(--px-warning-tint);padding:10px 12px 12px;display:flex;flex-direction:column;gap:9px">
+      <div style="display:flex;align-items:center;gap:7px"><i class="ph ph-hand-palm" style="color:var(--px-warning);font-size:15px"></i><span style="font-weight:500;white-space:nowrap">{{ c.perm.ask }}</span><span style="color:var(--px-text-muted);font-family:var(--px-font-mono);font-size:12px;white-space:nowrap">{{ c.perm.detail }}</span></div>
+      <sc-if value="{{ c.perm.cmd }}" hint-placeholder-val="{{ false }}">
+        <div style="font-family:var(--px-font-mono);font-size:12px;padding:7px 10px;border-radius:6px;background:var(--px-bg);white-space:pre-wrap"><span style="color:var(--px-text-faint)">$ </span>{{ c.perm.cmd }}</div>
+      </sc-if>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <button class="btn btn-primary" onClick="{{ allow }}" style="font-size:12.5px;padding:4px 16px;background:var(--px-bg)">Allow</button>
+        <sc-for list="{{ rules }}" as="r" hint-placeholder-count="2">
+          <button class="btn btn-secondary" onClick="{{ r.pick }}" style="font-size:12.5px;padding:4px 10px;gap:7px;background:var(--px-bg)"><span style="white-space:nowrap">Allow with rule</span><span style="font-family:var(--px-font-mono);font-size:11.5px;color:var(--px-accent-text);white-space:nowrap">{{ r.rule }}</span><span style="color:var(--px-text-muted);white-space:nowrap">{{ r.where }}</span></button>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn" onClick="{{ deny }}" style="font-size:12.5px;padding:4px 16px;color:var(--px-danger);border-color:color-mix(in oklab, var(--px-danger) 70%, transparent);background:var(--px-bg)" style-hover="background:var(--px-danger-tint)">Deny</button>
+        <input class="input" placeholder="Note for Claude with the denial (optional)" style="flex:1;max-width:460px;min-height:28px;padding:3px 10px;font-size:12.5px;background:var(--px-bg)">
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:760,&quot;height&quot;:200},&quot;card&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;object&quot;},&quot;go&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;function&quot;}}">
+function parseDiff(txt) {
+  const out = []; let o = 0, n = 0;
+  for (const raw of (txt || '').split('\n')) {
+    const h = raw.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+    if (h) { o = +h[1]; n = +h[2]; out.push({ o: '', n: '', sign: '', text: raw, bg: 'color-mix(in srgb, var(--px-accent) 8%, transparent)', tc: 'var(--px-text-muted)', sc: '' }); continue; }
+    const s = raw[0], t = raw.slice(1);
+    if (s === '+') out.push({ o: '', n: String(n++), sign: '+', text: t, bg: 'var(--px-diff-added-bg)', tc: 'var(--px-diff-added-text)', sc: 'var(--px-success)' });
+    else if (s === '-') out.push({ o: String(o++), n: '', sign: '−', text: t, bg: 'var(--px-diff-removed-bg)', tc: 'var(--px-diff-removed-text)', sc: 'var(--px-danger)' });
+    else out.push({ o: String(o++), n: String(n++), sign: '', text: t, bg: 'transparent', tc: 'var(--px-text)', sc: '' });
+  }
+  return out;
+}
+const STATUS = {
+  done: ['ph ph-check', 'var(--px-success)'],
+  running: ['ph ph-circle-notch px-spin', 'var(--px-accent-text)'],
+  waiting: ['ph ph-hand-palm', 'var(--px-warning)'],
+  interrupted: ['ph ph-prohibit', 'var(--px-warning)'],
+  failed: ['ph ph-x', 'var(--px-danger)'],
+  denied: ['ph ph-prohibit', 'var(--px-danger)']
+};
+class Component extends DCLogic {
+  state = { open: null, answer: null };
+  answer(a) { this.setState({ answer: a }); }
+  renderVals() {
+    const c = this.props.card || {};
+    const open = this.state.open ?? !!c.open;
+    const ans = this.state.answer;
+    const waiting = c.status === 'waiting' && !ans;
+    const status = ans ? (ans.deny ? 'denied' : 'running') : c.status;
+    const st = STATUS[status] || STATUS.done;
+    const sText = waiting ? 'waiting for you' : (ans ? (ans.deny ? 'denied' : 'running') : (c.status === 'interrupted' ? 'interrupted' : c.meta || ''));
+    const answered = ans ? ans.text : c.answered;
+    const deny = ans ? ans.deny : c.answeredDeny;
+    return {
+      c,
+      border: waiting ? 'var(--px-warning-line)' : 'var(--px-border-subtle)',
+      caret: open ? 'ph ph-caret-down' : 'ph ph-caret-right',
+      toggle: () => this.setState({ open: !open }),
+      sIcon: st[0], sColor: st[1], sText,
+      answered: answered || '',
+      ansIcon: deny ? 'ph ph-prohibit' : 'ph ph-check-circle',
+      ansColor: deny ? 'var(--px-danger)' : 'var(--px-success)',
+      showResult: open && !!c.result,
+      showDiff: (open || waiting) && !!c.diff,
+      diff: c.diff ? parseDiff(c.diff) : [],
+      showPerm: waiting && !!c.perm,
+      rules: ((c.perm && c.perm.rules) || []).map(r => ({ ...r, pick: () => this.answer({ text: `Allowed by you · rule ${r.rule} kept for ${r.short}` }) })),
+      allow: () => this.answer({ text: 'Allowed by you, once' }),
+      deny: () => this.answer({ text: 'Denied by you', deny: true }),
+      openDoc: (e) => { e && e.stopPropagation(); this.props.go && this.props.go('documents', 'doc'); }
+    };
+  }
+}
+</script>
+</body>
+</html>
