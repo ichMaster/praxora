@@ -16,8 +16,9 @@ time, once it exists.
 A skill that turns a project's concept document, in any language, into the specification the delivery
 pipeline builds from, in English: the vision, the architecture with its contracts, access table, deployment
 and testing strategy, the use cases, the roadmap with its first version written in full, the design brief
-with the adopted mocks, and the pipeline's configuration and guide. The owner mostly chooses from
-recommendations instead of answering questions. The skill writes no application code.
+with the adopted mocks, and the pipeline's configuration and guide. The roadmap's first phase is the static
+page made from the mocks, as Praxora's v0.1 made `app/web/`. The owner mostly chooses from recommendations
+instead of answering questions. The skill writes no application code: `ship-phase` builds the page.
 
 ## Why
 
@@ -39,8 +40,8 @@ recommendations instead of answering questions. The skill writes no application 
   specification that does not exist yet, and calls on the same method only for the architecture.
 - **Not the intake of v4.4** (ARCHITECTURE §Specification flow). It has no decision records of its own and
   no approval gate; v4.4 adds them (§Records).
-- **Not a code tool.** The static HTML page made from the mocks is the roadmap's first phase, built by the
-  pipeline.
+- **Not a code tool.** The static page made from the mocks (Praxora's `app/web/`) is written as the roadmap's
+  first phase (Step 5) and built by the pipeline, `ship-phase` on that phase, as Praxora's v0.1 built it.
 
 ## Usage
 
@@ -130,7 +131,8 @@ and the owner's choice in one answer. Each round ends with its diff and one comm
   - **Input:** the chosen shape; the constraints; the stacks of the sibling projects.
   - **Does:** one decision table: the language and its version, the framework, the storage engine, the
     page's approach, the main libraries, the test tools and the packaging.
-  - **Output:** ARCHITECTURE's tech stack; the gate commands in the configuration.
+  - **Output:** ARCHITECTURE's tech stack and repository layout, with the folder the page lives in
+    (Praxora: `app/web/`) and where its libraries are vendored; the gate commands in the configuration.
 - **Round C, the interfaces and the operation.**
   - **Input:** rounds A and B; the first version's scope.
   - **Does:** derives the contracts the first version needs (routes, socket messages, file formats, each with
@@ -188,11 +190,26 @@ written.
   - **Does:** writes the first version's phases in full (Goal, Tasks, DoD, Tests, Status, and a
     "Depends on" line), each answering the questions of the guide's **Writing a version** section for the
     components it brings, with each DoD item taken from a use case and each Tests line on the testing
-    strategy's layers. The first phase builds the static HTML page from the adopted mocks (Step 6). Later
-    versions keep outline lines and are written in full before they start (`/design-options vA.B`). Writes the
-    Status table, tags each use case with its version, and fills the rest of the configuration (the issue
-    prefix, the sources, the trial, the first phase with a test plan, the installed release) and the guide's
-    **Implement**, **Decompose**, **Design**, **Owner trial** and **Release** sections.
+    strategy's layers. The first phase is the static page (below). Later versions keep outline lines and are
+    written in full before they start (`/design-options vA.B`). Writes the Status table, tags each use case
+    with its version, and fills the rest of the configuration (the issue prefix, the sources, the trial, the
+    first phase with a test plan, the installed release) and the guide's **Implement**, **Decompose**,
+    **Design**, **Owner trial** (the first phase is tried by opening the static page from the file next to
+    the handoff) and **Release** sections.
+  - **The first phase, the static page**, written as Praxora's v0.1 was: the page generated from the handoff
+    that Step 6 adopts, in the page's folder of the repository layout (Praxora: `app/web/`). Its Tasks:
+    - the index page, its styles with the handoff's colours, type, spacing and tokens, and its script;
+    - every first-version screen of the use cases with its states (loading, empty, error, connection lost),
+      on sample data written into the page, and a switcher of screens and states;
+    - no server and no request: it opens from the file in a browser, with its libraries vendored as round B
+      chose and nothing from a CDN;
+    - the design README's section on the static page: where it is, how it opens, how to switch screens and
+      states.
+
+    Its DoD: the owner opens the page from the file next to the handoff and confirms every screen and state.
+    Its Tests: the testing strategy's page layer over the opened file (every state renders without an error,
+    no request leaves the page); the gates green. The later phases connect the page to the server. A client
+    with no page (a command line, an API only) has no static page, and Step 6 writes no brief.
   - **Output:** ROADMAP; the use cases tagged with versions; the configuration and the guide complete; one
     commit.
 
@@ -205,9 +222,11 @@ written.
     design folder;
   - adopts the handoff: writes the design README (what each file is, that the handoff is the source of truth
     for the look, where it differs from the screens document and which one wins, what the page does not take
-    from it), and updates the screens document where the owner accepts a change the design brings;
+    from it, such as a prototype that loads libraries from a CDN), and updates the screens document where the
+    owner accepts a change the design brings;
   - reports: what was decided, what stays open and which phase needs it, and the next command, `ship-phase`
-    on the first phase, which makes the final static HTML page from the handoff.
+    on the first phase, which builds the static page from the handoff in the page's folder (Praxora:
+    `app/web/`).
 - **Output:** the brief; the README with the adoption notes; the updated screens document; one commit.
 
 ## The dependency check
@@ -271,9 +290,9 @@ each change to the specification.
 2. **The owner's run from Praxora.** The owner generates Stoa's specification anew in Praxora's chat, as part of
    the work on Stoa, and that run is also a trial of Praxora's prototype. It starts once v0.13 is released and
    the pipeline is installed in Stoa (`praxora pipeline install`, [pipeline-install.md](pipeline-install.md)),
-   so that its records go into Stoa's own decision log. It ends with Stoa's first phase shipped from the
-   application, before v0.14's owner trial, whose DoD opens that phase's documents (ROADMAP §Development on
-   Stoa).
+   so that its records go into Stoa's own decision log. It ends with Stoa's first phase, its static page as
+   Praxora's `app/web/`, shipped from the application, before v0.14's owner trial, whose DoD opens that phase's
+   documents (ROADMAP §Development on Stoa).
 3. **The trials before that run.** The owner's trials of the earlier application phases run on trial branches
    made from Stoa's main branch, which holds only the concept; that is enough for them (decided by the owner,
    2026-12-06). v0.13's trial installs the pipeline in its own trial worktree first.
@@ -334,7 +353,8 @@ phases with Goal, Tasks, DoD and Tests.
 
 - Writes the specification in English, whatever the concept's language; the concept is frozen in its own
   languages.
-- Writes no application code; the static HTML page is the roadmap's first phase.
+- Writes no application code; the static page (Praxora's `app/web/`) is the roadmap's first phase, built by
+  `ship-phase`.
 - Never decides for the owner: "accept all" is an explicit answer, and a recommendation stays a
   recommendation until the owner accepts it.
 - Asks open questions only for Step 1's constraints and where no recommendation is possible, and says why.

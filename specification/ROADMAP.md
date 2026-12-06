@@ -118,9 +118,9 @@ Two steps on Stoa are the owner's and are not phases
   a worktree of its own, deleted afterwards; Stoa's main branch keeps the concept only. Its findings go into
   the feature document.
 - **Once v0.13 is released:** the pipeline installed in Stoa with `praxora pipeline install` (v0.13), Stoa's
-  specification written in Praxora's chat, and Stoa's first phase shipped from the application, as v0's
-  success criterion asks. v0.14's code is built meanwhile; its owner trial opens that phase's documents, so
-  it waits for this step.
+  specification written in Praxora's chat, and Stoa's first phase, its static page made from its mocks as v0.1
+  made `app/web/` here, shipped from the application, as v0's success criterion asks. v0.14's code is built
+  meanwhile; its owner trial opens that phase's documents, so it waits for this step.
 
 ### v0.1 — Design mocks
 
@@ -973,9 +973,10 @@ the branch is deleted after the trial.
 **Tasks:**
 - `.claude/skills/spec-from-concept/SKILL.md`, project-independent; it reads the method and the dependency
   check of v0.19.
-- The templates of VISION, ARCHITECTURE, ROADMAP, the screens and use cases, CONTRACTS, ACCESS, DEPLOYMENT
-  (with its section for when something goes wrong) and TESTING, with Praxora's values removed, installed with
-  the pipeline (v0.13, v0.18).
+- The templates of VISION, ARCHITECTURE (with the repository layout and the page's folder), ROADMAP (its
+  first phase the static page, as v0.1 here), the screens and use cases, CONTRACTS, ACCESS, DEPLOYMENT (with
+  its section for when something goes wrong) and TESTING, with Praxora's values removed, installed with the
+  pipeline (v0.13, v0.18).
 - `spec.deployment` in the configuration; CONTRACTS.md §The pipeline configuration; `KEYS` in the contract
   test.
 - Decision tables: `request_decision` takes a table, rows that share one `group`, each with its question,
@@ -991,9 +992,15 @@ the branch is deleted after the trial.
 **DoD:**
 - (Manual, owner) On a Stoa branch made from the commit that holds only the concept, Spec from concept
   writes, in English, VISION, ARCHITECTURE with the contracts, access, deployment and testing documents, the
-  use cases, ROADMAP with its first version's phases in full, the design brief, and the configuration and
-  the guide; the concept is in the frozen folder; `/test-plan` runs on the first phase and
-  `/generate-issues` decomposes it.
+  use cases, ROADMAP with its first version's phases in full, the design brief and the adoption of the
+  owner's handoff (the owner may commit the handoff of the owner's run), and the configuration and the
+  guide; the concept is in the frozen folder; `/test-plan` runs on the first phase and `/generate-issues`
+  decomposes it.
+- (Manual, owner) The first phase is the static page, as v0.1 here: made from the adopted handoff in the
+  page's folder of the generated repository layout (as `app/web/` here), every first-version screen and
+  state on sample data, no server and no request, and in its DoD the owner's check of the page opened from
+  the file next to the handoff. The page itself is built when the owner's run ships Stoa's first phase
+  (§Development on Stoa): the trial branch is never pushed, so `ship-phase` does not run on it.
 - (Manual, owner) Outside Step 1's constraints, every question was a row of a decision table, and Accept
   all answered a whole table at once.
 - (Manual, owner) The check of Step 4 ran before the roadmap was written, and the dependency check before
