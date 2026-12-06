@@ -34,6 +34,11 @@ KEYS = {
     "runs": {"dir"},
 }
 
+# The steps that may use a skill of a plugin outside the repository (`optional_skills`, optional), and the
+# skills that read each one.
+OPTIONAL_STEPS = {"failure"}
+OPTIONAL_READERS = {"failure": {"execute-issues", "owner-trial"}}
+
 # A concrete phase or release number: phases are project values too, so a skill says `vA.B` and names the
 # configuration key (code review v0.2 #4).
 PHASE_NUMBER = re.compile(r"(?<![\w.])v\d+\.\d+(?:\.\d+)?\b")
@@ -75,6 +80,10 @@ def test_the_values_have_their_shapes():
     assert {"name", "from", "install"} <= installed.keys()
     assert re.fullmatch(r"\d+\.\d+\.\d+", str(installed["from"]))
     assert "{version}" in installed["install"]
+    optional = config.get("optional_skills") or {}
+    assert isinstance(optional, dict), optional
+    assert set(optional) <= OPTIONAL_STEPS, f"steps no skill reads: {sorted(set(optional) - OPTIONAL_STEPS)}"
+    assert all(re.fullmatch(r"[\w-]+:[\w-]+", skill) for skill in optional.values()), optional
 
 
 def test_every_path_the_configuration_names_exists():
@@ -116,6 +125,8 @@ def project_values(config: dict) -> list[tuple[str, str, bool]]:
         if not path.endswith("/"):
             exact.append((f"spec.{key} (file name)", Path(path).name))
     exact += [("sources", path) for path in config["sources"]]
+    optional = config.get("optional_skills") or {}
+    exact += [(f"optional_skills.{key}", skill) for key, skill in optional.items()]
     exact += [("shared_files", path) for path in config["shared_files"]]
     for key in ("version_file", "notes_file", "manifest"):
         exact.append((f"release.{key}", config["release"][key]))
@@ -163,6 +174,13 @@ def test_the_guide_has_every_section_the_skills_name():
     skills = "\n".join(path.read_text(encoding="utf-8") for path in SKILLS)
     unnamed = [section for section in GUIDE_SECTIONS if f"**{section}**" not in skills]
     assert not unnamed, f"no skill sends the reader to {unnamed}"
+
+
+@pytest.mark.parametrize("step", sorted(OPTIONAL_STEPS))
+def test_each_optional_step_is_read_by_its_skills(step: str):
+    for name in OPTIONAL_READERS[step]:
+        text = (ROOT / ".claude" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+        assert f"optional_skills.{step}" in text, f"{name} does not read optional_skills.{step}"
 
 
 def test_the_pattern_finds_a_value_and_skips_a_longer_word():

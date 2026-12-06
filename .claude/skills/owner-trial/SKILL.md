@@ -30,6 +30,7 @@ command; it takes each one from there:
 | the phases tried on a trial branch | `trial.phases` |
 | how the owner starts the build | `trial.start` |
 | the installed release | `release.installed.name` |
+| the optional skill for a failure | `optional_skills.failure`, when it is set and the session lists the skill |
 | the testing document | `vA.B-testing.md` in the folder `spec.implementation` |
 | the testing strategy | `spec.testing` |
 | the issue ids | `issues.prefix`, as `{prefix}-###` |
@@ -123,6 +124,11 @@ A **failed** check is not recorded as the end of the trial:
    green, pushed).
 2. The owner tries again in the same worktree, after restarting the build.
 3. The row is updated, and its note keeps the failure and names the fix commit.
+
+**The cause, with an optional skill.** When `optional_skills.failure` names a skill the session lists (it comes
+from a plugin outside the repository), run it on the failed check before the fix. Check the cause it finds
+against the code, and write it into the row's note next to the fix commit, with the plugin's name and the
+version its manifest gives. Without the key or the skill, the note names the failure and the fix as before.
 
 The trial ends when every check is `confirmed` or `waived`.
 

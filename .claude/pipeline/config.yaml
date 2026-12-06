@@ -87,3 +87,8 @@ trial:                          # the owner's trial of a build: a throwaway bran
 
 runs:
   dir: tracking/runs            # the run monitor's logs (from v0.4), gitignored
+
+optional_skills:               # a skill of a plugin outside the repository that a step may use when the session
+                               # lists it; never needed: the step runs the same without it
+  failure: engineering:debug   # execute-issues and owner-trial: the cause of a failed fork, a red gate after a
+                               # merge or a failed owner check

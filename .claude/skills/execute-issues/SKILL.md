@@ -31,6 +31,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the run monitor's log | `runs.dir`, when it is set and exists |
 | the phases tried on a trial branch | `trial.phases` |
 | the release files | `release.version_file`, `release.notes_file`, `release.manifest` |
+| the optional skill for a failure | `optional_skills.failure`, when it is set and the session lists the skill |
 
 The guide (`project.guide`): section **Implement** says how each component is built, **Tests** what every test
 keeps to, **Security** the invariants every issue keeps, and **Owner trial** where each phase is tried.
@@ -291,6 +292,12 @@ one numbered checklist, with the commit to try. When `ship-phase` runs this skil
 
 - **A fork failed:** it committed nothing. Keep its worktree for inspection and name its path in the log.
   Comment on the GitHub issue with what failed. Its dependents are `blocked`.
+- **The cause, with an optional skill.** When `optional_skills.failure` names a skill the session lists (it
+  comes from a plugin outside the repository), run it on a failed fork's worktree, or on a red gate after a
+  merge (2b). Check the cause it finds against the code, as this session checks its own work, and write it
+  into the issue's comment and the execution log, with the plugin's name and the version its manifest gives.
+  The skill is an input: it decides nothing and writes no document of its own. When the key is missing or the
+  session does not list the skill, skip this; nothing else changes.
 - **This session failed** (`--sequential`, `--issue`, or a fix in Step 3): do not commit broken code.
   Revert with `git checkout -- .` for tracked files, and delete **by name** the new files this issue
   created. Never `git clean`.

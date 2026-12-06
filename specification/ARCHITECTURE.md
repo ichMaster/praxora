@@ -778,7 +778,9 @@ in [CONTRACTS.md](CONTRACTS.md):
 - **The pipeline configuration** (v0.2, decided 2026-12-05): `.claude/pipeline/config.yaml`, every
   project-specific name, branch, path, command and phase number the delivery skills use, and the guide it
   names, `.claude/pipeline/guide.md`, with the project's rules for them. No skill names a value the
-  configuration holds. Pinned by `tests/contract/test_pipeline_config.py`.
+  configuration holds. Its optional `optional_skills` names a skill of a plugin outside the repository that a
+  step may use when the session lists it; the pipeline never needs one (decided 2026-12-06). Pinned by
+  `tests/contract/test_pipeline_config.py`.
 
 ## Data and state files
 

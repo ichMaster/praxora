@@ -152,6 +152,13 @@ v1 packages the skills as a plugin (ROADMAP §v1).
   - `/test-plan` maps every DoD item to a test or an owner check before the issues;
   - `/owner-trial` runs the owner's trial on a Stoa trial branch in a worktree it creates and removes;
   - `/test-audit` checks the tests before the review.
+- **The project's skills first** (decided 2026-12-06). For the delivery work — a phase's test plan, issues,
+  execution, trial, test audit, review and release, a design question, the specification — use the skills in
+  `.claude/skills/`, also when the request is in plain words. A skill of Anthropic's plugins (`engineering:*`
+  and the like) is used only when a project skill calls it through `optional_skills` in
+  `.claude/pipeline/config.yaml`, when the owner names it, or for work no project skill covers. Anthropic's
+  `engineering` plugin is optional: a step uses it where the configuration names it and the session lists it,
+  and runs the same without it.
 - **GitHub only.** `/ship-phase <selector>` (a phase `vA.B`, a version `vA`, or a range) runs
   `/test-plan` → `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build**
   (`/owner-trial` on Stoa for the application phases) → `/test-audit` → `/review-and-fix-issues` →

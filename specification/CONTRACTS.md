@@ -852,6 +852,7 @@ placeholder the skill fills in.
 | `trial.phases` | The phases whose owner checks run on a trial branch: ranges `vA.B-vA.D` and phases `vA.B`, separated by commas. |
 | `trial.start` | How the owner starts the build to try. |
 | `runs.dir` | The run monitor's logs. |
+| `optional_skills` | Optional, may be absent. A map from a step to a skill of a plugin outside the repository, `plugin:skill`, that the step may use when the session lists it; the step runs the same without it, and the skill's result is an input the step checks, never a step of its own. The steps: `failure` (`execute-issues` and `owner-trial`: the cause of a failed fork, a red gate after a merge, a failed owner check). |
 
 **The guide's sections:** Implement, Writing a version, Decompose, Tests, Test audit, Security, Review,
 Owner trial, Release; from v0.19 also Design.

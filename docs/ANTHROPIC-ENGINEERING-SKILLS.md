@@ -64,7 +64,7 @@ part of the plugin; they appear where they overlap.
 | 5 | `execute-issues` | Runs the issues in waves of forks, merges, reruns the gates | `engineering:debug` | A structured record of a failure: a failed fork, a conflict, a red gate after a merge. Step 4 keeps the worktree and comments on the issue; it records no root cause. A run broken by a skill, the guide or the configuration is already a bug in the bug log. |
 | 6 | `owner-trial` | The owner's checks on a Stoa trial branch | `engineering:debug` | The same failure record for a check the owner marks `failed`. Its row keeps the failure and names the `fix(<area>): … (owner trial, PRAX-###)` commit, without the cause. |
 | 7 | `test-audit` | Checks the phase's tests against TESTING.md and the test plan | `engineering:testing-strategy`, `engineering:tech-debt` (its test-debt category) | Little. The audit's checks are stricter than both. |
-| 8 | `review-and-fix-issues` | Reviews the phase, writes the ranked document, fixes the FIX NOW items | `engineering:code-review`; the built-ins `code-review` and `security-review` | The plugin's skill: checks the guide's Review section lacks (insecure deserialization, unbounded growth, quadratic paths, a maintainability pass). The built-in `code-review`: a second review that does not start from the guide's list. Neither writes the ranked document, fixes with regression tests or gates the release. |
+| 8 | `review-and-fix-issues` | Reviews the phase, writes the ranked document, fixes the FIX NOW items | `engineering:code-review`; the built-ins `code-review` and `security-review` | The plugin's skill: checks the guide's Review section lacks (insecure deserialization, unbounded growth, quadratic paths, a maintainability pass). The built-in `code-review`: a second review that does not start from the guide's list (declined, §5.3). Neither writes the ranked document, fixes with regression tests or gates the release. |
 | 9 | `harden-findings` | Fixes the HIGH and MEDIUM findings still open in the reviews | `engineering:tech-debt` | Nothing. What it does not fix (LOW findings, `DEFER → backlog` items) goes to the owner as decisions at the version boundary. |
 | 10 | `release-version` | Bumps the version, writes the changelog with the bugs fixed, tags, pushes | `engineering:deploy-checklist`; `engineering:documentation` | Already in: the report prints the way back (the install command with the previous release) and the notes mark a `Format change:`. From v6.1 and v7, rollback triggers for the box and for the projects' deployments come from the guide's question **Deploy and undo**. |
 | 11 | `decision` (v0.3) | Records a decision a skill asks the owner, in `.praxora/decisions.jsonl` | `engineering:architecture` | Little: the record's format is the decision log's. The analysis of options before a decision is `design-options`' (row 12). |
@@ -93,8 +93,9 @@ part of the plugin; they appear where they overlap.
   another account, or after an update nobody reviewed.
 - **v1's success criterion** is that Praxora and Stoa ship phases from the same pipeline plugin "with no skill
   file edited for either project". The pipeline plugin (v1.3) must work for a project whose owner has never
-  enabled Anthropic's plugin, so it cannot depend on it. The features of v0.19 and v0.20 already follow this:
-  they carry the methods they take in their own text.
+  enabled Anthropic's plugin, so it cannot require it; where the plugin is installed, the pipeline may use it
+  (P8). The features of v0.19 and v0.20 already follow this: they carry the methods they take in their own
+  text.
 - **The Anthropic skills are generic templates.** Praxora's skills are written for their step, and know the
   specification, the access table, the gates and the owner's role. None of the plugin's skills is deeper on
   the same step.
@@ -222,7 +223,8 @@ The verdicts:
 
 ## 5. Recommendations
 
-Every change this file recommends, numbered P1–P16; the ids of the first revision are kept, so a reference to
+Every change this file recommends, numbered P1–P16 (P7, a second review, was declined by the owner on
+2026-12-06: §5.3); the ids of the first revision are kept, so a reference to
 one elsewhere (for example [spec-from-concept.md](../specification/features/spec-from-concept.md) on P8)
 still holds. §5.4 lists what is done, §5.5 the order.
 
@@ -265,20 +267,42 @@ the decision log (v0.3). Add no `docs/adr/` folder. From v0.19, `design-options`
 pipeline with the same options table. The second half of P6, keeping `system-design`'s questions in the
 guide, is done (§5.4).
 
-**P7. An optional second review.** `review-and-fix-issues` gets an opt-in flag (for example
-`--second-review`) that also runs the built-in `/code-review high` on the phase's diff and merges its findings
-into the same ranked document, without duplicates, each one checked like the skill's own. The guide's list
-shapes what the skill looks for; a second review that does not start from it finds other things. It costs
-another review's tokens, so it stays opt-in. The `max` and `ultra` levels are used only when the owner asks.
+**P8. Anthropic's plugin is optional: the pipeline uses it when it is installed and never needs it.** In v1.3
+the delivery skills become a plugin that Stoa and other projects install. Anthropic's `engineering` plugin
+stays outside it: the owner installs it by hand, for the project (on this Mac it already comes from the
+claude.ai account). When it is installed, a project skill calls one of its skills at a point that the project's
+`.claude/pipeline/config.yaml` names, for example:
 
-**P8. No dependency in the pipeline plugin (v1.3).** The v1 plugin names no Anthropic plugin skill and needs
-none installed. What P2 and P3 take from the plugin lives in the pipeline plugin's own skills or in a
-project's `guide.md`. The feature documents of v0.19 and v0.20 already follow this rule (§5.4).
+```yaml
+optional_skills:
+  failure: engineering:debug   # execute-issues and owner-trial: the failure record (P3)
+```
 
-**P9. Make the project's skills win for their own requests.** If Claude picks a plugin skill where a project
-skill was meant, first make the project skills' descriptions name the requests they own ("review the phase",
-"test plan for vA.B", "compare options for vA.B"). Turning the plugin off for this repository is a second
-option, to be checked first: the plugin comes from the account, and a project setting may not reach it.
+- The project skill keeps the step: it writes its own document, checks what the plugin's skill returns as it
+  checks its own work, and decides. The plugin's skill is an input, never a step or a document of its own.
+- A skill the session does not list is skipped without an error, so the pipeline works the same without the
+  plugin, and v1's criterion holds (§3).
+- Anthropic changes the plugin without a commit here, so the step writes the plugin's version (for example
+  `engineering 1.2.0`) next to what it took from it.
+- It is installed for the project, not for the user: a user's plugin loads in every chat Praxora opens, on
+  every project, with its MCP servers (Slack, Linear, Datadog and others).
+- The review is not one of these points: the owner declined a second review (P7, §5.3). P2's review questions
+  are written into the guide either way.
+
+**P9. The project's skills come first, for a request in plain words.** The plugin is not turned off for this
+repository. A slash command (`/review-and-fix-issues v0.3`) and `ship-phase`, which calls its steps by name,
+always run the project's skill; a request in plain words ("review this phase") is matched against the skills'
+descriptions, which overlap with the plugin's. So the priority is written where Claude reads it in every
+session:
+- `CLAUDE.md`: for the delivery work (a phase's test plan, issues, execution, trial, test audit, review and
+  release, a design question, the specification) Claude uses the project's skills; a skill of Anthropic's
+  plugin only when a project skill calls it (P8), when the owner names it, or for work no project skill covers
+  (a bug outside a run, an architecture question outside `design-options`).
+- Each project skill's `description` names the requests it owns ("review the phase", "test plan for vA.B",
+  "compare options for vA.B").
+
+In v1.3 the descriptions travel with the pipeline plugin's skills, and the `CLAUDE.md` line is added when a
+project is onboarded (v1.1).
 
 ### 5.2 Anthropic's other plugins
 
@@ -289,7 +313,7 @@ Neither is installed on 2026-12-06.
 
 **P11. Two agents of `pr-review-toolkit` as optional review inputs.** Use `silent-failure-hunter` on the
 phase's diff in the review, from v0.5, when the server's socket handlers and subprocesses exist, and
-`pr-test-analyzer` before `test-audit`. As with P7, they are opt-in, and each finding is checked and merged
+`pr-test-analyzer` before `test-audit`. They are opt-in, and each finding is checked and merged
 into the skill's own document; neither agent replaces a step.
 
 **P12. `skill-creator` and `plugin-dev` for the new skills and for v1.** Use `skill-creator` when
@@ -309,8 +333,8 @@ and measure skill changes (G11) with `skill-creator`'s evals.
   answer or the mode the owner chose);
 - that the run monitor's hooks (v0.4) still record every event.
 
-The pipeline's "never" rules are better shipped as hooks of the v1 plugin itself than through `hookify`
-(P8).
+The pipeline's "never" rules are better shipped as hooks of the v1 plugin itself than through `hookify`, which
+the pipeline would then need.
 
 **P15. Fix or remove the `github` plugin.** Its MCP server fails at every start, and the pipeline does not
 use it.
@@ -334,6 +358,7 @@ revision this was a verdict in §4.1 without an id.)
 | 8 | `frontend-design` | The page has one source of design, which the design checks enforce (§3; §4.1, row 18). |
 | 9 | The plugins `code-review`, `code-simplifier`, `code-modernization`, `ralph-loop`, `commit-commands`, `typescript-lsp` and the other language servers, `mcp-tunnels`, `receipts`, `project-artifact`, the output styles, `serena`, the stacks and the message channels | §4.1 gives each one's reason. |
 | 10 | Product Management as a plugin | Its two useful methods are in `spec-from-concept`'s own text (§4.1, row 36). |
+| 11 | P7, a second review: the built-in `/code-review` run inside `review-and-fix-issues` on the phase's diff | Not needed, decided by the owner on 2026-12-06. |
 
 ### 5.4 Done
 
@@ -343,6 +368,8 @@ revision this was a verdict in §4.1 without an id.)
 | 2 | P5 The backlog as decisions | At each version boundary, after a review of the whole tree, each finding no step fixes (LOW, `DEFER → backlog`) goes to the owner as an open record in the decision log: which phase takes it, or none. The `(impact + risk) × (6 − effort)` score is not used. | `.claude/pipeline/guide.md` §Writing a version | 2026-12-06; first used before v1 is written |
 | 3 | P6, its second half: `system-design`'s questions in the guide | The questions asked when a version is written in full (failure and recovery, deploy and undo, state and restart, concurrency, limits, access, contracts, the owner's checks, decisions) | `.claude/pipeline/guide.md` §Writing a version | 2026-12-06 |
 | 4 | P8, for the new features | `design-options` and `spec-from-concept` carry the methods they take from `engineering:architecture`, `engineering:system-design`, `engineering:testing-strategy`, `feature-dev`, Product Management and `skill-creator` in their own text and depend on no plugin | [design-options.md](../specification/features/design-options.md), [spec-from-concept.md](../specification/features/spec-from-concept.md) | 2026-12-06; built in v0.19 and v0.20 |
+| 5 | P8 Anthropic's plugin optional | `optional_skills` in the configuration (`failure: engineering:debug`); `execute-issues` and `owner-trial` run the skill on a failure when the session lists it, check its cause and write it with the plugin's version; the contract and its test | `.claude/pipeline/config.yaml`, CONTRACTS.md, ARCHITECTURE.md, the two skills, `tests/contract/test_pipeline_config.py` | 2026-12-06 |
+| 6 | P9, its first half | The rule that the project's skills come first, also for a request in plain words | `CLAUDE.md` §Delivery workflow | 2026-12-06 |
 
 ### 5.5 Order
 
@@ -354,13 +381,12 @@ revision this was a verdict in §4.1 without an id.)
 | 4 | P4 Rollback | `release-version` | — | Done 2026-12-06 |
 | 5 | P5 The backlog as decisions | `guide.md` §Writing a version | — | Done 2026-12-06 |
 | 6 | P6 `architecture` by hand | The conversation; the decision log (v0.3) | When an open question is decided, until v0.19 | Open; its guide half done 2026-12-06 |
-| 7 | P7 The second review | `review-and-fix-issues` | When the owner wants it; try it on one phase first | Open |
-| 8 | P8 No dependency | The v1 plugin | v1.3 | Open; followed by v0.19 and v0.20 |
-| 9 | P9 Descriptions | The project skills' front matter | If the wrong skill is picked in practice | Open |
-| 10 | P10 `pyright-lsp`, `agent-sdk-dev` | Installed for the project | Now; the verifier after v0.6, v0.7 and v0.11–v0.13 | Open |
-| 11 | P11 `pr-review-toolkit` agents | Inputs to `review-and-fix-issues` and `test-audit` | From v0.3, if the owner wants them; `silent-failure-hunter` from v0.5 | Open |
-| 12 | P12 `skill-creator`, `plugin-dev` | The new skills; the v1 plugin | v0.19 and v0.20; v1.3 | Open |
-| 13 | P13 `claude-security`, `security-guidance` | A review document | Before `v0.7.0` and before v6; `security-guidance` on one phase of v0.5–v0.7 | Open |
-| 14 | P14 The hooks check | Every plugin with hooks | Before any plugin with hooks is enabled | Open |
-| 15 | P15 The `github` plugin | The user's plugins | Now | Open |
-| 16 | P16 `claude-code-setup` | A list for the owner | Now; again when v1.1 is written | Open |
+| 7 | P8 Anthropic's plugin optional | `config.yaml` `optional_skills`; `execute-issues` and `owner-trial` | — ; kept in the v1 plugin (v1.3) | Done 2026-12-06 |
+| 8 | P9 The project's skills first | `CLAUDE.md`; the `description` line of each project skill's `SKILL.md` | The descriptions: now; in a new project at its onboarding (v1.1) | `CLAUDE.md` done 2026-12-06; the descriptions open |
+| 9 | P10 `pyright-lsp`, `agent-sdk-dev` | Installed for the project | Now; the verifier after v0.6, v0.7 and v0.11–v0.13 | Open |
+| 10 | P11 `pr-review-toolkit` agents | Inputs to `review-and-fix-issues` and `test-audit` | From v0.3, if the owner wants them; `silent-failure-hunter` from v0.5 | Open |
+| 11 | P12 `skill-creator`, `plugin-dev` | The new skills; the v1 plugin | v0.19 and v0.20; v1.3 | Open |
+| 12 | P13 `claude-security`, `security-guidance` | A review document | Before `v0.7.0` and before v6; `security-guidance` on one phase of v0.5–v0.7 | Open |
+| 13 | P14 The hooks check | Every plugin with hooks | Before any plugin with hooks is enabled | Open |
+| 14 | P15 The `github` plugin | The user's plugins | Now | Open |
+| 15 | P16 `claude-code-setup` | A list for the owner | Now; again when v1.1 is written | Open |
