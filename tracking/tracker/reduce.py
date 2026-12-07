@@ -52,6 +52,11 @@ ABOUT_THE_GITHUB_ISSUE = frozenset({"issue.uploaded", "issue.closed"})
 #: The issue ends that count it done: merged, or merged and awaiting the owner's checks.
 DONE = frozenset({"ok", "held"})
 
+#: The kinds a `*.start` opens again after their end: a step run again after a stop and a resume, the waves of
+#: an `execute-issues` run again, numbered from 1 again, and an issue run again with the same scope (an
+#: answered question). A phase or a version that has ended is never started again.
+REOPENED = frozenset({"step", "wave", "issue"})
+
 PHASE_ID = re.compile(r"^(v\d+)\.\d+$")
 
 Path = tuple[tuple[str, str], ...]
@@ -292,7 +297,8 @@ class Reducer:
         kind, name = own[-1]
         last = event_type.split(".")[-1] if event_type.count(".") == 1 else ""
         if last == "start":
-            return f"{kind} {name} has already ended" if node is not None and node.ended else ""
+            ended = node is not None and node.ended and kind not in REOPENED
+            return f"{kind} {name} has already ended" if ended else ""
         if last == "end":
             return "" if node is not None and node.open else f"ends {kind} {name}, which is not open"
         if last == "skipped" or event_type == "issue.blocked":
@@ -323,7 +329,7 @@ class Reducer:
 
         if own is not None and last == "start":
             node = self._ensure(own)
-            node.status, node.reason = "running", None
+            node.status, node.reason, node.ended = "running", None, None
             node.started = node.started or ts
             if event_type == "harden.start":
                 node.id = _short(data.get("range", "harden"))
@@ -524,6 +530,7 @@ class Reducer:
         if node is not None:
             node.fork = _short(data["fork"]) if isinstance(data.get("fork"), str) else None
         issue.size, issue.area = str(data["size"]), _short(data["area"])
+        issue.end = None
         issue.starts += 1
         issue.attempts = max(issue.attempts, issue.starts)
 
@@ -597,6 +604,7 @@ class Reducer:
         if issue.end in DONE and node is not None:
             start = parse_ts(node.started)
             duration = self._span(start, moment) - node.held_s if start else 0.0
+            self.completed = [entry for entry in self.completed if entry["issue"] != issue.id]
             self.completed.append(
                 {"issue": issue.id, "phase": scope["phase"], "wave": scope.get("wave"), "ended": ts,
                  "duration_s": _seconds(duration), "attempts": issue.attempts}

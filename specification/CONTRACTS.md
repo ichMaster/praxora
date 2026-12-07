@@ -819,7 +819,11 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
   issue's implementation, validation and commit from its worktree into the orchestrator's log. An event never
   stops a step: both commands exit 0.
 
-**The catalogue.** Every `*.start` has exactly one matching end, skip or abort in the same scope.
+**The catalogue.** Every `*.start` has exactly one matching end, skip or abort in the same scope. A step, a
+wave or an issue may be started again after its end (a step run again after a stop and a resume, its waves
+numbered from 1 again, an issue run again with the same scope): the start opens it again, running, its end and
+reason cleared, and an issue's attempts count each start; a phase or a version that has ended is never started
+again, and such a start is set aside.
 
 | Type | Status | `data` (required) |
 |---|---|---|

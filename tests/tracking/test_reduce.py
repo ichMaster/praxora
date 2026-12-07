@@ -317,6 +317,45 @@ def test_a_line_the_reducer_cannot_apply_is_set_aside_and_the_rest_is_read(run_l
     assert [node["id"] for node in nodes(state["tree"]) if node["kind"] == "step"] == ["execute-issues"]
 
 
+def test_a_step_a_wave_or_an_issue_started_again_after_its_end_runs_again(run_log):
+    wave = {**STEP, "wave": "1"}
+    issue = {**wave, "issue": "PRAX-090"}
+    run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("step.start", STEP)
+    run_log.emit("wave.start", wave, issues=["PRAX-090"])
+    run_log.emit("issue.start", issue, size="M", area="tracking", fork=None)
+    run_log.emit("issue.end", issue, "held", attempts=1)
+    run_log.emit("wave.end", wave, "ok", merged=["PRAX-090"], sent_back=[])
+    run_log.emit("step.end", STEP, "fail")  # a red gate stops the run; the owner resumes it
+    run_log.emit("run.resumed", None, gap_s=600)
+    run_log.emit("step.start", STEP)
+    run_log.emit("wave.start", wave, issues=["PRAX-090"])
+    run_log.emit("issue.start", issue, size="M", area="tracking", fork=None)
+
+    state = reduce(run_log.path.read_text(encoding="utf-8"), run_log.clock.moment)
+    assert state["set_aside"] == 0, state["quarantine"]
+    for kind, node_id in (("step", "execute-issues"), ("wave", "1"), ("issue", "PRAX-090")):
+        [node] = find(state, kind, node_id)
+        assert (node["status"], node["reason"], node["ended"]) == ("running", None, None), kind
+    assert state["kpi"]["issues_done"] == 0, "an issue that runs again is not done"
+    assert find(state, "issue", "PRAX-090")[0]["issue"]["attempts"] == 2
+
+    run_log.emit("issue.end", issue, "ok", attempts=2)
+    run_log.emit("wave.end", wave, "ok", merged=["PRAX-090"], sent_back=[])
+    run_log.emit("step.end", STEP, "ok")
+    state = reduce(run_log.path.read_text(encoding="utf-8"), run_log.clock.moment)
+    assert state["set_aside"] == 0 and find(state, "step", "execute-issues")[0]["status"] == "ok"
+    assert state["kpi"]["issues_done"] == 1
+    assert [entry["issue"] for entry in state["panels"]["velocity"]["issues"]] == ["PRAX-090"]
+
+    run_log.emit("phase.end", PHASE, "ok", tag="v0.9.0")
+    run_log.emit("phase.start", PHASE)
+    state = reduce(run_log.path.read_text(encoding="utf-8"), run_log.clock.moment)
+    assert state["quarantine"][-1]["reason"] == "phase v0.9 has already ended"
+
+
 @pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
 def test_a_line_with_nan_or_infinity_is_set_aside(run_log, constant):
     run_log.start()
