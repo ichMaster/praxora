@@ -1,3 +1,29 @@
+Version 0.4.0 (2026-12-07)
+---------------------------
+- Phase v0.4 Run monitor: tracking/tracker/, the event schema, emit (redaction, one O_APPEND write per line of
+  at most 4096 bytes, never raising), the runs folder tracking/runs/ (gitignored) and the run context with
+  pending, start, resume, new and finish (PRAX-012).
+- The reducer, reconcile (a run's reconcile.md: where the skills' events, the hooks' events and git
+  disagree, never a gate) and the replay command, over six golden runs (PRAX-013).
+- The PostToolUse and SessionEnd hooks, registered in .claude/settings.json beside the project's own: one
+  tool.used per Bash, Write and Edit call, its shape only (PRAX-014).
+- The dashboard on 127.0.0.1:8420: its API, its socket and its page, with the run tree, the ETA range, six
+  panels each with a Table view, History and a Run menu; Host and Origin checked (PRAX-015).
+- The delivery skills write their events through runs.emit; /ship-phase starts, resumes and ends a run
+  through runs.run and asks whether to resume an unfinished run (PRAX-016).
+- tracking/dashboard/start.sh and stop.sh, the log in ~/.praxora/logs/; docs/RUN-MONITOR.md, how to watch
+  and reconcile a phase's run.
+- Code review, 15 findings fixed: a line of the wrong kind, NaN, an over-long line or a bad run id never
+  breaks a reader; a run its session's end closed is offered to resume; a step, wave or issue run again is
+  read; redaction covers an Authorization scheme, secret options, quoted values and keys; an over-long event
+  keeps its required keys; the hook counts only real test runs and reads the log linearly; a replay never
+  takes over a run; /ship-phase reconciles each phase and the whole run itself (D-059). Deferred: the
+  reducer's per-issue walk over every node (cleanup).
+- Decisions: D-058, the v0.4 run is sequential, no HARDEN; D-059, reconcile at every /ship-phase.
+- Format change: tracking/runs/<run-id>/events.jsonl (new in this release).
+- Format change: .claude/pipeline/config.yaml (the runs section).
+- Format change: .claude/settings.json (the PostToolUse and SessionEnd hooks).
+
 Version 0.3.0 (2026-12-07)
 ---------------------------
 - Phase v0.3 Decision log: tracking/decisions/, the append-only log .praxora/decisions.jsonl (one write per
