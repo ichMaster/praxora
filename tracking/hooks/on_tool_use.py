@@ -32,6 +32,9 @@ SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", "\n"}
 #: Programs whose first argument says what they do.
 WITH_SUBCOMMAND = {"git", "gh"}
 
+#: The longest line the hook reads; a longer one is skipped unparsed (the tracker's `MAX_LINE_BYTES`).
+MAX_LINE = 4096
+
 #: The node levels the scope follows, outermost first.
 LEVELS = ("version", "phase", "step", "wave", "issue")
 
@@ -127,17 +130,20 @@ def scope_of(lines: list[str], agent: str | None) -> dict[str, str]:
     issues: dict[str, tuple[dict[str, str], Any]] = {}
     above: dict[str, dict[str, str]] = {}
     for line in lines:
+        if len(line) > MAX_LINE:
+            continue
         try:
             event = json.loads(line)
             event_type, scope = event["type"], event["scope"]
-        except (ValueError, TypeError, KeyError):
+        except Exception:  # noqa: BLE001 - one line never stops the hook
             continue
         if not isinstance(scope, dict) or not isinstance(event_type, str) or event_type.count(".") != 1:
             continue
         family, last = event_type.split(".")
         key = json.dumps(scope, sort_keys=True)
         if family == "issue" and last == "start":
-            issues[key] = (scope, (event.get("data") or {}).get("fork"))
+            data = event.get("data")
+            issues[key] = (scope, data.get("fork") if isinstance(data, dict) else None)
         elif family == "issue" and last in ("end", "blocked"):
             issues.pop(key, None)
         elif family in LEVELS and last == "start":

@@ -137,6 +137,9 @@ def reduce(lines: str | bytes | Iterable[str | bytes], now: datetime) -> dict[st
     return reducer.state(now)
 
 
+#: The reason a line over the line limit is set aside, unparsed.
+TOO_LONG = f"longer than {schema.MAX_LINE_BYTES} bytes"
+
 def empty_state() -> dict[str, Any]:
     """The state when there is no run: every key present, nothing in it."""
     return Reducer().state(datetime(1970, 1, 1, tzinfo=UTC))
@@ -147,6 +150,7 @@ class Reducer:
 
     def __init__(self) -> None:
         self._rest = b""
+        self._overlong = False
         self.seq = 0
         self.set_aside = 0
         self.quarantine: list[dict[str, Any]] = []
@@ -177,20 +181,37 @@ class Reducer:
     def feed(self, chunk: str | bytes) -> None:
         """Read more of the log. Whole lines are applied; a line still without its newline waits."""
         data = chunk.encode("utf-8") if isinstance(chunk, str) else bytes(chunk)
-        *complete, self._rest = (self._rest + data).split(b"\n")
+        if self._overlong:  # the rest of a line already too long: dropped up to its newline
+            end = data.find(b"\n")
+            if end < 0:
+                return
+            self._overlong = False
+            self.seq += 1
+            self._set_aside(TOO_LONG)
+            data = data[end + 1:]
+        *complete, rest = (self._rest + data).split(b"\n")
         for raw in complete:
             self._line(raw)
+        if len(rest) > schema.MAX_LINE_BYTES:
+            self._rest, self._overlong = b"", True
+        else:
+            self._rest = rest
 
     def _line(self, raw: bytes) -> None:
         self.seq += 1
         reason = self._read(raw)
         if reason is not None:
-            self.set_aside += 1
-            if len(self.quarantine) < QUARANTINE_LISTED:
-                self.quarantine.append({"line": self.seq, "reason": _short(reason)})
+            self._set_aside(reason)
+
+    def _set_aside(self, reason: str) -> None:
+        self.set_aside += 1
+        if len(self.quarantine) < QUARANTINE_LISTED:
+            self.quarantine.append({"line": self.seq, "reason": _short(reason)})
 
     def _read(self, raw: bytes) -> str | None:
         """Apply one line; the reason it is set aside, or None when it was applied."""
+        if len(raw) > schema.MAX_LINE_BYTES:
+            return TOO_LONG
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
@@ -199,7 +220,7 @@ class Reducer:
             return "an empty line"
         try:
             event = schema.loads(text)
-        except ValueError:
+        except Exception:  # noqa: BLE001 - a nesting too deep to parse is not JSON either
             return "not JSON"
         problems = schema.validate(event)
         if problems:
@@ -700,7 +721,7 @@ class Reducer:
             "resumes": run.get("resumes"),
             "seq": self.seq,
             "set_aside": self.set_aside,
-            "torn": bool(self._rest.strip()),
+            "torn": bool(self._rest.strip()) or self._overlong,
             "quarantine": [dict(entry) for entry in self.quarantine],
             "elapsed_s": _seconds(self._span(start, end)) if start else 0.0,
             "idle_s": _seconds(self.idle_s),

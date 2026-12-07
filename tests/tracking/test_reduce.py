@@ -325,3 +325,33 @@ def test_a_line_with_nan_or_infinity_is_set_aside(run_log, constant):
     state = reduce(run_log.path.read_text(encoding="utf-8"), golden_now("waves"))
     assert state["set_aside"] == 1 and state["quarantine"][0]["reason"] == "not JSON"
     json.dumps(state, allow_nan=False)  # the state stays JSON a client can read
+
+
+#: A line no writer makes: deeply nested, far over the line limit; `json.loads` raises RecursionError on it.
+NESTED = "[" * 200_000
+
+
+def test_a_line_over_the_limit_is_set_aside_before_it_is_parsed(run_log):
+    run_log.start()
+    run_log.raw(NESTED + "\n")
+    run_log.emit("version.start", {"version": "v0"})
+    state = reduce(run_log.path.read_text(encoding="utf-8"), golden_now("waves"))
+    assert state["set_aside"] == 1 and state["quarantine"] == [{"line": 2, "reason": reducer.TOO_LONG}]
+    assert [node["id"] for node in state["tree"]] == ["v0"], "the lines after it are read"
+
+
+def test_an_unfinished_line_is_dropped_once_it_passes_the_limit(run_log):
+    run_log.start()
+    reader = Reducer()
+    reader.feed(run_log.path.read_bytes())
+    for _ in range(64):  # 64 MiB with no newline, a MiB at a time
+        reader.feed(b"x" * 2**20)
+        assert len(reader._rest) <= schema.MAX_LINE_BYTES, "the reader never holds more than a line"
+    assert reader.state(golden_now("waves"))["torn"]
+    reader.feed(b"xx\n")
+    run_log.emit("version.start", {"version": "v0"})
+    reader.feed(run_log.path.read_bytes().splitlines(keepends=True)[-1])
+    state = reader.state(golden_now("waves"))
+    assert (state["seq"], state["set_aside"], state["torn"]) == (3, 1, False)
+    assert state["quarantine"] == [{"line": 2, "reason": reducer.TOO_LONG}]
+    assert [node["id"] for node in state["tree"]] == ["v0"]

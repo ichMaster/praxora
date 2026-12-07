@@ -111,3 +111,11 @@ def test_reconcile_checks_each_claimed_commit_against_git(run_log, git_repo):
     assert run_git(git_repo.path, "for-each-ref") == refs
     assert run_git(git_repo.path, "status", "--porcelain") == ""
     assert not (git_repo.path / "pwned").exists(), "a claimed value reached git as an option"
+
+
+def test_reconcile_goes_past_a_huge_line(run_log, tmp_path):
+    run_id = run_log.start()
+    run_log.raw("[" * 200_000 + "\n")
+    run_log.emit("tool.used", None, "ok", tool="Bash", kind="tests", program="pytest")
+    report = reconcile.reconcile(run_id, repo=tmp_path)
+    assert report.hook_calls == 1

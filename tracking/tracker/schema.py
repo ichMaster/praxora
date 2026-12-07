@@ -159,6 +159,23 @@ def _has_kind(value: Any, kind: str) -> bool:
     return isinstance(value, (int, float)) and math.isfinite(value) and 0 <= value <= GAP_MAX_S
 
 
+#: The longest line a writer makes, its newline included (CONTRACTS.md §The event log, "Writing"). A reader
+#: sets a longer line aside before it parses it.
+MAX_LINE_BYTES = 4096
+
+
+def parse(line: str | bytes) -> Any:
+    """One line's JSON, or None: a line over `MAX_LINE_BYTES`, or one that is not JSON (`NaN`, `Infinity`
+    and a nesting too deep to parse included). Never raises, so one line never stops a reader."""
+    raw = line.encode("utf-8", "replace") if isinstance(line, str) else line
+    if len(raw) > MAX_LINE_BYTES:
+        return None
+    try:
+        return loads(raw)
+    except Exception:  # noqa: BLE001 - RecursionError too
+        return None
+
+
 def loads(text: str | bytes) -> Any:
     """A line's JSON, as the readers and the emit command take it: `NaN` and `Infinity` are refused, as
     JSON itself refuses them, so no state built from a line holds a value a JSON client cannot read."""

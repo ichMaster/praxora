@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 from tracking.decisions import DecisionLog
-from tracking.tracker import emit, paths, run
+from tracking.tracker import emit, paths, run, schema
 
 #: The moment every run of the tests starts.
 RUN_START = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
@@ -112,8 +112,9 @@ class RunLog:
         return paths.events_path(self.run_id)
 
     def events(self) -> list[dict[str, Any]]:
+        """The run's lines that parse, in order: a torn, malformed or over-long line is left out."""
         lines = self.path.read_text(encoding="utf-8").splitlines()
-        return [json.loads(text) for text in lines if text.strip()]
+        return [event for event in map(schema.parse, lines) if isinstance(event, dict)]
 
     def errors(self) -> str:
         found = paths.errors_path()

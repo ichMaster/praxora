@@ -18,15 +18,18 @@ from pathlib import Path
 
 EMITTER = "hook:on-session-end"
 
+#: The longest line the hook reads; a longer one is skipped unparsed (the tracker's `MAX_LINE_BYTES`).
+MAX_LINE = 4096
+
 
 def owned(lines: list[str], session: str) -> bool:
     """Whether the session `session` wrote into the run: a `tool.used` with its id."""
     for line in lines:
-        if session not in line:
+        if session not in line or len(line) > MAX_LINE:
             continue
         try:
             event = json.loads(line)
-        except ValueError:
+        except Exception:  # noqa: BLE001 - one line never stops the hook
             continue
         if isinstance(event, dict) and event.get("type") == "tool.used":
             data = event.get("data")

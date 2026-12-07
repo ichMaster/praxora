@@ -128,3 +128,15 @@ def test_the_run_command_reports_and_starts_runs(runs_dir):
     assert paths.events_path(run_id).read_text(encoding="utf-8").count("\n") == 2
     assert command("resume") == ""  # used wrongly: it still exits 0, and notes why
     assert "run command refused" in paths.errors_path().read_text(encoding="utf-8")
+
+
+def test_a_huge_or_malformed_line_never_stops_the_run_context(run_log):
+    first = run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    last = run_log.events()[-1]
+    run_log.raw("[" * 200_000 + "\n")
+    run_log.raw(json.dumps(last | {"type": "step.held", "status": "held", "data": "not an object"}) + "\n")
+    info = run.pending()
+    assert info is not None and info.run_id == first and info.open == ["version v0"]
+    second = run.new("/ship-phase v0.9", ["v0.9"], {"tests": 1})
+    assert second != first and paths.current_run_id() == second

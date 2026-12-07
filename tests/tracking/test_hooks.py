@@ -197,3 +197,14 @@ def test_session_end_aborts_only_a_run_left_open(run_log, runs_dir):
     finished = run_log.path.read_bytes()
     hook(SESSION_END, {"session_id": "s-1"})
     assert run_log.path.read_bytes() == finished and run_id != run_log.run_id
+
+
+def test_the_hook_goes_past_a_huge_line_and_a_data_that_is_not_an_object(run_log):
+    issue = open_issue(run_log)
+    last = run_log.events()[-1]
+    run_log.raw("[" * 200_000 + "\n")
+    other = {**issue, "issue": "PRAX-091"}
+    run_log.raw(json.dumps(last | {"type": "issue.start", "scope": other, "data": "not an object"}) + "\n")
+    run_log.emit("issue.end", other, "ok", attempts=1)
+    [event] = recorded(run_log, bash("uv run pytest -q"))
+    assert event["scope"] == issue, "the hook still finds the open issue"

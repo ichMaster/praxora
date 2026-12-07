@@ -12,14 +12,13 @@ shows too. When the replayed run ends, `current` is released as `run.end` releas
 
 from __future__ import annotations
 
-import json
 import sys
 import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from tracking.tracker import emit, paths, run
+from tracking.tracker import emit, paths, run, schema
 from tracking.tracker.reduce import parse_ts
 
 
@@ -62,10 +61,7 @@ def replay(
 
 
 def _parse(raw: bytes) -> dict | None:
-    try:
-        event = json.loads(raw)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return None
+    event = schema.parse(raw)
     return event if isinstance(event, dict) else None
 
 

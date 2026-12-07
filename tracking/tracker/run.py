@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from tracking.tracker import emit, paths, redact
+from tracking.tracker import emit, paths, redact, schema
 
 EMITTER = "skill:ship-phase"
 
@@ -98,13 +98,9 @@ def read_events(run_id: str) -> tuple[list[dict[str, Any]], bool]:
     for text in path.read_text(encoding="utf-8", errors="replace").splitlines():
         if not text.strip():
             continue
-        try:
-            event = json.loads(text)
-        except json.JSONDecodeError:
-            torn = True
-            continue
-        torn = False
-        if isinstance(event, dict):
+        event = schema.parse(text)
+        torn = event is None
+        if event is not None and not schema.validate(event):
             events.append(event)
     return events, torn
 

@@ -797,6 +797,9 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - Credential-shaped values are redacted before the write.
 - A line is JSON as JSON defines it: `NaN` and `Infinity` are refused by the emitter and set aside by the
   readers as `not JSON`.
+- Every reader (the reducer, the run context, `reconcile`, the replay, the hooks) sets aside a line over
+  4096 bytes before it parses it (`longer than 4096 bytes`), and an unfinished line once it passes that
+  size; any error of one line skips that line, never the rest of the log.
 - The emitter never raises, and the hooks always exit 0.
 - The order of the lines is the order of the events. The reader numbers them (`seq`); a writer never
   does.

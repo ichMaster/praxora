@@ -14,7 +14,6 @@ Without a run id it reconciles the active run, else the newest. Git runs in the 
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import subprocess
@@ -134,11 +133,8 @@ def read(run_id: str) -> list[dict[str, Any]]:
         return []
     events = []
     for text in path.read_text(encoding="utf-8", errors="replace").splitlines():
-        try:
-            event = json.loads(text)
-        except json.JSONDecodeError:
-            continue
-        if not schema.validate(event):
+        event = schema.parse(text)
+        if event is not None and not schema.validate(event):
             events.append(event)
     return events
 

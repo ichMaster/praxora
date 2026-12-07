@@ -24,7 +24,7 @@ from typing import Any
 from tracking.tracker import paths, redact, schema
 
 #: A line's budget in bytes, its newline included.
-MAX_LINE_BYTES = 4096
+MAX_LINE_BYTES = schema.MAX_LINE_BYTES
 
 Clock = Callable[[], datetime]
 
