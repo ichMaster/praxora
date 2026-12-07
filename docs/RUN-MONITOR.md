@@ -1,0 +1,120 @@
+# The run monitor in a phase
+
+How to watch a `/ship-phase` run on the dashboard and how to reconcile it afterwards, from v0.5 on. The run
+monitor was built in v0.4 (ROADMAP §v0.4); its contracts are in CONTRACTS.md §The event log, and the
+dashboard's look and the tracker's code are in `tracking/`. Until v0.17 brings the Run panel into Praxora's
+page, the dashboard is the only place a run is shown.
+
+## What writes what
+
+| Part | Command or file | What it does |
+|---|---|---|
+| The run context | `uv run python -m tracking.tracker.run` | `/ship-phase` starts, resumes and ends the run with it. You only use it to close a run by hand (below). |
+| The skills' events | `uv run python -m tracking.tracker.emit` | Each delivery skill appends its events to the active run. |
+| The hooks | `tracking/hooks/on_tool_use.py`, `on_session_end.py` | Registered in `.claude/settings.json`. During an active run, each Bash, Write and Edit call of a Claude Code session in this repository becomes one `tool.used` event. |
+| The dashboard | `uv run python -m tracking.dashboard` | Shows the runs on `http://127.0.0.1:8420`. It reads the runs folder and writes nothing. |
+| Reconcile | `uv run python -m tracking.tracker.reconcile` | Compares the skills' events, the hooks' events and git, and writes `reconcile.md` into the run's folder. |
+| The runs folder | `tracking/runs/` of the main working tree | Holds one folder per run (`run-YYYYMMDD-HHMMSS/events.jsonl`, later `reconcile.md`), the file `current` that names the active run, and `emit-errors.log` when an event was refused. It is gitignored: nothing here is committed. |
+
+Neither the events nor the dashboard ever stop a step: `emit` and `run` always exit 0, and each hook exits 0
+on any input.
+
+## Before the phase
+
+1. Start the dashboard in a terminal of its own, from this repository:
+
+   ```bash
+   uv run python -m tracking.dashboard            # http://127.0.0.1:8420
+   uv run python -m tracking.dashboard --port 8421   # when 8420 is taken
+   ```
+
+   It prints its address and serves until Ctrl-C. It listens on `127.0.0.1` only. It may be started before or
+   after the run, and stopped at any time: the run does not depend on it.
+2. Open `http://127.0.0.1:8420` (or `http://localhost:8420`) in a browser. Any other host name, or a page of
+   another site, gets `403 forbidden_origin`.
+3. Run `/ship-phase vA.B` in Claude Code. At its start it runs `run pending`:
+   1. no unfinished run: it starts a new one, and writes `run.start` and the estimate;
+   2. an unfinished run is active: it asks you to **resume** it or start a **new** one; a new run closes the
+      old one as `run.aborted` and names it in its own `run.start`.
+
+## During the phase
+
+The page follows the active run live, over its socket; with no active run it shows the newest one.
+
+1. **The header:** the elapsed time, **Now** (the deepest running node, e.g.
+   `v0 › v0.5 › execute-issues › wave 1 › PRAX-017`), **Estimated to finish** (a range, from the estimate
+   `/ship-phase` writes at the start and the run's pace so far), and the run's health: what waits for you, and
+   any line of the log set aside or torn. Time between sessions is shown apart and not counted.
+2. **The key figures** and the **Run tree:** the version, the phase, each step, each wave and issue with its
+   fork, and their durations; the node that runs now is bold.
+3. **The six panels:** Burn-down, Velocity, Where the time went, Failure surface (what was sent back, failed,
+   blocked or asked), Tests by phase, Review findings. Each has a **Table** button that shows its data as a
+   table.
+4. **History** lists every run of the runs folder; the **Run** menu at the top shows an earlier run.
+
+Things to know while a run is active:
+
+1. **Every Claude Code session in this repository records into it**, a second one you open included: the hooks
+   are the project's, and they write while `current` names a run. Calls made outside the run's work show in
+   reconcile as test runs charged to no issue.
+2. **Closing the session that runs `/ship-phase` closes the run.** Its `SessionEnd` hook writes `run.aborted`
+   for a run the session wrote into and releases `current`. The next `/ship-phase` then starts a new run; it
+   offers to resume only a run that is still open (a session stopped without its `SessionEnd` hook, for
+   example). Both runs stay in History.
+3. **Do not replay while a real run is active.** The replay command makes its own run the active one.
+4. **A refused event** (bad JSON, an unknown type, a scope the schema does not accept) is not written; its
+   reason goes to `tracking/runs/emit-errors.log`. The step goes on.
+
+## After the phase: reconcile
+
+Run it when `/ship-phase` has ended (the run ends with `run.end` after the release), or at any moment during
+the run for a report so far:
+
+```bash
+uv run python -m tracking.tracker.reconcile                       # the active run, else the newest
+uv run python -m tracking.tracker.reconcile run-20261208-091500   # an earlier run, by its id
+```
+
+It prints the report's path, `tracking/runs/<run-id>/reconcile.md`, and exits 0 whatever it finds: it is a
+report, never a gate. Git is only read, in the main working tree (`--repo <path>` names another).
+
+The report's table counts the lines read and set aside, the tool calls and test runs the hooks saw, the issues
+whose skill reported its tests, and the commits and tags the skills claimed. Then a section for each kind of
+disagreement:
+
+| Section | What it usually means | What to do |
+|---|---|---|
+| The hooks recorded nothing in this run | The hooks were not registered, or the session started before `.claude/settings.json` registered them | Restart the session; check `.claude/settings.json` |
+| Tests the hooks saw that no skill reported | An issue ran its tests, but its skill wrote no `issue.validate.end` | A gap in the skill's events: raise it in the phase's review |
+| Tests a skill reported that the hooks did not see | A skill wrote `issue.validate.end`, but no test run was seen in that issue | The claim is not backed by a run: rerun the gates on the commit, and raise it in the review |
+| Test runs charged to no issue | Tests ran outside any issue: the baseline gates, the owner's trial, the test audit, the review, the release, or another session | Expected in small numbers; many of them inside `execute-issues` point to a scope the hook could not find |
+| Commits a skill claimed that git does not hold | A commit named in `issue.commit`, `issue.merged` or `finding.fixed` is not in git: dropped after a red gate, amended, or a wrong hash | Expected for an issue that was sent back; otherwise check `git log` and raise it in the review |
+| Tags a skill claimed that git does not hold | `release.tagged` names a tag git does not have | Check `git tag` and whether the release was pushed |
+
+A disagreement that points to a defect in a skill or the tracker goes into the phase's review
+(`/review-and-fix-issues vA.B`) as a finding; if the phase is already released, into the bug log of the
+release in use.
+
+## Trying the dashboard without a phase
+
+A golden run replayed into the runs folder plays like a live run, in about two to three minutes:
+
+```bash
+uv run python -m tracking.tracker.replay tests/tracking/golden/runs/waves/events.jsonl
+uv run python -m tracking.tracker.replay <events.jsonl> --speed 60 --max-gap 2   # the defaults
+```
+
+The other golden runs are in `tests/tracking/golden/runs/`: `sequential`, `resumed`, `aborted`,
+`quarantine` and `hostile`. A replayed run ends by itself and releases `current`. Reconcile over it reports the synthetic run's
+commits and tag as missing from git, as it should.
+
+## When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| The dashboard does not start: the address is in use | Another process holds 8420 | `--port N`, or find it with `lsof -nP -iTCP:8420 -sTCP:LISTEN` |
+| The page shows `forbidden_origin` | It was opened under another host name or port | Open the address the command printed |
+| The page shows an earlier run, not the one you expect | No run is active (`current` is missing), so it shows the newest | Expected between phases; the Run menu shows any run |
+| `/ship-phase` asks to resume a run you no longer want | The run was left open | Choose **new**: it closes the old run as aborted |
+| A run stays open with no session behind it | The session stopped without its `SessionEnd` hook | Resume it with the next `/ship-phase`, or close it: `uv run python -m tracking.tracker.run finish --phases 0 --issues 0 --status fail` |
+| The runs folder has grown | Each run is a folder | Delete old run folders by hand, never the one `current` names |

@@ -67,7 +67,8 @@ v0.3, and the run monitor, v0.4), `tests/` (the shared fixtures in `tests/confte
   `uv run python -m tracking.tracker.replay <events.jsonl>` replays a recorded run into a new one.
   The delivery skills write the events through `runs.emit` of `.claude/pipeline/config.yaml`, and
   `/ship-phase` starts, resumes and ends the run through `runs.run`: at its start it asks whether to resume an
-  unfinished run or start a new one. An event never stops a step.
+  unfinished run or start a new one. An event never stops a step. How to watch a phase's run and reconcile it:
+  [docs/RUN-MONITOR.md](docs/RUN-MONITOR.md).
 
 Both copies list the projects in `projects_dir` from `~/.praxora/config.toml`.
 
