@@ -32,6 +32,7 @@ KEYS = {
     "release": {"version_file", "notes_file", "manifest", "lock", "installed"},
     "trial": {"project", "base_branch", "branch", "worktree", "projects_dir", "phases", "start"},
     "runs": {"dir"},
+    "decisions": {"log", "document", "command"},
 }
 
 # The steps that may use a skill of a plugin outside the repository (`optional_skills`, optional), and the
@@ -46,7 +47,7 @@ PHASE_NUMBER = re.compile(r"(?<![\w.])v\d+\.\d+(?:\.\d+)?\b")
 # The guide's sections the skills send the reader to.
 GUIDE_SECTIONS = {
     "Implement", "Writing a version", "Decompose", "Tests", "Test audit", "Security", "Review",
-    "Owner trial", "Release",
+    "Owner trial", "Release", "Decisions",
 }
 
 
@@ -84,6 +85,10 @@ def test_the_values_have_their_shapes():
     assert isinstance(optional, dict), optional
     assert set(optional) <= OPTIONAL_STEPS, f"steps no skill reads: {sorted(set(optional) - OPTIONAL_STEPS)}"
     assert all(re.fullmatch(r"[\w-]+:[\w-]+", skill) for skill in optional.values()), optional
+    decisions = config["decisions"]
+    assert decisions["log"].endswith(".jsonl") and decisions["document"].endswith(".md")
+    module = decisions["command"].split()[-1]
+    assert (ROOT / module.replace(".", "/") / "__main__.py").exists(), f"{module} is no command here"
 
 
 def test_every_path_the_configuration_names_exists():
@@ -116,7 +121,12 @@ def project_values(config: dict) -> list[tuple[str, str, bool]]:
         ("trial.start", config["trial"]["start"]),
         ("release.lock", config["release"]["lock"]),
         ("runs.dir", config["runs"]["dir"]),
+        ("decisions.command", config["decisions"]["command"]),
+        ("decisions.command (module)", config["decisions"]["command"].split()[-1]),
     ]
+    for key in ("log", "document"):
+        path = config["decisions"][key]
+        exact += [(f"decisions.{key}", path), (f"decisions.{key} (file name)", Path(path).name)]
     spec = dict(config["spec"])
     for path in spec.pop("frozen"):
         exact.append(("spec.frozen", path))

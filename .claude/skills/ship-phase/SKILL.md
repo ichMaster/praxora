@@ -138,6 +138,10 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
    - the expected owner pauses: the trials, and the owner steps other issues depend on, which
      `execute-issues` agrees with the owner at its start.
 
+   Then record the plan the owner confirmed with `/decision record` (the guide's **Decisions** section): the
+   question as asked, the options offered, the owner's choice and reason, and a `phase` link for each phase of
+   the plan. It is committed at once, alone, so the run starts on a clean tree.
+
    Then run. Don't re-confirm before each sub-step; pause only for the blockers in the rules below.
 
 **Worked example:** `/ship-phase vA.D,vA.B` on a repo where every phase up to `vA.A.0` is tagged.
@@ -252,7 +256,8 @@ outcome, anything that stopped early and what remains, and what's next.
 - **Pause for the owner** only for their trial and owner-run steps: manual DoD checks are confirmed (or
   waived) by the owner, never assumed. Never touch the trial project's base branch or the installed release.
 - **Pause for real decisions:** an id or tag collision, an overwrite-or-append prompt, a held HARDEN
-  finding, a failure. Routine confirmations run straight through.
+  finding, a failure. Routine confirmations run straight through. What the owner decides at a pause is a
+  record, through `/decision`; an open decision due at a phase stops that phase's `generate-issues`.
 - **Delegate, never duplicate.** This skill sequences `test-plan`, `generate-issues`, `upload-issues`,
   `execute-issues`, `owner-trial`, `test-audit`, `review-and-fix-issues`, `release-version` and
   `harden-findings`, and adds gating; it has no logic of its own.

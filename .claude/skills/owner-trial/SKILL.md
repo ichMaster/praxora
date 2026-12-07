@@ -34,9 +34,10 @@ command; it takes each one from there:
 | the testing document | `vA.B-testing.md` in the folder `spec.implementation` |
 | the testing strategy | `spec.testing` |
 | the issue ids | `issues.prefix`, as `{prefix}-###` |
+| the decisions | the `decision` skill, over `decisions.log` |
 
 The guide (`project.guide`), section **Owner trial**, says where each phase is tried and what is never
-touched.
+touched; section **Decisions**, which answers are records.
 
 ## Usage
 
@@ -118,6 +119,8 @@ document with its title line if it does not exist, and never touch the other sec
 - **Build:** this repository's commit. **Trial project:** its name, the trial branch, the base branch and its
   commit, the worktree path.
 - **One row per check:** `#`, the check, `confirmed`, `failed` or `waived`, and the owner's note.
+- **A waived check** is also a record: `/decision record`, the check as the question, the owner's reason as
+  the rationale, with a `phase` link. It goes into the commit of Step 5.
 
 A **failed** check is not recorded as the end of the trial:
 1. Write its **failure record** under the section's **Failures**, before the fix: the fields of a bug report,
@@ -169,7 +172,8 @@ The trial ends when every check is `confirmed` or `waived`.
    them with their output from before it: anything the build left behind is reported to the owner.
 5. Add the **Cleanup** line to the Owner trial section: worktree removed, branch deleted, the base branch at
    {sha} before and after, and what the checks of item 4 found.
-6. Commit `docs: vA.B owner trial`, with the running model's `Co-Authored-By` trailer, and push.
+6. Commit `docs: vA.B owner trial`, with the decision log and its document when a check was waived, and the
+   running model's `Co-Authored-By` trailer, and push.
 
 ### Step 6: Report
 

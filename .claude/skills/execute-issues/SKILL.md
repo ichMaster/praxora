@@ -32,9 +32,11 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the phases tried on a trial branch | `trial.phases` |
 | the release files | `release.version_file`, `release.notes_file`, `release.manifest` |
 | the optional skill for a failure | `optional_skills.failure`, when it is set and the session lists the skill |
+| the decisions | the `decision` skill, over `decisions.log`; this session only |
 
 The guide (`project.guide`): section **Implement** says how each component is built, **Tests** what every test
-keeps to, **Security** the invariants every issue keeps, and **Owner trial** where each phase is tried.
+keeps to, **Security** the invariants every issue keeps, **Owner trial** where each phase is tried, and
+**Decisions** which answers of the owner are records.
 
 ## Usage
 
@@ -98,8 +100,9 @@ The label is the phase label exactly as it appears on GitHub (`vA.B::phase`). A 
 6. **`ops` issues** (the owner's steps) are never forked. **Agree every dependency on one at the start**,
    before the first wave: for each `ops` issue that another issue depends on, ask the owner whether the
    step is already done (the `ops` issue is then closed as done) or at which point of the plan it will be
-   done. The plan shows it there, and the run waits there only as agreed; nothing is asked mid-run. An
-   `ops` issue that nothing depends on (the trial) waits for Step 3.
+   done. The plan shows it there, and the run waits there only as agreed; nothing is asked mid-run. Each
+   agreement is a record (`/decision record`, with the `ops` issue as an `issue` link), committed at once,
+   alone, before the first wave. An `ops` issue that nothing depends on (the trial) waits for Step 3.
 7. **`--issue`:** only that issue, in this session; its dependencies must be done.
 8. **Resuming:** done issues are excluded, so a re-run resumes where the last one stopped.
 
@@ -149,8 +152,9 @@ not, stop and report it.
 4. If the gates are green, make ONE commit as the rules "Commit" say: `Closes #N` when the issue has no
    Manual (owner) criteria, `Refs #N` when it has. If they are still red after your best effort, commit
    nothing.
-5. Do not push, do not run gh, do not edit the issues file or any report, and do not write outside your
-   worktree, except to append events to the run monitor's log in the orchestrator's tree, when the
+5. Do not push, do not run gh, do not run /decision or write the decision log or its document, do not
+   edit the issues file or any report, and do not write outside your worktree, except to append events to
+   the run monitor's log in the orchestrator's tree, when the
    configuration sets one (runs.dir/<run-id>/events.jsonl).
 6. Reply with: status (committed / failed / question); the worktree path, branch and commit hash; the
    files changed; the gate results; the Manual (owner) checks still to do; the read-only checks you ran;
@@ -178,8 +182,9 @@ Take the reports in table order. For each fork with status `committed`:
    branch (`git worktree remove <path>`, `git branch -D <branch>`). Only a failed fork's worktree is kept
    (Step 4).
 
-A fork with status `question`: ask the owner, then run the issue again in the next wave with the answer
-in its brief. Its dependents wait; the other issues go on.
+A fork with status `question`: ask the owner, record the answer (`/decision record`, with the issue as an
+`issue` link, committed at once, alone), then run the issue again in the next wave with the answer in its
+brief. Its dependents wait; the other issues go on.
 
 #### 2c. Push and close
 
@@ -285,7 +290,8 @@ one numbered checklist, with the commit to try. When `ship-phase` runs this skil
   folder, hands the checklist over, records each answer in the Owner trial section of `{impl}vA.B-testing.md`,
   and removes the worktree with its branch. Never touch the trial project's base branch or the installed
   release.
-- **Recording:** each check is `confirmed by owner`, `waived` or `pending owner`.
+- **Recording:** each check is `confirmed by owner`, `waived` or `pending owner`. A waived check is also a
+  record, `/decision record` with its reason, which goes into the execution report's commit (Step 5).
 - **Confirmed or waived:** close the issue with the summary of 2c.
 - **A check fails:** fix it on the current branch, one commit with gates green
   (`fix(<area>): … (owner trial, {prefix}-###)`), push, and ask again. It gets a failure record (Step 4).
@@ -325,7 +331,8 @@ one numbered checklist, with the commit to try. When `ship-phase` runs this skil
   created. Never `git clean`.
 - **Never** run `git reset --hard` beyond dropping the one commit just picked in 2b.
 - Log the failure, and ask the user whether to go on with the issues that don't depend on the failed one,
-  or stop.
+  or stop. The answer is a record (`/decision record`, with the failed issue as an `issue` link), committed
+  at once, alone.
 
 ### Step 4b: No automatic version bump
 

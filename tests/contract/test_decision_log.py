@@ -56,3 +56,13 @@ def test_only_the_decision_log_writes_its_files():
             text = path.read_text(encoding="utf-8")
             writers += [f"{path.relative_to(ROOT)} names {name}" for name in FILES if name in text]
     assert writers == [], "only tracking/decisions/ writes the decision log and DECISIONS.md"
+
+
+def test_the_fork_brief_forbids_writing_the_decision_log():
+    skills = ROOT / ".claude" / "skills"
+    execute = (skills / "execute-issues" / "SKILL.md").read_text(encoding="utf-8")
+    brief = execute.split("**The fork brief:**", 1)[1].split("```", 2)[1]
+    assert "do not run /decision or write the decision log or its document" in " ".join(brief.split())
+    decision = " ".join((skills / "decision" / "SKILL.md").read_text(encoding="utf-8").split())
+    assert "**Only through the command.** The log and the document are written by `{command}`" in decision
+    assert "**Only the orchestrating session.** A fork never runs this skill." in decision

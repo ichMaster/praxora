@@ -384,8 +384,9 @@ before Praxora can show them; Praxora shows them as an open queue and a history 
   `record`, `supersede`, `list` and `due` (v0.3), and Praxora's server imports it (v0.15). A change it
   refuses writes nothing; `due` exits non-zero while a record is open at the phase, which is how
   `generate-issues` stops.
-- **From the delivery skills (v0.3).** A skill records each question it puts to the owner with the answer,
-  each waived check, each held finding and each owner step agreed at the start of a run. `generate-issues`
+- **From the delivery skills (v0.3).** Through the `decision` skill, a skill records each question it puts
+  to the owner with the answer, each waived check, each held finding and each owner step agreed at the start
+  of a run (the pipeline guide's **Decisions** section lists the steps). `generate-issues`
   does not start a phase while a decision due at it, or before it, is open. Only the orchestrating session
   writes; a fork never does. Who decides: an agent decides only reversible matters inside the approved scope,
   and its choices of implementation stay in its commits; a question for the owner, and any change of scope,
@@ -785,7 +786,9 @@ in [CONTRACTS.md](CONTRACTS.md):
   configuration holds. Its optional `optional_skills` names a skill of a plugin outside the repository that a
   step may use when the session lists it; the pipeline never needs one (decided 2026-12-06). Each skill's
   description names the requests it owns, so a request in plain words reaches it before a plugin's skill
-  (decided 2026-12-07). Pinned by `tests/contract/test_pipeline_config.py`.
+  (decided 2026-12-07). Its `decisions` section names the decision log, its document and its command, which
+  the `decision` skill runs (v0.3), and the guide's **Decisions** section says which steps of the skills are
+  records. Pinned by `tests/contract/test_pipeline_config.py`.
 
 ## Data and state files
 

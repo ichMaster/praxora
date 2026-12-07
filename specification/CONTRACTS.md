@@ -874,10 +874,12 @@ placeholder the skill fills in.
 | `trial.phases` | The phases whose owner checks run on a trial branch: ranges `vA.B-vA.D` and phases `vA.B`, separated by commas. |
 | `trial.start` | How the owner starts the build to try. |
 | `runs.dir` | The run monitor's logs. |
+| `decisions.log`, `.document`, `.command` | The decision log, the document generated from it, and the command that alone writes them, run from the repository's root (§`.praxora/decisions.jsonl`); the `decision` skill runs the command. Its module is a package of the repository. |
 | `optional_skills` | Optional, may be absent. A map from a step to a skill of a plugin outside the repository, `plugin:skill`, that the step may use when the session lists it; the step runs the same without it, and the skill's result is an input the step checks, never a step of its own. The steps: `failure` (`execute-issues` and `owner-trial`: the cause of a failed fork, a red gate after a merge, a failed owner check). |
 
 **The guide's sections:** Implement, Writing a version, Decompose, Tests, Test audit, Security, Review,
-Owner trial, Release; from v0.19 also Design.
+Owner trial, Release, Decisions (v0.3: who decides, and which steps of the skills are records); from v0.19
+also Design.
 
 Every path in `sources` and `shared_files` exists: the commit that adds a source folder or a shared file adds
 it here. Pinned by `tests/contract/test_pipeline_config.py`: the keys and their shapes, the paths, the guide's

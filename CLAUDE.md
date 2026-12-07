@@ -157,6 +157,12 @@ v1 packages the skills as a plugin (ROADMAP §v1).
   - `/test-plan` maps every DoD item to a test or an owner check before the issues;
   - `/owner-trial` runs the owner's trial on a Stoa trial branch in a worktree it creates and removes;
   - `/test-audit` checks the tests before the review.
+- **Decisions** (from v0.3): every decision of the project is a record of `.praxora/decisions.jsonl`, and
+  `specification/DECISIONS.md` is generated from it, never edited by hand. `/decision` opens, answers,
+  records, supersedes and lists them, only through `uv run python -m tracking.decisions`; only the
+  orchestrating session runs it, never a fork. The delivery skills record the owner's answers through it
+  (`.claude/pipeline/guide.md` §Decisions), and `/generate-issues vA.B` does not start while a decision due at
+  `vA.B` or before it is open (`/decision due vA.B`).
 - **The project's skills first** (decided 2026-12-06). For the delivery work — a phase's test plan, issues,
   execution, trial, test audit, review and release, a design question, the specification — use the skills in
   `.claude/skills/`, also when the request is in plain words. A skill of Anthropic's plugins (`engineering:*`

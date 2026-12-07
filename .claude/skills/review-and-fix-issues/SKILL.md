@@ -37,10 +37,11 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the roadmap, the architecture, the contracts document | `spec.roadmap`, `spec.architecture`, `spec.contracts` |
 | the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the version file | `release.version_file` |
+| the decisions | the `decision` skill, over `decisions.log` |
 
 The guide (`project.guide`): section **Review** is the project's checklist, its typical FIX NOW findings, its
 components and its DEFER homes; **Security** the invariants; **Implement** and **Tests** the rules for the
-fixes.
+fixes; **Decisions** which answers of the owner are records.
 
 ## Usage
 
@@ -169,4 +170,6 @@ confirmation.
 - **Never release.** No version bump, no tag.
 - **Never leave work unpushed** (when a remote exists). This skill can stop mid-way, so "the next step will
   push it" is not a safe assumption.
-- **Ask on genuine ambiguity**: an unclear scope, or a borderline fix-now-vs-defer call.
+- **Ask on genuine ambiguity**: an unclear scope, or a borderline fix-now-vs-defer call. The owner's call is a
+  record (`/decision record`, with a `phase` link and the review document as a `document` link); it goes
+  into the commit of the review document.

@@ -25,9 +25,10 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the gates | every command in `gates` |
 | the architecture, the contracts document | `spec.architecture`, `spec.contracts` |
 | the version file | `release.version_file` |
+| the decisions | the `decision` skill, over `decisions.log` |
 
 The guide (`project.guide`): section **Implement** for the fixes, **Tests** for their tests, **Security** for
-the invariants every fix keeps.
+the invariants every fix keeps, **Decisions** which questions are records.
 
 ## Usage
 
@@ -81,12 +82,16 @@ For each finding, in order:
 
 **Escape hatch:** if a fix can't land safely now (it needs a design decision, or would grow into a large
 change), **do not force a half-baked fix**. Leave the finding deferred, record *why* it is held in the
-report, and raise it with the user. Prefer fixing; hold only when a clean landing isn't possible.
+report, and raise it with the user. Prefer fixing; hold only when a clean landing isn't possible. A held
+finding is an open record of the decision its fix needs: `/decision open`, with the options, a recommendation,
+the finding's home as `--due` when it is a phase, and the report as a `document` link. It goes into the
+commit of Step 2.
 
 ### Step 2: Final validation and the optional patch release
 
 1. Re-run the gates once after the sweep. They must be green and deterministic.
-2. Commit the report updates (`docs: harden findings`) and push if a remote exists.
+2. Commit the report updates (`docs: harden findings`), with the decision log and its document when a
+   finding was held, and push if a remote exists.
 3. **Release:** if `--release` was passed, or the user confirms when asked, invoke `/release-version` for
    the patch bump on the latest release. Otherwise recommend the command and stop.
 

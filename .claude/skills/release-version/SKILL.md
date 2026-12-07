@@ -21,8 +21,10 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the roadmap, the execution reports | `spec.roadmap`; `vA.B-execution-report.md` in the folder `spec.implementation` |
 | the bug logs | every `vA.B-bugs.md` in the folder `spec.implementation` |
 | the branch releases are made on | `project.default_branch` |
+| the decisions | the `decision` skill, over `decisions.log` |
 
-The guide (`project.guide`), section **Release**, has the project's own release notes.
+The guide (`project.guide`), section **Release**, has the project's own release notes; section **Decisions**,
+which answers of the owner are records.
 
 ## Usage
 
@@ -59,7 +61,9 @@ that calls it, is that confirmation.
    `A.B.C` tuple; phases release in roadmap order).
 5. **Phase releases** (`A.B.0`): check the phase's execution report has no failed, blocked, remaining or
    `awaiting owner` issues. Its manual DoD checks must be confirmed by the owner. If they aren't, stop and say
-   what is missing; the owner can waive it explicitly, and the waiver goes into the release notes.
+   what is missing; the owner can waive it explicitly, and the waiver goes into the release notes. A waiver
+   is also a record: `/decision record`, the check as the question, the owner's reason as the rationale,
+   with a `phase` link; the log and its document go into the release commit (Step 4).
 
 ### Step 2: Generate the changelog (if not provided)
 
@@ -107,7 +111,8 @@ Touch only files that exist, except the version file and the release notes, whic
 ### Step 4: Commit
 
 Stage only the version files that **exist**: the version file, the release notes, `README.md`, `CLAUDE.md`,
-the roadmap, the build file and its lock file, and the bug logs Step 2 changed. `git add` is fatal on a pathspec that matches nothing:
+the roadmap, the build file and its lock file, the bug logs Step 2 changed, and the decision log and its
+document when Step 1 recorded a waiver. `git add` is fatal on a pathspec that matches nothing:
 
 ```bash
 for f in <the files above>; do
@@ -183,8 +188,8 @@ Released v<version>
   manual DoD confirmed by the owner (or explicitly waived, and noted).
 - **Annotated tags only** (`git tag -a`).
 - **Version metadata only.** This skill touches the version file, the build file and its lock, the release
-  notes, `README.md`, CLAUDE.md's status line, the phase's Status in the roadmap and the fixed bugs' status,
-  never application code.
+  notes, `README.md`, CLAUDE.md's status line, the phase's Status in the roadmap, the fixed bugs' status and,
+  through `/decision`, a waiver's record; never application code.
 - **Confirm the changelog** when it is auto-generated, except under `/ship-phase` or
   `/harden-findings --release`.
 - **Plain-text release notes.**

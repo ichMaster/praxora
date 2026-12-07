@@ -25,9 +25,11 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the frozen folders | `spec.frozen`: never read as a source of truth |
 | the real code | `sources` |
 | the first phase with a test plan | `phases.testing_from` |
+| the decisions | the `decision` skill, over `decisions.log` |
 
 The guide (`project.guide`), section **Decompose**, has the project's own rules for splitting a phase: its
-gate issues, its pure decision logic, its owner-run steps and its fences. Section **Tests** has its test rules.
+gate issues, its pure decision logic, its owner-run steps and its fences. Section **Tests** has its test rules,
+and **Decisions** which answers of the owner are records.
 
 ## Usage
 
@@ -48,6 +50,10 @@ regeneration runs**. Never reset them.
    else, name it and ask. A phase that appears only in a version's outline (a `- vA.B — …` line, not a
    `### vA.B` heading with Goal, Tasks, DoD and Tests) is not written yet: say so and stop. The guide's
    **Writing a version** section says what writing it answers.
+   **Then, before anything else, the decisions due:** run `/decision due vA.B`. While it lists an open
+   decision due at the phase or before it, do not start the phase: show the owner the records, with their
+   options and recommendations, and wait until each is answered (`/decision answer`). An answer that changes
+   the phase's scope is read before the roadmap below.
 2. Read the roadmap §`vA.B`: the phase's **Goal**, description, **Tasks**, **DoD** (including which items are
    **Manual (owner)**) and **Tests**, plus the version heading (`## vA`) it sits under and that version's
    **Out of scope** list.
@@ -244,5 +250,7 @@ read and edit it first.
 - **Dependencies are exact.** They decide which issues run at once; two issues that change the same file
   are never independent.
 - **Honor the DoD.** Together, the issues must satisfy the phase DoD in the roadmap §vA.B.
-- **Ask on ambiguity.** If a task is under-specified, ask before inventing scope.
+- **Ask on ambiguity.** If a task is under-specified, ask before inventing scope. The owner's answer is a
+  record (`/decision record`, with a `phase` link), committed at once, alone.
+- **No phase with an open decision due.** `/decision due vA.B` comes first; the phase waits for its answers.
 - **Don't touch GitHub.** `/upload-issues` does that.

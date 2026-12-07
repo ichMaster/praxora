@@ -317,3 +317,38 @@ Where the owner tries each phase (its Manual (owner) DoD says the same).
   Stoa (DEPLOYMENT.md).
 - From v6.1, when Praxora runs on the Linux box, the owner moves Stable with `praxora-deploy stable v<version>`
   on the box instead of the install command (DEPLOYMENT.md §v6.1).
+
+## Decisions
+
+Who decides, and which steps of the skills are records of the decision log (the `decision` skill; the log, the
+document and the command are `decisions` in the configuration; ARCHITECTURE.md §Decisions, simplified; the
+record in CONTRACTS.md §`.praxora/decisions.jsonl`).
+
+- **Who decides.** An agent decides only reversible matters inside the approved scope, and its choices of
+  implementation stay in its commits, not in the log. A question for the owner, and any change of scope, of a
+  contract or of the order of the phases, is a record, decided by the owner (`--by owner`). A record decided
+  by the agent (`--by agent`) is one the owner left to it in so many words.
+- **The records the skills write**, each through `/decision` at the step that meets it:
+  - `ship-phase`: the plan the owner confirms (the phases, HARDEN, forks or sequential);
+  - `generate-issues`: before anything else, `due vA.B`, and it does not start the phase while a record due at
+    it, or before it, is open; an ambiguity of the phase the owner settles;
+  - `execute-issues`: each owner step agreed at the start, the owner's answer to a fork's question, going on
+    or stopping after a failure, and each waived owner check;
+  - `owner-trial` and `release-version`: each waived check, with its reason;
+  - `review-and-fix-issues`: a fix-now-or-defer call the owner makes;
+  - `harden-findings`: each held finding, as an open record of the decision its fix needs.
+- **A record from a skill:** the question as it was put to the owner, the options offered, the answer as
+  `chosen`, the owner's reason as `rationale` (their words, one or two sentences), and links to the phase,
+  the issue and the document it concerns. A waived check is a record of its own: the check as the question,
+  `waive` among the options, the reason as the rationale.
+- **Not a record:** a routine confirmation the run's plan already covers; an implementation choice; a failure,
+  which is a failure record of the run or a bug in the bug log. From v0.7 a function the owner misses in
+  daily use is an open record: whether to add it, and in which phase.
+- **Only the orchestrating session** runs `/decision`. A fork never writes the log or the document; a question
+  it meets comes back to the orchestrator as its status `question`.
+- **Commits.** The skill that records a decision commits the log and the document with the commit of the step
+  that made it; when that step makes no commit of its own, the two files are committed at once, alone, so the
+  tree stays clean for the next step.
+- **The specification.** A decision the specification states names its id (`D-###`) where it is stated; an
+  open question of VISION.md or of a feature document links to its open record. An answer updates each place
+  that names the id.
