@@ -4,10 +4,10 @@
 #     tracking/dashboard/start.sh [--port N] [--open]
 #
 # It runs `uv run python -m tracking.dashboard --port N` (8420 by default) from the repository's root, waits
-# until it listens on 127.0.0.1, and prints its address. Its output goes to a log in the system's temporary
-# folder. A dashboard already listening on the port is left as it is; a port another process holds is
-# refused. `--open` opens the page in the browser. `PRAXORA_PYTHON` names another Python to run it with (the
-# tests use their own). tracking/dashboard/stop.sh stops it.
+# until it listens on 127.0.0.1, and prints its address. Its output goes to ~/.praxora/logs/, a folder only
+# the owner can open; a log that is a link or another user's file is refused. A dashboard already listening on
+# the port is left as it is; a port another process holds is refused. `--open` opens the page in the browser.
+# `PRAXORA_PYTHON` names another Python to run it with (the tests use their own). stop.sh stops it.
 set -euo pipefail
 
 port=8420
@@ -27,8 +27,8 @@ fi
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 url="http://127.0.0.1:$port"
-temp="${TMPDIR:-/tmp}"
-log="${temp%/}/praxora-run-monitor-$port.log"
+logs="$HOME/.praxora/logs"
+log="$logs/run-monitor-$port.log"
 stop_hint="tracking/dashboard/stop.sh"
 ((port == 8420)) || stop_hint="$stop_hint --port $port"
 
@@ -53,6 +53,12 @@ if [[ -n "$pid" ]]; then
 fi
 
 if [[ -n "${PRAXORA_PYTHON:-}" ]]; then python=("$PRAXORA_PYTHON"); else python=(uv run python); fi
+mkdir -p "$logs"
+chmod 700 "$logs"
+if [[ -L "$log" || (-e "$log" && ! -O "$log") ]]; then
+  echo "start.sh: $log is a link or another user's file; remove it and start again" >&2
+  exit 1
+fi
 cd "$root"
 nohup "${python[@]}" -m tracking.dashboard --port "$port" >"$log" 2>&1 </dev/null &
 starter=$!

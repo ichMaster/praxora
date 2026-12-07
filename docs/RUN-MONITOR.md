@@ -32,8 +32,8 @@ on any input.
       tracking/dashboard/stop.sh                  # stop it (stop.sh --port 8421 for another port)
       ```
 
-      `start.sh` waits until the dashboard listens and prints its address, its PID and its log, a file in the
-      system's temporary folder (`$TMPDIR/praxora-run-monitor-<port>.log`). A dashboard already running on the
+      `start.sh` waits until the dashboard listens and prints its address, its PID and its log,
+      `~/.praxora/logs/run-monitor-<port>.log`, in a folder only you can open. A dashboard already running on the
       port is left as it is. `stop.sh` stops only the dashboard: another process on the port is never stopped,
       and nothing is started on a port another process holds. Both find the process with `lsof`.
    2. **In a terminal of its own**, in the foreground, stopped with Ctrl-C:
@@ -127,7 +127,8 @@ commits and tag as missing from git, as it should.
 | What you see | Why | What to do |
 |---|---|---|
 | The dashboard does not start: the address is in use, or `start.sh` says the port is held by another process | Another process holds 8420 | `--port N`, or find it with `lsof -nP -iTCP:8420 -sTCP:LISTEN` |
-| `start.sh` says the dashboard did not start | It failed at its start | Read the end of its log, which `start.sh` prints, and the whole log at `$TMPDIR/praxora-run-monitor-<port>.log` |
+| `start.sh` says the log is a link or another user's file | Something other than `start.sh` put a file there | Look at it, remove it, and start again |
+| `start.sh` says the dashboard did not start | It failed at its start | Read the end of its log, which `start.sh` prints, and the whole log at `~/.praxora/logs/run-monitor-<port>.log` |
 | `stop.sh` says the dashboard still listens after 5 s | It did not stop on `SIGTERM` | `kill -9 <PID>`, with the PID `stop.sh` prints |
 | The page shows `forbidden_origin` | It was opened under another host name or port | Open the address the command printed |
 | The page shows an earlier run, not the one you expect | No run is active (`current` is missing), so it shows the newest | Expected between phases; the Run menu shows any run |
