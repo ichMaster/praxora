@@ -11,12 +11,16 @@ Standard library only: the emitter runs on the pipeline's path and must not fail
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 from functools import lru_cache
 from pathlib import Path
 
 #: Overrides the runs folder. Set by the tests (`isolated_home`); unset in normal use.
 RUNS_DIR_ENV = "PRAXORA_RUNS_DIR"
+
+#: A run's id, the name of its folder (the schema's `RUN_ID`).
+RUN_ID = re.compile(r"^run-\d{8}-\d{6}$")
 
 #: The runs folder, from the main working tree's root.
 RUNS_FOLDER = Path("tracking") / "runs"
@@ -105,6 +109,7 @@ def current_run_id() -> str | None:
         pointer = current_pointer()
         if not pointer.is_file():
             return None
-        return pointer.read_text(encoding="utf-8").strip() or None
-    except OSError:
+        run_id = pointer.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
         return None
+    return run_id if RUN_ID.match(run_id) else None

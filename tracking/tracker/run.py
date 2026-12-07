@@ -180,7 +180,10 @@ def allocate(moment: datetime) -> tuple[str, datetime]:
 
 
 def resume(run_id: str, *, now: emit.Clock = emit.utc_now) -> int:
-    """Go on with the unfinished run `run_id`: `run.resumed` with the gap since its last event."""
+    """Go on with the unfinished run `run_id`: `run.resumed` with the gap since its last event. Raises
+    ValueError, before anything is written, for an id that names no run of the runs folder with a log."""
+    if not (schema.RUN_ID.match(run_id) and paths.events_path(run_id).is_file()):
+        raise ValueError(f"{run_id!r} names no run with a log in the runs folder")
     info = pending()
     moment = now()
     gap = info.gap_s(moment) if info is not None and info.run_id == run_id else 0

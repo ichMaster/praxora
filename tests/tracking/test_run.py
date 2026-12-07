@@ -8,6 +8,8 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
+
 from tests.tracking.conftest import RUN_START
 from tracking.tracker import paths, run, schema
 from tracking.tracker.reduce import reduce
@@ -140,3 +142,18 @@ def test_a_huge_or_malformed_line_never_stops_the_run_context(run_log):
     assert info is not None and info.run_id == first and info.open == ["version v0"]
     second = run.new("/ship-phase v0.9", ["v0.9"], {"tests": 1})
     assert second != first and paths.current_run_id() == second
+
+
+@pytest.mark.parametrize("bad", ["../outside", "run-20991231-235959", "run-1"])
+def test_resume_refuses_an_id_that_names_no_run(run_log, runs_dir, bad):
+    active = run_log.start()
+    before = sorted(path.name for path in runs_dir.iterdir())
+    with pytest.raises(ValueError, match="names no run"):
+        run.resume(bad)
+    assert paths.current_run_id() == active, "the active run stays active"
+    assert sorted(path.name for path in runs_dir.iterdir()) == before, "no folder and no file was made"
+    assert not (runs_dir.parent / "outside").exists()
+    done = subprocess.run([sys.executable, "-m", "tracking.tracker.run", "resume", bad], capture_output=True,
+                          text=True, cwd=ROOT, check=False)
+    assert (done.returncode, done.stdout) == (0, ""), "the command form exits 0 and prints no gap"
+    assert "names no run" in run_log.errors()

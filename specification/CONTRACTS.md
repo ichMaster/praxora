@@ -357,7 +357,8 @@ versions or phases: its tree is its steps.
 
 - **`runs`:** newest first. `status` is `running` (no `run.end` or `run.aborted` yet), `ok` or `fail`
   (`run.end` with that status, or `run.aborted`). `reason` is `run.aborted`'s reason, or `null`.
-- **`current`:** the id in the folder's `current` file, or `null`.
+- **`current`:** the id in the folder's `current` file, or `null`; a `current` that does not hold a run id
+  (`run-YYYYMMDD-HHMMSS`) names no run, for every reader and writer.
 - **A missing folder** gives `"exists": false` and an empty `runs`.
 
 **`GET /api/runs/{run_id}`:**
@@ -963,7 +964,7 @@ placeholder the skill fills in.
 | `trial.start` | How the owner starts the build to try. |
 | `runs.dir` | The run monitor's logs: the tracker's own folder, `tracking/runs`, of the main working tree (§The event log). |
 | `runs.emit` | The command that appends one event to the active run, `python -m <module>` through uv or not: `<type> --emitter skill:<name> [--scope k=v,…] [--status S] [--data '<JSON object>']`. It always exits 0 and prints nothing; with no active run it writes nothing. |
-| `runs.run` | The run context's command, the same form: `pending` (prints the unfinished run as JSON, or `null`), `start` and `new` (`--command`, `--plan` with the phases separated by commas, `--tests`; print the run's id), `resume <run-id>` (prints the gap in seconds), `finish --phases N --issues N [--status fail]`. It always exits 0. |
+| `runs.run` | The run context's command, the same form: `pending` (prints the unfinished run as JSON, or `null`), `start` and `new` (`--command`, `--plan` with the phases separated by commas, `--tests`; print the run's id), `resume <run-id>` (prints the gap in seconds; an id that names no run with a log is refused, noted, and nothing is printed or written), `finish --phases N --issues N [--status fail]`. It always exits 0. |
 | `decisions.log`, `.document`, `.command` | The decision log, the document generated from it, and the command that alone writes them, run from the repository's root (§`.praxora/decisions.jsonl`); the `decision` skill runs the command. Its module is a package of the repository. |
 | `optional_skills` | Optional, may be absent. A map from a step to a skill of a plugin outside the repository, `plugin:skill`, that the step may use when the session lists it; the step runs the same without it, and the skill's result is an input the step checks, never a step of its own. The steps: `failure` (`execute-issues` and `owner-trial`: the cause of a failed fork, a red gate after a merge, a failed owner check). |
 

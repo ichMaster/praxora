@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import run_git
-from tracking.tracker import paths
+from tracking.tracker import emit, paths, schema
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,3 +37,13 @@ def test_the_override_wins(runs_dir):
     assert paths.runs_root() == runs_dir.resolve()
     run_id = "run-20261207-090000"
     assert paths.events_path(run_id) == runs_dir.resolve() / run_id / "events.jsonl"
+
+
+@pytest.mark.parametrize("held", ["../outside", "run-1", "/etc", "run-20261207-090000/../../x", ""])
+def test_a_current_that_is_not_a_run_id_names_no_run(runs_dir, held):
+    assert paths.RUN_ID.pattern == schema.RUN_ID.pattern, "one form of run id"
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    paths.current_pointer().write_text(held, encoding="utf-8")
+    assert paths.current_run_id() is None
+    assert emit.emit("version.start", emitter="skill:ship-phase", scope={"version": "v0"}) is False
+    assert not (runs_dir.parent / "outside").exists()
