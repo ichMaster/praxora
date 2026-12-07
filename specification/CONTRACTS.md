@@ -799,6 +799,8 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - The order of the lines is the order of the events. The reader numbers them (`seq`); a writer never
   does.
 - A line that fails the schema is quarantined by the reader, never repaired.
+- A writer that follows a stopped session (`run.resume`, `run.new`, the `SessionEnd` hook) first ends a torn
+  last line with its newline, so its own event is a line of its own and the torn one is set aside alone.
 
 **The catalogue.** Every `*.start` has exactly one matching end, skip or abort in the same scope.
 
@@ -834,7 +836,7 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 | `finding.fixed`, `finding.deferred` | ok / skip | `finding`, then `sha` or `home` |
 | `harden.start`, `harden.end`, `harden.skipped` | — / ok, fail / skip | `range` on the start; `fixed` and `held` on the end; `reason` on the skip |
 | `harden.finding.fixed`, `harden.finding.held` | ok / held | `finding`, then `sha` or `reason` |
-| `tool.used` | ok / fail | `tool`, `kind?` (`tests`, `lint`, `commit`, `push` or `other`); written by a hook, its scope best-effort |
+| `tool.used` | ok / fail | `tool`, `kind?` (`tests`, `lint`, `commit`, `push` or `other`); written by a hook with the call's shape (**The hooks**, below), its scope best-effort |
 | `release.tagged`, `release.pushed` | ok | `tag`; `remote` on the push |
 
 **The scope each level needs.**
@@ -854,11 +856,23 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - `wave.*`: those three and `wave`.
 - `issue.*`: those three and `issue`, plus `wave` when `execute-issues` runs in waves.
 
-**The hooks.** `.claude/settings.json` registers two hooks, each a command with a `$CLAUDE_PROJECT_DIR`
-path, never a relative one:
-- `PostToolUse`, with the matcher `Bash|Write|Edit`, runs `tracking/hooks/on_tool_use.py`;
-- `SessionEnd` runs `tracking/hooks/on_session_end.py`, which writes `run.aborted` for a run its session
-  left open.
+**The hooks.** `.claude/settings.json` registers two hooks beside the project's own `protect` and `lint`, each
+the command `python3 -I "$CLAUDE_PROJECT_DIR/<script>"`, never a relative path, with a timeout of a few
+seconds. A hook runs inside the session it watches: it prints nothing and exits 0 on any input, so it never
+blocks a call, and with no active run it writes nothing. The `python3` the harness finds is 3.11 or newer, as
+the tracker needs; with an older one a hook writes nothing, and `reconcile` says the hooks recorded nothing.
+- `PostToolUse`, with the matcher `Bash|Write|Edit`, runs `tracking/hooks/on_tool_use.py`: one `tool.used`
+  per call, `fail` when the call failed or exited non-zero, else `ok`.
+  - Its data is the call's shape, never its text: `tool`; `kind`; for Bash, `program?` (the first command's
+    program, its folder dropped) and `subcommand?` (of `git` and `gh`); for Write and Edit, `file?` (the
+    file's name, its folder dropped); `exit_code?` and `duration_ms?` when the harness gives them; `session?`,
+    the session's id. Never the command line, its arguments or a file's content: a command can carry a key.
+  - Its scope: the open issue whose `fork` is the calling agent's id, else the only open issue, else the
+    latest of the deepest open nodes above the issues; empty when nothing is open.
+- `SessionEnd` runs `tracking/hooks/on_session_end.py`. It writes `run.aborted` (`fail`, its `reason` naming
+  the session's end) for the active run only when the run is still open, a held step and a torn last line
+  included, and the session wrote into it (a `tool.used` with its `session`); a run another session drives
+  is left alone. It ends a torn last line first, and releases `current` after.
 
 `Stop` is not registered: it fires after every response, so it would abort a run that waits for the
 owner.

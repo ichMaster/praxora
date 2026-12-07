@@ -190,3 +190,40 @@ def test_the_reduced_state_has_the_shape_of_the_runs_contract():
     for panel in ("panels", *reduce.PANELS):
         assert f"`{panel}`" in section, f"CONTRACTS.md §Runs does not name {panel}"
     assert tuple(state["panels"]) == reduce.PANELS
+
+
+SETTINGS = ROOT / ".claude" / "settings.json"
+
+#: The monitor's hooks: the event, its matcher (None: the event takes none) and its script.
+MONITOR_HOOKS = (
+    ("PostToolUse", "Bash|Write|Edit", "tracking/hooks/on_tool_use.py"),
+    ("SessionEnd", None, "tracking/hooks/on_session_end.py"),
+)
+
+#: The project's own hooks, which the monitor's are registered beside: the event and the verb.
+PROJECT_HOOKS = (("PreToolUse", "protect"), ("PostToolUse", "lint"))
+
+#: The plugins the owner's trial runs the hooks with (docs/ANTHROPIC-ENGINEERING-SKILLS.md §5.4).
+PLUGINS = ("security-guidance@claude-plugins-official", "claude-security@claude-plugins-official")
+
+
+def test_the_settings_register_the_monitors_hooks_beside_the_projects_own():
+    settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
+    hooks = settings["hooks"]
+    assert not {"Stop", "SubagentStop"} & set(hooks), "a Stop hook would abort a run that waits for the owner"
+    for event, matcher, script in MONITOR_HOOKS:
+        entries = [entry for entry in hooks[event] if any(script in one["command"] for one in entry["hooks"])]
+        assert len(entries) == 1, f"{script} is registered {len(entries)} times on {event}"
+        assert entries[0].get("matcher") == matcher, event
+        [hook] = entries[0]["hooks"]
+        assert hook["type"] == "command" and hook["command"] == f'python3 -I "$CLAUDE_PROJECT_DIR/{script}"'
+        timeout = hook.get("timeout")
+        assert isinstance(timeout, int) and 0 < timeout <= 10, f"{script} has no short timeout"
+        assert (ROOT / script).is_file(), script
+    for event, verb in PROJECT_HOOKS:
+        commands = [hook["command"] for entry in hooks[event] for hook in entry["hooks"]]
+        assert any(command.endswith(f"project_hooks.py\" {verb}") for command in commands), verb
+    every = [hook["command"] for entries in hooks.values() for entry in entries for hook in entry["hooks"]]
+    assert all('"$CLAUDE_PROJECT_DIR/' in command for command in every), "a hook with a relative path"
+    plugins = settings["enabledPlugins"]
+    assert all(plugins.get(name) is True for name in PLUGINS) and all(plugins.values()), plugins

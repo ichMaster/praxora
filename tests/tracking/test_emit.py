@@ -93,6 +93,25 @@ def test_emit_appends_and_never_rewrites(run_log):
     assert after.startswith(before) and after.count(b"\n") == before.count(b"\n") + 2
 
 
+def test_seal_ends_a_torn_last_line_and_nothing_else(run_log, runs_dir):
+    missing, empty = runs_dir / "missing.jsonl", runs_dir / "empty.jsonl"
+    emit.seal(missing)
+    empty.write_bytes(b"")
+    emit.seal(empty)
+    assert not missing.exists() and empty.read_bytes() == b""
+    run_log.start()
+    whole = run_log.path.read_bytes()
+    emit.seal(run_log.path)
+    assert run_log.path.read_bytes() == whole, "a whole last line was changed"
+    run_log.raw('{"v":1,"ts":')
+    emit.seal(run_log.path)
+    emit.seal(run_log.path)
+    assert run_log.path.read_bytes() == whole + b'{"v":1,"ts":\n'
+    run_log.emit("version.start", {"version": "v0"})
+    last = run_log.path.read_text(encoding="utf-8").splitlines()[-1]
+    assert json.loads(last)["type"] == "version.start", "the next event is a line of its own"
+
+
 def command(*args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "tracking.tracker.emit", *args], cwd=ROOT, capture_output=True, text=True,

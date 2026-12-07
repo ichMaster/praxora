@@ -189,8 +189,18 @@ def resume(run_id: str, *, now: emit.Clock = emit.utc_now) -> int:
     moment = now()
     gap = info.gap_s(moment) if info is not None and info.run_id == run_id else 0
     paths.current_pointer().write_text(run_id, encoding="utf-8")
+    seal(run_id)
     emit.emit("run.resumed", emitter=EMITTER, data={"gap_s": gap}, now=lambda: moment)
     return gap
+
+
+def seal(run_id: str) -> None:
+    """End a torn last line of the run's log, which a stopped session may have left, so the next event is a
+    line of its own and the torn one is set aside alone. Never raises."""
+    try:
+        emit.seal(paths.events_path(run_id))
+    except OSError:
+        pass
 
 
 def new(
@@ -204,6 +214,7 @@ def new(
     """A new run in place of the unfinished one, which is closed with `run.aborted` and named in `resumes`."""
     info = pending()
     if info is not None:
+        seal(info.run_id)
         emit.emit(
             "run.aborted", emitter=EMITTER, status="fail", data={"reason": "replaced by a new run"}, now=now
         )

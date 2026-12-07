@@ -126,6 +126,22 @@ def append(path: os.PathLike[str] | str, payload: bytes) -> None:
         os.close(descriptor)
 
 
+def seal(path: os.PathLike[str] | str) -> None:
+    """End a torn last line with its newline, so the next event starts a line of its own. Raises: the
+    caller guards it. A writer that follows a crash calls it first: the torn line is then set aside alone."""
+    try:
+        size = os.path.getsize(path)
+    except FileNotFoundError:
+        return
+    if size == 0:
+        return
+    with open(path, "rb") as log:
+        log.seek(-1, os.SEEK_END)
+        last = log.read(1)
+    if last != b"\n":
+        append(path, b"\n")
+
+
 def note(message: str, now: Clock = utc_now) -> None:
     """Note a lost event in the error log. Best effort: silence here is allowed, a raise is not."""
     try:

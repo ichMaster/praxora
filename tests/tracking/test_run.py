@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 from datetime import timedelta
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from tests.tracking.conftest import RUN_START
 from tracking.tracker import paths, run, schema
+from tracking.tracker.reduce import reduce
 
 ROOT = Path(__file__).resolve().parents[2]
 PHASE = {"version": "v0", "phase": "v0.9"}
@@ -90,6 +92,21 @@ def test_resume_keeps_the_run_and_a_new_run_closes_the_old_one(run_log, runs_dir
     assert closed["type"] == "run.aborted" and closed["status"] == "fail"
     started = [line for line in paths.events_path(second).read_text().splitlines() if line]
     assert len(started) == 1 and f'"resumes":"{first}"' in started[0]
+
+
+def test_resume_and_a_new_run_end_a_torn_last_line_first(run_log, runs_dir):
+    first = run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.raw('{"v":1,"type":"phase.start"')  # the session stopped in the middle of a line
+    run.resume(first, now=run_log.clock)
+    lines = run_log.path.read_text(encoding="utf-8").splitlines()
+    assert lines[-2] == '{"v":1,"type":"phase.start"' and json.loads(lines[-1])["type"] == "run.resumed"
+    run_log.raw('{"v":1,')
+    run.new("/ship-phase v0.9", ["v0.9"], {"tests": 100}, now=run_log.clock, cwd=runs_dir)
+    lines = paths.events_path(first).read_text(encoding="utf-8").splitlines()
+    assert lines[-2] == '{"v":1,' and json.loads(lines[-1])["type"] == "run.aborted"
+    state = reduce(paths.events_path(first).read_text(encoding="utf-8"), run_log.clock.moment)
+    assert (state["set_aside"], state["torn"], state["status"]) == (2, False, "fail")
 
 
 def test_the_run_command_reports_and_starts_runs(runs_dir):
