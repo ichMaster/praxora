@@ -22,6 +22,7 @@ Open questions come first, by id; the decided ones follow, newest first.
 
 | Id | Date | Question | Chosen | By | Rationale | Links |
 |---|---|---|---|---|---|---|
+| D-058 | 2026-12-07 | How does the /ship-phase run of v0.4 go? | sequential, no HARDEN | owner | The owner chose the simple mode, as for v0.1, v0.2 and v0.3. | phase v0.4 |
 | D-049 | 2026-12-07 | Does the server check the Host and Origin headers of /api/* and of each socket, besides the launch token? | check Host and Origin | owner | A second guard that holds even if the launch token leaks; the owner chose the recommended option. | [VISION.md](VISION.md); [ARCHITECTURE.md](ARCHITECTURE.md); phase v0.5 |
 | D-057 | 2026-12-07 | Does the security-guidance plugin stay on, stay on without the review at every stop, or go off? | keep it as it is | owner | The owner chose the recommended option after the measure over v0.3: 0 findings, 0 warnings, about 0.40 USD. | phase v0.3; issue PRAX-010 |
 | D-047 | 2026-12-07 | How does the /ship-phase run of v0.3 go? | sequential, no HARDEN | owner | The owner chose the simple mode, as for v0.1 and v0.2. | phase v0.3 |
