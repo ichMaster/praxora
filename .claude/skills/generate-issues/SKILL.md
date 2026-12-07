@@ -26,6 +26,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the real code | `sources` |
 | the first phase with a test plan | `phases.testing_from` |
 | the decisions | the `decision` skill, over `decisions.log` |
+| `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
 The guide (`project.guide`), section **Decompose**, has the project's own rules for splitting a phase: its
 gate issues, its pure decision logic, its owner-run steps and its fences. Section **Tests** has its test rules,
@@ -237,6 +238,19 @@ which id sources were checked. Suggest the next step:
 
 Do **not** create GitHub issues or commit here. This skill only writes the local file, so the user can
 read and edit it first.
+
+### Events
+
+While a run is active (`ship-phase` starts it), the decomposition is one event in the run monitor's log (the
+contracts document, `spec.contracts`, §The event log). Once the issues file is written:
+
+```
+{emit} phase.decomposed --emitter skill:generate-issues --scope version=vA,phase=vA.B --status ok \
+  --data '{"issues": [{"id": "{prefix}-###", "size": "M", "wave": 1, "title": "…"}, …]}'
+```
+
+One entry per issue of the file: its id, its size, its wave from the **Waves** line, and its title. The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
+goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ## Important Rules
 

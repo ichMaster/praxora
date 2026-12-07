@@ -22,6 +22,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the bug logs | every `vA.B-bugs.md` in the folder `spec.implementation` |
 | the branch releases are made on | `project.default_branch` |
 | the decisions | the `decision` skill, over `decisions.log` |
+| `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
 The guide (`project.guide`), section **Release**, has the project's own release notes; section **Decisions**,
 which answers of the owner are records.
@@ -140,6 +141,8 @@ EOF
 git tag -a v<version> -m "<one-line summary of the release>"
 ```
 
+Write `release.tagged` (§Events).
+
 ### Step 6: Push
 
 If a remote exists, push the branch and then **only the tag just created**, never `--tags` or
@@ -150,7 +153,23 @@ git push
 git push origin "v<version>"
 ```
 
-Without a remote, say that the release is local only.
+Without a remote, say that the release is local only. With one, write `release.pushed` once the tag is
+pushed.
+
+### Events
+
+While a run is active (`ship-phase` starts it), the release is two events in the run monitor's log (the
+contracts document, `spec.contracts`, §The event log):
+
+```
+{emit} release.tagged --emitter skill:release-version --scope <scope> --status ok --data '{"tag": "v<version>"}'
+{emit} release.pushed --emitter skill:release-version --scope <scope> --status ok \
+  --data '{"tag": "v<version>", "remote": "<the remote>"}'
+```
+
+The scope is `version=vA,phase=vA.B` of the release `A.B.C`, with `step=release-version` when `ship-phase`
+runs it as a step. The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
+goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ### Step 7: The installed release
 

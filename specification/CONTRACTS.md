@@ -801,6 +801,12 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - A line that fails the schema is quarantined by the reader, never repaired.
 - A writer that follows a stopped session (`run.resume`, `run.new`, the `SessionEnd` hook) first ends a torn
   last line with its newline, so its own event is a line of its own and the torn one is set aside alone.
+- **Who writes** (v0.4, PRAX-016): the delivery skills, each event with the configured emit command
+  (§The pipeline configuration, `runs.emit`), each skill's events in its **Events** section; `ship-phase`
+  starts, resumes and ends the run with the run context's command (`runs.run`), and asks the owner whether to
+  resume an unfinished run or start a new one, never choosing for them; a fork of `execute-issues` writes its
+  issue's implementation, validation and commit from its worktree into the orchestrator's log. An event never
+  stops a step: both commands exit 0.
 
 **The catalogue.** Every `*.start` has exactly one matching end, skip or abort in the same scope.
 
@@ -945,7 +951,9 @@ placeholder the skill fills in.
 | `trial.projects_dir` | Where the projects folder is set: the TOML `file`, its `key`, and the `default` folder. |
 | `trial.phases` | The phases whose owner checks run on a trial branch: ranges `vA.B-vA.D` and phases `vA.B`, separated by commas. |
 | `trial.start` | How the owner starts the build to try. |
-| `runs.dir` | The run monitor's logs. |
+| `runs.dir` | The run monitor's logs: the tracker's own folder, `tracking/runs`, of the main working tree (§The event log). |
+| `runs.emit` | The command that appends one event to the active run, `python -m <module>` through uv or not: `<type> --emitter skill:<name> [--scope k=v,…] [--status S] [--data '<JSON object>']`. It always exits 0 and prints nothing; with no active run it writes nothing. |
+| `runs.run` | The run context's command, the same form: `pending` (prints the unfinished run as JSON, or `null`), `start` and `new` (`--command`, `--plan` with the phases separated by commas, `--tests`; print the run's id), `resume <run-id>` (prints the gap in seconds), `finish --phases N --issues N [--status fail]`. It always exits 0. |
 | `decisions.log`, `.document`, `.command` | The decision log, the document generated from it, and the command that alone writes them, run from the repository's root (§`.praxora/decisions.jsonl`); the `decision` skill runs the command. Its module is a package of the repository. |
 | `optional_skills` | Optional, may be absent. A map from a step to a skill of a plugin outside the repository, `plugin:skill`, that the step may use when the session lists it; the step runs the same without it, and the skill's result is an input the step checks, never a step of its own. The steps: `failure` (`execute-issues` and `owner-trial`: the cause of a failed fork, a red gate after a merge, a failed owner check). |
 

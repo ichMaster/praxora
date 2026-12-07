@@ -15,6 +15,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from tests.tracking.conftest import GOLDEN, golden_lines, golden_state
 from tracking.tracker import reduce, schema
 
@@ -266,3 +268,86 @@ def test_nothing_in_tracking_imports_from_app():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     listed = {re.split(r"[<>=\[ ]", requirement, maxsplit=1)[0] for requirement in project["dependencies"]}
     assert {"fastapi", "uvicorn", "websockets"} <= listed
+
+
+SKILLS = ROOT / ".claude" / "skills"
+
+#: The events each delivery skill writes through the configured emit command (ROADMAP.md §v0.4; the skills'
+#: Events sections). `ship-phase` writes the run's frame; the run's own start, resume and end go through the
+#: run context's command, which it names as `{run}`.
+EMITS = {
+    "ship-phase": {
+        "run.estimate", "version.start", "version.end", "phase.start", "phase.end", "phase.skipped",
+        "step.start", "step.end", "step.held", "gate.blocked", "harden.skipped",
+    },
+    "generate-issues": {"phase.decomposed"},
+    "upload-issues": {"issue.uploaded"},
+    "execute-issues": {
+        "wave.start", "wave.end", "issue.start", "issue.implement.end", "issue.validate.end", "issue.commit",
+        "issue.merged", "issue.sent_back", "issue.failed", "issue.question", "issue.blocked", "issue.closed",
+        "issue.end",
+    },
+    "review-and-fix-issues": {"finding.raised", "finding.classified", "finding.fixed", "finding.deferred"},
+    "harden-findings": {
+        "harden.start", "harden.end", "harden.skipped", "harden.finding.fixed", "harden.finding.held",
+    },
+    "release-version": {"release.tagged", "release.pushed"},
+}
+
+#: An event type written in a skill: a family of the catalogue, then its name, in backticks.
+NAMED_TYPE = re.compile(r"`((?:" + "|".join(schema.LEVELS) + r")\.[a-z_]+(?:\.[a-z_]+)*)`")
+
+
+def skill_text(name: str) -> str:
+    return (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+
+
+def config_keys(node: Any, prefix: str = "") -> set[str]:
+    """Every dotted key of the pipeline configuration: `release.version_file` names no event."""
+    if not isinstance(node, dict):
+        return set()
+    keys = set()
+    for key, value in node.items():
+        keys |= {prefix + key} | config_keys(value, f"{prefix}{key}.")
+    return keys
+
+
+def test_each_skill_emits_its_events():
+    config = yaml.safe_load((ROOT / ".claude" / "pipeline" / "config.yaml").read_text(encoding="utf-8"))
+    not_events = config_keys(config)
+    for name, types in EMITS.items():
+        text = skill_text(name)
+        assert "`runs.emit`" in text and "{emit}" in text, f"{name} does not read the emit command"
+        assert f"--emitter skill:{name}" in text, f"{name} writes under another emitter"
+        assert re.search(r"always exits? 0", text), f"{name} does not say that an event never stops its step"
+        missing = sorted(event for event in types if f"`{event}`" not in text and event not in text)
+        assert not missing, f"{name} does not write {missing}"
+    named = set()
+    for path in sorted(SKILLS.glob("*/SKILL.md")):
+        named |= set(NAMED_TYPE.findall(path.read_text(encoding="utf-8"))) - not_events
+    assert named, "no skill names an event"
+    unknown = sorted(named - schema.CATALOGUE.keys())
+    assert not unknown, f"the skills name events the catalogue lacks: {unknown}"
+    # The hook writes `tool.used`; the run context's command writes the run's start, resume and end.
+    hooked = {"tool.used", "run.start", "run.resumed", "run.end", "run.aborted"}
+    unwritten = schema.CATALOGUE.keys() - set().union(*EMITS.values()) - hooked
+    assert not unwritten, f"no skill writes {sorted(unwritten)}"
+
+
+def test_ship_phase_asks_to_resume_and_forks_write_to_the_main_log():
+    ship = skill_text("ship-phase")
+    assert "`runs.run`" in ship, "ship-phase reads the run context's command"
+    for said in ("`{run} pending`", "`{run} resume <run-id>`", "`{run} new …`", "`{run} start …`",
+                 "{run} finish", "**resume**", "**new**", "Never choose for them"):
+        assert said in ship, f"ship-phase does not say {said!r}"
+    start = ship.index("**An unfinished run.**")
+    assert start < ship.index("**Confirm the plan once.**") < ship.index("`{run} resume <run-id>`"), (
+        "the unfinished run is found first, the owner chooses at the confirmation, and the run starts after"
+    )
+    execute = skill_text("execute-issues")
+    brief = execute.split("**The fork brief:**", 1)[1].split("```", 2)[1]
+    assert "{emit}" in brief and "--emitter skill:execute-issues" in brief and "{scope}" in brief
+    assert "orchestrator's working tree" in brief and "never to a log of your own" in brief
+    for event in ("issue.implement.end", "issue.validate.end", "issue.commit"):
+        assert event in brief, f"the fork brief does not write {event}"
+    assert "step=execute-issues,wave=k,issue={prefix}-###" in execute, "the fork's scope carries its wave"

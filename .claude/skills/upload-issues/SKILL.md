@@ -18,6 +18,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | `{impl}` | `spec.implementation`, the folder of the per-phase documents |
 | the areas | the keys of `issues.areas`, each with what it covers |
 | the roadmap | `spec.roadmap` |
+| `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
 ## Usage
 
@@ -111,6 +112,8 @@ After each one, show the result and move straight on; don't wait for confirmatio
    ```
 
 4. Record the mapping `{prefix}-###` → `#number` and report `Created {prefix}-### -> #{number}: {title}`.
+   Write its `issue.uploaded` (§Events), and the same for an issue skipped as a duplicate, with its existing
+   number.
 5. For each dependency that is already created, comment:
    `gh issue comment {number} --body "Blocked by #{dep-number} ({prefix}-###)"`.
 
@@ -141,6 +144,20 @@ Write `{impl}vA.B-github-report.md`:
 Commit the issues file (if it isn't committed yet) together with the report as
 `docs: upload vA.B issues to GitHub`, with the running model's `Co-Authored-By` trailer, and push.
 `/execute-issues` needs a clean tree and reads this mapping.
+
+### Events
+
+While a run is active (`ship-phase` starts it), each issue, created or found, is one event in the run
+monitor's log (the contracts document, `spec.contracts`, §The event log):
+
+```
+{emit} issue.uploaded --emitter skill:upload-issues \
+  --scope version=vA,phase=vA.B,step=upload-issues,issue={prefix}-### --status ok \
+  --data '{"issue": "{prefix}-###", "gh_number": N, "url": "<the issue's URL>"}'
+```
+
+The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
+goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ### Step 6: Report to the user
 

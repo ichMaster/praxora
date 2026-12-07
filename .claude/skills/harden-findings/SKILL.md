@@ -26,6 +26,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the architecture, the contracts document | `spec.architecture`, `spec.contracts` |
 | the version file | `release.version_file` |
 | the decisions | the `decision` skill, over `decisions.log` |
+| `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
 The guide (`project.guide`): section **Implement** for the fixes, **Tests** for their tests, **Security** for
 the invariants every fix keeps, **Decisions** which questions are records.
@@ -57,8 +58,8 @@ Examples: `/harden-findings` · `/harden-findings vA` · `/harden-findings vA.B-
    - Exception: a finding homed to a phase that **hasn't been built yet** stays deferred, since its code
      doesn't exist. List it as outstanding.
 4. **Order** the queue HIGH before MEDIUM, then by report.
-5. Show the queue (finding, severity, source report, proposed fix), then proceed. If it is empty, say so and
-   stop.
+5. Show the queue (finding, severity, source report, proposed fix), then proceed and write `harden.start`
+   (§Events). If it is empty, say so, write `harden.skipped`, and stop.
 
 ### Step 1: Fix each finding, gated
 
@@ -79,21 +80,45 @@ For each finding, in order:
    - Add an **"Architecture impact"** note if documented behavior changed; the next reconcile reads it.
    - If the finding was homed to a later phase, note there that it is **already addressed**, so it isn't
      redone.
+6. Write its `harden.finding.fixed`.
 
 **Escape hatch:** if a fix can't land safely now (it needs a design decision, or would grow into a large
 change), **do not force a half-baked fix**. Leave the finding deferred, record *why* it is held in the
 report, and raise it with the user. Prefer fixing; hold only when a clean landing isn't possible. A held
 finding is an open record of the decision its fix needs: `/decision open`, with the options, a recommendation,
 the finding's home as `--due` when it is a phase, and the report as a `document` link. It goes into the
-commit of Step 2.
+commit of Step 2. Write its `harden.finding.held`.
 
 ### Step 2: Final validation and the optional patch release
 
 1. Re-run the gates once after the sweep. They must be green and deterministic.
 2. Commit the report updates (`docs: harden findings`), with the decision log and its document when a
-   finding was held, and push if a remote exists.
+   finding was held, and push if a remote exists. Write `harden.end`: `ok` when the gates are green, else
+   `fail`.
 3. **Release:** if `--release` was passed, or the user confirms when asked, invoke `/release-version` for
    the patch bump on the latest release. Otherwise recommend the command and stop.
+
+### Events
+
+While a run is active (`ship-phase` starts it), the sweep is one node of the run monitor's log, with no scope:
+it covers the run's phase range (the contracts document, `spec.contracts`, §The event log). Each event is one
+call:
+
+```
+{emit} <type> --emitter skill:harden-findings [--status S] --data '<JSON object>'
+```
+
+| When | Event | Status; data |
+|---|---|---|
+| the queue is shown (Step 0) | `harden.start` | `range`: the scope argument, or `all` |
+| the queue is empty (Step 0) | `harden.skipped` | `skip`; `reason` |
+| a fix is committed (Step 1) | `harden.finding.fixed` | `ok`; `finding`, `sha` |
+| a finding is held (Step 1) | `harden.finding.held` | `held`; `finding`, `reason` |
+| the report updates are committed (Step 2) | `harden.end` | `ok` or `fail`; `fixed` and `held`: the counts |
+
+A finding's id is the one its review wrote: `vA.B-N`, the phase of its report and its row in the ranked
+table. The patch release writes its own events (`release-version`). The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
+goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ### Step 3: Report to chat
 

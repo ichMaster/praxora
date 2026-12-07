@@ -7,11 +7,17 @@ file's shape and keep the skills free of the values it holds.
 
 from __future__ import annotations
 
+import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 import yaml
+
+from tests.tracking.conftest import RunLog
+from tracking.tracker import paths
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / ".claude" / "pipeline" / "config.yaml"
@@ -31,7 +37,7 @@ KEYS = {
     "execute": {"forks"},
     "release": {"version_file", "notes_file", "manifest", "lock", "installed"},
     "trial": {"project", "base_branch", "branch", "worktree", "projects_dir", "phases", "start"},
-    "runs": {"dir"},
+    "runs": {"dir", "emit", "run"},
     "decisions": {"log", "document", "command"},
 }
 
@@ -102,6 +108,58 @@ def test_every_path_the_configuration_names_exists():
     assert not missing, f"the configuration names paths that do not exist: {missing}"
 
 
+#: A command of the `runs` section: Python, through uv or not, running one module of the repository.
+MODULE_COMMAND = re.compile(r"(?:uv run )?python3? -m ([a-z_]+(?:\.[a-z_]+)+)")
+
+
+def module_argv(command: str) -> list[str]:
+    """The configured command as this interpreter runs it: the same module, with no uv in between."""
+    match = MODULE_COMMAND.fullmatch(command)
+    assert match, f"{command!r} is not python -m <module>"
+    return [sys.executable, "-m", match.group(1)]
+
+
+def test_the_runs_section_names_the_folder_and_the_emit_command(runs_dir: Path):
+    runs = load()["runs"]
+    folder = Path(runs["dir"])
+    assert not folder.is_absolute() and ".." not in folder.parts, folder
+    for key in ("emit", "run"):
+        module = MODULE_COMMAND.fullmatch(runs[key])
+        assert module, f"runs.{key} is {runs[key]!r}"
+        source = ROOT / (module.group(1).replace(".", "/") + ".py")
+        assert source.exists() and '__name__ == "__main__"' in source.read_text(encoding="utf-8"), source
+
+    def run(command: str, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run([*module_argv(command), *args], cwd=ROOT, capture_output=True, text=True,
+                              timeout=30)
+
+    assert run(runs["run"], "pending").stdout.strip() == "null"
+    started = run(runs["run"], "start", "--command", "/ship-phase vA.B", "--plan", "v0.1", "--tests", "1")
+    run_id = started.stdout.strip()
+    assert started.returncode == 0 and (runs_dir / run_id / "events.jsonl").is_file(), started
+    scope = "version=v0,phase=v0.1"
+    for args in (["version.start", "--scope", "version=v0"], ["phase.start", "--scope", scope],
+                 ["phase.end", "--scope", scope, "--data", "not JSON"], ["no.such.type"]):
+        done = run(runs["emit"], *args, "--emitter", "skill:ship-phase")
+        assert (done.returncode, done.stdout) == (0, ""), done
+    assert run(runs["emit"], "phase.end").returncode == 0, "no emitter: refused, still 0"
+    log = RunLog(runs_dir)
+    log.run_id = run_id
+    assert [event["type"] for event in log.events()] == ["run.start", "version.start", "phase.start"]
+    assert run(runs["run"], "finish", "--phases", "0", "--issues", "0").returncode == 0
+    assert json.loads(run(runs["run"], "pending").stdout) is None and not paths.current_pointer().exists()
+
+
+def test_the_runs_folder_is_the_trackers(monkeypatch: pytest.MonkeyPatch):
+    folder = load()["runs"]["dir"]
+    assert Path(folder) == paths.RUNS_FOLDER, "the skills and the tracker name one folder"
+    monkeypatch.delenv(paths.RUNS_DIR_ENV, raising=False)
+    assert paths.runs_root() == paths.main_tree() / folder
+    ignored = subprocess.run(["git", "check-ignore", "-q", f"{folder}/run-20260101-000000/events.jsonl"],
+                             cwd=ROOT, capture_output=True)
+    assert ignored.returncode == 0, f"{folder} is not gitignored"
+
+
 def project_values(config: dict) -> list[tuple[str, str, bool]]:
     """(what, value, ignore case) for every value of the configuration that a skill must not name."""
     names = [
@@ -122,6 +180,10 @@ def project_values(config: dict) -> list[tuple[str, str, bool]]:
         ("trial.start", config["trial"]["start"]),
         ("release.lock", config["release"]["lock"]),
         ("runs.dir", config["runs"]["dir"]),
+        ("runs.emit", config["runs"]["emit"]),
+        ("runs.emit (module)", config["runs"]["emit"].split()[-1]),
+        ("runs.run", config["runs"]["run"]),
+        ("runs.run (module)", config["runs"]["run"].split()[-1]),
         ("decisions.command", config["decisions"]["command"]),
         ("decisions.command (module)", config["decisions"]["command"].split()[-1]),
     ]

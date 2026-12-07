@@ -26,6 +26,8 @@ command:
 | the phases tried on a trial branch | `trial.phases`, on the trial project `trial.project` |
 | the installed release | `release.installed`: its `name`, the first release that becomes it (`from`) and its `install` command |
 | the fork count | `execute.forks` |
+| `{run}` | `runs.run`: the run context's command (`pending`, `start`, `resume`, `new`, `finish`) |
+| `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
 The guide (`project.guide`), section **Owner trial**, says where each phase is tried.
 
@@ -127,20 +129,31 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
      to run `gh auth login` or `gh repo create`. There is no offline flow.
    - The tree is clean.
    - The gates are green; a gate the configuration doesn't list is `n/a`. Never start on a red suite.
-8. **Flag the owner's work up front.** Every phase's DoD has **Manual (owner)** checks, and some phases have
+8. **An unfinished run.** Run `{run} pending`. It prints `null`, or the run a stopped session left open: its
+   id, its command, its start and last event, its event count, the nodes still open, the step held and whether
+   its last line is torn. When it names a run, the owner chooses at confirmation (item 10) whether to
+   **resume** it or to start a **new** run, which closes the old one as aborted; show them what it printed.
+   Never choose for them.
+9. **Flag the owner's work up front.** Every phase's DoD has **Manual (owner)** checks, and some phases have
    owner-run steps (`ops` issues) that other issues need. Tell the user at confirmation that the run **will
    pause** for them.
-9. **Confirm the plan once.** Show:
+10. **Confirm the plan once.** Show:
    - the ordered phase list, grouped by version;
    - the filled-in phases, any reordering and the skips;
    - whether HARDEN runs;
    - how `execute-issues` runs: in waves of at most N forks, or sequentially;
    - the expected owner pauses: the trials, and the owner steps other issues depend on, which
-     `execute-issues` agrees with the owner at its start.
+     `execute-issues` agrees with the owner at its start;
+   - when item 8 found an unfinished run, the choice: resume it, or start a new run.
 
    Then record the plan the owner confirmed with `/decision record` (the guide's **Decisions** section): the
    question as asked, the options offered, the owner's choice and reason, and a `phase` link for each phase of
    the plan. It is committed at once, alone, so the run starts on a clean tree.
+
+   Then start the run's log (§The run's events): `{run} resume <run-id>` when the owner chose to resume;
+   otherwise `{run} new …` when item 8 found a run and `{run} start …` when it did not, each with
+   `--command "<the command as typed>" --plan <the plan's phases, comma-separated> --tests <the baseline's
+   passing tests>`. It prints the run's id. A new run then writes its `run.estimate`.
 
    Then run. Don't re-confirm before each sub-step; pause only for the blockers in the rules below.
 
@@ -158,10 +171,53 @@ Owner pauses: each phase's Manual (owner) DoD (on a trial branch of the trial pr
 trial.phases)
 ```
 
+### The run's events
+
+The run monitor records the run as it happens, one event per transition, in the log of the run `{run}`
+started. The contracts document (`spec.contracts`, §The event log) gives the catalogue and the scope each
+level needs. Each event is one call:
+
+```
+{emit} <type> --emitter skill:ship-phase --scope <key=value,…> [--status S] [--data '<JSON object>']
+```
+
+- **The scope:** `version` is `vA`, `phase` is `vA.B`, and `step` is the name of the sub-skill the step runs:
+  `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (step 4, on a trial branch
+  or not), `test-audit`, `review-and-fix-issues` or `release-version`.
+- **An event never stops a step.** `{emit}` and `{run}` always exit 0, and with no active run they write
+  nothing. Whatever they print, the step goes on; an event the command refuses is noted in the runs folder.
+- **The sub-skills write their own events** (`phase.decomposed`, `issue.*`, `wave.*`, `finding.*`,
+  `harden.*`, `release.*`), into the same run. This skill writes the frame around them:
+
+| When | Event | Scope | Status; data |
+|---|---|---|---|
+| a new run, once `{run}` has started it | `run.estimate` | none | `source` `roadmap`; `phases`, one `{id, issues_low, issues_high, duration_s}` per phase of the plan; `total`, their sums |
+| before the first phase of a version | `version.start` | `version` | — |
+| before a phase's first step | `phase.start` | `version`, `phase` | — |
+| around each step of Step 1 | `step.start`, then `step.end` | `version`, `phase`, `step` | `ok`, or `fail` when the step failed |
+| while the step waits for the owner: the trial, an owner step, a question | `step.held` | the step's | `held`; `reason`, one line. The step's next event resumes it |
+| a gate red at a hand-off or in a step | `gate.blocked` | the step's | `fail`; `gate` (its name in `gates`), `reason` |
+| a phase of the plan found released when a resumed run reaches it | `phase.skipped` | `version`, `phase` | `skip`; `reason` |
+| after a phase's release | `phase.end` | `version`, `phase` | `ok`; `tag` |
+| after the last phase of a version | `version.end` | `version` | `ok` |
+| with `--no-harden` | `harden.skipped` | none | `skip`; `reason` |
+| at the end, before the overall summary | `{run} finish --phases N --issues N` | none | writes `run.end` `ok`, with the phases released and the issues closed, and releases the active run |
+
+- **The estimate is a prior.** For each phase, `issues_low` and `issues_high` are the count of its issues
+  file when it exists (both the same), else 2 and 5, the usual decomposition (`generate-issues`);
+  `duration_s` is an hour per issue of `issues_high`. The monitor replaces it with the run's own time per
+  issue as issues are done, and each phase's `phase.decomposed` narrows the count.
+- **A resumed run:** a node that `{run} pending` listed as open is not started again. Its next event continues
+  it, and its end closes it.
+- **A stop** (Important Rules): the failed step ends `fail`, after a `gate.blocked` when a gate is red. The run
+  stays open, so the next `/ship-phase` finds it with `{run} pending`, and the owner may resume it.
+
 ### Step 1: For each phase, the steps, gated
 
 Run the phases **strictly in sequence**: phase N+1 starts only after phase N is **released**. Invoke each
-sub-skill through the **Skill tool** and follow its instructions fully.
+sub-skill through the **Skill tool** and follow its instructions fully. Each phase and each step is framed by
+its events (§The run's events): `phase.start` before step 0b, `step.start` and `step.end` around each step,
+`step.held` while the owner tries the build in step 4, and `phase.end` after the release.
 
 0. **RECONCILE.** This happens inside `generate-issues` (its Step 0.5). It reads the real code, the
    earlier execution reports, the earlier code-review docs ("Fixes applied", "Architecture impact") and
@@ -233,10 +289,11 @@ the Skill tool, with the run's phase range.
   `vA.D.1`).
 - **Held findings:** its escape hatch applies, so a fix that can't land cleanly is held with a reason, not
   forced.
-- **With `--no-harden`:** skip it, and list the outstanding HIGH/MEDIUM findings and their homes in the
-  summary.
+- **With `--no-harden`:** skip it, write `harden.skipped`, and list the outstanding HIGH/MEDIUM findings and
+  their homes in the summary.
 
-Then give a short **overall summary**: phases shipped, phases skipped as already released, the HARDEN
+Then end the run's log with `{run} finish`, the phases released and the issues closed (§The run's events), and
+give a short **overall summary**: phases shipped, phases skipped as already released, the HARDEN
 outcome, anything that stopped early and what remains, and what's next.
 
 ## Important Rules
@@ -252,7 +309,10 @@ outcome, anything that stopped early and what remains, and what's next.
   is the opt-out.
 - **Every phase boundary ends pushed and clean.**
 - **Stop on failure; don't paper over it.** A failed sub-skill or a red gate halts the run. Report what
-  completed and what remains. Never release a phase whose gates aren't green.
+  completed and what remains. Never release a phase whose gates aren't green. The run's log stays open, for
+  the owner to resume.
+- **Resume or new is the owner's choice.** When `{run} pending` names an unfinished run, ask; never choose.
+- **Every transition is an event, and no event stops a step** (§The run's events).
 - **Pause for the owner** only for their trial and owner-run steps: manual DoD checks are confirmed (or
   waived) by the owner, never assumed. Never touch the trial project's base branch or the installed release.
 - **Pause for real decisions:** an id or tag collision, an overwrite-or-append prompt, a held HARDEN

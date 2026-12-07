@@ -38,6 +38,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the version file | `release.version_file` |
 | the decisions | the `decision` skill, over `decisions.log` |
+| `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
 The guide (`project.guide`): section **Review** is the project's checklist, its typical FIX NOW findings, its
 components and its DEFER homes; **Security** the invariants; **Implement** and **Tests** the rules for the
@@ -112,7 +113,8 @@ Decide **FIX NOW vs DEFER** honestly:
   `backlog` (no phase owns it) or `cleanup (/simplify)`. Do **not** pull it forward.
 
 Commit the doc as the plan (`docs: vA.B code review`) **and push it** if a remote exists. The review is worth
-keeping even if the fix pass is interrupted.
+keeping even if the fix pass is interrupted. Then write each finding's `finding.raised` and
+`finding.classified` (§Events).
 
 ### Step 3: Implement the FIX NOW items, with tests
 
@@ -123,12 +125,13 @@ For each **FIX NOW** finding, in criticality order:
    race, drive the interleaving explicitly.
 3. **Validate:** the gates green. Commit only passing code.
 4. **Commit** one focused change per finding: `fix(<area>): … (code review #N)`, with the running model's
-   `Co-Authored-By` trailer. **Then push.** Never leave a landed fix unpushed.
+   `Co-Authored-By` trailer. **Then push.** Never leave a landed fix unpushed. Write its `finding.fixed`.
 5. **A contract change** updates the architecture, the contracts document and the pinning test in the
    **same** commit.
 
 If a fix turns out bigger than "fix now" (it touches a contract broadly or needs a design decision),
-**stop and re-classify it as DEFER** in the doc, with the reason, and move on. Don't half-land it.
+**stop and re-classify it as DEFER** in the doc, with the reason, and move on. Don't half-land it. Its
+`finding.classified` is written again, now `defer` with its home.
 
 ### Step 4: Update the SAME document (the result)
 
@@ -144,7 +147,32 @@ Edit the doc **in place**:
   latest release, whichever phase the fixes touch (version `A.B.0` → `/release-version A.B.1`); deferred items
   are carried into their phase.
 
-Commit the update (`docs: vA.B code review — fixes applied`) **and push**.
+Commit the update (`docs: vA.B code review — fixes applied`) **and push**. Then write each deferred finding's
+`finding.deferred`.
+
+### Events
+
+While a run is active (`ship-phase` starts it), each finding of a phase's review is followed in the run
+monitor's log (the contracts document, `spec.contracts`, §The event log). Each event is one call:
+
+```
+{emit} <type> --emitter skill:review-and-fix-issues --scope version=vA,phase=vA.B,step=review-and-fix-issues \
+  [--status S] --data '<JSON object>'
+```
+
+| When | Event | Status; data |
+|---|---|---|
+| the plan is committed (Step 2) | `finding.raised` | `finding`, `severity` (`HIGH`, `MEDIUM` or `LOW`), `title` |
+| right after it | `finding.classified` | `finding`, `disposition` (`fix-now` or `defer`), `home` when deferred |
+| a fix is committed and pushed (Step 3) | `finding.fixed` | `ok`; `finding`, `sha` |
+| the results are committed (Step 4) | `finding.deferred` | `skip`; `finding`, `home` |
+
+- **A finding's id** is `vA.B-N`: the phase and its row in the ranked table. `harden-findings` names it the
+  same way, so the monitor follows it to its end.
+- **Only a phase's review** writes them; a review of a component or of the branch has no phase to write them
+  under.
+- The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
+  goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ### Step 5: Report
 

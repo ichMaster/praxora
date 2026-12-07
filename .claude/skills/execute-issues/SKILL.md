@@ -28,7 +28,8 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the specification | the `spec` paths: the roadmap, the architecture, the vision, the contracts document, the access table, the testing strategy, the UX document, the design handoff |
 | the shared files | `shared_files`: two issues that change one never run in the same wave |
 | the fork count | `execute.forks`, unless `--parallel` or `--sequential` |
-| the run monitor's log | `runs.dir`, when it is set and exists |
+| the run monitor's log | `runs.dir`, in the orchestrator's working tree, which a fork's events reach too |
+| `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 | the phases tried on a trial branch | `trial.phases` |
 | the release files | `release.version_file`, `release.notes_file`, `release.manifest` |
 | the optional skill for a failure | `optional_skills.failure`, when it is set and the session lists the skill |
@@ -120,10 +121,14 @@ Forks:  at most N at once
 
 ### Step 2: Run each wave
 
+Each transition of a wave and of an issue is an event in the run monitor's log (§Events, below).
+
 #### 2a. Start the forks
 
-Print `--- Wave k: {prefix}-###, {prefix}-### ---`. Note the current commit (`git rev-parse HEAD`). Then, **in
-one message**, call the Agent tool once for each issue of the batch, so that they run at the same time:
+Print `--- Wave k: {prefix}-###, {prefix}-### ---` and write `wave.start`. Note the current commit (`git
+rev-parse HEAD`). Then, **in one message**, call the Agent tool once for each issue of the batch, so that they
+run at the same time, and write each issue's `issue.start` with the fork's agent id as the Agent tool returns
+it:
 
 - `subagent_type: "fork"`: the fork starts with this session's full context.
 - `isolation: "worktree"`: the fork works in its own git worktree, made from the current commit, which
@@ -154,14 +159,24 @@ not, stop and report it.
    nothing.
 5. Do not push, do not run gh, do not run /decision or write the decision log or its document, do not
    edit the issues file or any report, and do not write outside your worktree, except to append events to
-   the run monitor's log in the orchestrator's tree, when the
-   configuration sets one (runs.dir/<run-id>/events.jsonl).
-6. Reply with: status (committed / failed / question); the worktree path, branch and commit hash; the
+   the run monitor's log in the orchestrator's tree (step 6).
+6. Write your events with {emit}, run from your worktree: it finds the orchestrator's working tree through
+   git and appends to its log, never to a log of your own. Each is one call,
+   {emit} <type> --emitter skill:execute-issues --scope {scope} --status S --data '<JSON object>':
+   issue.implement.end (ok or fail; files_changed) when the implementation is done; issue.validate.end
+   (ok or fail; attempt {attempt}, pytest {passed, failed, duration_s}, ruff {errors}) after each run of the
+   gates; issue.commit (ok; sha, files) after the commit. The command always exits 0: whatever it prints,
+   go on.
+7. Reply with: status (committed / failed / question); the worktree path, branch and commit hash; the
    files changed; the gate results; the Manual (owner) checks still to do; the read-only checks you ran;
    any place where the code and the architecture disagree. When failed, also: what was expected, what
    happened (the failing test or gate and its message), the steps that reproduce it, and the cause as far
    as you found it.
 ```
+
+In the brief, `{emit}` is the configured command, `{scope}` the issue's scope
+(`version=vA,phase=vA.B,step=execute-issues,wave=k,issue={prefix}-###`) and `{attempt}` its attempt: 1, or 2
+after it was sent back once.
 
 Forks run in the background. Wait until every fork of the batch has reported; never act on a result that
 has not arrived. While they run, change nothing in this working tree.
@@ -181,10 +196,13 @@ Take the reports in table order. For each fork with status `committed`:
 5. **Clean up:** once its commit is on the branch, or once it is sent back, remove the fork's worktree and
    branch (`git worktree remove <path>`, `git branch -D <branch>`). Only a failed fork's worktree is kept
    (Step 4).
+6. **Events:** `issue.merged` once the pick is on the branch with green gates; `issue.sent_back` and
+   `issue.end` `fail` for an issue sent back; `issue.failed` and `issue.end` `fail` for a failed one.
 
 A fork with status `question`: ask the owner, record the answer (`/decision record`, with the issue as an
 `issue` link, committed at once, alone), then run the issue again in the next wave with the answer in its
-brief. Its dependents wait; the other issues go on.
+brief. Its dependents wait; the other issues go on. Write `issue.question` with the question, then `issue.end`
+`skip`; the issue's next run starts with a new `issue.start`.
 
 #### 2c. Push and close
 
@@ -217,6 +235,9 @@ issue merged in this batch:
 - **Manual (owner) checks still to do:** leave the issue open, comment with the pending checklist and log
   it as `awaiting owner`. It counts as done for its dependents: its commit is merged with green gates.
 
+Then write, for each issue closed, `issue.closed` and `issue.end` `ok`; for each one awaiting the owner,
+`issue.end` `held`; and last, `wave.end` with the batch's issues merged and sent back.
+
 #### 2d. Log progress
 
 Print one status line per issue as its fork reports and as it is merged. Add to the execution log: the
@@ -229,7 +250,40 @@ open issue is left but the `ops` issues, the `awaiting owner` ones and the faile
 #### `--sequential` and `--issue`
 
 This session runs each issue itself, in wave order, on the current branch: Implement → Validate → Commit
-→ `git push` → close it as in 2c. There is no fork, no worktree and no cherry-pick.
+→ `git push` → close it as in 2c. There is no fork, no worktree and no cherry-pick. It writes each issue's
+events itself, the fork's included: `issue.start` with `fork` `null`, and no `wave` in the scope and no
+`wave.*` events, since no wave runs at once.
+
+### Events
+
+While a run is active (`ship-phase` starts it), every transition is one event in the run monitor's log. The
+contracts document (`spec.contracts`, §The event log) gives the catalogue. Each event is one call:
+
+```
+{emit} <type> --emitter skill:execute-issues --scope <key=value,…> [--status S] [--data '<JSON object>']
+```
+
+- **The scope:** `version` (`vA`), `phase` (`vA.B`), `step` (`execute-issues`; `owner-trial` for the issues
+  Step 3 closes under `ship-phase`), `issue` (`{prefix}-###`), and `wave` (k, from 1) when the issues run in
+  waves. A `wave.*` event has no `issue`; a blocked issue has no `wave`.
+- **Never a stop.** The command always exits 0, and with no active run it writes nothing. Whatever it prints,
+  the step goes on.
+
+| When | Event | Written by | Status; data |
+|---|---|---|---|
+| a wave or a batch starts (2a) | `wave.start` | this session | `issues`: the ids |
+| a fork starts, or this session starts an issue | `issue.start` | this session | `size`, `area`, `fork`: the agent id, `null` without a fork |
+| the implementation is done | `issue.implement.end` | the fork | `ok` or `fail`; `files_changed` |
+| each run of the gates | `issue.validate.end` | the fork | `ok` or `fail`; `attempt`, `pytest` `{passed, failed, duration_s}` (the tests gate), `ruff` `{errors}` (the lint gate) |
+| the commit | `issue.commit` | the fork | `ok`; `sha`, `files` |
+| the pick is on the branch with green gates (2b) | `issue.merged` | this session | `ok`; `sha` on the branch |
+| a conflict, or a red gate after the pick (2b) | `issue.sent_back`, then `issue.end` | this session | `fail`; `reason` (`conflict` or `red_gate`), `attempt`; then `attempts` |
+| a fork failed, or an issue sent back twice | `issue.failed`, then `issue.end` | this session | `fail`; `attempt`, `reason`; then `attempts` |
+| a fork asked a question | `issue.question`, then `issue.end` | this session | `held`; `question`; then `skip`, `attempts` |
+| a dependency failed | `issue.blocked` | this session | `skip`; `blocked_by` |
+| the issue is closed on GitHub (2c, Step 3) | `issue.closed` | this session | `ok`; `gh_number` |
+| merged and closed, or merged and awaiting the owner | `issue.end` | this session | `ok` or `held`; `attempts` |
+| the batch is merged, pushed and closed (2c) | `wave.end` | this session | `ok`; `merged` and `sent_back`: the ids |
 
 ### The rules for each issue (forks and this session alike)
 
@@ -292,14 +346,15 @@ one numbered checklist, with the commit to try. When `ship-phase` runs this skil
   release.
 - **Recording:** each check is `confirmed by owner`, `waived` or `pending owner`. A waived check is also a
   record, `/decision record` with its reason, which goes into the execution report's commit (Step 5).
-- **Confirmed or waived:** close the issue with the summary of 2c.
+- **Confirmed or waived:** close the issue with the summary of 2c, and write its `issue.closed`.
 - **A check fails:** fix it on the current branch, one commit with gates green
   (`fix(<area>): … (owner trial, {prefix}-###)`), push, and ask again. It gets a failure record (Step 4).
 
 ### Step 4: Handle failures
 
 - **A fork failed:** it committed nothing. Keep its worktree for inspection and name its path in the log.
-  Comment on the GitHub issue with its failure record. Its dependents are `blocked`.
+  Comment on the GitHub issue with its failure record. Its dependents are `blocked`, each with its
+  `issue.blocked` (§Events).
 - **The failure record.** A failed fork, a red gate after a merge (2b) and a failed owner check (Step 3)
   each get one, with the fields of a bug report, so that a failure during a run reads the same as one found
   in use. Start it in the execution log when the failure happens, complete it when the fix lands, and copy
