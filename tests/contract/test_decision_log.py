@@ -15,6 +15,7 @@ from tracking.decisions import check, parse, render
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "tracking" / "decisions"
 FILES = ("decisions.jsonl", "DECISIONS.md")
+HOOK = ROOT / ".claude" / "hooks" / "project_hooks.py"  # names them to refuse a hand edit
 CONFIG = ROOT / ".claude" / "pipeline" / "config.yaml"
 DECISIONS = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))["decisions"]
 DECISION_ID = re.compile(r"\bD-\d{3,}\b")
@@ -70,15 +71,32 @@ def test_the_contracts_example_is_a_valid_record():
     check(json.loads(example.group(1)))
 
 
+WRITES = {"open", "write", "write_text", "write_bytes", "replace", "rename", "unlink"}
+
+
+def calls(path: Path) -> set[str]:
+    """The names of the functions and methods the module at `path` calls."""
+    names = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Call):
+            func = node.func
+            names.add(func.id if isinstance(func, ast.Name) else getattr(func, "attr", ""))
+    return names
+
+
 def test_only_the_decision_log_writes_its_files():
     writers = []
     for folder in ("app", "tracking", ".claude/hooks"):
         for path in sorted((ROOT / folder).rglob("*.py")):
-            if PACKAGE in path.parents:
+            if PACKAGE in path.parents or path == HOOK:
                 continue
             text = path.read_text(encoding="utf-8")
             writers += [f"{path.relative_to(ROOT)} names {name}" for name in FILES if name in text]
     assert writers == [], "only tracking/decisions/ writes the decision log and DECISIONS.md"
+
+
+def test_the_hook_names_the_files_only_to_refuse_an_edit_of_them():
+    assert calls(HOOK) & WRITES == set(), "the protect hook refuses an edit; it never writes a file"
 
 
 def test_the_fork_brief_forbids_writing_the_decision_log():

@@ -1,8 +1,8 @@
 """The project's own hooks: `.claude/hooks/project_hooks.py`, registered in `.claude/settings.json`.
 
-`protect` refuses an edit of the frozen specifications, a design handoff or `uv.lock`; `lint` hands `ruff
-check`'s findings on an edited Python file back to Claude. Each test runs the script as Claude Code does: a
-subprocess with the hook's JSON on stdin, against a temporary repository.
+`protect` refuses an edit of the frozen specifications, a design handoff, `uv.lock` or the decision log and
+`DECISIONS.md`; `lint` hands `ruff check`'s findings on an edited Python file back to Claude. Each test runs
+the script as Claude Code does: a subprocess with the hook's JSON on stdin, against a temporary repository.
 """
 
 from __future__ import annotations
@@ -64,6 +64,8 @@ def repo(tmp_path: Path) -> Path:
         "specification/design/design_handoff_praxora_v0/README.md",
         "specification/design/design_handoff_praxora_v0_18/screens/dark/01-chat.png",
         "uv.lock",
+        ".praxora/decisions.jsonl",
+        "specification/DECISIONS.md",
     ],
 )
 @pytest.mark.parametrize("tool", ["Edit", "Write", "MultiEdit", "NotebookEdit"])
@@ -82,6 +84,9 @@ def test_an_edit_of_a_kept_file_is_refused(repo, relative, tool):
         "pyproject.toml",
         "app/uv.lock",
         "tests/test_x.py",
+        ".praxora/settings.json",
+        "specification/implementation/DECISIONS.md",
+        "tests/tracking/golden/decisions.jsonl",
     ],
 )
 def test_an_edit_of_any_other_file_is_left_alone(repo, relative):
@@ -91,6 +96,7 @@ def test_an_edit_of_any_other_file_is_left_alone(repo, relative):
 def test_the_kept_paths_ignore_case_as_the_macs_file_system_does(repo):
     assert denied(run_hook("protect", edit(repo / "Specification" / "History" / "x.md")))
     assert denied(run_hook("protect", edit(repo / "UV.LOCK")))
+    assert denied(run_hook("protect", edit(repo / "specification" / "decisions.md")))
 
 
 def test_a_path_that_climbs_back_into_the_history_is_refused(repo):
@@ -128,6 +134,13 @@ def test_every_frozen_path_of_the_configuration_is_protected(repo):
     assert frozen
     for folder in frozen:
         assert denied(run_hook("protect", edit(repo / folder / "x.md"))), folder
+
+
+def test_the_decision_log_and_its_document_of_the_configuration_are_protected(repo):
+    decisions = yaml.safe_load(CONFIG.read_text())["decisions"]
+    for key in ("log", "document"):
+        reason = denied(run_hook("protect", edit(repo / decisions[key])))
+        assert reason and "tracking.decisions" in reason, key
 
 
 # ── lint ────────────────────────────────────────────────────────────────────────────────────────────

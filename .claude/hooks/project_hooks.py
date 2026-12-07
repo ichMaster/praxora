@@ -4,9 +4,10 @@
     python3 -I .claude/hooks/project_hooks.py lint      # PostToolUse on Edit, Write, MultiEdit
 
 `protect` refuses an edit of a file the project keeps as it is: the frozen specifications in
-`specification/history/`, a design handoff in `specification/design/design_handoff_*/`, and `uv.lock`, which
-only `uv lock` changes. It refuses; it never approves a call. Bash is not checked: a handoff is unpacked and
-the lock is rewritten through the shell.
+`specification/history/`, a design handoff in `specification/design/design_handoff_*/`, `uv.lock`, which
+only `uv lock` changes, and the decision log `.praxora/decisions.jsonl` with `specification/DECISIONS.md`,
+which only `python -m tracking.decisions` writes. It refuses; it never approves a call. Bash is not checked: a
+handoff is unpacked, the lock is rewritten and the decision log is appended through the shell.
 
 `lint` runs `ruff check` on a Python file right after it is edited and hands the findings back to Claude, so a
 lint error shows at the edit rather than at the gate. It checks only, never formats or fixes.
@@ -30,6 +31,10 @@ HANDOFF = (
     "adoption notes go in specification/design/README.md."
 )
 LOCK = "uv.lock is changed only by `uv lock` (or `uv sync`), never by hand."
+DECISIONS = (
+    "the decision log and DECISIONS.md are written only by `uv run python -m tracking.decisions` "
+    "(the /decision skill), never by hand: a record is answered or superseded, never edited."
+)
 
 LINT_TIMEOUT = 50  # seconds; settings.json gives the hook 60
 
@@ -65,6 +70,8 @@ def protected(relative: str) -> str | None:
         return HANDOFF
     if parts == ("uv.lock",):
         return LOCK
+    if parts in ((".praxora", "decisions.jsonl"), ("specification", "decisions.md")):
+        return DECISIONS
     return None
 
 
