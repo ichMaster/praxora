@@ -154,7 +154,9 @@ not, stop and report it.
    configuration sets one (runs.dir/<run-id>/events.jsonl).
 6. Reply with: status (committed / failed / question); the worktree path, branch and commit hash; the
    files changed; the gate results; the Manual (owner) checks still to do; the read-only checks you ran;
-   any place where the code and the architecture disagree.
+   any place where the code and the architecture disagree. When failed, also: what was expected, what
+   happened (the failing test or gate and its message), the steps that reproduce it, and the cause as far
+   as you found it.
 ```
 
 Forks run in the background. Wait until every fork of the batch has reported; never act on a result that
@@ -170,7 +172,7 @@ Take the reports in table order. For each fork with status `committed`:
    a new fork, on top of the merged result, with the conflict named in its brief.
 3. **Gates on the merged result:** run the gates. If they are red, check that `HEAD` is the commit just
    picked and drop it with `git reset --hard HEAD~1`: the tree was clean before the pick and nothing is
-   pushed yet. Then send the issue back the same way.
+   pushed yet. Then send the issue back the same way, with a failure record (Step 4).
 4. **Twice:** an issue sent back twice is `failed` (Step 4).
 5. **Clean up:** once its commit is on the branch, or once it is sent back, remove the fork's worktree and
    branch (`git worktree remove <path>`, `git branch -D <branch>`). Only a failed fork's worktree is kept
@@ -286,18 +288,38 @@ one numbered checklist, with the commit to try. When `ship-phase` runs this skil
 - **Recording:** each check is `confirmed by owner`, `waived` or `pending owner`.
 - **Confirmed or waived:** close the issue with the summary of 2c.
 - **A check fails:** fix it on the current branch, one commit with gates green
-  (`fix(<area>): … (owner trial, {prefix}-###)`), push, and ask again.
+  (`fix(<area>): … (owner trial, {prefix}-###)`), push, and ask again. It gets a failure record (Step 4).
 
 ### Step 4: Handle failures
 
 - **A fork failed:** it committed nothing. Keep its worktree for inspection and name its path in the log.
-  Comment on the GitHub issue with what failed. Its dependents are `blocked`.
+  Comment on the GitHub issue with its failure record. Its dependents are `blocked`.
+- **The failure record.** A failed fork, a red gate after a merge (2b) and a failed owner check (Step 3)
+  each get one, with the fields of a bug report, so that a failure during a run reads the same as one found
+  in use. Start it in the execution log when the failure happens, complete it when the fix lands, and copy
+  it into the report's Failures section (Step 5):
+
+  ```markdown
+  ### F{n}: {short title}
+  - **Found:** {date}; {the fork of {prefix}-### in wave k | the gates after picking {prefix}-### | owner check N}
+  - **Expected:** {what should have happened}
+  - **Actual:** {what happened: the failing test or gate and its message, or the owner's words}
+  - **Steps:** {the commands, or the owner's steps, that reproduce it}
+  - **Cause:** {the root cause, checked against the code}
+  - **Fix:** {the commit | sent back, then the commit of the run that passed | none: the issue failed, its worktree kept at {path}}
+  - **Test:** {the test that now covers it, by name, or why no test can}
+  ```
+
+  - `F{n}` numbers the phase's failures in the order they happen.
+  - A conflict on a pick is not a failure: the Waves table names it.
+  - An owner check that `/owner-trial` runs is recorded in the Owner trial section of the testing document,
+    in the same fields; the report's Failures section points there instead of copying it.
 - **The cause, with an optional skill.** When `optional_skills.failure` names a skill the session lists (it
   comes from a plugin outside the repository), run it on a failed fork's worktree, or on a red gate after a
   merge (2b). Check the cause it finds against the code, as this session checks its own work, and write it
-  into the issue's comment and the execution log, with the plugin's name and the version its manifest gives.
-  The skill is an input: it decides nothing and writes no document of its own. When the key is missing or the
-  session does not list the skill, skip this; nothing else changes.
+  into the record's **Cause**, with the plugin's name and the version its manifest gives. The skill is an
+  input: it decides nothing and writes no document of its own. When the key is missing or the session does
+  not list the skill, skip this; nothing else changes.
 - **This session failed** (`--sequential`, `--issue`, or a fix in Step 3): do not commit broken code.
   Revert with `git checkout -- .` for tracked files, and delete **by name** the new files this issue
   created. Never `git clean`.
@@ -353,6 +375,11 @@ Write `{impl}vA.B-execution-report.md`:
 **Status:** completed · **Wave:** 1 · **Commit:** a1b2c3d · **GitHub:** #5
 **Gates:** [x] {each gate} (on the merged result)
 **Manual (owner):** {each check: confirmed by owner / waived / pending owner}
+**Failures:** {F{n}, …, or none}
+
+## Failures
+
+{each failure record of Step 4, in order; or "none"}
 
 ## Next Steps
 {remaining, blocked or awaiting-owner issues, their dependencies, any kept worktree, and whether the phase is

@@ -322,7 +322,10 @@ checklist includes the design report (§The design checks), and the owner looks 
 the handoff.
 
 A check that fails is fixed on Praxora's branch (`fix(<area>): … (owner trial, PRAX-###)`) and asked again.
-Stable is never touched by a trial.
+Its **failure record** goes into the Owner trial section with the fields of a bug of the bug log (ARCHITECTURE.md
+§Testing and CI): what was expected, what happened, the steps that reproduce it, the cause, the fix and the
+test that now covers it. `execute-issues` writes the same record for a failed fork or a red gate after a merge,
+in the execution report. Stable is never touched by a trial.
 
 ## The per-phase testing document
 
@@ -368,6 +371,18 @@ _Written by `owner-trial` on {date}._
 | # | Check | Result | Note |
 |---|-------|--------|------|
 | 1 | The window opens on the project list | confirmed | |
+| 2 | Closing the window stops the server | confirmed | failed first (F1), fixed in a1b2c3d |
+
+**Failures:** none, or one record per failed check:
+
+### F1: The server keeps running after the window closes
+- **Found:** {date}; trial check 2
+- **Expected:** closing the window stops the server, the session and the terminals
+- **Actual:** the port stayed open; the owner saw `praxora` in the process list
+- **Steps:** start Dev, open the trial worktree, close the window, run `lsof -nP -iTCP -sTCP:LISTEN`
+- **Cause:** {the root cause, checked against the code}
+- **Fix:** a1b2c3d
+- **Test:** `tests/test_main.py::test_closing_the_window_stops_the_server`
 
 - **Cleanup:** worktree removed, branch deleted; {base branch} at {sha} before and after; no process or port
   left behind (or what was found).

@@ -982,6 +982,9 @@ the fakes, the fixtures, the owner's trial, the per-phase testing document and t
     or the configuration is a bug too, in the bug log of the latest release, found `in the pipeline`. Its fix
     is the change to the skill, the guide or the configuration, with a test where one can pin it (the pipeline
     configuration's contract test); its block says what the run did, from the run's event log from v0.4.
+  - **Failures inside a run** that the phase's own code caused are not bugs: a failed fork, a red gate after a
+    merge or a failed owner check is a failure record with the same fields (expected, actual, steps, cause, fix, the test that covers it), in
+    the phase's execution report or in the Owner trial section of its testing document (decided 2026-12-07).
 - **Gaps.** A function the owner misses in daily use is not a bug: it is an open record in the decision log
   (§Decisions), whether to add it and in which phase. A gap decided in is written into that phase's Tasks in
   the roadmap in the same change.

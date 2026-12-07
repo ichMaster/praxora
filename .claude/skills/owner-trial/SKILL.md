@@ -120,15 +120,31 @@ document with its title line if it does not exist, and never touch the other sec
 - **One row per check:** `#`, the check, `confirmed`, `failed` or `waived`, and the owner's note.
 
 A **failed** check is not recorded as the end of the trial:
-1. The orchestrator fixes it on this repository's branch (`fix(<area>): … (owner trial, {prefix}-###)`, gates
+1. Write its **failure record** under the section's **Failures**, before the fix: the fields of a bug report,
+   so that a failure in a trial reads the same as one found in use.
+2. The orchestrator fixes it on this repository's branch (`fix(<area>): … (owner trial, {prefix}-###)`, gates
    green, pushed).
-2. The owner tries again in the same worktree, after restarting the build.
-3. The row is updated, and its note keeps the failure and names the fix commit.
+3. The owner tries again in the same worktree, after restarting the build.
+4. The row is updated: its note keeps the failure and names the record (`F{n}`) and the fix commit, and the
+   record gets its **Fix** and **Test**.
+
+```markdown
+### F{n}: {short title}
+- **Found:** {date}; trial check N
+- **Expected:** {what the check says should happen}
+- **Actual:** {what happened, in the owner's words}
+- **Steps:** {the owner's steps in the build that reproduce it}
+- **Cause:** {the root cause, checked against the code}
+- **Fix:** {the commit}
+- **Test:** {the automated test that now covers it, by name, or why only the owner's check can}
+```
+
+`F{n}` numbers the trial's failures in order. A check that fails again after its fix gets a new record.
 
 **The cause, with an optional skill.** When `optional_skills.failure` names a skill the session lists (it comes
 from a plugin outside the repository), run it on the failed check before the fix. Check the cause it finds
-against the code, and write it into the row's note next to the fix commit, with the plugin's name and the
-version its manifest gives. Without the key or the skill, the note names the failure and the fix as before.
+against the code, and write it into the record's **Cause**, with the plugin's name and the version its
+manifest gives. Without the key or the skill, the record's **Cause** is the one found by reading the code.
 
 The trial ends when every check is `confirmed` or `waived`.
 
@@ -159,7 +175,7 @@ The trial ends when every check is `confirmed` or `waived`.
 
 Report:
 - each check and its result;
-- the fix commits made during the trial;
+- the failure records, with their fix commits and tests;
 - the cleanup's verification.
 
 Under `/ship-phase`, continue with closing the issues and the execution report (`execute-issues` Steps 3
