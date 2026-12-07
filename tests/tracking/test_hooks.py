@@ -156,6 +156,26 @@ def test_the_hook_records_the_shape_of_a_call_never_its_text(run_log, command, e
     assert "command" not in event["data"]
 
 
+def test_the_scope_lookup_parses_no_tool_call(monkeypatch):
+    from tracking.hooks import on_tool_use
+
+    issue = {**WAVE, "issue": "PRAX-100"}
+    start = json.dumps({"v": 1, "type": "issue.start", "scope": issue, "data": {"fork": None}},
+                       separators=(",", ":"))
+    call = json.dumps({"v": 1, "type": "tool.used", "scope": issue, "data": {"tool": "Bash"}},
+                      separators=(",", ":"))
+    parsed: list[str] = []
+    real = json.loads
+
+    def counted(text: str, *rest: Any, **options: Any) -> Any:
+        parsed.append(text)
+        return real(text, *rest, **options)
+
+    monkeypatch.setattr(json, "loads", counted)
+    assert on_tool_use.scope_of([start, *[call] * 5000], None) == issue
+    assert parsed == [start], "a tool.used line was parsed"
+
+
 def test_a_file_is_recorded_by_its_name_never_its_content(run_log):
     open_issue(run_log)
     notes = "/Users/someone/private/notes.md"

@@ -46,6 +46,10 @@ PYTHON = re.compile(r"python[0-9.]*")
 #: The longest line the hook reads; a longer one is skipped unparsed (the tracker's `MAX_LINE_BYTES`).
 MAX_LINE = 4096
 
+#: The mark of a `tool.used` line as the emitter writes it: such a line never changes the scope, so it is
+#: skipped before it is parsed, and the lookup stays linear in the run's other events.
+TOOL_USED = '"type":"tool.used"'
+
 #: The node levels the scope follows, outermost first.
 LEVELS = ("version", "phase", "step", "wave", "issue")
 
@@ -170,7 +174,7 @@ def scope_of(lines: list[str], agent: str | None) -> dict[str, str]:
     issues: dict[str, tuple[dict[str, str], Any]] = {}
     above: dict[str, dict[str, str]] = {}
     for line in lines:
-        if len(line) > MAX_LINE:
+        if len(line) > MAX_LINE or TOOL_USED in line:
             continue
         try:
             event = json.loads(line)
