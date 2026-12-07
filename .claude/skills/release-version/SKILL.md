@@ -1,6 +1,6 @@
 ---
 name: release-version
-description: Bump the project version (roadmap phase vA.B -> A.B.0, post-release fix -> A.B.C), update the version file, the build file and its lock, the release notes, the CLAUDE.md status line and the phase's roadmap Status, commit, create an annotated tag and push. From the configured release on, the tag is the owner's installed release; moving it is the owner's step. Files and commands come from .claude/pipeline/config.yaml.
+description: Bump the project version (roadmap phase vA.B -> A.B.0, post-release fix -> A.B.C), update the version file, the build file and its lock, the release notes, the CLAUDE.md status line and the phase's roadmap Status, commit, create an annotated tag and push. From the configured release on, the tag is the owner's installed release; moving it is the owner's step. Files and commands come from .claude/pipeline/config.yaml. Use it for requests such as "release vA.B", "cut A.B.0", "make a patch release", "bump the version and tag it".
 ---
 
 # Skill: Release Version

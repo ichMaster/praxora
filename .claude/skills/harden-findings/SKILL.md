@@ -1,6 +1,6 @@
 ---
 name: harden-findings
-description: Sweep the code-review reports in the implementation folder for still-unfixed HIGH/MEDIUM findings, fix each with a regression test, update the reports in place, and (opt-in) ship the result as a patch release. Runs standalone, or at the end of a /ship-phase run. Paths and commands come from .claude/pipeline/config.yaml.
+description: Sweep the code-review reports in the implementation folder for still-unfixed HIGH/MEDIUM findings, fix each with a regression test, update the reports in place, and (opt-in) ship the result as a patch release. Runs standalone, or at the end of a /ship-phase run. Paths and commands come from .claude/pipeline/config.yaml. Use it for requests such as "fix the deferred findings", "harden vA.B-vA.D", "sweep the open review findings".
 ---
 
 # Skill: Harden Findings

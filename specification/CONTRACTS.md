@@ -859,4 +859,6 @@ Owner trial, Release; from v0.19 also Design.
 
 Every path in `sources` and `shared_files` exists: the commit that adds a source folder or a shared file adds
 it here. Pinned by `tests/contract/test_pipeline_config.py`: the keys and their shapes, the paths, the guide's
-sections, and that no skill names a value the configuration holds or a concrete phase or release number.
+sections, that no skill names a value the configuration holds or a concrete phase or release number, and that
+each skill's front matter parses and its description, at most 1024 characters, names the requests the skill
+owns ("Use it for requests such as …").

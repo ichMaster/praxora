@@ -1,6 +1,6 @@
 ---
 name: generate-issues
-description: Decompose one roadmap phase (vA.B) into a dependency-ordered issues file (vA.B-issues.md in the implementation folder), grounded in the real current code. The output feeds /upload-issues, then /execute-issues. Paths, the issue prefix and the areas come from .claude/pipeline/config.yaml.
+description: Decompose one roadmap phase (vA.B) into a dependency-ordered issues file (vA.B-issues.md in the implementation folder), grounded in the real current code. The output feeds /upload-issues, then /execute-issues. Paths, the issue prefix and the areas come from .claude/pipeline/config.yaml. Use it for requests such as "generate the issues for vA.B", "break phase vA.B into issues", "decompose vA.B".
 ---
 
 # Skill: Generate Phase Issues

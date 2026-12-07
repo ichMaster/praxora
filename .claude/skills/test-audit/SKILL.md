@@ -1,6 +1,6 @@
 ---
 name: test-audit
-description: Audit a phase's tests after its owner trial and before its review - check them against the project's testing strategy and the phase's test plan (every DoD item covered, every planned test present and passing, every contract pinned, no network, no real external service, no skipped or expected-failure test, the user-interface rules tested, the suite in parallel worktrees) and write the Audit section of the phase's testing document with ranked findings, which review-and-fix-issues takes as input. Paths and commands come from .claude/pipeline/config.yaml.
+description: Audit a phase's tests after its owner trial and before its review - check them against the project's testing strategy and the phase's test plan (every DoD item covered, every planned test present and passing, every contract pinned, no network, no real external service, no skipped or expected-failure test, the user-interface rules tested, the suite in parallel worktrees) and write the Audit section of the phase's testing document with ranked findings, which review-and-fix-issues takes as input. Paths and commands come from .claude/pipeline/config.yaml. Use it for requests such as "audit the tests of vA.B", "are the tests of vA.B complete", "check the tests before the review".
 ---
 
 # Skill: Test Audit

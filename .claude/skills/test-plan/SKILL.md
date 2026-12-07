@@ -1,6 +1,6 @@
 ---
 name: test-plan
-description: Write the Test plan section of a phase's testing document (vA.B-testing.md in the implementation folder) before its issues are generated - every DoD item and every Tests line of the roadmap phase mapped to an automated test (layer, file, name, fixtures) or to a Manual (owner) check, as the project's testing strategy defines. generate-issues then gives each issue its tests from the plan. Paths come from .claude/pipeline/config.yaml.
+description: Write the Test plan section of a phase's testing document (vA.B-testing.md in the implementation folder) before its issues are generated - every DoD item and every Tests line of the roadmap phase mapped to an automated test (layer, file, name, fixtures) or to a Manual (owner) check, as the project's testing strategy defines. generate-issues then gives each issue its tests from the plan. Paths come from .claude/pipeline/config.yaml. Use it, rather than a general testing-strategy skill, for requests such as "test plan for vA.B", "how will vA.B be tested", "map the DoD of vA.B to tests".
 ---
 
 # Skill: Test Plan

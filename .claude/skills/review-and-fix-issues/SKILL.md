@@ -1,6 +1,6 @@
 ---
 name: review-and-fix-issues
-description: Code-review a phase, a component or the current branch, write a criticality-ranked recommendations doc in the implementation folder, implement the fix-now items with regression tests, then record what was done in the SAME doc. Never releases. The project's review checklist, paths and commands come from .claude/pipeline/config.yaml and its guide.
+description: Code-review a phase, a component or the current branch, write a criticality-ranked recommendations doc in the implementation folder, implement the fix-now items with regression tests, then record what was done in the SAME doc. Never releases. The project's review checklist, paths and commands come from .claude/pipeline/config.yaml and its guide. Use it, rather than a general code-review skill, for requests such as "review phase vA.B", "review the branch", "review and fix", "what is wrong in vA.B".
 ---
 
 # Skill: Review & Fix Issues

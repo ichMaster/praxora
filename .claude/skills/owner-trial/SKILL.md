@@ -1,6 +1,6 @@
 ---
 name: owner-trial
-description: Run the owner's trial of a phase build on a throwaway branch of a trial project - create the trial branch from the project's base branch in a new worktree in the projects folder, hand the owner the phase's Manual (owner) checklist, record each answer (confirmed, failed or waived) in the Owner trial section of the phase's testing document, then remove the worktree and delete the branch, never touching the base branch. The project, the branches, the folders and the commands come from .claude/pipeline/config.yaml. ship-phase runs it as its owner's-trial step.
+description: Run the owner's trial of a phase build on a throwaway branch of a trial project - create the trial branch from the project's base branch in a new worktree in the projects folder, hand the owner the phase's Manual (owner) checklist, record each answer (confirmed, failed or waived) in the Owner trial section of the phase's testing document, then remove the worktree and delete the branch, never touching the base branch. The project, the branches, the folders and the commands come from .claude/pipeline/config.yaml. ship-phase runs it as its owner's-trial step. Use it for requests such as "let me try vA.B", "start the owner's trial of vA.B", "clean up the trial of vA.B".
 ---
 
 # Skill: Owner Trial

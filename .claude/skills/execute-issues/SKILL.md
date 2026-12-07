@@ -1,6 +1,6 @@
 ---
 name: execute-issues
-description: Execute one phase's GitHub issues (label vA.B::phase) in waves by the issues file's dependency table - the issues of a wave run at once, each in a forked subagent that carries this session's full context and works in its own git worktree - then merge them one commit per issue, rerun the gates on the merged result, push, close, collect the owner's manual checks and write vA.B-execution-report.md. Paths, gates, the issue prefix and the fork count come from .claude/pipeline/config.yaml.
+description: Execute one phase's GitHub issues (label vA.B::phase) in waves by the issues file's dependency table - the issues of a wave run at once, each in a forked subagent that carries this session's full context and works in its own git worktree - then merge them one commit per issue, rerun the gates on the merged result, push, close, collect the owner's manual checks and write vA.B-execution-report.md. Paths, gates, the issue prefix and the fork count come from .claude/pipeline/config.yaml. Use it for requests such as "implement phase vA.B", "execute the issues of vA.B", "work through the open issues", "run the next wave".
 ---
 
 # Skill: Execute GitHub Issues

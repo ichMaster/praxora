@@ -167,6 +167,22 @@ def test_every_skill_reads_the_configuration(skill: Path):
     assert ".claude/pipeline/config.yaml" in skill.read_text(encoding="utf-8")
 
 
+# A request in plain words is matched against the skills' descriptions, so each names the requests it owns
+# (P9, docs/ANTHROPIC-ENGINEERING-SKILLS.md); a description may have at most 1024 characters.
+REQUESTS = re.compile(r'Use it(, [^,]+,)? for requests such as "[^"]+"')
+
+
+@pytest.mark.parametrize("skill", SKILLS, ids=lambda path: path.parent.name)
+def test_every_skill_description_parses_and_names_the_requests_it_owns(skill: Path):
+    text = skill.read_text(encoding="utf-8")
+    assert text.startswith("---\n"), "the skill has no front matter"
+    meta = yaml.safe_load(text.split("---\n", 2)[1])
+    assert meta["name"] == skill.parent.name
+    description = meta["description"]
+    assert isinstance(description, str) and len(description) <= 1024, len(description)
+    assert REQUESTS.search(description), description
+
+
 def test_the_guide_has_every_section_the_skills_name():
     guide = (ROOT / load()["project"]["guide"]).read_text(encoding="utf-8")
     headings = set(re.findall(r"^## (.+)$", guide, re.MULTILINE))

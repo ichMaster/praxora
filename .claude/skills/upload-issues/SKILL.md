@@ -1,6 +1,6 @@
 ---
 name: upload-issues
-description: Upload a phase issues file (vA.B-issues.md in the implementation folder) to GitHub one issue at a time, with vA.B:: labels and dependency comments, then write and commit vA.B-github-report.md. The folder, the issue prefix and the areas come from .claude/pipeline/config.yaml.
+description: Upload a phase issues file (vA.B-issues.md in the implementation folder) to GitHub one issue at a time, with the phase's labels (vA.B::phase, vA.B::size, vA.B::area) and dependency comments, then write and commit vA.B-github-report.md. The folder, the issue prefix and the areas come from .claude/pipeline/config.yaml. Use it for requests such as "upload the issues of vA.B", "create the GitHub issues for vA.B".
 ---
 
 # Skill: Upload Phase Issues to GitHub

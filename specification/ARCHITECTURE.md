@@ -779,8 +779,9 @@ in [CONTRACTS.md](CONTRACTS.md):
   project-specific name, branch, path, command and phase number the delivery skills use, and the guide it
   names, `.claude/pipeline/guide.md`, with the project's rules for them. No skill names a value the
   configuration holds. Its optional `optional_skills` names a skill of a plugin outside the repository that a
-  step may use when the session lists it; the pipeline never needs one (decided 2026-12-06). Pinned by
-  `tests/contract/test_pipeline_config.py`.
+  step may use when the session lists it; the pipeline never needs one (decided 2026-12-06). Each skill's
+  description names the requests it owns, so a request in plain words reaches it before a plugin's skill
+  (decided 2026-12-07). Pinned by `tests/contract/test_pipeline_config.py`.
 
 ## Data and state files
 
