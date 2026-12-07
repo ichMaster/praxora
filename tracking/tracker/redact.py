@@ -156,8 +156,18 @@ def _withheld(key: Any, item: Any) -> bool:
     return bool(SECRET_KEY.search(CAMEL.sub("_", key[:MAX_STRING]).lower()))
 
 
-def truncate(value: Any, limit: int = MAX_STRING, _depth: int = 0) -> tuple[Any, bool]:
-    """`value` with each string longer than `limit` shortened, and whether anything was shortened."""
+def truncate(
+    value: Any,
+    limit: int = MAX_STRING,
+    items: int | None = None,
+    *,
+    dropped: dict[str, int] | None = None,
+    _path: str = "",
+    _depth: int = 0,
+) -> tuple[Any, bool]:
+    """`value` with each string longer than `limit` shortened and, when `items` is given, each list longer
+    than `items` cut to its first `items` entries, the count of the rest put into `dropped` under the list's
+    dotted path (`issues`, `phases.0.files`); and whether anything was shortened."""
     if _depth > MAX_DEPTH:
         return MARKER, True
     if isinstance(value, str):
@@ -166,10 +176,20 @@ def truncate(value: Any, limit: int = MAX_STRING, _depth: int = 0) -> tuple[Any,
         shortened = False
         result: dict[Any, Any] = {}
         for key, item in value.items():
-            result[key], hit = truncate(item, limit, _depth + 1)
+            path = f"{_path}.{key}" if _path else str(key)
+            result[key], hit = truncate(item, limit, items, dropped=dropped, _path=path, _depth=_depth + 1)
             shortened = shortened or hit
         return result, shortened
     if isinstance(value, (list, tuple)):
-        items = [truncate(item, limit, _depth + 1) for item in value]
-        return [item for item, _ in items], any(hit for _, hit in items)
+        kept = list(value)
+        cut = items is not None and len(kept) > items
+        if cut:
+            if dropped is not None:
+                dropped[_path or "."] = len(kept) - items
+            kept = kept[:items]
+        entries = [
+            truncate(item, limit, items, dropped=dropped, _path=f"{_path}.{index}", _depth=_depth + 1)
+            for index, item in enumerate(kept)
+        ]
+        return [item for item, _ in entries], cut or any(hit for _, hit in entries)
     return value, False

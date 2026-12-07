@@ -83,6 +83,28 @@ def test_each_event_is_one_write_of_at_most_4096_bytes(run_log, monkeypatch):
     assert "seq" not in event
 
 
+def test_a_long_list_is_cut_and_the_required_keys_are_kept(run_log):
+    run_log.start()
+    issues = [{"id": f"PRAX-{n:03d}", "size": "M", "wave": "1", "title": "t" * 60} for n in range(90)]
+    assert emit.emit("phase.decomposed", emitter="skill:generate-issues", scope=PHASE, status="ok",
+                     data={"issues": issues})
+    event = run_log.events()[-1]
+    assert event["type"] == "phase.decomposed" and schema.validate(event) == []
+    kept = event["data"]["issues"]
+    assert 0 < len(kept) < 90 and kept[0]["id"] == "PRAX-000", "the first issues are kept"
+    assert event["data"]["_truncated"] is True and event["data"]["_dropped"] == {"issues": 90 - len(kept)}
+
+    many = {"sha": "a1b2c3d", "files": 130, "paths": [f"tracking/file_{n}.py" for n in range(400)],
+            "notes": {f"key{n}": "n" * 400 for n in range(200)}}
+    issue = {**PHASE, "step": "execute-issues", "issue": "PRAX-090"}
+    assert emit.emit("issue.commit", emitter="skill:execute-issues", scope=issue, status="ok", data=many)
+    commit = run_log.events()[-1]
+    assert commit["type"] == "issue.commit" and schema.validate(commit) == []
+    assert (commit["data"]["sha"], commit["data"]["files"]) == ("a1b2c3d", 130), "reconcile can check it"
+    assert "notes" not in commit["data"] and commit["data"]["_truncated"] is True, "only the required keys"
+    assert len(emit.line(commit)) <= emit.MAX_LINE_BYTES
+
+
 def test_emit_appends_and_never_rewrites(run_log):
     run_log.start()
     run_log.emit("version.start", {"version": "v0"})

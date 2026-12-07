@@ -794,7 +794,10 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 | `emitter` | yes | `skill:<name>` or `hook:<name>` |
 
 **Writing.**
-- Each event is one line of at most 4096 bytes, written with one append; a longer payload is truncated.
+- Each event is one line of at most 4096 bytes, written with one append; a longer payload is truncated, never
+  lost: its strings are shortened, then its lists cut to their first entries with the count of the rest in
+  `data._dropped` by the list's path, and at last only the `data` keys its type requires are kept, shortened;
+  `data._truncated` is `true` on a shortened event.
 - Credential-shaped values are redacted before the write: a token by its shape, an `Authorization` value with
   its scheme, the value of an assignment or of an option (`--password x`) whose name contains a secret word, a
   quoted value whole; keys are scanned like values, and a value under a key that has a secret word as one of

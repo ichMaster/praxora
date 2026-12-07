@@ -65,18 +65,37 @@ def build(
     return fit(redact.redact(event))
 
 
+#: The steps `fit` tries, in order: the longest string kept, and the most entries a list keeps (None: all).
+SHORTER = ((512, None), (128, None), (128, 20), (32, 8), (32, 2))
+
+
 def fit(event: dict[str, Any]) -> dict[str, Any]:
-    """`event` shortened until its line fits `MAX_LINE_BYTES`: the payload truncated, the event never lost."""
+    """`event` shortened until its line fits `MAX_LINE_BYTES`: the payload truncated, the event never lost.
+
+    Its strings are shortened first, then its lists cut to their first entries, the count of the rest in
+    `_dropped` by the list's path; the last step keeps only the data the schema requires for its type,
+    shortened, so the event is still written."""
     if len(line(event)) <= MAX_LINE_BYTES:
         return event
     data = event.get("data")
     if isinstance(data, dict):
-        for limit in (512, 128, 32):
-            trimmed, hit = redact.truncate(data, limit)
-            candidate = {**event, "data": {**trimmed, "_truncated": True} if hit else trimmed}
+        for limit, items in SHORTER:
+            candidate = _shortened(event, data, limit, items)
             if len(line(candidate)) <= MAX_LINE_BYTES:
                 return candidate
+        _, required = schema.CATALOGUE.get(str(event.get("type")), (frozenset(), ()))
+        kept = {key: data[key] for key in required if key in data}
+        candidate = _shortened(event, kept, 16, 1)
+        if len(line(candidate)) <= MAX_LINE_BYTES:
+            return candidate
     return {**event, "data": {"_truncated": True}}
+
+
+def _shortened(event: dict[str, Any], data: dict[str, Any], limit: int, items: int | None) -> dict[str, Any]:
+    dropped: dict[str, int] = {}
+    trimmed, _ = redact.truncate(data, limit, items, dropped=dropped)
+    marks: dict[str, Any] = {"_truncated": True, **({"_dropped": dropped} if dropped else {})}
+    return {**event, "data": {**trimmed, **marks}}
 
 
 def line(event: dict[str, Any]) -> bytes:
