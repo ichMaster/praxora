@@ -10,6 +10,7 @@ import ast
 import json
 import re
 import sys
+import tomllib
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -227,3 +228,41 @@ def test_the_settings_register_the_monitors_hooks_beside_the_projects_own():
     assert all('"$CLAUDE_PROJECT_DIR/' in command for command in every), "a hook with a relative path"
     plugins = settings["enabledPlugins"]
     assert all(plugins.get(name) is True for name in PLUGINS) and all(plugins.values()), plugins
+
+
+#: The web packages, which only the dashboard imports.
+WEB = {"fastapi", "uvicorn", "starlette", "websockets"}
+
+
+def test_the_dashboard_binds_to_localhost_on_its_own_port(monkeypatch, capsys):
+    import uvicorn
+
+    from tracking.dashboard import __main__ as start
+    from tracking.dashboard import server
+
+    started: list[dict[str, Any]] = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: started.append(options))
+    assert start.main([]) == 0 and start.main(["--port", "0"]) == 0
+    bound = [(options["host"], options["port"]) for options in started]
+    assert bound == [("127.0.0.1", 8420), ("127.0.0.1", 0)]
+    assert (server.HOST, server.PORT) == ("127.0.0.1", 8420)
+    assert "The run monitor: http://127.0.0.1:8420" in capsys.readouterr().out
+    page_tests = (ROOT / "tests" / "page" / "test_dashboard_page.py").read_text(encoding="utf-8")
+    assert 'host="127.0.0.1", port=0' in page_tests, "the tests use port 0, never 8420"
+    for module in sorted((ROOT / "tracking" / "dashboard").glob("*.py")):
+        assert "app" not in imported_modules(module), module.name
+
+
+def test_nothing_in_tracking_imports_from_app():
+    checked = 0
+    for module in sorted((ROOT / "tracking").rglob("*.py")):
+        checked += 1
+        names = imported_modules(module)
+        where = module.relative_to(ROOT)
+        assert "app" not in names, f"{where} imports from app/"
+        if where.parts[1] != "dashboard":
+            assert not names & WEB, f"{where} imports {sorted(names & WEB)}"
+    assert checked > 10
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    listed = {re.split(r"[<>=\[ ]", requirement, maxsplit=1)[0] for requirement in project["dependencies"]}
+    assert {"fastapi", "uvicorn", "websockets"} <= listed

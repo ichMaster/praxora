@@ -7,6 +7,9 @@
 - `git`: runs git with an argument list, a fixed identity and no global or system configuration.
 - `git_repo`: a temporary repository with a commit on `main`, a second branch and an annotated tag.
 - `projects_dir`: a factory for a temporary projects folder holding the repositories a test asks for.
+- `runs_dir` (v0.4): the run monitor's temporary runs folder, which `isolated_home` set for the test.
+- `run_log` (v0.4): a run in that folder (`tests.tracking.conftest.RunLog`), for the tracking and the page
+  tests.
 
 Tests run in several worktrees at once (execute-issues): temporary folders and port 0 only.
 """
@@ -21,6 +24,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.tracking.conftest import RunLog
+from tracking.tracker import paths
 from tracking.tracker.paths import RUNS_DIR_ENV
 
 GIT_NAME = "Praxora Tests"
@@ -149,3 +154,18 @@ def projects_dir(tmp_path: Path) -> Callable[..., Path]:
         return root
 
     return make
+
+
+@pytest.fixture
+def runs_dir() -> Path:
+    """The runs folder of this test: the temporary folder `isolated_home` put in `PRAXORA_RUNS_DIR`."""
+    folder = Path(os.environ[RUNS_DIR_ENV])
+    assert folder.resolve() != (paths.main_tree() / paths.RUNS_FOLDER).resolve()
+    return folder
+
+
+@pytest.fixture
+def run_log(runs_dir: Path) -> RunLog:
+    """A run in the test's runs folder, on a clock that moves thirty seconds at each event; `run_log(name)`
+    copies a golden run instead."""
+    return RunLog(runs_dir)

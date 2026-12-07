@@ -1,9 +1,8 @@
 """The tracking tests' fixtures, each on a clock the test controls.
 
 - `decision_log` (v0.3): the decision log of a temporary project.
-- `runs_dir` (v0.4): the run monitor's temporary runs folder, which `isolated_home` set for the test.
-- `run_log` (v0.4): a run in that folder, written through `emit` one event at a time, or copied whole from a
-  golden run (`run_log("waves")`).
+- `RunLog` (v0.4): the run behind the `run_log` fixture of tests/conftest.py, written through `emit` one event
+  at a time, or copied whole from a golden run (`run_log("waves")`).
 
 The golden runs (`golden/runs/<name>/`) are data: a recorded `events.jsonl` and the `state.json` it reduces
 to at the run's fixed moment (`golden_now`). `uv run python -m tests.tracking.golden --write` writes the
@@ -13,7 +12,6 @@ states again when the reducer's output is meant to change.
 from __future__ import annotations
 
 import json
-import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -28,7 +26,7 @@ RUN_START = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
 
 #: The golden runs: each a recorded log and the state it reduces to.
 GOLDEN_RUNS = Path(__file__).parent / "golden" / "runs"
-GOLDEN = ("sequential", "waves", "aborted", "resumed", "quarantine")
+GOLDEN = ("sequential", "waves", "aborted", "resumed", "quarantine", "hostile")
 
 
 def golden_lines(name: str) -> list[str]:
@@ -66,14 +64,6 @@ def decision_log(tmp_path: Path) -> DecisionLog:
     (tmp_path / ".praxora").mkdir()
     (tmp_path / "specification").mkdir()
     return DecisionLog(tmp_path, now=Clock(datetime(2026, 12, 7, 9, 0, tzinfo=UTC)))
-
-
-@pytest.fixture
-def runs_dir() -> Path:
-    """The runs folder of this test: the temporary folder `isolated_home` put in `PRAXORA_RUNS_DIR`."""
-    folder = Path(os.environ[paths.RUNS_DIR_ENV])
-    assert folder.resolve() != (paths.main_tree() / paths.RUNS_FOLDER).resolve()
-    return folder
 
 
 class RunLog:
@@ -128,10 +118,3 @@ class RunLog:
     def errors(self) -> str:
         found = paths.errors_path()
         return found.read_text(encoding="utf-8") if found.exists() else ""
-
-
-@pytest.fixture
-def run_log(runs_dir: Path) -> RunLog:
-    """A run in the test's runs folder, on a clock that moves thirty seconds at each event; `run_log(name)`
-    copies a golden run instead."""
-    return RunLog(runs_dir)

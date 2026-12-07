@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praxora · run monitor</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<div class="viz-root">
+<main class="wrap">
+
+  <header class="topbar">
+    <h1>Run monitor</h1>
+    <span class="sub" id="run-sub"></span>
+    <span class="spacer"></span>
+    <label class="pick" for="run-pick">Run</label>
+    <select id="run-pick"><option value="">Follow the active run</option></select>
+    <span class="status s-pending" id="conn"><span class="dot"></span>connecting</span>
+  </header>
+
+  <div class="grid">
+
+    <section class="card c12" id="header-card" aria-label="The run now">
+      <div class="hero">
+        <div>
+          <div class="lbl">Elapsed</div>
+          <div class="elapsed" id="elapsed">—</div>
+          <div class="small" id="idle"></div>
+        </div>
+        <div class="eta">
+          <div class="lbl">Now</div>
+          <div class="now" id="now">—</div>
+          <div class="lbl gap">Estimated to finish</div>
+          <div class="val" id="eta">—</div>
+          <div class="small" id="eta-note"></div>
+        </div>
+        <div class="health" id="health"></div>
+      </div>
+    </section>
+
+    <section class="card c12" aria-label="Key figures"><div class="kpis" id="kpis"></div></section>
+
+    <section class="card c6" id="tree-card" aria-labelledby="h-tree">
+      <div class="cardhead"><div>
+        <h2 id="h-tree">Run tree</h2>
+        <p class="note">version → phase → step → wave → issue, each with its status and time; an issue with its
+          title, its fork and its attempts. The row in bold is where the run is now.</p>
+      </div></div>
+      <div class="tree" id="tree"></div>
+    </section>
+
+    <section class="card c6" data-chart="burndown" aria-labelledby="h-burndown">
+      <div class="cardhead">
+        <div><h2 id="h-burndown">Burn-down: issues left</h2>
+          <p class="note">The band is the range of issues left while a phase is not decomposed yet; it narrows as
+            the phases are.</p></div>
+        <span class="spacer"></span>
+        <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-burndown">Table</button>
+      </div>
+      <div class="chart" id="c-burndown"></div>
+      <div class="legend" id="l-burndown"></div>
+      <div class="tableview" id="t-burndown" hidden></div>
+    </section>
+
+    <section class="card c6" data-chart="velocity" aria-labelledby="h-velocity">
+      <div class="cardhead">
+        <div><h2 id="h-velocity">Velocity: time per issue</h2>
+          <p class="note">Each issue done, in the order it finished; the line is the mean.</p></div>
+        <span class="spacer"></span>
+        <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-velocity">Table</button>
+      </div>
+      <div class="chart" id="c-velocity"></div>
+      <div class="legend" id="l-velocity"></div>
+      <div class="tableview" id="t-velocity" hidden></div>
+    </section>
+
+    <section class="card c6" data-chart="time" aria-labelledby="h-time">
+      <div class="cardhead">
+        <div><h2 id="h-time">Where the time went</h2>
+          <p class="note">Each step's working time and its time waiting for the owner.</p></div>
+        <span class="spacer"></span>
+        <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-time">Table</button>
+      </div>
+      <div class="chart" id="c-time"></div>
+      <div class="legend" id="l-time"></div>
+      <div class="tableview" id="t-time" hidden></div>
+    </section>
+
+    <section class="card c6" data-chart="failures" aria-labelledby="h-failures">
+      <div class="cardhead">
+        <div><h2 id="h-failures">Failure surface</h2>
+          <p class="note">What did not go through on the first try: sent back, red gates, failed, blocked and
+            questions for the owner.</p></div>
+        <span class="spacer"></span>
+        <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-failures">Table</button>
+      </div>
+      <div class="chart" id="c-failures"></div>
+      <div class="legend" id="l-failures"></div>
+      <div class="tableview" id="t-failures" hidden></div>
+    </section>
+
+    <section class="card c6" data-chart="tests" aria-labelledby="h-tests">
+      <div class="cardhead">
+        <div><h2 id="h-tests">Tests by phase</h2>
+          <p class="note">The last validation of each phase's issues: tests passed and failed.</p></div>
+        <span class="spacer"></span>
+        <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-tests">Table</button>
+      </div>
+      <div class="chart" id="c-tests"></div>
+      <div class="legend" id="l-tests"></div>
+      <div class="tableview" id="t-tests" hidden></div>
+    </section>
+
+    <section class="card c6" data-chart="findings" aria-labelledby="h-findings">
+      <div class="cardhead">
+        <div><h2 id="h-findings">Review findings</h2>
+          <p class="note">By severity, and what became of each: fixed, hardened, deferred, held or still
+            open.</p></div>
+        <span class="spacer"></span>
+        <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-findings">Table</button>
+      </div>
+      <div class="chart" id="c-findings"></div>
+      <div class="legend" id="l-findings"></div>
+      <div class="tableview" id="t-findings" hidden></div>
+    </section>
+
+    <section class="card c12" id="history-card" aria-labelledby="h-history">
+      <div class="cardhead"><div>
+        <h2 id="h-history">History: every run of the runs folder</h2>
+        <p class="note">Newest first. One run is an anecdote; the same phase across runs says where the pipeline
+          fights back.</p>
+      </div></div>
+      <div id="history"></div>
+    </section>
+
+  </div>
+
+  <p class="panel-errors" id="panel-errors" role="alert"></p>
+  <footer>
+    Every figure is reduced from the run's own log, <code>tracking/runs/&lt;run&gt;/events.jsonl</code>, by
+    <code>tracking/tracker/reduce.py</code>; the dashboard reads the runs folder and writes nothing. Where the log
+    and git disagree, <code>uv run python -m tracking.tracker.reconcile</code> says so. No request leaves this
+    server.
+  </footer>
+</main>
+</div>
+</body>
+</html>

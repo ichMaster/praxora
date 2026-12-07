@@ -877,6 +877,26 @@ the tracker needs; with an older one a hook writes nothing, and `reconcile` says
 `Stop` is not registered: it fires after every response, so it would abort a run that waits for the
 owner.
 
+**The dashboard** (`tracking/dashboard/`; `uv run python -m tracking.dashboard [--port N]`). Its own server,
+apart from Praxora's, on `127.0.0.1:8420` by default. It reads the runs folder and writes nothing, not even a
+state snapshot or an index: each state is reduced again in memory from the logs.
+- `GET /api/state[?run_id=…]`: a run's reduced state, as §Runs gives it; without `run_id` the active run,
+  else the newest, else the empty state (every key, nothing in it). A `run_id` not of the form
+  `run-YYYYMMDD-HHMMSS` is `400 bad_request`, one with no folder `404 not_found`.
+- `GET /api/runs`: the listing of §Runs.
+- `GET /api/history`: `runs`, a row per run, newest first: `id`, `command`, `status`, `reason`, `started`,
+  `ended`, `elapsed_s`, `idle_s`, `phases_done`, `phases_planned`, `issues_done`, `issues_planned`,
+  `sent_back`, `first_pass_rate`, `mean_issue_s`, `tests_passed`, `tests_failed`, `findings`, `findings_open`
+  and `set_aside`; `phases`, each phase with, for each run that ran it, its `status`, `elapsed_s`, `issues`
+  and `retries`; and `single_run`.
+- `/ws[?run_id=…]`: the frame `{"kind": "snapshot", "state": …}` on connect, after each change of the log
+  or of the active run, and every five seconds while the run runs, so its clocks move.
+- **The origin**, as Praxora's (D-049): a `Host` other than `127.0.0.1:<port>` or `localhost:<port>`, or an
+  `Origin` other than the dashboard's own page, gets `403 forbidden_origin`, and such a socket is closed
+  before it opens.
+- **The page** loads only its own three files, talks only to its own server, and puts run data into the DOM
+  as text, never as HTML.
+
 ### The roadmap format (v0.16)
 
 The tracker reads it, and Praxora's own [ROADMAP.md](ROADMAP.md) and its delivery skills use it:

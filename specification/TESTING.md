@@ -116,18 +116,20 @@ In `tests/conftest.py` (v0.2):
 | `git` | `git(cwd, *args) → stdout`: git with an argument list and a fixed test identity; on a non-zero exit raises `GitError`, a `CalledProcessError` whose message holds the folder and git's own error output. Also importable as `tests.conftest.run_git`. |
 | `git_repo` | A `GitRepo` with `path`, `main_sha`, `branch`, `branch_sha` and `tag`: a commit on `main`, the branch `feature` one commit ahead, the annotated tag `v0.1.0`, a clean working tree. |
 | `projects_dir` | A factory: `projects_dir(repos=("stoa",), plain=())` makes a temporary projects folder with one git repository per name in `repos` and a plain folder per name in `plain`, and returns its path. |
+| `runs_dir` (v0.4) | The test's temporary runs folder, the one `isolated_home` set. |
+| `run_log` (v0.4) | A run in `runs_dir`: `start()` begins it with `run.start`, `emit(type, scope, status, *, emitter, **data)` appends one event through the emitter on a clock that moves thirty seconds at each event, `raw(text)` appends a line as it is; `run_log(name)` copies the golden run `name` and makes it the active run. Its class, `RunLog`, and the golden runs' helpers are in `tests/tracking/conftest.py`; the tracking and the page tests (the dashboard's) use it. |
 
-In `tests/tracking/conftest.py` (v0.3, v0.4), for the tracking tests:
+In `tests/tracking/conftest.py` (v0.3), for the tracking tests:
 
 | Fixture | Gives |
 |---|---|
 | `decision_log` (v0.3) | The decision log of a temporary project (`.praxora/`, `specification/`), on a fixed clock. |
-| `runs_dir` (v0.4) | The test's temporary runs folder, the one `isolated_home` set. |
-| `run_log` (v0.4) | A run in `runs_dir`: `start()` begins it with `run.start`, `emit(type, scope, status, *, emitter, **data)` appends one event through the emitter on a clock that moves thirty seconds at each event, `raw(text)` appends a line as it is; `run_log(name)` copies the golden run `name` and makes it the active run. |
 
 The golden runs, `tests/tracking/golden/runs/<name>/` (v0.4), are data: a recorded `events.jsonl` and the
 `state.json` it reduces to four hours after the run started. `uv run python -m tests.tracking.golden` names
 each state that differs, and `--write` writes it again, only when the reducer's output is meant to change.
+They are `sequential`, `waves`, `aborted`, `resumed`, `quarantine` and `hostile`: the `waves` run with HTML in
+an issue title, a finding title, a question and a failure's reason, which the dashboard's page shows as text.
 
 In `tests/page/conftest.py` (v0.2):
 
