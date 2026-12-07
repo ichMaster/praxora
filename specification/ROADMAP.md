@@ -29,10 +29,11 @@ decision log (v0.3) and the run monitor (v0.4).
 
 ## Status
 
-v0.1 and v0.2 are built: the repository holds the specification, the delivery skills with their
-configuration (`.claude/pipeline/`), the testing strategy with its test setup, and the static page
-(`app/web/`, every screen on sample data, no server). The next phase is v0.3. When a version's phases are
-written in full, its `vA.x` row below becomes one row per phase.
+v0.1, v0.2 and v0.3 are built: the repository holds the specification, the delivery skills with their
+configuration (`.claude/pipeline/`), the testing strategy with its test setup, the static page (`app/web/`,
+every screen on sample data, no server), and the decision log (`tracking/decisions/`, with
+`specification/DECISIONS.md` generated from it). The next phase is v0.4. When a version's phases are written
+in full, its `vA.x` row below becomes one row per phase.
 
 **Renumbered on 2026-12-06.** The decision log became phase v0.3, before the run monitor, and every phase
 after it moved up by one: the run monitor is v0.4, the Skeleton v0.5, the Run panel v0.17, and the first
@@ -43,7 +44,7 @@ their GitHub issues, release notes and the design handoff keep the old ones.
 |---|---|---|---|
 | v0.1 | Design mocks | ✅ completed | `v0.1.0` (2026-12-05) |
 | v0.2 | Testing strategy | ✅ completed | `v0.2.0` (2026-12-05) |
-| v0.3 | Decision log | ⏳ planned | — |
+| v0.3 | Decision log | ✅ completed | `v0.3.0` (2026-12-07) |
 | v0.4 | Run monitor | ⏳ planned | — |
 | v0.5 | Skeleton | ⏳ planned | — |
 | v0.6 | Chat: text only | ⏳ planned | — |
@@ -220,7 +221,7 @@ their shapes, its paths, the guide's sections, no skill naming a value it holds)
 
 ### v0.3 — Decision log
 
-**Status:** ⏳ planned.
+**Status:** ✅ completed — released `v0.3.0` on 2026-12-07.
 
 **Goal:** every decision made on the way, in the pipeline's runs and in the specification, is one record in
 one list, and no phase starts while a decision due at it is open.

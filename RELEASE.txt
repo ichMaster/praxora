@@ -1,3 +1,30 @@
+Version 0.3.0 (2026-12-07)
+---------------------------
+- Phase v0.3 Decision log: tracking/decisions/, the append-only log .praxora/decisions.jsonl (one write per
+  line, at most 64 KiB, a bad line reported and skipped, ids above every id in the file), each record checked
+  against CONTRACTS.md, specification/DECISIONS.md generated after each line, and the command
+  python -m tracking.decisions with open, answer, record, supersede, list and due (PRAX-009).
+- The decision skill: it writes only through the command and runs only in the orchestrating session; the
+  configuration's decisions section, the guide's Decisions section, and the delivery skills record the
+  owner's answers, waivers, agreed steps and held findings; generate-issues waits on decisions due at its
+  phase (PRAX-010).
+- The decisions the specification records are the log's first records: D-001 to D-046 from the specification
+  and the feature documents, the open questions as open records, and 86 places that name their ids
+  (PRAX-011).
+- The owner's decisions in the trial: D-057, security-guidance stays as it is; D-049, the server checks Host
+  and Origin from v0.5 (403 forbidden_origin in CONTRACTS.md, ARCHITECTURE.md and ROADMAP.md v0.5).
+- Code review: a document link of a record stays inside the project; the protect hook refuses a hand edit of
+  the decision log and DECISIONS.md; the test plan names every test of the phase; the contract refusals run
+  once. Deferred: a lock for two writers of the log (v0.15), the Host and Origin test (v0.5).
+- Between the phases: the project's protect and lint hooks; six Claude Code plugins installed, the project's
+  skills first (D-026); each skill's description names its requests; a failure record in execute-issues and
+  owner-trial; the review's input, growth and size questions; the page checked against the design handoff;
+  the Pipeline and Spec panels on the static page with the second design handoff (v0.18); the decision log
+  made phase v0.3 and the later phases renumbered.
+- Format change: .praxora/decisions.jsonl (new in this release; a document link is a path inside the
+  project).
+- Format change: .claude/pipeline/config.yaml (the decisions section).
+
 Version 0.2.0 (2026-12-05)
 ---------------------------
 - Phase v0.2 Testing strategy: pyproject.toml (uv, Python 3.11+, dev ruff, pytest, pytest-playwright,
