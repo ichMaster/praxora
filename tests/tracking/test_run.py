@@ -107,5 +107,7 @@ def test_the_run_command_reports_and_starts_runs(runs_dir):
     assert '"run_id": "' + run_id in command("pending")
     command("finish", "--phases", "1", "--issues", "3")
     assert command("pending") == "null"
+    assert paths.current_run_id() is None, "a finished run is still the active one"
+    assert paths.events_path(run_id).read_text(encoding="utf-8").count("\n") == 2
     assert command("resume") == ""  # used wrongly: it still exits 0, and notes why
     assert "run command refused" in paths.errors_path().read_text(encoding="utf-8")

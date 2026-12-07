@@ -393,7 +393,23 @@ versions or phases: its tree is its steps.
 }
 ```
 
-- **The state** is the tracker reducer's, the same the dashboard of v0.4 shows for the run.
+- **The state** is the tracker reducer's (`tracking/tracker/reduce.py`), the same the dashboard of v0.4 shows
+  for the run; this route sends it unchanged.
+- **Beyond the example**, the state gives:
+  - each node its `elapsed_s` (less the gaps of a resumed run); an issue's `issue` also its `size`, `area`,
+    `title` and `gh_number`, and its `fork` is that attempt's;
+  - `header.held`: the node waiting now, `{path, reason}`, or `null`;
+  - the run's `resumes`, `elapsed_s`, `idle_s`, `git` and `baseline`; `torn`, a last line still without its
+    newline; `quarantine`, each set-aside line's number and reason (the first 100);
+  - `panels`, the data of the dashboard's charts:
+    - `burndown`: a series of `{t_s, done, remaining_low, remaining_high, undecomposed}`, a point at each change
+      of the work left;
+    - `velocity`: each issue done with its duration, `mean_issue_s` and `issues_per_hour`;
+    - `time`: where the time went: each step's working and waiting seconds, each phase's, and the run's
+      `active_s`, `held_s` and `idle_s`;
+    - `failures`: `sent_back`, `red_gates`, `failed`, `blocked` and `questions`;
+    - `tests`: the tests by phase, from `issue.validate.end`;
+    - `findings`: each review finding with its severity, disposition and outcome.
 - **A node** is a version, phase, step, wave or issue, or the run's `harden` sweep at the top level. Every
   node has `kind`, `id`, `status`, `reason`, `started`, `ended` and `children`; the other nodes of the
   example leave `reason` out for brevity.
@@ -401,8 +417,13 @@ versions or phases: its tree is its steps.
   a held step (`step.held`), a red gate (`gate.blocked`), a skipped phase, a blocked issue or a question,
   or `null`.
 - **`header.running`:** the path to the deepest running node; empty when nothing runs.
-- **`eta`:** `null` before `run.estimate`.
-- **`seq`:** the number of lines read. **`set_aside`:** the lines that failed the schema.
+- **`eta`:** `null` before `run.estimate`; then the issues left (counted where a phase is decomposed, the
+  estimate's range where it is not) times the seconds per issue (the run's working seconds per issue done, the
+  estimate's before any is done), widened by half over the square root of the issues done plus one; `{0, 0}`
+  once the run has ended.
+- **`seq`:** the number of lines read. **`set_aside`:** the lines set aside, which change nothing: they fail
+  the schema, or do not fit the run (the scope names a node that is not open, the line ends a node that is
+  not open, follows the run's end or belongs to another run).
 - **`issue.sha`:** the merged commit on the branch (`issue.merged`), or `null`.
 - **`run_id`:** it must match `run-YYYYMMDD-HHMMSS` (`bad_request` otherwise) and name a folder in the runs
   folder (`not_found` otherwise).
@@ -745,7 +766,11 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 
 **Where it lives.**
 - One run is `tracking/runs/<run-id>/events.jsonl`.
-- `tracking/runs/current` holds the active run's id.
+- `tracking/runs/current` holds the active run's id; `run.end` releases it, so nothing more is written to an
+  ended run.
+- `tracking/runs/<run-id>/reconcile.md` is the run's reconcile report, written by
+  `python -m tracking.tracker.reconcile <run-id>`: where the skills' events, the hooks' events and git
+  disagree. It is a report, never a gate.
 - `tracking/runs/emit-errors.log` notes, best effort, each event the emitter refused or could not write.
 - The folder is gitignored.
 - The folder is the **main working tree's**, found through git's common directory: a fork in a worktree
@@ -809,7 +834,7 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 | `finding.fixed`, `finding.deferred` | ok / skip | `finding`, then `sha` or `home` |
 | `harden.start`, `harden.end`, `harden.skipped` | — / ok, fail / skip | `range` on the start; `fixed` and `held` on the end; `reason` on the skip |
 | `harden.finding.fixed`, `harden.finding.held` | ok / held | `finding`, then `sha` or `reason` |
-| `tool.used` | ok / fail | `tool`; written by a hook, its scope best-effort |
+| `tool.used` | ok / fail | `tool`, `kind?` (`tests`, `lint`, `commit`, `push` or `other`); written by a hook, its scope best-effort |
 | `release.tagged`, `release.pushed` | ok | `tag`; `remote` on the push |
 
 **The scope each level needs.**

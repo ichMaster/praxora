@@ -1,0 +1,10 @@
+{"v":1,"ts":"2026-12-05T09:00:00.000Z","run_id":"run-20261205-090000","type":"run.start","scope":{},"emitter":"skill:ship-phase","data":{"command":"/ship-phase v0.12","plan":["v0.12"],"baseline":{"tests":545},"git":{"branch":"main","head_sha":"a1b2c3d","remote":"git@github.com:example/project.git"}}}
+{"v":1,"ts":"2026-12-05T09:00:12.000Z","run_id":"run-20261205-090000","type":"version.start","scope":{"version":"v0"},"emitter":"skill:ship-phase"}
+{"v":1,"ts":"2026-12-05T09:00:18.000Z","run_id":"run-20261205-090000","type":"phase.start","scope":{"version":"v0","phase":"v0.12"},"emitter":"skill:ship-phase"}
+{"v":1,"ts":"2026-12-05T09:00:30.000Z","run_id":"run-20261205-090000","type":"step.start","scope":{"version":"v0","phase":"0.12","step":"test-plan"},"emitter":"skill:ship-phase"}
+{"v":1,"ts":"2026-12-05T09:01:00.000Z","run_id":"run-20261205-090000","type":"step.start","scope":{"version":"v0","phase":"v0.12","step":"test-plan"},"emitter":"skill:ship-phase"}
+{"v":1,"ts":"2026-12-05T09:02:00.000Z","run_id":"run-20261205-090000","type":"issue.start","scope":{"version":"v0","phase":"v0.12","step":"execute-issues","issue":"PRAX-120"},"emitter":"skill:execute-issues","data":{"size":"M","area":"server","fork":null}}
+this line is not JSON
+{"v":1,"ts":"2026-12-05T09:03:00.000Z","run_id":"run-20261205-090000","type":"step.end","scope":{"version":"v0","phase":"v0.12","step":"test-plan"},"emitter":"skill:ship-phase","status":"ok"}
+{"v":1,"ts":"2026-12-05T09:04:00.000Z","run_id":"run-20261205-090000","type":"step.start","scope":{"version":"v0","phase":"v0.12","step":"generate-issues"},"emitter":"skill:ship-phase"}
+{"v":1,"ts":"2026-12-05T09:05:00.000Z","run_id":"run-20261205-090000",

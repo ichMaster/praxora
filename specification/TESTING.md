@@ -123,7 +123,11 @@ In `tests/tracking/conftest.py` (v0.3, v0.4), for the tracking tests:
 |---|---|
 | `decision_log` (v0.3) | The decision log of a temporary project (`.praxora/`, `specification/`), on a fixed clock. |
 | `runs_dir` (v0.4) | The test's temporary runs folder, the one `isolated_home` set. |
-| `run_log` (v0.4) | A run in `runs_dir`: `start()` begins it with `run.start`, `emit(type, scope, status, **data)` appends one event through the emitter on a clock that moves thirty seconds at each event, `raw(text)` appends a line as it is. |
+| `run_log` (v0.4) | A run in `runs_dir`: `start()` begins it with `run.start`, `emit(type, scope, status, *, emitter, **data)` appends one event through the emitter on a clock that moves thirty seconds at each event, `raw(text)` appends a line as it is; `run_log(name)` copies the golden run `name` and makes it the active run. |
+
+The golden runs, `tests/tracking/golden/runs/<name>/` (v0.4), are data: a recorded `events.jsonl` and the
+`state.json` it reduces to four hours after the run started. `uv run python -m tests.tracking.golden` names
+each state that differs, and `--write` writes it again, only when the reducer's output is meant to change.
 
 In `tests/page/conftest.py` (v0.2):
 

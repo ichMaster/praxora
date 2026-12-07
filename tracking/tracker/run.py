@@ -164,18 +164,23 @@ def start(
     cwd: Path | None = None,
 ) -> str:
     """A new run: its folder, `current` pointing at it, and `run.start`. Returns its id."""
-    moment = now()
-    run_id = new_run_id(moment)
-    while paths.run_dir(run_id).exists():  # two runs in one second: the next free second
-        moment = datetime.fromtimestamp(moment.timestamp() + 1, UTC)
-        run_id = new_run_id(moment)
-    paths.run_dir(run_id).mkdir(parents=True)
+    run_id, moment = allocate(now())
     paths.current_pointer().write_text(run_id, encoding="utf-8")
     data: dict[str, Any] = {"command": command, "plan": plan, "baseline": baseline, "git": git_context(cwd)}
     if resumes:
         data["resumes"] = resumes
     emit.emit("run.start", emitter=EMITTER, data=data, now=lambda: moment)
     return run_id
+
+
+def allocate(moment: datetime) -> tuple[str, datetime]:
+    """A new run's id and its folder, made; two runs in one second take the next free second."""
+    run_id = new_run_id(moment)
+    while paths.run_dir(run_id).exists():
+        moment = datetime.fromtimestamp(moment.timestamp() + 1, UTC)
+        run_id = new_run_id(moment)
+    paths.run_dir(run_id).mkdir(parents=True)
+    return run_id, moment
 
 
 def resume(run_id: str, *, now: emit.Clock = emit.utc_now) -> int:
@@ -206,9 +211,21 @@ def new(
 
 
 def finish(phases_done: int, issues_done: int, status: str = "ok", *, now: emit.Clock = emit.utc_now) -> None:
-    """Close the active run with `run.end`."""
+    """Close the active run with `run.end`, and release `current`."""
+    run_id = paths.current_run_id()
     data = {"phases_done": phases_done, "issues_done": issues_done}
-    emit.emit("run.end", emitter=EMITTER, status=status, data=data, now=now)
+    if emit.emit("run.end", emitter=EMITTER, status=status, data=data, now=now) and run_id is not None:
+        release(run_id)
+
+
+def release(run_id: str) -> None:
+    """`current` names `run_id` no more: the run has ended, and nothing else is written to it."""
+    try:
+        pointer = paths.current_pointer()
+        if pointer.is_file() and pointer.read_text(encoding="utf-8").strip() == run_id:
+            pointer.unlink()
+    except OSError:
+        pass
 
 
 def main(argv: list[str]) -> int:

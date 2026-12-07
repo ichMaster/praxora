@@ -1,0 +1,844 @@
+"""The reducer: a run's events become its state (specification/CONTRACTS.md §Runs).
+
+`reduce(lines, now)` is pure: it reads no clock, no environment and no file, and `now` is a parameter, so a
+golden run reduces to the same state every time. `Reducer` does the same work as the lines arrive, for a
+reader that follows a log while it is written: fed the same bytes in any chunks, it gives the same state as
+`reduce` over the whole log, and `state` changes nothing, so it may be called at any point.
+
+Tolerance is part of the contract. The reader numbers the lines (`seq`). A line that is not JSON, fails the
+schema, or does not fit the run (its scope names a node that is not open, it ends a node that never started,
+it follows the run's end) is set aside with its line number and reason and changes nothing; the rest of the
+run is read. A last line still without its newline is torn: it is skipped, and read once it is complete.
+
+The state is the shape of CONTRACTS.md §Runs (`header`, `kpi`, `tree`, `seq`, `set_aside`), plus `panels`,
+the data of each chart of the dashboard. The ETA is a range, `null` before `run.estimate`.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from tracking.tracker import schema
+
+TS_FORMAT = "%Y-%m-%dT%H:%M:%S.%f%z"
+
+#: The tree's levels, outermost first, as the scope names them; `harden` is a node at the top.
+KINDS = ("version", "phase", "step", "wave", "issue")
+NODE_FAMILIES = (*KINDS, "harden")
+
+#: A node's status (CONTRACTS.md §Runs).
+STATUSES = ("pending", "running", "ok", "fail", "skip", "held")
+
+#: The keys of `panels`, one per chart of the dashboard.
+PANELS = ("burndown", "velocity", "time", "failures", "tests", "findings")
+
+#: The lists of the failure surface.
+FAILURES = ("sent_back", "red_gates", "failed", "blocked", "questions")
+
+#: The most set-aside lines the state lists; `set_aside` counts them all.
+QUARANTINE_LISTED = 100
+
+#: The longest reason a node or a set-aside line keeps.
+REASON_CHARS = 300
+
+#: Events about the GitHub issue, emitted from a step where the issue has no open node.
+ABOUT_THE_GITHUB_ISSUE = frozenset({"issue.uploaded", "issue.closed"})
+
+#: The issue ends that count it done: merged, or merged and awaiting the owner's checks.
+DONE = frozenset({"ok", "held"})
+
+PHASE_ID = re.compile(r"^(v\d+)\.\d+$")
+
+Path = tuple[tuple[str, str], ...]
+
+
+def parse_ts(value: Any) -> datetime | None:
+    """The moment of a `ts`, or None when it is not one."""
+    try:
+        return datetime.strptime(value, TS_FORMAT)
+    except (TypeError, ValueError):
+        return None
+
+
+def _short(text: Any) -> str:
+    value = str(text)
+    return value if len(value) <= REASON_CHARS else value[:REASON_CHARS] + "…"
+
+
+def _seconds(value: float) -> float:
+    return round(max(0.0, value), 3)
+
+
+@dataclass
+class Node:
+    """One node of the tree: a version, phase, step, wave or issue, or the `harden` sweep."""
+
+    kind: str
+    id: str
+    status: str = "pending"
+    reason: str | None = None
+    started: str | None = None
+    ended: str | None = None
+    held_from: str | None = None
+    held_s: float = 0.0
+    fork: str | None = None
+    children: list[Node] = field(default_factory=list)
+
+    @property
+    def open(self) -> bool:
+        return self.started is not None and self.ended is None
+
+    @property
+    def label(self) -> str:
+        return f"wave {self.id}" if self.kind == "wave" else self.id
+
+
+@dataclass
+class Issue:
+    """What the run knows of one issue, across its attempts and waves; the fork is each attempt's own."""
+
+    id: str
+    attempts: int = 0
+    starts: int = 0
+    sent_back: list[dict[str, Any]] = field(default_factory=list)
+    sha: str | None = None
+    size: str | None = None
+    area: str | None = None
+    title: str | None = None
+    gh_number: int | None = None
+    end: str | None = None
+
+    def as_dict(self, fork: str | None) -> dict[str, Any]:
+        return {
+            "fork": fork,
+            "attempts": self.attempts,
+            "sent_back": [dict(entry) for entry in self.sent_back],
+            "sha": self.sha,
+            "size": self.size,
+            "area": self.area,
+            "title": self.title,
+            "gh_number": self.gh_number,
+        }
+
+
+def reduce(lines: str | bytes | Iterable[str | bytes], now: datetime) -> dict[str, Any]:  # noqa: A001
+    """The state of a run at `now`, from its log's lines as a file gives them (each with its newline)."""
+    reducer = Reducer()
+    if isinstance(lines, (str, bytes)):
+        reducer.feed(lines)
+    else:
+        for text in lines:
+            reducer.feed(text)
+    return reducer.state(now)
+
+
+def empty_state() -> dict[str, Any]:
+    """The state when there is no run: every key present, nothing in it."""
+    return Reducer().state(datetime(1970, 1, 1, tzinfo=UTC))
+
+
+class Reducer:
+    """A run reduced line by line. `feed` takes the log as it is read; `state` gives the state at `now`."""
+
+    def __init__(self) -> None:
+        self._rest = b""
+        self.seq = 0
+        self.set_aside = 0
+        self.quarantine: list[dict[str, Any]] = []
+        self.run: dict[str, Any] | None = None
+        self.closed = False
+        self.status: str | None = None
+        self.reason: str | None = None
+        self.ended: str | None = None
+        self.roots: list[Node] = []
+        self.nodes: dict[Path, Node] = {}
+        self.issues: dict[str, Issue] = {}
+        self.decomposed: dict[str, list[str]] = {}
+        self.estimate: dict[str, Any] | None = None
+        self.gaps: list[tuple[datetime, datetime]] = []
+        self.idle_s = 0.0
+        self.held_s = 0.0
+        self.tests: tuple[int, int] = (0, 0)
+        self.tests_by_phase: dict[str, dict[str, Any]] = {}
+        self.sent_back = 0
+        self.failures: dict[str, list[dict[str, Any]]] = {name: [] for name in FAILURES}
+        self.findings: dict[str, dict[str, Any]] = {}
+        self.burndown: list[dict[str, Any]] = []
+        self.completed: list[dict[str, Any]] = []
+        self.tools = 0
+
+    # ── reading ──────────────────────────────────────────────────────────────────────────────────────────
+
+    def feed(self, chunk: str | bytes) -> None:
+        """Read more of the log. Whole lines are applied; a line still without its newline waits."""
+        data = chunk.encode("utf-8") if isinstance(chunk, str) else bytes(chunk)
+        *complete, self._rest = (self._rest + data).split(b"\n")
+        for raw in complete:
+            self._line(raw)
+
+    def _line(self, raw: bytes) -> None:
+        self.seq += 1
+        reason = self._read(raw)
+        if reason is not None:
+            self.set_aside += 1
+            if len(self.quarantine) < QUARANTINE_LISTED:
+                self.quarantine.append({"line": self.seq, "reason": _short(reason)})
+
+    def _read(self, raw: bytes) -> str | None:
+        """Apply one line; the reason it is set aside, or None when it was applied."""
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            return "not UTF-8"
+        if not text.strip():
+            return "an empty line"
+        try:
+            event = json.loads(text)
+        except json.JSONDecodeError:
+            return "not JSON"
+        problems = schema.validate(event)
+        if problems:
+            return "; ".join(problems[:3])
+        return self._event(event)
+
+    # ── one event ────────────────────────────────────────────────────────────────────────────────────────
+
+    def _event(self, event: dict[str, Any]) -> str | None:
+        """Check that `event` fits the run, then apply it. Nothing changes when it does not fit."""
+        event_type: str = event["type"]
+        moment = parse_ts(event["ts"])
+        if moment is None:
+            return f"ts {event['ts']!r} is not a time"
+        if self.run is None:
+            if event_type != "run.start":
+                return "before run.start"
+            self._run_start(event, moment)
+            return None
+        if event_type == "run.start":
+            return "a second run.start"
+        if event["run_id"] != self.run["id"]:
+            return f"belongs to the run {event['run_id']}"
+        if self.closed and event_type != "run.resumed":
+            return "after the run's end"
+        family = schema.family(event_type)
+        if family == "run":
+            self._run_event(event, moment)
+            return None
+        if family == "tool":
+            self.tools += 1
+            return None
+        scope: dict[str, str] = event["scope"]
+        version, phase = scope.get("version"), scope.get("phase")
+        if version and phase and not phase.startswith(version + "."):
+            return f"phase {phase} is not in version {version}"
+        own, ancestors, problem = self._where(family, scope)
+        if problem:
+            return problem
+        for prefix in ancestors:
+            node = self.nodes.get(prefix)
+            if node is None or not node.open:
+                kind, name = prefix[-1]
+                return f"names {kind} {name}, which is not open"
+        if own is not None:
+            problem = self._own_problem(event_type, own)
+            if problem:
+                return problem
+        self._apply(event, moment, own, ancestors)
+        return None
+
+    def _where(self, family: str, scope: dict[str, str]) -> tuple[Path | None, list[Path], str]:
+        """The event's own node, the nodes its scope names above it, and a problem with them."""
+        if family == "harden":
+            return (("harden", "harden"),), [], ""
+        path: Path = tuple((kind, scope[kind]) for kind in KINDS if kind in scope)
+        if family not in KINDS:
+            return None, [path[:depth] for depth in range(1, len(path) + 1)], ""
+        deeper = [kind for kind in KINDS[KINDS.index(family) + 1 :] if kind in scope]
+        if deeper:
+            return None, [], f"a {family} event names scope.{deeper[0]}"
+        return path, [path[:depth] for depth in range(1, len(path))], ""
+
+    def _own_problem(self, event_type: str, own: Path) -> str:
+        node = self.nodes.get(own)
+        kind, name = own[-1]
+        last = event_type.split(".")[-1] if event_type.count(".") == 1 else ""
+        if last == "start":
+            return f"{kind} {name} has already ended" if node is not None and node.ended else ""
+        if last == "end":
+            return "" if node is not None and node.open else f"ends {kind} {name}, which is not open"
+        if last == "skipped" or event_type == "issue.blocked":
+            if node is not None and node.ended:
+                return f"{kind} {name} has already ended"
+            if event_type == "issue.blocked" and node is not None and node.open:
+                return f"blocks {kind} {name}, which is running"
+            return ""
+        if event_type in ABOUT_THE_GITHUB_ISSUE:
+            return ""
+        return "" if node is not None and node.open else f"names {kind} {name}, which is not open"
+
+    def _apply(
+        self, event: dict[str, Any], moment: datetime, own: Path | None, ancestors: list[Path]
+    ) -> None:
+        event_type: str = event["type"]
+        ts: str = event["ts"]
+        scope: dict[str, str] = event["scope"]
+        data: dict[str, Any] = event.get("data") or {}
+        status: str | None = event.get("status")
+        last = event_type.split(".")[-1] if event_type.count(".") == 1 else ""
+        closing = last in ("end", "skipped") or event_type == "issue.blocked"
+        holding = event_type in ("step.held", "issue.question")
+        for prefix in ancestors:
+            self._resume(self.nodes[prefix], moment)
+        if own is not None and own in self.nodes and not closing and not holding:
+            self._resume(self.nodes[own], moment)
+
+        if own is not None and last == "start":
+            node = self._ensure(own)
+            node.status, node.reason = "running", None
+            node.started = node.started or ts
+            if event_type == "harden.start":
+                node.id = _short(data.get("range", "harden"))
+        elif own is not None and closing:
+            self._close(self._ensure(own), event_type, ts, moment, status, data)
+
+        handler = getattr(self, "_on_" + event_type.replace(".", "_"), None)
+        if handler is not None:
+            handler(scope, data, ts, moment, self.nodes.get(own) if own else None)
+
+    # ── the tree ─────────────────────────────────────────────────────────────────────────────────────────
+
+    def _ensure(self, path: Path) -> Node:
+        node = self.nodes.get(path)
+        if node is not None:
+            return node
+        kind, name = path[-1]
+        node = Node(kind=kind, id=name)
+        (self._ensure(path[:-1]).children if len(path) > 1 else self.roots).append(node)
+        self.nodes[path] = node
+        return node
+
+    def _resume(self, node: Node, moment: datetime) -> None:
+        """A held node goes on running at the next event in its scope."""
+        if node.status == "held" and node.open:
+            self._unhold(node, moment)
+            node.status, node.reason = "running", None
+
+    def _unhold(self, node: Node, moment: datetime) -> None:
+        start = parse_ts(node.held_from)
+        if start is not None:
+            held = self._span(start, moment)
+            node.held_s += held
+            if node.kind == "step":
+                self.held_s += held
+        node.held_from = None
+
+    def _close(self, node: Node, event_type: str, ts: str, moment: datetime, status: str | None,
+               data: dict[str, Any]) -> None:
+        if node.held_from is not None:
+            self._unhold(node, moment)
+        node.started = node.started or ts
+        node.ended = ts
+        if event_type.endswith(".skipped"):
+            node.status, node.reason = "skip", _short(data.get("reason", ""))
+        elif event_type == "issue.blocked":
+            node.status, node.reason = "skip", _short(f"blocked by {data.get('blocked_by')}")
+        else:
+            node.status = status or "ok"
+            if node.status == "ok":
+                node.reason = None
+            elif node.status == "held" and node.reason is None:
+                node.reason = "awaiting the owner's checks"
+
+    def _pending_plan(self, plan: list[Any]) -> None:
+        """The plan's phases, and their versions, as pending nodes until they start."""
+        for phase in plan:
+            found = PHASE_ID.match(str(phase))
+            if found:
+                self._ensure((("version", found.group(1)), ("phase", str(phase))))
+
+    def _phase_node(self, phase: str) -> Node | None:
+        found = PHASE_ID.match(phase)
+        return self.nodes.get((("version", found.group(1)), ("phase", phase))) if found else None
+
+    def _issue(self, issue_id: str) -> Issue:
+        if issue_id not in self.issues:
+            self.issues[issue_id] = Issue(id=issue_id)
+        return self.issues[issue_id]
+
+    # ── time ─────────────────────────────────────────────────────────────────────────────────────────────
+
+    def _span(self, start: datetime, end: datetime) -> float:
+        """The seconds from `start` to `end`, less the gaps a resumed run spent with no session."""
+        if end <= start:
+            return 0.0
+        total = (end - start).total_seconds()
+        for gap_start, gap_end in self.gaps:
+            low, high = max(start, gap_start), min(end, gap_end)
+            if high > low:
+                total -= (high - low).total_seconds()
+        return max(0.0, total)
+
+    def _held_at(self, moment: datetime) -> float:
+        """The seconds the run's steps have waited for the owner, up to `moment`."""
+        held = self.held_s
+        for node in self.nodes.values():
+            start = parse_ts(node.held_from)
+            if node.kind == "step" and start is not None and moment > start:
+                held += self._span(start, moment)
+        return held
+
+    def _active_at(self, moment: datetime) -> float:
+        """The run's own working seconds up to `moment`: no gaps, no waiting for the owner."""
+        start = parse_ts(self.run["started"]) if self.run else None
+        if start is None:
+            return 0.0
+        return max(0.0, self._span(start, moment) - self._held_at(moment))
+
+    # ── the run ──────────────────────────────────────────────────────────────────────────────────────────
+
+    def _run_start(self, event: dict[str, Any], moment: datetime) -> None:
+        data = event.get("data") or {}
+        plan = data.get("plan")
+        self.run = {
+            "id": event["run_id"],
+            "command": data.get("command"),
+            "plan": list(plan) if isinstance(plan, list) else [],
+            "started": event["ts"],
+            "resumes": data.get("resumes"),
+            "git": data.get("git") if isinstance(data.get("git"), dict) else None,
+            "baseline": data.get("baseline") if isinstance(data.get("baseline"), dict) else None,
+        }
+        baseline_tests = (self.run["baseline"] or {}).get("tests")
+        if isinstance(baseline_tests, int) and not isinstance(baseline_tests, bool):
+            self.tests = (baseline_tests, 0)
+        self.status = "running"
+        self._pending_plan(self.run["plan"])
+        self._sample(moment)
+
+    def _run_event(self, event: dict[str, Any], moment: datetime) -> None:
+        event_type, data = event["type"], event.get("data") or {}
+        if event_type == "run.resumed":
+            gap = data.get("gap_s")
+            if isinstance(gap, (int, float)) and not isinstance(gap, bool) and gap > 0:
+                self.gaps.append((moment - timedelta(seconds=gap), moment))
+                self.idle_s += float(gap)
+            self.closed, self.status, self.reason, self.ended = False, "running", None, None
+        elif event_type == "run.estimate":
+            self.estimate = data
+            self._sample(moment)
+        elif event_type in ("run.end", "run.aborted"):
+            self.closed, self.ended = True, event["ts"]
+            self.status = "fail" if event_type == "run.aborted" else event.get("status", "ok")
+            self.reason = _short(data["reason"]) if event_type == "run.aborted" else None
+            self._sample(moment)
+
+    # ── the event types ──────────────────────────────────────────────────────────────────────────────────
+
+    def _on_phase_end(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                      node: Node | None) -> None:
+        self._sample(moment)
+
+    _on_phase_skipped = _on_phase_end
+
+    def _on_phase_decomposed(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                             node: Node | None) -> None:
+        ids: list[str] = []
+        for entry in data.get("issues") or []:
+            if not isinstance(entry, dict) or not entry.get("id"):
+                continue
+            issue = self._issue(str(entry["id"]))
+            ids.append(issue.id)
+            issue.size = issue.size or (str(entry["size"]) if entry.get("size") else None)
+            issue.title = issue.title or (_short(entry["title"]) if entry.get("title") else None)
+        self.decomposed[scope["phase"]] = ids
+        self._sample(moment)
+
+    def _on_step_held(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                      node: Node | None) -> None:
+        if node is not None:
+            node.status, node.reason = "held", _short(data["reason"])
+            node.held_from = node.held_from or ts
+
+    def _on_gate_blocked(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                         node: Node | None) -> None:
+        reason = _short(f"{data['gate']}: {data['reason']}")
+        step = self.nodes.get(tuple((kind, scope[kind]) for kind in KINDS if kind in scope))
+        if step is not None:
+            step.reason = reason
+        self.failures["red_gates"].append(
+            {"phase": scope["phase"], "step": scope["step"], "gate": _short(data["gate"]),
+             "reason": _short(data["reason"]), "ts": ts}
+        )
+
+    def _on_issue_uploaded(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                           node: Node | None) -> None:
+        issue = self._issue(scope["issue"])
+        if isinstance(data.get("gh_number"), int):
+            issue.gh_number = data["gh_number"]
+        if data.get("title"):
+            issue.title = _short(data["title"])
+
+    def _on_issue_closed(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                         node: Node | None) -> None:
+        """The GitHub issue is closed: an issue that waited for the owner's checks has them."""
+        issue = self._issue(scope["issue"])
+        if isinstance(data.get("gh_number"), int):
+            issue.gh_number = data["gh_number"]
+        for other in self.nodes.values():
+            if other.kind == "issue" and other.id == issue.id and other.ended and other.status == "held":
+                other.status, other.reason = "ok", None
+                issue.end = "ok"
+
+    def _on_issue_start(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                        node: Node | None) -> None:
+        issue = self._issue(scope["issue"])
+        if node is not None:
+            node.fork = _short(data["fork"]) if isinstance(data.get("fork"), str) else None
+        issue.size, issue.area = str(data["size"]), _short(data["area"])
+        issue.starts += 1
+        issue.attempts = max(issue.attempts, issue.starts)
+
+    def _attempt(self, issue_id: str, value: Any) -> None:
+        if isinstance(value, int) and not isinstance(value, bool):
+            issue = self._issue(issue_id)
+            issue.attempts = max(issue.attempts, value)
+
+    def _on_issue_validate_end(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                               node: Node | None) -> None:
+        self._attempt(scope["issue"], data.get("attempt"))
+        pytest = data.get("pytest") if isinstance(data.get("pytest"), dict) else {}
+        passed, failed = pytest.get("passed"), pytest.get("failed", 0)
+        if not isinstance(passed, int) or isinstance(passed, bool):
+            return
+        failed = failed if isinstance(failed, int) and not isinstance(failed, bool) else 0
+        self.tests = (passed, failed)
+        ruff = data.get("ruff") if isinstance(data.get("ruff"), dict) else {}
+        entry = self.tests_by_phase.setdefault(scope["phase"], {"phase": scope["phase"], "runs": 0})
+        entry.update(passed=passed, failed=failed, duration_s=pytest.get("duration_s"),
+                     ruff_errors=ruff.get("errors"))
+        entry["runs"] += 1
+
+    def _on_issue_merged(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                         node: Node | None) -> None:
+        self._issue(scope["issue"]).sha = _short(data["sha"])
+
+    def _on_issue_sent_back(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                            node: Node | None) -> None:
+        issue = self._issue(scope["issue"])
+        issue.sent_back.append({"reason": data["reason"], "attempt": data["attempt"]})
+        self._attempt(issue.id, data["attempt"])
+        self.sent_back += 1
+        if node is not None:
+            node.reason = f"sent back: {data['reason']}"
+        self.failures["sent_back"].append(
+            {"issue": issue.id, "wave": scope.get("wave"), "reason": data["reason"],
+             "attempt": data["attempt"], "ts": ts}
+        )
+
+    def _on_issue_failed(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                         node: Node | None) -> None:
+        self._attempt(scope["issue"], data["attempt"])
+        if node is not None:
+            node.reason = _short(data["reason"])
+        self.failures["failed"].append(
+            {"issue": scope["issue"], "attempt": data["attempt"], "reason": _short(data["reason"]), "ts": ts}
+        )
+
+    def _on_issue_question(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                           node: Node | None) -> None:
+        if node is not None:
+            node.status, node.reason = "held", _short(data["question"])
+            node.held_from = node.held_from or ts
+        self.failures["questions"].append(
+            {"issue": scope["issue"], "question": _short(data["question"]), "ts": ts}
+        )
+
+    def _on_issue_blocked(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                          node: Node | None) -> None:
+        self._issue(scope["issue"])
+        self.failures["blocked"].append(
+            {"issue": scope["issue"], "blocked_by": _short(data["blocked_by"]), "ts": ts}
+        )
+
+    def _on_issue_end(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                      node: Node | None) -> None:
+        issue = self._issue(scope["issue"])
+        issue.end = node.status if node is not None else None
+        self._attempt(issue.id, data["attempts"])
+        if issue.end in DONE and node is not None:
+            start = parse_ts(node.started)
+            duration = self._span(start, moment) - node.held_s if start else 0.0
+            self.completed.append(
+                {"issue": issue.id, "phase": scope["phase"], "wave": scope.get("wave"), "ended": ts,
+                 "duration_s": _seconds(duration), "attempts": issue.attempts}
+            )
+        self._sample(moment)
+
+    def _finding(self, finding: Any, phase: str | None, **fields: Any) -> None:
+        key = _short(finding)
+        entry = self.findings.setdefault(
+            key,
+            {"id": key, "phase": phase, "severity": None, "title": None, "disposition": None, "home": None,
+             "outcome": "open", "sha": None, "reason": None},
+        )
+        entry.update({name: value for name, value in fields.items() if value is not None})
+
+    def _on_finding_raised(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                           node: Node | None) -> None:
+        self._finding(data["finding"], scope["phase"], severity=data["severity"], title=_short(data["title"]))
+
+    def _on_finding_classified(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                               node: Node | None) -> None:
+        home = _short(data["home"]) if data.get("home") else None
+        self._finding(data["finding"], scope["phase"], disposition=data["disposition"], home=home)
+
+    def _on_finding_fixed(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                          node: Node | None) -> None:
+        self._finding(data["finding"], scope["phase"], outcome="fixed", sha=_short(data["sha"]))
+
+    def _on_finding_deferred(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                             node: Node | None) -> None:
+        self._finding(data["finding"], scope["phase"], outcome="deferred", home=_short(data["home"]))
+
+    def _on_harden_finding_fixed(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                                 node: Node | None) -> None:
+        self._finding(data["finding"], None, outcome="hardened", sha=_short(data["sha"]))
+
+    def _on_harden_finding_held(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                                node: Node | None) -> None:
+        self._finding(data["finding"], None, outcome="held", reason=_short(data["reason"]))
+
+    # ── the remaining work ───────────────────────────────────────────────────────────────────────────────
+
+    def _done(self) -> set[str]:
+        return {issue.id for issue in self.issues.values() if issue.end in DONE}
+
+    def _remaining(self) -> tuple[int, int, int]:
+        """The issues left, as a range (`low`, `high`), and the planned phases not decomposed yet."""
+        done = self._done()
+        estimated = {
+            str(entry.get("id")): entry
+            for entry in (self.estimate or {}).get("phases") or []
+            if isinstance(entry, dict)
+        }
+        low = high = undecomposed = 0
+        for phase in (self.run or {}).get("plan", []):
+            node = self._phase_node(str(phase))
+            if node is None or (node.ended and node.status in ("ok", "skip")):
+                continue
+            if phase in self.decomposed:
+                left = sum(1 for issue in self.decomposed[phase] if issue not in done)
+                low, high = low + left, high + left
+                continue
+            undecomposed += 1
+            entry = estimated.get(str(phase), {})
+            low += _count(entry.get("issues_low"))
+            high += max(_count(entry.get("issues_high")), _count(entry.get("issues_low")))
+        return low, high, undecomposed
+
+    def _sample(self, moment: datetime) -> None:
+        """One point of the burn-down: the issues done and the issues left, at this moment."""
+        low, high, undecomposed = self._remaining()
+        self.burndown.append(
+            {"t_s": _seconds(self._active_at(moment)), "done": len(self._done()), "remaining_low": low,
+             "remaining_high": high, "undecomposed": undecomposed}
+        )
+
+    def _eta(self, now: datetime) -> dict[str, int] | None:
+        """The time left as a range; None before `run.estimate`, nothing left once the run has ended."""
+        if self.estimate is None:
+            return None
+        if self.closed:
+            return {"low_s": 0, "high_s": 0}
+        low, high, _ = self._remaining()
+        done = len(self._done())
+        if done:
+            rate = self._active_at(now) / done
+        else:
+            phases = [entry for entry in self.estimate.get("phases") or [] if isinstance(entry, dict)]
+            seconds = sum(_number(entry.get("duration_s")) for entry in phases)
+            issues = sum(
+                (_count(entry.get("issues_low")) + _count(entry.get("issues_high"))) / 2 for entry in phases
+            )
+            if seconds <= 0 or issues <= 0:
+                return None
+            rate = seconds / issues
+        spread = 0.5 / math.sqrt(done + 1)
+        return {
+            "low_s": int(round(low * rate * (1 - spread))),
+            "high_s": int(round(high * rate * (1 + spread))),
+        }
+
+    # ── the state ────────────────────────────────────────────────────────────────────────────────────────
+
+    def state(self, now: datetime) -> dict[str, Any]:
+        """The run's state at `now`. It changes nothing, so it may be asked for at any point."""
+        run = self.run or {}
+        end = (parse_ts(self.ended) if self.closed else None) or now
+        start = parse_ts(run.get("started"))
+        tree = [self._node(node, end) for node in self.roots]
+        done = self._done()
+        planned = {issue for ids in self.decomposed.values() for issue in ids}
+        planned |= {node.id for node in self.nodes.values() if node.kind == "issue"}
+        active = self._active_at(end)
+        return {
+            "id": run.get("id"),
+            "command": run.get("command"),
+            "plan": list(run.get("plan", [])),
+            "status": self.status,
+            "reason": self.reason,
+            "started": run.get("started"),
+            "ended": self.ended if self.closed else None,
+            "resumes": run.get("resumes"),
+            "seq": self.seq,
+            "set_aside": self.set_aside,
+            "torn": bool(self._rest.strip()),
+            "quarantine": [dict(entry) for entry in self.quarantine],
+            "elapsed_s": _seconds(self._span(start, end)) if start else 0.0,
+            "idle_s": _seconds(self.idle_s),
+            "git": dict(run["git"]) if run.get("git") else None,
+            "baseline": dict(run["baseline"]) if run.get("baseline") else None,
+            "header": {
+                "running": self._running(),
+                "held": self._held(),
+                "eta": self._eta(end) if self.run else None,
+            },
+            "kpi": {
+                "phases_done": sum(1 for node in self.nodes.values() if node.kind == "phase" and node.ended
+                                   and node.status == "ok"),
+                "phases_planned": sum(1 for phase in run.get("plan", []) if PHASE_ID.match(str(phase))),
+                "issues_done": len(done),
+                "issues_planned": len(planned),
+                "sent_back": self.sent_back,
+                "tests_passed": self.tests[0],
+                "tests_failed": self.tests[1],
+            },
+            "tree": tree,
+            "panels": self._panels(end, active, done),
+        }
+
+    def _effective(self, node: Node) -> tuple[str, str | None, str | None]:
+        """A node's status, reason and end as shown: an open node of an ended run did not finish."""
+        if node.open and self.closed:
+            return "fail", self.reason or "not ended when the run ended", self.ended
+        return node.status, node.reason, node.ended
+
+    def _node(self, node: Node, ceiling: datetime) -> dict[str, Any]:
+        status, reason, ended = self._effective(node)
+        start = parse_ts(node.started)
+        stop = min(parse_ts(ended) or ceiling, ceiling)
+        out: dict[str, Any] = {
+            "kind": node.kind,
+            "id": node.id,
+            "status": status,
+            "reason": reason,
+            "started": node.started,
+            "ended": ended,
+            "elapsed_s": _seconds(self._span(start, stop)) if start else 0.0,
+        }
+        if node.kind == "issue":
+            out["issue"] = (self.issues.get(node.id) or Issue(id=node.id)).as_dict(node.fork)
+        out["children"] = [self._node(child, stop) for child in node.children]
+        return out
+
+    def _walk(self) -> Iterable[tuple[list[Node], Node]]:
+        stack: list[tuple[list[Node], Node]] = [([], node) for node in reversed(self.roots)]
+        while stack:
+            above, node = stack.pop()
+            yield above, node
+            stack.extend((above + [node], child) for child in reversed(node.children))
+
+    def _running(self) -> list[str]:
+        """The labels of the path to the deepest running node; the latest started when several are."""
+        best: tuple[int, str, int] | None = None
+        path: list[str] = []
+        for order, (above, node) in enumerate(self._walk()):
+            if self._effective(node)[0] != "running" or not node.open:
+                continue
+            rank = (len(above), node.started or "", order)
+            if best is None or rank > best:
+                best, path = rank, [item.label for item in above] + [node.label]
+        return path
+
+    def _held(self) -> dict[str, Any] | None:
+        """The node waiting now, the latest held when several are: its path and its reason."""
+        found: tuple[str, list[str], str | None] | None = None
+        for above, node in self._walk():
+            if node.open and not self.closed and node.status == "held":
+                candidate = (node.held_from or "", [item.label for item in above] + [node.label], node.reason)
+                if found is None or candidate[0] >= found[0]:
+                    found = candidate
+        return {"path": found[1], "reason": found[2]} if found else None
+
+    def _panels(self, end: datetime, active: float, done: set[str]) -> dict[str, Any]:
+        durations = [entry["duration_s"] for entry in self.completed]
+        return {
+            "burndown": [dict(point) for point in self.burndown],
+            "velocity": {
+                "issues": [dict(entry) for entry in self.completed],
+                "mean_issue_s": _seconds(sum(durations) / len(durations)) if durations else None,
+                "issues_per_hour": round(len(done) * 3600 / active, 3) if active > 0 and done else None,
+            },
+            "time": self._time(end, active),
+            "failures": {name: [dict(entry) for entry in entries] for name, entries in self.failures.items()},
+            "tests": self._tests(),
+            "findings": [dict(entry) for entry in self.findings.values()],
+        }
+
+    def _time(self, end: datetime, active: float) -> dict[str, Any]:
+        """Where the time went: each step's working and waiting seconds, each phase's, and the run's."""
+        steps: dict[str, dict[str, float]] = {}
+        phases: list[dict[str, Any]] = []
+        for above, node in self._walk():
+            start = parse_ts(node.started)
+            if start is None:
+                continue
+            ceiling = min([parse_ts(item.ended) or end for item in above] + [end])
+            stop = min(parse_ts(self._effective(node)[2]) or ceiling, ceiling)
+            elapsed = self._span(start, stop)
+            if node.kind == "phase":
+                phases.append({"phase": node.id, "elapsed_s": _seconds(elapsed)})
+            elif node.kind == "step":
+                held = node.held_s
+                waiting = parse_ts(node.held_from)
+                if waiting is not None and not node.ended:
+                    held += self._span(waiting, stop)
+                entry = steps.setdefault(node.id, {"active_s": 0.0, "held_s": 0.0})
+                entry["active_s"] += max(0.0, elapsed - held)
+                entry["held_s"] += held
+        order = {name: index for index, name in enumerate(schema.STEPS)}
+        return {
+            "active_s": _seconds(active),
+            "held_s": _seconds(self._held_at(end)),
+            "idle_s": _seconds(self.idle_s),
+            "steps": [
+                {"step": name, "active_s": _seconds(values["active_s"]), "held_s": _seconds(values["held_s"])}
+                for name, values in sorted(steps.items(), key=lambda item: (order.get(item[0], 99), item[0]))
+            ],
+            "phases": phases,
+        }
+
+    def _tests(self) -> list[dict[str, Any]]:
+        plan = [str(phase) for phase in (self.run or {}).get("plan", [])]
+        order = {phase: index for index, phase in enumerate(plan)}
+        def place(entry: dict[str, Any]) -> tuple[int, str]:
+            return order.get(entry["phase"], len(order)), entry["phase"]
+
+        ordered = sorted(self.tests_by_phase.values(), key=place)
+        return [dict(entry) for entry in ordered]
+
+
+def _count(value: Any) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0
+
+
+def _number(value: Any) -> float:
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        return float(value)
+    return 0.0

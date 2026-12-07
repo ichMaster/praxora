@@ -622,7 +622,8 @@ The event log, the hooks, the reducer and the dashboard come from agent-arena-sa
   (§Delivery pipeline). Every node has a start, an end, a status and a payload.
 - **Write rules.** One write per line, schema-validated, credential-shaped values redacted, at most 4096
   bytes.
-- **Reconcile report.** It compares skill events, hook events and git, and reports where they disagree.
+- **Reconcile report.** It compares skill events, hook events and git, and reports where they disagree, in
+  `tracking/runs/<run-id>/reconcile.md` (`python -m tracking.tracker.reconcile`); a report, never a gate.
 - **Required for the farm.** Hook events carry the issue and the agent id, and skill events are emitted at
   the transition, not batched after the work.
 - **New event families.** `decision.*`, `criterion.*`, `spec.*` and `deploy.*` join the existing pipeline
@@ -751,9 +752,10 @@ in [CONTRACTS.md](CONTRACTS.md):
   container. Pinned by tests of the token file, of the application's start sequence and of the compose file,
   when v6.1 is written.
 - **The event log** (v0.4): the event envelope and catalogue, the scope (run, version, phase, step, issue,
-  with the wave and the fork), the append rule, and the runs folder of the main working tree. Pinned by
-  `tests/contract/test_event_log.py` (the catalogue against CONTRACTS.md, the standard-library rule) and the
-  tracker's tests. From v0.17 the run state the server sends is pinned by the run tests over the same golden
+  with the wave and the fork), the append rule, the runs folder of the main working tree, the reduced state
+  (CONTRACTS.md §Runs) and the reconcile report's place. Pinned by `tests/contract/test_event_log.py` (the
+  catalogue against CONTRACTS.md, the standard-library rule, every start ended, the reduced state against
+  §Runs) and the tracker's tests over the golden runs of `tests/tracking/golden/runs/`. From v0.17 the run state the server sends is pinned by the run tests over the same golden
   fixtures.
 - **The path rule:** every path parameter is resolved against the project root and rejected if it leaves
   it (`..`, an absolute path, a symlink out). Pinned by traversal tests.

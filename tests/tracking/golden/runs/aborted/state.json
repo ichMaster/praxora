@@ -1,0 +1,139 @@
+{
+  "id": "run-20261203-090000",
+  "command": "/ship-phase v0.11",
+  "plan": [
+    "v0.11"
+  ],
+  "status": "fail",
+  "reason": "the session ended with the run open",
+  "started": "2026-12-03T09:00:00.000Z",
+  "ended": "2026-12-03T09:09:00.000Z",
+  "resumes": null,
+  "seq": 8,
+  "set_aside": 0,
+  "torn": false,
+  "quarantine": [],
+  "elapsed_s": 540.0,
+  "idle_s": 0.0,
+  "git": {
+    "branch": "main",
+    "head_sha": "a1b2c3d",
+    "remote": "git@github.com:example/project.git"
+  },
+  "baseline": {
+    "tests": 540
+  },
+  "header": {
+    "running": [],
+    "held": null,
+    "eta": null
+  },
+  "kpi": {
+    "phases_done": 0,
+    "phases_planned": 1,
+    "issues_done": 0,
+    "issues_planned": 0,
+    "sent_back": 0,
+    "tests_passed": 540,
+    "tests_failed": 0
+  },
+  "tree": [
+    {
+      "kind": "version",
+      "id": "v0",
+      "status": "fail",
+      "reason": "the session ended with the run open",
+      "started": "2026-12-03T09:00:12.000Z",
+      "ended": "2026-12-03T09:09:00.000Z",
+      "elapsed_s": 528.0,
+      "children": [
+        {
+          "kind": "phase",
+          "id": "v0.11",
+          "status": "fail",
+          "reason": "the session ended with the run open",
+          "started": "2026-12-03T09:00:18.000Z",
+          "ended": "2026-12-03T09:09:00.000Z",
+          "elapsed_s": 522.0,
+          "children": [
+            {
+              "kind": "step",
+              "id": "test-plan",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-03T09:01:00.000Z",
+              "ended": "2026-12-03T09:05:00.000Z",
+              "elapsed_s": 240.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "generate-issues",
+              "status": "fail",
+              "reason": "the session ended with the run open",
+              "started": "2026-12-03T09:05:30.000Z",
+              "ended": "2026-12-03T09:09:00.000Z",
+              "elapsed_s": 210.0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "panels": {
+    "burndown": [
+      {
+        "t_s": 0.0,
+        "done": 0,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 1
+      },
+      {
+        "t_s": 540.0,
+        "done": 0,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 1
+      }
+    ],
+    "velocity": {
+      "issues": [],
+      "mean_issue_s": null,
+      "issues_per_hour": null
+    },
+    "time": {
+      "active_s": 540.0,
+      "held_s": 0.0,
+      "idle_s": 0.0,
+      "steps": [
+        {
+          "step": "test-plan",
+          "active_s": 240.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "generate-issues",
+          "active_s": 210.0,
+          "held_s": 0.0
+        }
+      ],
+      "phases": [
+        {
+          "phase": "v0.11",
+          "elapsed_s": 522.0
+        }
+      ]
+    },
+    "failures": {
+      "sent_back": [],
+      "red_gates": [],
+      "failed": [],
+      "blocked": [],
+      "questions": []
+    },
+    "tests": [],
+    "findings": []
+  }
+}

@@ -1,0 +1,289 @@
+{
+  "id": "run-20261204-090000",
+  "command": "/ship-phase v0.11",
+  "plan": [
+    "v0.11"
+  ],
+  "status": "ok",
+  "reason": null,
+  "started": "2026-12-04T09:00:00.000Z",
+  "ended": "2026-12-04T11:41:30.000Z",
+  "resumes": null,
+  "seq": 34,
+  "set_aside": 0,
+  "torn": false,
+  "quarantine": [],
+  "elapsed_s": 2490.0,
+  "idle_s": 7200.0,
+  "git": {
+    "branch": "main",
+    "head_sha": "a1b2c3d",
+    "remote": "git@github.com:example/project.git"
+  },
+  "baseline": {
+    "tests": 540
+  },
+  "header": {
+    "running": [],
+    "held": null,
+    "eta": null
+  },
+  "kpi": {
+    "phases_done": 1,
+    "phases_planned": 1,
+    "issues_done": 1,
+    "issues_planned": 1,
+    "sent_back": 0,
+    "tests_passed": 545,
+    "tests_failed": 0
+  },
+  "tree": [
+    {
+      "kind": "version",
+      "id": "v0",
+      "status": "ok",
+      "reason": null,
+      "started": "2026-12-04T09:00:12.000Z",
+      "ended": "2026-12-04T11:41:00.000Z",
+      "elapsed_s": 2448.0,
+      "children": [
+        {
+          "kind": "phase",
+          "id": "v0.11",
+          "status": "ok",
+          "reason": null,
+          "started": "2026-12-04T09:00:18.000Z",
+          "ended": "2026-12-04T11:40:30.000Z",
+          "elapsed_s": 2412.0,
+          "children": [
+            {
+              "kind": "step",
+              "id": "test-plan",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-04T09:01:00.000Z",
+              "ended": "2026-12-04T09:05:00.000Z",
+              "elapsed_s": 240.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "generate-issues",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-04T09:05:00.000Z",
+              "ended": "2026-12-04T11:10:00.000Z",
+              "elapsed_s": 300.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "upload-issues",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-04T11:10:00.000Z",
+              "ended": "2026-12-04T11:12:00.000Z",
+              "elapsed_s": 120.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "execute-issues",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-04T11:12:00.000Z",
+              "ended": "2026-12-04T11:26:00.000Z",
+              "elapsed_s": 840.0,
+              "children": [
+                {
+                  "kind": "issue",
+                  "id": "PRAX-110",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-04T11:13:00.000Z",
+                  "ended": "2026-12-04T11:25:30.000Z",
+                  "elapsed_s": 750.0,
+                  "issue": {
+                    "fork": null,
+                    "attempts": 1,
+                    "sent_back": [],
+                    "sha": "e5f6a7b",
+                    "size": "S",
+                    "area": "pipeline",
+                    "title": null,
+                    "gh_number": 110
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "kind": "step",
+              "id": "owner-trial",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-04T11:26:00.000Z",
+              "ended": "2026-12-04T11:30:00.000Z",
+              "elapsed_s": 240.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "test-audit",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-04T11:30:00.000Z",
+              "ended": "2026-12-04T11:33:00.000Z",
+              "elapsed_s": 180.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "review-and-fix-issues",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-04T11:33:00.000Z",
+              "ended": "2026-12-04T11:38:00.000Z",
+              "elapsed_s": 300.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "release-version",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-04T11:38:00.000Z",
+              "ended": "2026-12-04T11:40:00.000Z",
+              "elapsed_s": 120.0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "panels": {
+    "burndown": [
+      {
+        "t_s": 0.0,
+        "done": 0,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 1
+      },
+      {
+        "t_s": 480.0,
+        "done": 0,
+        "remaining_low": 1,
+        "remaining_high": 1,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 1530.0,
+        "done": 1,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 2430.0,
+        "done": 1,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 2490.0,
+        "done": 1,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 0
+      }
+    ],
+    "velocity": {
+      "issues": [
+        {
+          "issue": "PRAX-110",
+          "phase": "v0.11",
+          "wave": null,
+          "ended": "2026-12-04T11:25:30.000Z",
+          "duration_s": 750.0,
+          "attempts": 1
+        }
+      ],
+      "mean_issue_s": 750.0,
+      "issues_per_hour": 1.446
+    },
+    "time": {
+      "active_s": 2490.0,
+      "held_s": 0.0,
+      "idle_s": 7200.0,
+      "steps": [
+        {
+          "step": "test-plan",
+          "active_s": 240.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "generate-issues",
+          "active_s": 300.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "upload-issues",
+          "active_s": 120.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "execute-issues",
+          "active_s": 840.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "owner-trial",
+          "active_s": 240.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "test-audit",
+          "active_s": 180.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "review-and-fix-issues",
+          "active_s": 300.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "release-version",
+          "active_s": 120.0,
+          "held_s": 0.0
+        }
+      ],
+      "phases": [
+        {
+          "phase": "v0.11",
+          "elapsed_s": 2412.0
+        }
+      ]
+    },
+    "failures": {
+      "sent_back": [],
+      "red_gates": [],
+      "failed": [],
+      "blocked": [],
+      "questions": []
+    },
+    "tests": [
+      {
+        "phase": "v0.11",
+        "runs": 1,
+        "passed": 545,
+        "failed": 0,
+        "duration_s": 62.0,
+        "ruff_errors": 0
+      }
+    ],
+    "findings": []
+  }
+}

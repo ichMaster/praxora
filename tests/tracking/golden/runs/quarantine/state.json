@@ -1,0 +1,149 @@
+{
+  "id": "run-20261205-090000",
+  "command": "/ship-phase v0.12",
+  "plan": [
+    "v0.12"
+  ],
+  "status": "running",
+  "reason": null,
+  "started": "2026-12-05T09:00:00.000Z",
+  "ended": null,
+  "resumes": null,
+  "seq": 9,
+  "set_aside": 3,
+  "torn": true,
+  "quarantine": [
+    {
+      "line": 4,
+      "reason": "scope.phase '0.12' is not of the form ^v\\d+\\.\\d+$"
+    },
+    {
+      "line": 6,
+      "reason": "names step execute-issues, which is not open"
+    },
+    {
+      "line": 7,
+      "reason": "not JSON"
+    }
+  ],
+  "elapsed_s": 14400.0,
+  "idle_s": 0.0,
+  "git": {
+    "branch": "main",
+    "head_sha": "a1b2c3d",
+    "remote": "git@github.com:example/project.git"
+  },
+  "baseline": {
+    "tests": 545
+  },
+  "header": {
+    "running": [
+      "v0",
+      "v0.12",
+      "generate-issues"
+    ],
+    "held": null,
+    "eta": null
+  },
+  "kpi": {
+    "phases_done": 0,
+    "phases_planned": 1,
+    "issues_done": 0,
+    "issues_planned": 0,
+    "sent_back": 0,
+    "tests_passed": 545,
+    "tests_failed": 0
+  },
+  "tree": [
+    {
+      "kind": "version",
+      "id": "v0",
+      "status": "running",
+      "reason": null,
+      "started": "2026-12-05T09:00:12.000Z",
+      "ended": null,
+      "elapsed_s": 14388.0,
+      "children": [
+        {
+          "kind": "phase",
+          "id": "v0.12",
+          "status": "running",
+          "reason": null,
+          "started": "2026-12-05T09:00:18.000Z",
+          "ended": null,
+          "elapsed_s": 14382.0,
+          "children": [
+            {
+              "kind": "step",
+              "id": "test-plan",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-05T09:01:00.000Z",
+              "ended": "2026-12-05T09:03:00.000Z",
+              "elapsed_s": 120.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "generate-issues",
+              "status": "running",
+              "reason": null,
+              "started": "2026-12-05T09:04:00.000Z",
+              "ended": null,
+              "elapsed_s": 14160.0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "panels": {
+    "burndown": [
+      {
+        "t_s": 0.0,
+        "done": 0,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 1
+      }
+    ],
+    "velocity": {
+      "issues": [],
+      "mean_issue_s": null,
+      "issues_per_hour": null
+    },
+    "time": {
+      "active_s": 14400.0,
+      "held_s": 0.0,
+      "idle_s": 0.0,
+      "steps": [
+        {
+          "step": "test-plan",
+          "active_s": 120.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "generate-issues",
+          "active_s": 14160.0,
+          "held_s": 0.0
+        }
+      ],
+      "phases": [
+        {
+          "phase": "v0.12",
+          "elapsed_s": 14382.0
+        }
+      ]
+    },
+    "failures": {
+      "sent_back": [],
+      "red_gates": [],
+      "failed": [],
+      "blocked": [],
+      "questions": []
+    },
+    "tests": [],
+    "findings": []
+  }
+}

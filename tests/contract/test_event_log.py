@@ -7,11 +7,15 @@ and, as the phase grows, the reduced state, the hooks' registration, the dashboa
 from __future__ import annotations
 
 import ast
+import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
+from typing import Any
 
-from tracking.tracker import schema
+from tests.tracking.conftest import GOLDEN, golden_lines, golden_state
+from tracking.tracker import reduce, schema
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "specification" / "CONTRACTS.md"
@@ -108,3 +112,81 @@ def test_the_schema_names_every_step_of_ship_phase():
     section = event_log_section()
     listed = section.split("`step` is the name of the skill the step runs:", 1)[1].split(".\n", 1)[0]
     assert set(re.findall(r"`([a-z-]+)`", listed)) == set(schema.STEPS)
+
+
+#: The golden runs that end with nodes still open: a run its session left, and the open part of `quarantine`.
+LEFT_OPEN = {"aborted", "quarantine"}
+
+
+Tally = Counter[tuple[str, str]]
+
+
+def lifecycle(name: str) -> tuple[Tally, Tally, Tally]:
+    """A golden run's starts, ends and stand-alone skips, by family and scope."""
+    starts: Tally = Counter()
+    ends: Tally = Counter()
+    alone: Tally = Counter()
+    for line in golden_lines(name):
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if schema.validate(event):
+            continue
+        event_type = event["type"]
+        key = (schema.family(event_type), json.dumps(event["scope"], sort_keys=True))
+        last = event_type.split(".")[-1] if event_type.count(".") == 1 else ""
+        if last == "start":
+            starts[key] += 1
+        elif last in ("end", "skipped") or event_type == "run.aborted":
+            (ends if key in starts else alone)[key] += 1
+    return starts, ends, alone
+
+
+def test_every_start_has_one_end_in_its_scope():
+    for name in GOLDEN:
+        starts, ends, alone = lifecycle(name)
+        assert starts, name
+        assert all(count == 1 for count in starts.values()), f"{name}: a scope started twice"
+        assert all(count == 1 for count in ends.values()), f"{name}: a scope ended twice"
+        assert all(family in ("phase", "harden") for family, _ in alone), f"{name}: an end with no start"
+        if name not in LEFT_OPEN:
+            assert set(ends) == set(starts), f"{name}: {sorted(set(starts) - set(ends))} never ended"
+        else:
+            assert set(starts) - set(ends), f"{name} leaves nothing open"
+
+
+def runs_example(route: str) -> dict[str, Any]:
+    """The JSON example of a route in CONTRACTS.md §Runs."""
+    section = CONTRACTS.read_text(encoding="utf-8").split("### Runs (v0.17)", 1)[1].split("\n### ", 1)[0]
+    block = section.split(f"**`{route}`:**", 1)[1].split("```json", 1)[1].split("```", 1)[0]
+    return json.loads(block)
+
+
+def test_the_reduced_state_has_the_shape_of_the_runs_contract():
+    example = runs_example("GET /api/runs/{run_id}")
+    listed = runs_example("GET /api/runs")["runs"][0]
+    state = golden_state("waves")
+    assert set(example) <= set(state) and set(listed) <= set(state)
+    assert set(example["header"]) <= set(state["header"])
+    assert set(state["kpi"]) == set(example["kpi"])
+    assert isinstance(state["seq"], int) and isinstance(state["set_aside"], int)
+    eta = state["header"]["eta"]
+    assert set(eta) == {"low_s", "high_s"} and all(isinstance(value, int) for value in eta.values())
+    assert state["status"] in ("running", "ok", "fail")
+
+    def walk(tree: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [found for node in tree for found in (node, *walk(node["children"]))]
+
+    example_issue = walk(example["tree"])[-1]["issue"]
+    shown = walk(state["tree"])
+    assert {node["kind"] for node in shown} == {"version", "phase", "step", "wave", "issue"}
+    for node in shown:
+        assert {"kind", "id", "status", "reason", "started", "ended", "children"} <= set(node), node["id"]
+        assert node["status"] in reduce.STATUSES and node["kind"] in reduce.NODE_FAMILIES
+        if node["kind"] == "issue":
+            assert set(example_issue) <= set(node["issue"]), node["id"]
+    section = CONTRACTS.read_text(encoding="utf-8").split("### Runs (v0.17)", 1)[1].split("\n### ", 1)[0]
+    for panel in ("panels", *reduce.PANELS):
+        assert f"`{panel}`" in section, f"CONTRACTS.md §Runs does not name {panel}"
+    assert tuple(state["panels"]) == reduce.PANELS

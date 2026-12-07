@@ -2,7 +2,12 @@
 
 - `decision_log` (v0.3): the decision log of a temporary project.
 - `runs_dir` (v0.4): the run monitor's temporary runs folder, which `isolated_home` set for the test.
-- `run_log` (v0.4): a run in that folder, written through `emit` one event at a time.
+- `run_log` (v0.4): a run in that folder, written through `emit` one event at a time, or copied whole from a
+  golden run (`run_log("waves")`).
+
+The golden runs (`golden/runs/<name>/`) are data: a recorded `events.jsonl` and the `state.json` it reduces
+to at the run's fixed moment (`golden_now`). `uv run python -m tests.tracking.golden --write` writes the
+states again when the reducer's output is meant to change.
 """
 
 from __future__ import annotations
@@ -20,6 +25,26 @@ from tracking.tracker import emit, paths, run
 
 #: The moment every run of the tests starts.
 RUN_START = datetime(2026, 12, 7, 9, 0, tzinfo=UTC)
+
+#: The golden runs: each a recorded log and the state it reduces to.
+GOLDEN_RUNS = Path(__file__).parent / "golden" / "runs"
+GOLDEN = ("sequential", "waves", "aborted", "resumed", "quarantine")
+
+
+def golden_lines(name: str) -> list[str]:
+    """A golden run's lines, each with its newline (the torn last line of `quarantine` without one)."""
+    return (GOLDEN_RUNS / name / "events.jsonl").read_text(encoding="utf-8").splitlines(keepends=True)
+
+
+def golden_now(name: str) -> datetime:
+    """The fixed moment a golden run is reduced at: four hours after it started."""
+    run_id = json.loads(golden_lines(name)[0])["run_id"]
+    return datetime.strptime(run_id, "run-%Y%m%d-%H%M%S").replace(tzinfo=UTC) + timedelta(hours=4)
+
+
+def golden_state(name: str) -> dict[str, Any]:
+    """The state a golden run reduces to at `golden_now`, as `state.json` holds it."""
+    return json.loads((GOLDEN_RUNS / name / "state.json").read_text(encoding="utf-8"))
 
 
 class Clock:
@@ -52,7 +77,8 @@ def runs_dir() -> Path:
 
 
 class RunLog:
-    """A run of the tests: started with `start`, then written one event at a time with `emit`."""
+    """A run of the tests: started with `start` and written one event at a time with `emit`, or copied from a
+    golden run by calling it with the run's name."""
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
@@ -64,11 +90,24 @@ class RunLog:
         self.run_id = run.start(command, list(plan), {"tests": tests}, now=self.clock, cwd=self.folder)
         return self.run_id
 
-    def emit(self, event_type: str, scope: dict[str, str] | None = None, status: str | None = None, **data):
+    def __call__(self, name: str) -> str:
+        """Copy the golden run `name` into the runs folder and make it the active run; returns its id."""
+        lines = golden_lines(name)
+        self.run_id = json.loads(lines[0])["run_id"]
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text("".join(lines), encoding="utf-8")
+        paths.current_pointer().write_text(self.run_id, encoding="utf-8")
+        stamps = [json.loads(text)["ts"] for text in lines if text.endswith("\n") and text.startswith("{")]
+        self.clock.moment = datetime.strptime(stamps[-1], "%Y-%m-%dT%H:%M:%S.%f%z") + timedelta(seconds=30)
+        return self.run_id
+
+    def emit(
+        self, event_type: str, scope: dict[str, str] | None = None, status: str | None = None, *,
+        emitter: str = "skill:ship-phase", **data: Any,
+    ) -> None:
         """Append one event through `emit`; it fails the test when the event is refused."""
         written = emit.emit(
-            event_type, emitter="skill:ship-phase", scope=scope, status=status, data=data or None,
-            now=self.clock,
+            event_type, emitter=emitter, scope=scope, status=status, data=data or None, now=self.clock
         )
         assert written, f"{event_type} was not written: {self.errors()}"
 
@@ -93,5 +132,6 @@ class RunLog:
 
 @pytest.fixture
 def run_log(runs_dir: Path) -> RunLog:
-    """A run in the test's runs folder, on a clock that moves thirty seconds at each event."""
+    """A run in the test's runs folder, on a clock that moves thirty seconds at each event; `run_log(name)`
+    copies a golden run instead."""
     return RunLog(runs_dir)

@@ -27,6 +27,9 @@ CURRENT_NAME = "current"
 #: Where a lost event is noted, best effort, in the runs folder.
 ERRORS_NAME = "emit-errors.log"
 
+#: The reconcile report, in a run's folder.
+REPORT_NAME = "reconcile.md"
+
 #: The variables git reads to find a repository. Set by a git hook around a command, they would aim
 #: `rev-parse` at another repository; they are dropped for the lookup.
 GIT_LOCATION = (
@@ -84,6 +87,11 @@ def run_dir(run_id: str) -> Path:
 def events_path(run_id: str) -> Path:
     """One run's append-only event log."""
     return run_dir(run_id) / "events.jsonl"
+
+
+def reconcile_path(run_id: str) -> Path:
+    """One run's reconcile report, written by `python -m tracking.tracker.reconcile`."""
+    return run_dir(run_id) / REPORT_NAME
 
 
 def errors_path() -> Path:

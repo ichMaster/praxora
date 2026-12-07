@@ -1,0 +1,571 @@
+{
+  "id": "run-20261202-090000",
+  "command": "/ship-phase v0.10",
+  "plan": [
+    "v0.10"
+  ],
+  "status": "ok",
+  "reason": null,
+  "started": "2026-12-02T09:00:00.000Z",
+  "ended": "2026-12-02T10:56:30.000Z",
+  "resumes": null,
+  "seq": 89,
+  "set_aside": 0,
+  "torn": false,
+  "quarantine": [],
+  "elapsed_s": 6990.0,
+  "idle_s": 0.0,
+  "git": {
+    "branch": "main",
+    "head_sha": "a1b2c3d",
+    "remote": "git@github.com:example/project.git"
+  },
+  "baseline": {
+    "tests": 500
+  },
+  "header": {
+    "running": [],
+    "held": null,
+    "eta": {
+      "low_s": 0,
+      "high_s": 0
+    }
+  },
+  "kpi": {
+    "phases_done": 1,
+    "phases_planned": 1,
+    "issues_done": 3,
+    "issues_planned": 5,
+    "sent_back": 1,
+    "tests_passed": 534,
+    "tests_failed": 0
+  },
+  "tree": [
+    {
+      "kind": "version",
+      "id": "v0",
+      "status": "ok",
+      "reason": null,
+      "started": "2026-12-02T09:00:30.000Z",
+      "ended": "2026-12-02T10:56:00.000Z",
+      "elapsed_s": 6930.0,
+      "children": [
+        {
+          "kind": "phase",
+          "id": "v0.10",
+          "status": "ok",
+          "reason": null,
+          "started": "2026-12-02T09:01:00.000Z",
+          "ended": "2026-12-02T10:55:30.000Z",
+          "elapsed_s": 6870.0,
+          "children": [
+            {
+              "kind": "step",
+              "id": "test-plan",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T09:02:00.000Z",
+              "ended": "2026-12-02T09:07:00.000Z",
+              "elapsed_s": 300.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "generate-issues",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T09:07:00.000Z",
+              "ended": "2026-12-02T09:12:00.000Z",
+              "elapsed_s": 300.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "upload-issues",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T09:12:00.000Z",
+              "ended": "2026-12-02T09:15:00.000Z",
+              "elapsed_s": 180.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "execute-issues",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T09:15:00.000Z",
+              "ended": "2026-12-02T10:04:00.000Z",
+              "elapsed_s": 2940.0,
+              "children": [
+                {
+                  "kind": "wave",
+                  "id": "1",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-02T09:16:00.000Z",
+                  "ended": "2026-12-02T09:38:30.000Z",
+                  "elapsed_s": 1350.0,
+                  "children": [
+                    {
+                      "kind": "issue",
+                      "id": "PRAX-100",
+                      "status": "fail",
+                      "reason": "sent back: conflict",
+                      "started": "2026-12-02T09:16:30.000Z",
+                      "ended": "2026-12-02T09:38:00.000Z",
+                      "elapsed_s": 1290.0,
+                      "issue": {
+                        "fork": "agent-a1",
+                        "attempts": 2,
+                        "sent_back": [
+                          {
+                            "reason": "conflict",
+                            "attempt": 1
+                          }
+                        ],
+                        "sha": "6f6f6f6",
+                        "size": "M",
+                        "area": "tracking",
+                        "title": "The store records each run",
+                        "gh_number": 100
+                      },
+                      "children": []
+                    },
+                    {
+                      "kind": "issue",
+                      "id": "PRAX-101",
+                      "status": "ok",
+                      "reason": null,
+                      "started": "2026-12-02T09:16:36.000Z",
+                      "ended": "2026-12-02T09:37:00.000Z",
+                      "elapsed_s": 1224.0,
+                      "issue": {
+                        "fork": "agent-b2",
+                        "attempts": 1,
+                        "sent_back": [],
+                        "sha": "5e5e5e5",
+                        "size": "S",
+                        "area": "page",
+                        "title": "The page shows the store",
+                        "gh_number": 101
+                      },
+                      "children": []
+                    },
+                    {
+                      "kind": "issue",
+                      "id": "PRAX-102",
+                      "status": "skip",
+                      "reason": "Should the server read deleted rows too?",
+                      "started": "2026-12-02T09:16:42.000Z",
+                      "ended": "2026-12-02T09:31:30.000Z",
+                      "elapsed_s": 888.0,
+                      "issue": {
+                        "fork": "agent-c3",
+                        "attempts": 2,
+                        "sent_back": [],
+                        "sha": "7a7a7a7",
+                        "size": "L",
+                        "area": "server",
+                        "title": "The server reads the store",
+                        "gh_number": 102
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "kind": "wave",
+                  "id": "2",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-02T09:39:00.000Z",
+                  "ended": "2026-12-02T10:03:00.000Z",
+                  "elapsed_s": 1440.0,
+                  "children": [
+                    {
+                      "kind": "issue",
+                      "id": "PRAX-100",
+                      "status": "ok",
+                      "reason": null,
+                      "started": "2026-12-02T09:39:30.000Z",
+                      "ended": "2026-12-02T10:01:00.000Z",
+                      "elapsed_s": 1290.0,
+                      "issue": {
+                        "fork": "agent-d4",
+                        "attempts": 2,
+                        "sent_back": [
+                          {
+                            "reason": "conflict",
+                            "attempt": 1
+                          }
+                        ],
+                        "sha": "6f6f6f6",
+                        "size": "M",
+                        "area": "tracking",
+                        "title": "The store records each run",
+                        "gh_number": 100
+                      },
+                      "children": []
+                    },
+                    {
+                      "kind": "issue",
+                      "id": "PRAX-102",
+                      "status": "ok",
+                      "reason": null,
+                      "started": "2026-12-02T09:39:36.000Z",
+                      "ended": "2026-12-02T10:02:30.000Z",
+                      "elapsed_s": 1374.0,
+                      "issue": {
+                        "fork": "agent-e5",
+                        "attempts": 2,
+                        "sent_back": [],
+                        "sha": "7a7a7a7",
+                        "size": "L",
+                        "area": "server",
+                        "title": "The server reads the store",
+                        "gh_number": 102
+                      },
+                      "children": []
+                    },
+                    {
+                      "kind": "issue",
+                      "id": "PRAX-103",
+                      "status": "fail",
+                      "reason": "3 tests still fail after the fork's best effort",
+                      "started": "2026-12-02T09:39:42.000Z",
+                      "ended": "2026-12-02T09:53:30.000Z",
+                      "elapsed_s": 828.0,
+                      "issue": {
+                        "fork": "agent-f6",
+                        "attempts": 1,
+                        "sent_back": [],
+                        "sha": null,
+                        "size": "M",
+                        "area": "server",
+                        "title": "The store keeps deleted rows",
+                        "gh_number": 103
+                      },
+                      "children": []
+                    }
+                  ]
+                },
+                {
+                  "kind": "issue",
+                  "id": "PRAX-104",
+                  "status": "skip",
+                  "reason": "blocked by PRAX-103",
+                  "started": "2026-12-02T10:03:30.000Z",
+                  "ended": "2026-12-02T10:03:30.000Z",
+                  "elapsed_s": 0.0,
+                  "issue": {
+                    "fork": null,
+                    "attempts": 0,
+                    "sent_back": [],
+                    "sha": null,
+                    "size": "S",
+                    "area": null,
+                    "title": "The page shows deleted rows",
+                    "gh_number": 104
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "kind": "step",
+              "id": "owner-trial",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T10:04:30.000Z",
+              "ended": "2026-12-02T10:35:00.000Z",
+              "elapsed_s": 1830.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "test-audit",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T10:35:30.000Z",
+              "ended": "2026-12-02T10:40:00.000Z",
+              "elapsed_s": 270.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "review-and-fix-issues",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T10:40:30.000Z",
+              "ended": "2026-12-02T10:53:00.000Z",
+              "elapsed_s": 750.0,
+              "children": []
+            },
+            {
+              "kind": "step",
+              "id": "release-version",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T10:53:30.000Z",
+              "ended": "2026-12-02T10:55:00.000Z",
+              "elapsed_s": 90.0,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "panels": {
+    "burndown": [
+      {
+        "t_s": 0.0,
+        "done": 0,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 1
+      },
+      {
+        "t_s": 90.0,
+        "done": 0,
+        "remaining_low": 3,
+        "remaining_high": 6,
+        "undecomposed": 1
+      },
+      {
+        "t_s": 600.0,
+        "done": 0,
+        "remaining_low": 5,
+        "remaining_high": 5,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 1890.0,
+        "done": 0,
+        "remaining_low": 5,
+        "remaining_high": 5,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 2220.0,
+        "done": 1,
+        "remaining_low": 4,
+        "remaining_high": 4,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 2280.0,
+        "done": 1,
+        "remaining_low": 4,
+        "remaining_high": 4,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 3210.0,
+        "done": 1,
+        "remaining_low": 4,
+        "remaining_high": 4,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 3660.0,
+        "done": 2,
+        "remaining_low": 3,
+        "remaining_high": 3,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 3750.0,
+        "done": 3,
+        "remaining_low": 2,
+        "remaining_high": 2,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 5130.0,
+        "done": 3,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 0
+      },
+      {
+        "t_s": 5190.0,
+        "done": 3,
+        "remaining_low": 0,
+        "remaining_high": 0,
+        "undecomposed": 0
+      }
+    ],
+    "velocity": {
+      "issues": [
+        {
+          "issue": "PRAX-101",
+          "phase": "v0.10",
+          "wave": "1",
+          "ended": "2026-12-02T09:37:00.000Z",
+          "duration_s": 1224.0,
+          "attempts": 1
+        },
+        {
+          "issue": "PRAX-100",
+          "phase": "v0.10",
+          "wave": "2",
+          "ended": "2026-12-02T10:01:00.000Z",
+          "duration_s": 1290.0,
+          "attempts": 2
+        },
+        {
+          "issue": "PRAX-102",
+          "phase": "v0.10",
+          "wave": "2",
+          "ended": "2026-12-02T10:02:30.000Z",
+          "duration_s": 1374.0,
+          "attempts": 2
+        }
+      ],
+      "mean_issue_s": 1296.0,
+      "issues_per_hour": 2.081
+    },
+    "time": {
+      "active_s": 5190.0,
+      "held_s": 1800.0,
+      "idle_s": 0.0,
+      "steps": [
+        {
+          "step": "test-plan",
+          "active_s": 300.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "generate-issues",
+          "active_s": 300.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "upload-issues",
+          "active_s": 180.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "execute-issues",
+          "active_s": 2940.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "owner-trial",
+          "active_s": 30.0,
+          "held_s": 1800.0
+        },
+        {
+          "step": "test-audit",
+          "active_s": 270.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "review-and-fix-issues",
+          "active_s": 750.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "release-version",
+          "active_s": 90.0,
+          "held_s": 0.0
+        }
+      ],
+      "phases": [
+        {
+          "phase": "v0.10",
+          "elapsed_s": 6870.0
+        }
+      ]
+    },
+    "failures": {
+      "sent_back": [
+        {
+          "issue": "PRAX-100",
+          "wave": "1",
+          "reason": "conflict",
+          "attempt": 1,
+          "ts": "2026-12-02T09:37:30.000Z"
+        }
+      ],
+      "red_gates": [
+        {
+          "phase": "v0.10",
+          "step": "test-audit",
+          "gate": "lint",
+          "reason": "E501 in tests/test_store.py",
+          "ts": "2026-12-02T10:36:00.000Z"
+        }
+      ],
+      "failed": [
+        {
+          "issue": "PRAX-103",
+          "attempt": 1,
+          "reason": "3 tests still fail after the fork's best effort",
+          "ts": "2026-12-02T09:53:00.000Z"
+        }
+      ],
+      "blocked": [
+        {
+          "issue": "PRAX-104",
+          "blocked_by": "PRAX-103",
+          "ts": "2026-12-02T10:03:30.000Z"
+        }
+      ],
+      "questions": [
+        {
+          "issue": "PRAX-102",
+          "question": "Should the server read deleted rows too?",
+          "ts": "2026-12-02T09:31:00.000Z"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "phase": "v0.10",
+        "runs": 5,
+        "passed": 534,
+        "failed": 0,
+        "duration_s": 82.0,
+        "ruff_errors": 0
+      }
+    ],
+    "findings": [
+      {
+        "id": "v0.10-1",
+        "phase": "v0.10",
+        "severity": "HIGH",
+        "title": "The store drops a row on a conflict",
+        "disposition": "fix-now",
+        "home": null,
+        "outcome": "fixed",
+        "sha": "8b8b8b8",
+        "reason": null
+      },
+      {
+        "id": "v0.10-2",
+        "phase": "v0.10",
+        "severity": "MEDIUM",
+        "title": "The wave table names a removed fork",
+        "disposition": "defer",
+        "home": "v0.11",
+        "outcome": "deferred",
+        "sha": null,
+        "reason": null
+      },
+      {
+        "id": "v0.10-3",
+        "phase": "v0.10",
+        "severity": "LOW",
+        "title": "A test name says store, not log",
+        "disposition": "fix-now",
+        "home": null,
+        "outcome": "fixed",
+        "sha": "9c9c9c9",
+        "reason": null
+      }
+    ]
+  }
+}
