@@ -2,9 +2,10 @@
 
 A hook sees every Bash command, and a command line can carry a token, so the emitter redacts every event,
 always: a call site that had to remember it could forget. A value is replaced when its shape is a credential
-(an Anthropic or GitHub token, a `Bearer` header, an assignment to a key named like one, Praxora's launch
-token in a local URL), or when it sits under such a key in the event's data. The key stays, so a reader sees
-what was withheld; prose that only says "token" is kept.
+(an Anthropic or GitHub token, a `Bearer` header, the user and password of a URL, an assignment to a key whose
+name contains a secret word, Praxora's launch token in a local URL), or when it sits under such a key in the
+event's data, whatever its type. The key stays, so a reader sees what was withheld; prose that only says
+"token" is kept.
 """
 
 from __future__ import annotations
@@ -23,10 +24,12 @@ PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}"),
     re.compile(r"(https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/?#)[A-Za-z0-9_\-]{16,}"),
+    re.compile(r"(?i)(\b[a-z][a-z0-9+.\-]*://)[^/@\s:]+:[^/@\s]+(?=@)"),
     re.compile(r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/\-]{8,}=*"),
     re.compile(r"(?i)(\bauthorization[\"']?\s*[=:]\s*[\"']?)[^\s\"',;}]+"),
     re.compile(
-        r"(?i)(\b[a-z0-9_]*(?:api[_-]?key|secret|password|passwd|token)\b[\"']?\s*[=:]\s*[\"']?)[^\s\"',;}]+"
+        r"(?i)(\b[a-z0-9_\-]*(?:api[_-]?key|access[_-]?key|private[_-]?key|secret|password|passwd|token)"
+        r"[a-z0-9_\-]*[\"']?\s*[=:]\s*[\"']?)[^\s\"',;}]+"
     ),
 )
 
@@ -70,7 +73,7 @@ def redact(value: Any, _depth: int = 0) -> Any:
 
 
 def _withheld(key: Any, item: Any) -> bool:
-    return isinstance(key, str) and bool(SECRET_KEY.match(key)) and isinstance(item, (str, int, float))
+    return isinstance(key, str) and bool(SECRET_KEY.match(key)) and item is not None
 
 
 def truncate(value: Any, limit: int = MAX_STRING, _depth: int = 0) -> tuple[Any, bool]:

@@ -20,6 +20,9 @@ SECRETS = [
     ("mysql --password=hunter2hunter2 -u root", "hunter2hunter2"),
     (f"open http://127.0.0.1:8765/#{LAUNCH}", LAUNCH),
     ('{"token": "tok-55-secret-value"}', "tok-55-secret-value"),
+    ("git clone https://someone:s3cr3t-pa55@example.invalid/o/r.git", "s3cr3t-pa55"),
+    ("export DB_PASSWORD_PROD=hunter3hunter3", "hunter3hunter3"),
+    ("MY_TOKEN_2: abcdefgh12345678", "abcdefgh12345678"),
 ]
 
 
@@ -45,6 +48,12 @@ def test_a_value_under_a_credential_key_is_withheld_and_the_key_kept(run_log, ke
     run_log.emit("tool.used", status="ok", tool="Bash", env={key: "plain-looking-value"})
     event = run_log.events()[-1]
     assert event["data"]["env"] == {key: redact.MARKER}
+
+
+@pytest.mark.parametrize("value", [{"user": "someone", "pass": "pw"}, ["a", "b"], 12345, True])
+def test_anything_under_a_credential_key_is_withheld_whatever_its_type(value):
+    withheld = redact.redact({"credentials": value, "kept": value})
+    assert withheld == {"credentials": redact.MARKER, "kept": value}
 
 
 def test_prose_and_counts_that_name_a_token_are_kept():

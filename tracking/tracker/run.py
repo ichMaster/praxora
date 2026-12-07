@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
@@ -33,6 +34,9 @@ CLOSING = {"run.end", "run.aborted"}
 
 #: The last part of a type that ends the node its `*.start` opened.
 ENDS = {"end", "skipped", "aborted"}
+
+#: The user and password in a URL's authority, kept out of the run's start.
+USERINFO = re.compile(r"^([a-z][a-z0-9+.\-]*://)[^/@]*@", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -78,8 +82,15 @@ def git_context(cwd: Path | None = None) -> dict[str, str | None]:
     return {
         "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
         "head_sha": git("rev-parse", "--short", "HEAD"),
-        "remote": git("remote", "get-url", "origin"),
+        "remote": without_credentials(git("remote", "get-url", "origin")),
     }
+
+
+def without_credentials(url: str | None) -> str | None:
+    """`url` without the user and password a remote's URL may carry (`https://user:token@host/…`)."""
+    if url is None:
+        return None
+    return USERINFO.sub(r"\1", url)
 
 
 def read_events(run_id: str) -> tuple[list[dict[str, Any]], bool]:
