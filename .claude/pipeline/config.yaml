@@ -39,6 +39,7 @@ spec:
 # in them exists (tests/contract/test_pipeline_config.py).
 sources:                # the real code generate-issues reconciles a phase against
   - app/
+  - tracking/
   - tests/
   - pyproject.toml
 

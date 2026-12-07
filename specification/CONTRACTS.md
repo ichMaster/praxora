@@ -671,7 +671,7 @@ One line per change of a decision. Each line is the whole record as of that chan
 state is its last line.
 
 ```json
-{"id": "D-007", "event": "decided", "ts": "…", "question": "Keep the server in Python?", "options": ["Python", "TypeScript"], "recommended": {"option": "Python", "why": "…"}, "chosen": "Python", "decided_by": "owner", "rationale": "…", "links": [{"kind": "document", "ref": "specification/ARCHITECTURE.md"}], "due": null, "group": null, "status": "decided", "supersedes": null, "superseded_by": null, "session_id": "5b0e…"}
+{"id": "D-007", "event": "decided", "ts": "2026-12-04T00:00:00.000Z", "question": "Keep the server in Python?", "options": ["Python", "TypeScript"], "recommended": {"option": "Python", "why": "The Agent SDK is Python."}, "chosen": "Python", "decided_by": "owner", "rationale": "One language for the server and its tests.", "links": [{"kind": "document", "ref": "specification/ARCHITECTURE.md"}], "due": null, "group": null, "status": "decided", "supersedes": null, "superseded_by": null, "session_id": "5b0e…"}
 ```
 
 - **`event` and `status`.**
@@ -689,19 +689,41 @@ state is its last line.
   `generate-issues` does not start phase `vA.B` while a record is open with `due` at `vA.B` or before it.
 - **`session_id`.** The Praxora chat session that wrote the record (v0.15), or `null` for a record a delivery
   skill wrote.
-- **`ts`.** When the line was written; a record moved from a "decided" line of the specification has the date
-  of that line, at `00:00:00.000Z`.
+- **`ts`.** When the line was written, in UTC with milliseconds (`YYYY-MM-DDTHH:MM:SS.mmmZ`); a record moved
+  from a "decided" line of the specification has the date of that line, at `00:00:00.000Z`.
 - **Writing.**
   - Only `tracking/decisions/` writes the file: the `decision` skill's command (v0.3) and Praxora's server
     (v0.15).
   - Lines are only appended, one write each.
-  - A line that does not parse is reported and skipped; it is never rewritten.
+  - A line is at most 64 KiB: a longer record is refused, and a longer line in the file is skipped unparsed.
+  - A line that does not parse, or breaks this contract, is reported and skipped; it is never rewritten.
+  - A new id is the next above every id in the file, a skipped line's included.
   - `specification/DECISIONS.md` is generated again from the file after each line.
 - **`specification/DECISIONS.md`.** Generated, never edited by hand; its first line says so and names the
   file it comes from. Two sections:
   - **Open:** a table `Id | Question | Options | Recommended | Due | Links`, by id;
   - **Decided:** a table `Id | Date | Question | Chosen | By | Rationale | Links`, newest first; a superseded
     record keeps its row, with `superseded by D-###` in its Chosen cell.
+- **The command** (v0.3): `python -m tracking.decisions [--root DIR] [--log PATH] [--document PATH] <verb>`,
+  run from this repository's root. `--root` is the project (the current folder by default); `--log` and
+  `--document` are the two files, from the root (`.praxora/decisions.jsonl` and `specification/DECISIONS.md`
+  by default). A link is given as `kind:ref`.
+  - `open --question Q --option O… [--recommend O --why W] [--link kind:ref…] [--due vA.B] [--group G-###]`
+    opens a record and prints its id.
+  - `answer D-### --chosen O --rationale R [--by owner|agent] [--link kind:ref…]` decides an open record and
+    prints its id; `--by` is `owner` by default.
+  - `record --question Q --option O… --chosen O --rationale R [--by …] [--recommend O --why W] [--link …]
+    [--date YYYY-MM-DD]` writes a decided record at once and prints its id; `--date` dates a record moved
+    from the specification.
+  - `supersede D-### --chosen O --rationale R [--question Q] [--option O…] [--by …] [--link …]
+    [--date YYYY-MM-DD]` writes a new decided record with `supersedes`, then the old record's `superseded`
+    line, and prints the new id. The question and the options are the old record's unless given.
+  - `list [--status open|decided|superseded]` prints each decision's current state; `due vA.B` prints the
+    open records due at `vA.B` or before it. Both print one line per record: `id`, `status`, `due` (`-` when
+    none) and `question`, separated by tabs, in id order.
+  - **Exit codes:** `0` done; `1` from `due`, when it found a record; `2` a change refused or the command
+    used wrongly, with nothing written and the reason on stderr after `refused: `. A skipped line of the file
+    is reported on stderr.
 - **The agent's tools** (custom tools given through the SDK):
   - `request_decision` takes `{question, options, recommended?, links?}`, waits for the owner's answer and
     returns `{id, chosen, rationale}`. From v0.19 it also takes `detail?`, Markdown shown with the question

@@ -380,7 +380,10 @@ before Praxora can show them; Praxora shows them as an open queue and a history 
   appended, one at a time, and ids are sequential and never renumbered. `specification/DECISIONS.md` is
   generated again after each line. These lines become the `decision.*` events of v4.
 - **One writer.** `tracking/decisions/` (standard library only) is the only code that writes the two files:
-  the `decision` skill runs its command (v0.3), and Praxora's server imports it (v0.15).
+  the `decision` skill runs its command, `python -m tracking.decisions` with the verbs `open`, `answer`,
+  `record`, `supersede`, `list` and `due` (v0.3), and Praxora's server imports it (v0.15). A change it
+  refuses writes nothing; `due` exits non-zero while a record is open at the phase, which is how
+  `generate-issues` stops.
 - **From the delivery skills (v0.3).** A skill records each question it puts to the owner with the answer,
   each waived check, each held finding and each owner step agreed at the start of a run. `generate-issues`
   does not start a phase while a decision due at it, or before it, is open. Only the orchestrating session
@@ -768,9 +771,10 @@ in [CONTRACTS.md](CONTRACTS.md):
   prompt that tells the agent to use them. Pinned with the fake SDK client.
 - **`.praxora/documents.yaml`** (v0.14): the group names, the pattern syntax and the defaults.
 - **The decision record and `.praxora/decisions.jsonl`** (v0.3; the tools v0.15): the fields, `due`
-  included, append-only lines, ids never renumbered; `specification/DECISIONS.md` generated from it in one
-  format; from v0.15 the custom tools `request_decision` and `record_decision`. Pinned by the decision log's
-  tests and by a test that reads this repository's own log.
+  included, append-only lines of at most 64 KiB, ids never renumbered; `specification/DECISIONS.md`
+  generated from it in one format; the command `python -m tracking.decisions`, its verbs and exit codes; from
+  v0.15 the custom tools `request_decision` and `record_decision`. Pinned by the decision log's tests and by
+  a test that reads this repository's own log.
 - **The roadmap format the tracker reads** (v0.16): `## vA` version headings, `### vA.B` phase headings, the
   `**Status:**` line of a version and of a phase, the phases only outlined, the issues file's summary table, and
   release tags `vA.B.C`; any other line of a version or a phase is skipped. Praxora's own
@@ -904,7 +908,7 @@ praxora/
   tracking/                 # v0.3: the decision log; v0.4: the run monitor (from agent-arena-sandbox's codegen/)
     tracker/                # the event schema, emit, redaction, the reducer, reconcile (standard library only)
     hooks/                  # the PostToolUse and SessionEnd hooks (standard library only)
-    decisions/              # v0.3: the decision log: append, state, due, DECISIONS.md (standard library only)
+    decisions/              # v0.3: the decision log, DECISIONS.md and the command (standard library only)
     dashboard/              # FastAPI on 127.0.0.1:8420 and a page without a build step
     runs/                   # one folder per run with its events.jsonl (gitignored)
   tests/
