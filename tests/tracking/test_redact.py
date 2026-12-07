@@ -28,6 +28,10 @@ SECRETS = [
     ("git clone https://" + "u" * 700 + ":l0ng-pa55@example.invalid/o/r.git", "l0ng-pa55"),
     ("export " + "A" * 80 + "_PASSWORD=hunter4hunter4", "hunter4hunter4"),
     ("password =\n  hunter5hunter5", "hunter5hunter5"),
+    ("curl 'https://x.invalid/?a=1&token=t0ken-in-query-55'", "t0ken-in-query-55"),
+    ("a=password=hunter6hunter6", "hunter6hunter6"),
+    ("-https://someone:p4ssw0rd-dash@example.invalid/", "p4ssw0rd-dash"),
+    ("1https://someone:p4ssw0rd-digit@example.invalid/", "p4ssw0rd-digit"),
     ("export DB_PASSWORD_PROD=hunter3hunter3", "hunter3hunter3"),
     ("MY_TOKEN_2: abcdefgh12345678", "abcdefgh12345678"),
 ]

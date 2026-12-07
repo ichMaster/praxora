@@ -29,14 +29,14 @@ PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)(\bauthorization[\"']?\s*+[=:]\s*+[\"']?)[^\s\"',;}]++"),
 )
 
-#: An assignment `name = value`, `name: value` or `"name": "value"`. The name is matched once, whole, from
-#: where a run of name characters starts; it is a secret's when it contains a secret word (`SECRET_WORD`).
-ASSIGNMENT = re.compile(r"(?<![A-Za-z0-9_\-])([A-Za-z0-9_\-]++[\"']?\s*+[=:]\s*+[\"']?)([^\s\"',;}]++)")
+#: The name and separator of an assignment (`name = value`, `name: value`, `"name": "value"`). The name is
+#: matched once, whole, from where a run of name characters starts; the value is not consumed, so the scan
+#: goes on inside it (`a=password=…`, `?a=1&token=…`). A secret's name contains a secret word.
+ASSIGNMENT = re.compile(r"(?<![A-Za-z0-9_\-])([A-Za-z0-9_\-]++)[\"']?\s*+[=:]\s*+[\"']?")
+VALUE = re.compile(r"[^\s\"',;}]++")
 SECRET_WORD = re.compile(r"(?i)api[_-]?key|access[_-]?key|private[_-]?key|secret|password|passwd|token")
 
-#: A URL's scheme, matched from where a run of scheme characters starts; its userinfo ends at the last `@`
-#: before the first `/`, `?`, `#` or space.
-SCHEME = re.compile(r"(?<![A-Za-z0-9+.\-])[A-Za-z][A-Za-z0-9+.\-]*+://")
+#: Where a URL's authority ends; its userinfo ends at the authority's last `@`.
 AUTHORITY_END = re.compile(r"[/?#\s]")
 
 #: A key whose value is withheld whatever its shape: `token`, `github_token`, `api_key`, `password`…
@@ -61,8 +61,22 @@ def redact_text(text: str) -> str:
         text = text[:MAX_SCAN] + "…"
     for pattern in PATTERNS:
         text = pattern.sub(_replacement, text)
-    text = ASSIGNMENT.sub(_assignment, text)
-    return without_userinfo(text, MARKER)
+    return without_userinfo(_without_secret_values(text), MARKER)
+
+
+def _without_secret_values(text: str) -> str:
+    """`text` with the value of each assignment to a secret's name replaced."""
+    parts: list[str] = []
+    done = 0
+    for name in ASSIGNMENT.finditer(text):
+        if name.start() < done or not SECRET_WORD.search(name.group(1)):
+            continue
+        value = VALUE.match(text, name.end())
+        if value is None:
+            continue
+        parts.extend((text[done : name.end()], MARKER))
+        done = value.end()
+    return "".join(parts) + text[done:] if parts else text
 
 
 def without_userinfo(text: str, replacement: str = "") -> str:
@@ -72,8 +86,10 @@ def without_userinfo(text: str, replacement: str = "") -> str:
     """
     parts: list[str] = []
     done = 0
-    for scheme in SCHEME.finditer(text):
-        start = scheme.end()
+    found = text.find("://")
+    while found >= 0:
+        start = found + 3
+        found = text.find("://", start)
         if start <= done:
             continue
         end = AUTHORITY_END.search(text, start)
@@ -84,9 +100,6 @@ def without_userinfo(text: str, replacement: str = "") -> str:
         done = at if replacement else at + 1
     return "".join(parts) + text[done:] if parts else text
 
-
-def _assignment(match: re.Match[str]) -> str:
-    return match.group(1) + MARKER if SECRET_WORD.search(match.group(1)) else match.group(0)
 
 
 def _replacement(match: re.Match[str]) -> str:
