@@ -33,6 +33,7 @@ def test_a_run_starts_with_its_pointer_and_a_valid_run_start(run_log, runs_dir, 
 def test_the_remote_reaches_the_run_without_its_credentials(git_repo, git):
     git(git_repo.path, "remote", "add", "origin", "https://someone:s3cr3t-pa55@example.invalid/o/r.git")
     assert run.git_context(git_repo.path)["remote"] == "https://example.invalid/o/r.git"
+    assert run.without_credentials("https://someone:p4ss@word@example.invalid/o") == "https://example.invalid/o"
     assert run.without_credentials("git@github.com:o/r.git") == "git@github.com:o/r.git"
     assert run.without_credentials("https://github.com/o/r.git") == "https://github.com/o/r.git"
     assert run.without_credentials(None) is None

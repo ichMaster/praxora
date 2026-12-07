@@ -17,6 +17,8 @@ from typing import Any
 MARKER = "«redacted»"
 
 #: Values that are credentials by their shape. A pattern with a group keeps the group and replaces the rest.
+#: Every repetition before the secret itself is bounded, so a long string costs linear time (no backtracking
+#: blow-up): a command line is redacted before it is shortened, and it can be long.
 PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}"),
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),
@@ -24,12 +26,12 @@ PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}"),
     re.compile(r"(https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/?#)[A-Za-z0-9_\-]{16,}"),
-    re.compile(r"(?i)(\b[a-z][a-z0-9+.\-]*://)[^/@\s:]+:[^/@\s]+(?=@)"),
+    re.compile(r"(?i)(\b[a-z][a-z0-9+.\-]{0,31}://)[^/?#\s]{1,512}(?=@)"),
     re.compile(r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/\-]{8,}=*"),
-    re.compile(r"(?i)(\bauthorization[\"']?\s*[=:]\s*[\"']?)[^\s\"',;}]+"),
+    re.compile(r"(?i)(\bauthorization[\"']?[ \t]{0,8}[=:][ \t]{0,8}[\"']?)[^\s\"',;}]+"),
     re.compile(
-        r"(?i)(\b[a-z0-9_\-]*(?:api[_-]?key|access[_-]?key|private[_-]?key|secret|password|passwd|token)"
-        r"[a-z0-9_\-]*[\"']?\s*[=:]\s*[\"']?)[^\s\"',;}]+"
+        r"(?i)(\b[a-z0-9_\-]{0,64}?(?:api[_-]?key|access[_-]?key|private[_-]?key|secret|password|passwd|token)"
+        r"[a-z0-9_\-]{0,64}[\"']?[ \t]{0,8}[=:][ \t]{0,8}[\"']?)[^\s\"',;}]+"
     ),
 )
 
@@ -41,12 +43,18 @@ SECRET_KEY = re.compile(
 #: The longest string kept whole when an event must be shortened (CONTRACTS.md: a line of 4096 bytes).
 MAX_STRING = 512
 
+#: The longest part of a string that is scanned. A longer string cannot fit a line of 4096 bytes, so the
+#: emitter cuts it to `MAX_STRING` anyway; cutting it here first, well past that, bounds the cost of a scan.
+MAX_SCAN = 8192
+
 #: How deep the walk goes; anything deeper is withheld.
 MAX_DEPTH = 12
 
 
 def redact_text(text: str) -> str:
-    """Every credential-shaped part of one string replaced."""
+    """Every credential-shaped part of one string replaced; a string past `MAX_SCAN` is cut there first."""
+    if len(text) > MAX_SCAN:
+        text = text[:MAX_SCAN] + "…"
     for pattern in PATTERNS:
         text = pattern.sub(_replacement, text)
     return text

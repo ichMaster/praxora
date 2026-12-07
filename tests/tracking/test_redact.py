@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from tracking.tracker import redact
@@ -21,6 +23,8 @@ SECRETS = [
     (f"open http://127.0.0.1:8765/#{LAUNCH}", LAUNCH),
     ('{"token": "tok-55-secret-value"}', "tok-55-secret-value"),
     ("git clone https://someone:s3cr3t-pa55@example.invalid/o/r.git", "s3cr3t-pa55"),
+    ("git clone https://tok3n-as-user-1234@example.invalid/o/r.git", "tok3n-as-user-1234"),
+    ("git clone https://someone:p4ss@word@example.invalid/o/r.git", "word@example"),
     ("export DB_PASSWORD_PROD=hunter3hunter3", "hunter3hunter3"),
     ("MY_TOKEN_2: abcdefgh12345678", "abcdefgh12345678"),
 ]
@@ -67,3 +71,14 @@ def test_prose_and_counts_that_name_a_token_are_kept():
 
 def test_redaction_stops_at_its_depth():
     assert redact.MARKER in str(redact.redact(nested("plain", redact.MAX_DEPTH + 5)))
+
+
+LONG = ["a-" * 100_000, "token" * 40_000, "https://" * 25_000, "x://" + "@" * 200_000]
+
+
+@pytest.mark.parametrize("text", LONG)
+def test_a_long_string_is_redacted_in_linear_time(text):
+    started = time.perf_counter()
+    redacted = redact.redact_text(text)
+    assert time.perf_counter() - started < 1.0
+    assert len(redacted) <= redact.MAX_SCAN + len("…") + 64

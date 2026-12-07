@@ -35,8 +35,8 @@ CLOSING = {"run.end", "run.aborted"}
 #: The last part of a type that ends the node its `*.start` opened.
 ENDS = {"end", "skipped", "aborted"}
 
-#: The user and password in a URL's authority, kept out of the run's start.
-USERINFO = re.compile(r"^([a-z][a-z0-9+.\-]*://)[^/@]*@", re.IGNORECASE)
+#: The user and password in a URL's authority, up to its last `@`, kept out of the run's start.
+USERINFO = re.compile(r"^([a-z][a-z0-9+.\-]{0,31}://)[^/?#]*@", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
