@@ -95,6 +95,10 @@ How `generate-issues` splits a phase.
 - **The access table:** an issue that adds a route or socket, or a new write or git operation, updates
   `specification/ACCESS.md`, `app/server/access.toml` and the test that pins them, in the same issue.
 - **Owner-run steps:** the mocks in Claude Design; a trial of Dev on a Stoa trial branch.
+- **"Not an issue"** in a phase's Tasks marks a step of the run, not work to build: a measure of a plugin
+  (v0.3, taken by the session that runs the phase and given to the owner with the trial's checklist), a
+  plugin's check before the review (v0.6, v0.7, v0.11–v0.13; §Review, the plugins' checks). It becomes no
+  issue; the scope notes name it.
 - **Fences:** no tool cards in v0.6; no git writes from the interface in any phase; nothing from v0's
   out-of-scope list or VISION.md's non-goals.
 - **What the reconcile step notes in the real code:** the module and function names, signatures, route
@@ -160,6 +164,14 @@ The invariants every issue, fix and review keeps.
 ## Review
 
 What `review-and-fix-issues` looks for, highest risk first.
+
+**The plugins' checks** (docs/ANTHROPIC-ENGINEERING-SKILLS.md P10, P13). Before the review of a phase whose
+Tasks name one ("Not an issue"), run it and take its findings as inputs, each checked against the code and
+ranked like the review's own, with the plugin's name and version:
+- `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code: v0.6, v0.7, v0.11, v0.12, v0.13;
+- `claude-security`'s threat model and scan over the whole tree: v0.7, before the first Stable.
+
+A plugin the session does not list is named in the review document as not run; the review goes on without it.
 
 - **The launch token and binding:**
   - Is the token required on every `/api/*` route and on every socket, including routes added in this phase?

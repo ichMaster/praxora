@@ -268,8 +268,15 @@ events of the log.
 - `.claude/pipeline/config.yaml`: the log's path, the generated document's path and the command, with their
   shapes in the configuration's contract test.
 - CLAUDE.md: the `decision` skill, and where the log and the list are.
+- Not an issue: the `security-guidance` plugin, on for the project since 2026-12-06, is measured over this
+  phase's run by the session that runs it (docs/ANTHROPIC-ENGINEERING-SKILLS.md P13): the findings it raised
+  at edits, stops, commits and pushes, how many were real, and the waits and the usage it added to the forks
+  and the steps. The measure goes to the owner with the trial's checklist.
 
 **DoD:**
+- (Manual, owner) The owner keeps `security-guidance`, keeps it without the review at every stop
+  (`ENABLE_STOP_REVIEW=0`) or turns it off (`SECURITY_GUIDANCE_DISABLE=1`), from its measure over this
+  phase; the choice is a record of the decision log.
 - (Manual, owner) `specification/DECISIONS.md` lists every decision the specification records, once each and
   with its date, and each place in the specification names its id; the open questions of VISION and of the
   feature documents are open records.
@@ -281,7 +288,8 @@ events of the log.
 
 **Tests:** unit — the decision log (append-only lines, sequential ids never renumbered, the current state from
 the last line, a recommendation and a group kept, answer and supersede, an answer to a record that is not open
-refused, a line that does not parse skipped, the decisions due at a phase, `DECISIONS.md` over golden fixtures);
+refused, a line that does not parse skipped, the decisions due at a phase, `DECISIONS.md` over golden fixtures;
+replay: the log read twice gives the same records and `DECISIONS.md` generated twice is the same file);
 contract — every line of the repository's own `.praxora/decisions.jsonl` is a valid record, and the pipeline
 configuration has the decision log's keys; the standard-library rule for the decision log; lint green.
 
@@ -320,6 +328,10 @@ the pipeline plugin.
   what the skills report; `SessionEnd` writes `run.aborted` for a run its session left open. `Stop` is not
   used: it fires after every response, so it would abort a run that waits for the owner. The hooks always
   exit 0.
+- The monitor's hooks beside the others (docs/ANTHROPIC-ENGINEERING-SKILLS.md P14): the project's own
+  (`.claude/hooks/project_hooks.py`: `protect` before an edit, `lint` after one) stay registered in the same
+  file, and the hooks of the plugins installed for the project (`security-guidance`, `claude-security`)
+  neither block the monitor's hooks nor lose their events.
 - `tracking/dashboard/`: its own FastAPI server on `127.0.0.1:8420` and a page without a build step:
   - the run header with the deepest running node and the ETA range;
   - the KPI row;
@@ -346,16 +358,19 @@ the pipeline plugin.
 - (Manual, owner) A synthetic run replayed into `tracking/runs/` shows live in the dashboard: the run
   tree with the deepest running node, an issue's wave and fork, the ETA range, and every panel with its
   Table view.
-- (Manual, owner) In a new session, with the hooks registered, tool calls record `tool.used` events and
-  no tool call is blocked.
+- (Manual, owner) In a new session, with the hooks registered and the project's plugins enabled
+  (`security-guidance`, `claude-security`), every tool call records its `tool.used` event and the monitor's
+  hooks block no tool call.
 - (Manual, owner) `reconcile` over the replayed run writes its report.
 - `tracking/tracker/` and `tracking/hooks/` import only the standard library; `uv run ruff check .` and
   `uv run pytest` run green.
 
 **Tests:** unit — the schema (every event type, a malformed scope quarantined), `emit` (never raises;
 whole lines from several processes at once), redaction, the run context and resume, the reducer over
-golden fixtures (including waves, forks and sent-back issues), the ETA range, `reconcile`; the dashboard's
-API over a fixture run; the standard-library rule for the tracker and the hooks; lint green.
+golden fixtures (including waves, forks and sent-back issues), the ETA range, `reconcile`; replay: a run's
+events reduced twice, or again from the first line after a restart, give the same state; the dashboard's
+API over a fixture run; the standard-library rule for the tracker and the hooks; the settings register the
+monitor's hooks beside the project's own; lint green.
 
 ### v0.5 — Skeleton
 
@@ -421,7 +436,9 @@ existing folder refused, a second open refused, the other routes refused before 
 `system`, a theme other than `system`, `light` or `dark` refused); the access table as a contract
 (`access.toml` matches the real routes and the ACCESS.md rows of the phases built so far; a write the table
 does not list is refused); page — the project list, and the open project's name and branch, built from the
-hostile strings (TESTING.md §How the page is tested) and shown as text; design — the design checks on the
+hostile strings (TESTING.md §How the page is tested) and shown as text; every control of the project list
+and the window reachable with the keyboard and named (TESTING.md §How the page is tested, Keyboard and
+names, from this phase in every phase that connects a panel); design — the design checks on the
 served page, and the fixtures for the project list's and the window's handoff screens mapped in
 `tests/design/screens.py`; lint green.
 
@@ -446,6 +463,10 @@ them.
   and sends them again to a page that connects; a new connection replaces the old one.
 - The Chat tab: a prompt box and the streamed reply, rendered as Markdown with highlighted code
   (markdown-it and highlight.js, vendored).
+- Not an issue: before the review, `agent-sdk-verifier-py` of the `agent-sdk-dev` plugin, installed for the
+  project, checks the chat code against the Agent SDK; its findings are an input of `review-and-fix-issues`,
+  checked against the code like the review's own (docs/ANTHROPIC-ENGINEERING-SKILLS.md P10; the guide's
+  **Review** section). The same in each phase that changes the chat code: v0.7, v0.11, v0.12, v0.13.
 
 **DoD:**
 - (Manual, owner) A prompt on Stoa gets a reply that appears as it is generated.
@@ -461,7 +482,8 @@ forwarded in order, `turn_end` after the last one, an SDK
 error becomes `error`; the session options (working directory, setting sources, partial messages) as a
 contract; API credentials cleared from the CLI's environment, and a `system/init` with any `apiKeySource`
 other than `none` stopping the session; a page that connects mid-turn gets the messages so far and then
-the rest, and a second connection replaces the first; deltas emitted while a second page connects reach it
+the rest, and a second connection replaces the first; replay: a page that reconnects twice gets the same
+messages both times, none of them twice; deltas emitted while a second page connects reach it
 once each and in order, and the replaced connection is closed with a defined close code; a chat socket without
 the token is refused; the fake client against the installed `ClaudeSDKClient` (its methods and their
 signatures) as a contract; the v0.6 failure scripts of TESTING.md §What is faked (`stream_cut`,
@@ -497,6 +519,11 @@ tag ([DEPLOYMENT.md](DEPLOYMENT.md)): real work on Stoa moves into Praxora, late
 - The recording command of TESTING.md §What is faked (run by the owner, never by a gate, on a small sample
   project kept for it) and the first recorded scripts; a chat failure written as a bug gets its session as
   a script and a test that replays it.
+- Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
+- Not an issue: before the review of this phase, whose release is the first Stable, `claude-security`, the
+  plugin installed for the project, builds the threat model and scans the whole tree. Its findings go into
+  the phase's code review, ranked and fixed or deferred as the review's own
+  (docs/ANTHROPIC-ENGINEERING-SKILLS.md P13).
 
 **DoD:**
 - (Manual, owner) On a Stoa trial branch, the agent's edit shows its diff first; Allow writes it, Deny
@@ -625,6 +652,7 @@ socket without the token is refused; lint green.
 - `@` mentions: `GET /api/files/search?q=`, a fuzzy search over the file index (v0.8).
 - The rows of `GET /api/sessions` and `GET /api/files/search` in `access.toml`.
 - Second priority: the turn's todo list and its token usage.
+- Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
 
 **DoD:**
 - (Manual, owner) Yesterday's Stoa session resumes with its history.
@@ -653,6 +681,7 @@ green.
   `get_context_usage` and sends `context`: the tokens used, the limit, the percentage and the categories.
 - The page: the model and effort selectors in the prompt box's footer, beside the permission mode, and the
   context meter with its categories on demand, as the design adoption (v0.1) draws them.
+- Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
 
 **DoD:**
 - (Manual, owner) A model chosen in the middle of a Stoa session answers the next turn, and the history
@@ -695,6 +724,7 @@ command puts the delivery pipeline's skills into a project, so that the list off
   commands, so that Stable installs them and the skills can call them in any project.
 - The manifest's format in ARCHITECTURE §Contracts and CONTRACTS.md, pinned by a test; the command's line in
   ACCESS.md, beside the writes outside a project; the command in CLAUDE.md §Delivery workflow.
+- Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
 
 **DoD:**
 - (Manual, owner) On the Stoa trial branch, `praxora pipeline install` from Dev prints its plan and writes the
@@ -942,6 +972,11 @@ full, at the end of v0.
   when the run ends. Its entry in the rail.
 - `*-design.md` in the default groups of `.praxora/documents.yaml`; ARCHITECTURE §Delivery pipeline;
   CLAUDE.md §Delivery workflow.
+- The skill file and its evals written with `skill-creator` (docs/ANTHROPIC-ENGINEERING-SKILLS.md P12); the
+  evals need the real model, so the owner runs them, outside the gates.
+- From this phase a design question goes through `design-options`. Until now `engineering:architecture` was
+  run by hand, with only the decision recorded in the decision log (P6); CLAUDE.md §Delivery workflow says
+  so.
 
 **DoD:**
 - (Manual, owner) From the Spec panel, Design options on an open record gives three options that differ, a
@@ -995,6 +1030,7 @@ the branch is deleted after the trial.
 - ARCHITECTURE §Specification flow takes the skill's steps; v2's Spec panel extends this one.
 - `owner-trial` takes `--base <ref>`: the trial branch is made from that ref instead of the configuration's
   base branch.
+- The skill file and its evals written with `skill-creator`, as in v0.19 (P12).
 
 **DoD:**
 - (Manual, owner) On a Stoa branch made from the commit that holds only the concept, Spec from concept
@@ -1064,7 +1100,9 @@ starts):
 - v1.1 — Onboarding: the `onboard-project` skill, which assesses a project against what the pipeline needs
   and adapts it ([features/project-onboarding.md](features/project-onboarding.md), placed here 2026-12-06),
   with its part of the Pipeline panel: Onboard, the readiness table and the run's log. Its `--assess` on
-  matrix-agora gives v1.2 a second project's needs.
+  matrix-agora gives v1.2 a second project's needs. `claude-code-setup` is run again on the onboarded project
+  and its list compared with the skill's assessment (docs/ANTHROPIC-ENGINEERING-SKILLS.md P16); onboarding
+  writes into the project's `CLAUDE.md` that its delivery work goes to the pipeline's skills first (P9).
 - v1.2 — Configuration: the v0.2 configuration and guide checked against those needs, and the values the
   plugin adds (the run monitor's hooks and folder).
 - v1.3 — The plugin: the skills packaged as one plugin, installed for Praxora and loaded by its chat
@@ -1072,7 +1110,10 @@ starts):
   install it in a project and remove the copies of v0.13 that are unchanged
   ([features/pipeline-install.md](features/pipeline-install.md) §From v1.3); a change to a skill measured by
   a pipeline run on a small fixture project, with the real model and outside the gates
-  (docs/TESTING-GUIDANCE.md G11).
+  (docs/TESTING-GUIDANCE.md G11), and by `skill-creator`'s evals; `plugin-dev`'s `plugin-validator` run on
+  the packaged plugin and its `skill-reviewer` on each skill (docs/ANTHROPIC-ENGINEERING-SKILLS.md P12).
+  Anthropic's `engineering` plugin stays outside it: a step uses one of its skills only where
+  `optional_skills` names it (P8).
 - v1.4 — Stoa on the plugin: Stoa's copies of v0.13 replaced by the plugin, and one Stoa phase shipped from
   the plugin.
 
@@ -1265,6 +1306,9 @@ open at once, with the same panels as in the desktop window.
   2026-12-04).
 - How other users authenticate to Claude: Anthropic's approval to offer subscription login, or API keys
   (VISION §Open questions); decided before this version's phases are written.
+- A security pass before this version's phases are written: `claude-security` builds the threat model again,
+  for a server reached from other machines, and scans the tree; its findings feed the phases
+  (docs/ANTHROPIC-ENGINEERING-SKILLS.md P13).
 - Isolation: the terminals run in a container per user, or under strict access control.
 
 **Out of scope for v6:** roles and permissions; deployment (v7).
