@@ -45,12 +45,21 @@ testing skills write. ARCHITECTURE.md §Testing and CI is the summary of this do
 | Unit | The pure logic, on plain data: path resolution, the clone URL check, ignore rules, the git output parsers, the change set, the chat message mapping, the permission round-trip, the fuzzy file search, document grouping, decision records, the roadmap parser, the run state | A function call; no server, no browser | v0.5 |
 | Contract | The seams of ARCHITECTURE.md §Contracts: each route's and socket message's shape against its example in CONTRACTS.md, the launch token rule, the access table (`access.toml` = ACCESS.md = the real routes), the file formats, the pipeline configuration (v0.2), the fake SDK client against the real one (v0.6) | The server in-process (FastAPI's `TestClient`); a file read against its format | v0.2 |
 | Integration | The server against a temporary git repository and a temporary projects folder: a route end to end, the file index and the change set, the terminals, the chat over the fake SDK client | `TestClient`, or uvicorn on port 0 where a real socket or process matters (`app/main.py`, the terminals) | v0.5 |
-| Page | The page in a real browser: every screen and state renders without an error; what the page does on a click; what it must never do: raw HTML from data, a request outside its own files or the server; the look against the design handoff (§The design checks) | Playwright (pytest-playwright) in the installed Chrome; the static page from the file now, the page served on port 0 from v0.5 | v0.2 |
+| Page | The page in a real browser: every screen and state renders without an error; what the page does on a click; every control reachable with the keyboard and named (v0.5); what it must never do: raw HTML from data, a request outside its own files or the server; the look against the design handoff (§The design checks) | Playwright (pytest-playwright) in the installed Chrome; the static page from the file now, the page served on port 0 from v0.5 | v0.2 |
 | Owner | What needs the running application, a real Claude session or Stoa, and the look where a measure cannot judge it: the design report's screens next to the handoff (§The design checks) | The owner, on a Stoa trial branch (§The owner's checks and the trial) | v0.1 |
 
 The tracking code (`tracking/`) is tested in the same layers: unit tests for the decision log (v0.3) and
 for the event schema, the redaction and the reducer (v0.4), and integration tests for the hooks and the
 dashboard (v0.4).
+
+**Replay** (decided 2026-12-07). A state built from a log or a stream is built the same way every time, so
+its tests give it the same input twice and compare the two results:
+- the decision log (v0.3): `.praxora/decisions.jsonl` read twice gives the same records, and `DECISIONS.md`
+  generated twice is the same file;
+- the run monitor's reducer (v0.4): a run's `events.jsonl` reduced twice, or again from its first line after a
+  restart, gives the same run state;
+- the chat's replay (v0.6): a page that reconnects twice gets the same messages and the same pending requests,
+  none of them twice.
 
 ## What is faked
 
@@ -201,6 +210,11 @@ tests/
 
   Each panel's page test renders them and checks that no element was created from them, no dialog opened and
   no request left the page and the server.
+- **Keyboard and names** (from v0.5; each panel in its own phase, decided 2026-12-07). Over every state of the
+  panel, each control (a button, a link, a field, anything the owner clicks) is reachable with Tab, being a
+  native control or having `tabindex="0"`, and has a name: its text, `aria-label`, or a `<label>`. A control
+  shown only as an icon needs `aria-label`. The order of focus and whether focus can be seen are the owner's
+  check in the trial: a test cannot judge them.
 - **The look** — colours, spacing, type against the design handoff — is checked by §The design checks, and
   the owner looks at the design report where a number cannot say whether a difference matters.
 

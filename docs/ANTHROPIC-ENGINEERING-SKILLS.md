@@ -408,6 +408,7 @@ Nothing more in the other kinds:
 | 11 | P15 Removed | The `github` plugin uninstalled for the user. It held only an MCP server whose header needed `GITHUB_PERSONAL_ACCESS_TOKEN`, which is not set; `gh` (logged in through the keyring) is untouched | `~/.claude/settings.json` | 2026-12-06 |
 | 12 | P16 Run once | Its three suggestions are in P16, with the owner's decision on each | This file, P16 | 2026-12-06 |
 | 13 | P16, its two hooks | `.claude/hooks/project_hooks.py`, standard library only, run with `python3 -I`. `protect` (`PreToolUse` on `Edit`, `Write`, `MultiEdit`, `NotebookEdit`) refuses `specification/history/`, `specification/design/design_handoff_*/` and `uv.lock`, ignoring case; it only refuses, never approves, and the shell is not checked. `lint` (`PostToolUse` on `Edit`, `Write`, `MultiEdit`) runs `ruff check` on an edited `.py` file with the project's ruff and hands the findings back; it never formats. Both find the project root from the file, so a fork's worktree is its own root. `context7` was declined | `.claude/settings.json`, `.claude/hooks/project_hooks.py`, `tests/test_project_hooks.py`, `CLAUDE.md` | 2026-12-06 |
+| 14 | P2 The checks, in the project's words | The guide's §Review: a question on keyboard and names in the page group; a new group, Input, growth and size (`yaml.safe_load`, a size limit before parsing, growth in a long session, work that grows faster than its input); a Maintainability group at the end, usually deferred to cleanup. TESTING.md: **Replay** under the layers (the decision log, the run state and the chat's replay built twice from the same input come out the same) and **Keyboard and names** in §How the page is tested, from v0.5, with the order of focus left to the owner; the Page layer, the test audit's page rules and ARCHITECTURE.md §Testing and CI say the same. No text was copied from the plugin | `.claude/pipeline/guide.md`, TESTING.md, ARCHITECTURE.md | 2026-12-07 |
 
 **How they were installed.** `claude plugin install <name>@claude-plugins-official --scope project`, run with
 the Claude Code of the VS Code extension (2.1.337). The `claude` first on the path is Homebrew's 2.1.29
@@ -420,7 +421,7 @@ the next session, not in the one that installed them.
 | # | Proposal | Where | When | Status |
 |---|---|---|---|---|
 | 1 | P1 Replace none | — | Now | Holds |
-| 2 | P2 The checks, in the project's words | `guide.md` §Review; TESTING.md, the Unit and Page layers | Before v0.3's test plan, the next phase; the accessibility check applies from v0.5, when the page is served | Open |
+| 2 | P2 The checks, in the project's words | `guide.md` §Review; TESTING.md, the Unit and Page layers | Before v0.3's test plan, the next phase; the accessibility check applies from v0.5, when the page is served | Done 2026-12-07 (§5.4, row 14) |
 | 3 | P3 The failure record | `execute-issues`, `owner-trial` | Before v0.3's execution | Open |
 | 4 | P4 Rollback | `release-version` | — | Done 2026-12-06 |
 | 5 | P5 The backlog as decisions | `guide.md` §Writing a version | — | Done 2026-12-06 |

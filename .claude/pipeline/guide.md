@@ -129,8 +129,8 @@ The project's checks that `test-audit` adds to its own.
 - **Contracts:** a contract the phase changed has a test in `tests/contract/` changed in the same commit; the
   access table test passes.
 - **The page rules** (from v0.5, once the page is served): each rule of TESTING.md §How the page is tested that
-  the phase touched has a page test (renders without error, clicks do what UX.md says, no data as HTML, no
-  remote request). The page fixture's request check must be in use.
+  the phase touched has a page test (renders without error, clicks do what UX.md says, every control reachable
+  with the keyboard and named, no data as HTML, no remote request). The page fixture's request check must be in use.
 - **Isolation:** no `Path.home()` outside the home guard, no absolute path into the owner's folders.
 - **The design checks:** `tests/page/test_design.py` and `tests/page/test_design_drift.py` pass; every
   baseline raised in the phase (`raised` in `tests/design/drift.json`) names an owner decision in the decision
@@ -204,6 +204,20 @@ What `review-and-fix-issues` looks for, highest risk first.
   - Is every library loaded from `app/web/vendor/`, never from a CDN?
   - Does the page drift from the design handoff: a colour, font or size that is not the handoff's, a drift
     baseline raised without the owner's decision? Read the design report's highest screens.
+  - Can every control of the states the phase touched be reached with the keyboard, and does each have a
+    name (from v0.5; TESTING.md §How the page is tested)?
+- **Input, growth and size:**
+  - Is every YAML file read with `yaml.safe_load` (`.praxora/documents.yaml`, v0.14; the pipeline
+    configuration)? Is anything read with `pickle`, `eval` or `yaml.load`?
+  - Is a request body, a socket message or a line of a log Praxora reads (`.praxora/decisions.jsonl`, v0.3; a
+    run's `events.jsonl`, v0.4) refused or skipped above a size limit before it is parsed? Does one malformed
+    or oversized line stop the rest of the file from being read?
+  - Can anything grow without a limit in a long session: the messages the server keeps for a page that
+    reconnects (v0.6), the file index (v0.8), a terminal's scrollback (v0.10)? Where is the limit, and what is
+    dropped when it is reached?
+  - Does work grow faster than its input: the change set between two snapshots (v0.8), the fuzzy file search
+    (v0.11), the roadmap parser on a large file (v0.16)? Look for a search or a comparison inside a loop over
+    the same items.
 - **Lifecycle:**
   - Does closing the window stop the server, the agent session and the terminals? Does a crash in one of them
     leave a port, a process or a zombie behind?
@@ -249,6 +263,9 @@ What `review-and-fix-issues` looks for, highest risk first.
   nothing when one row is refused?
 - **Secrets and logging:** do the launch token or Claude credentials appear in logs, argv, exceptions or
   commits?
+- **Maintainability** (the lowest risk; usually `DEFER → cleanup (/simplify)`):
+  - Is the same logic written twice, in two modules or two functions, where one should call the other?
+  - Does each name say what the thing is: a function by what it does or returns, a value by what it holds?
 
 **Typical FIX NOW:** a route without the token, a path that escapes the project, a git write, script injected
 into the page, a process or port left behind, a crash that kills the chat socket.

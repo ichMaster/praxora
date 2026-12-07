@@ -932,15 +932,16 @@ the fakes, the fixtures, the owner's trial, the per-phase testing document and t
 - **Unit tests** cover the pure logic: path resolution, the project list and the clone URL check, ignore
   rules, the git output parsers, the change set between two index and git snapshots, the chat message mapping,
   the fuzzy file search, the documents grouping, the decision records, the roadmap parser, the run list and
-  run state.
+  run state. A state built from a log or a stream (the decision log, the run state, the chat's replay) is
+  built twice from the same input and must come out the same.
 - **Contract tests** pin the seams in §Contracts; a contract change updates the test in the same commit. From
   v0.2 they pin the pipeline configuration; from v0.6 the fake SDK client against the real one.
 - **Integration tests** run the server against a temporary git repository and a temporary projects folder,
   with the Agent SDK replaced by a fake client and GitHub by a local repository; git and the file system are
   real.
 - **Page tests** run the page in the installed Chrome with Playwright, inside `uv run pytest`: every screen
-  and state renders without an error, a click does what UX.md says, and the page never renders data as HTML
-  or loads anything remote; each panel renders a set of hostile strings written to break that rule. The look
+  and state renders without an error, a click does what UX.md says, every control is reachable with the
+  keyboard and named (from v0.5), and the page never renders data as HTML or loads anything remote; each panel renders a set of hostile strings written to break that rule. The look
   against the design handoff is the owner's check.
 - **The fake SDK client** is built from the SDK's own classes and pinned to its signatures; its scripts are
   data files, including a script per failure the chat must survive and scripts recorded from real sessions
