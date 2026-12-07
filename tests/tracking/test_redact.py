@@ -34,6 +34,14 @@ SECRETS = [
     ("1https://someone:p4ssw0rd-digit@example.invalid/", "p4ssw0rd-digit"),
     ("export DB_PASSWORD_PROD=hunter3hunter3", "hunter3hunter3"),
     ("MY_TOKEN_2: abcdefgh12345678", "abcdefgh12345678"),
+    ("curl -H 'Authorization: Basic dXNlcjpwYXNzd29yZA=='", "dXNlcjpwYXNzd29yZA"),
+    ('{"authorization": "token ghx-plain-value-1234"}', "ghx-plain-value-1234"),
+    ("mysql --password hunter7hunter7 -u root", "hunter7hunter7"),
+    ("gh auth login --token plain-token-value-99", "plain-token-value-99"),
+    ("tool --api-key 'quoted key value 42' --verbose", "key value 42"),
+    ('password = "correct horse battery staple"', "battery staple"),
+    ("export SECRET='two words-here'", "words-here"),
+    ('{"client_secret": "a \\"quoted\\" secret value"}', "secret value"),
 ]
 
 
@@ -53,7 +61,9 @@ def test_a_credential_shaped_value_never_reaches_the_log(run_log, text, secret, 
     assert redact.MARKER in written
 
 
-@pytest.mark.parametrize("key", ["token", "github_token", "api_key", "API-KEY", "password", "secret"])
+@pytest.mark.parametrize("key", ["token", "github_token", "api_key", "API-KEY", "password", "secret",
+                                 "access_token_value", "accessTokenValue", "DB_PASSWORD_PROD", "x.secret.y",
+                                 "apiKey", "private-key"])
 def test_a_value_under_a_credential_key_is_withheld_and_the_key_kept(run_log, key):
     run_log.start()
     run_log.emit("tool.used", status="ok", tool="Bash", env={key: "plain-looking-value"})
@@ -71,9 +81,21 @@ def test_prose_and_counts_that_name_a_token_are_kept():
     data = {
         "note": "The launch token reaches the page only in the URL fragment.",
         "input_tokens": 1234,
+        "maxTokens": 10,
+        "tokenizer": "words",
+        "secretary": "the owner",
         "title": "Token rule: never in a log",
+        "flags": "uv run pytest --tb=short -x",
     }
     assert redact.redact(data) == data
+
+
+def test_a_credential_in_a_key_never_reaches_the_log(run_log):
+    run_log.start()
+    keys = {GITHUB: 1, f"ANTHROPIC_API_KEY={ANTHROPIC}": "x"}
+    run_log.emit("tool.used", status="ok", tool="Bash", env=keys)
+    written = run_log.path.read_text(encoding="utf-8")
+    assert GITHUB not in written and ANTHROPIC not in written and redact.MARKER in written
 
 
 def test_redaction_stops_at_its_depth():

@@ -795,7 +795,10 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 
 **Writing.**
 - Each event is one line of at most 4096 bytes, written with one append; a longer payload is truncated.
-- Credential-shaped values are redacted before the write.
+- Credential-shaped values are redacted before the write: a token by its shape, an `Authorization` value with
+  its scheme, the value of an assignment or of an option (`--password x`) whose name contains a secret word, a
+  quoted value whole; keys are scanned like values, and a value under a key that has a secret word as one of
+  its parts (`token`, `access_token_value`, `apiKey`) is withheld, its key kept.
 - A line is JSON as JSON defines it: `NaN` and `Infinity` are refused by the emitter and set aside by the
   readers as `not JSON`.
 - Every reader (the reducer, the run context, `reconcile`, the replay, the hooks) sets aside a line over

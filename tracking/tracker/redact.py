@@ -2,10 +2,11 @@
 
 A hook sees every Bash command, and a command line can carry a token, so the emitter redacts every event,
 always: a call site that had to remember it could forget. A value is replaced when its shape is a credential
-(an Anthropic or GitHub token, a `Bearer` header, the user and password of a URL, an assignment to a name that
-contains a secret word, Praxora's launch token in a local URL), or when it sits under such a key in the
-event's data, whatever its type. The key stays, so a reader sees what was withheld; prose that only says
-"token" is kept.
+(an Anthropic or GitHub token, an `Authorization` header's value with its scheme, the user and password of a
+URL, the value of an assignment or of an option (`--password x`) whose name contains a secret word, a quoted
+value whole, Praxora's launch token in a local URL), or when it sits under a key that has a secret word as
+one of its parts (`token`, `access_token_value`, `apiKey`), whatever its type. Keys are scanned like values.
+The key stays, so a reader sees what was withheld; prose that only says "token" is kept.
 """
 
 from __future__ import annotations
@@ -26,14 +27,21 @@ PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}"),
     re.compile(r"(https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/?#)[A-Za-z0-9_\-]{16,}"),
     re.compile(r"(?i)(\bbearer\s++)[A-Za-z0-9._~+/\-]{8,}+=*+"),
-    re.compile(r"(?i)(\bauthorization[\"']?\s*+[=:]\s*+[\"']?)[^\s\"',;}]++"),
+    re.compile(
+        r"(?i)(\bauthorization[\"']?\s*+[=:]\s*+[\"']?)"
+        r"(?:(?:basic|bearer|token|digest|negotiate|ntlm|aws4-hmac-sha256)\s++)?[^\s\"',;}]++"
+    ),
 )
 
 #: The name and separator of an assignment (`name = value`, `name: value`, `"name": "value"`). The name is
 #: matched once, whole, from where a run of name characters starts; the value is not consumed, so the scan
 #: goes on inside it (`a=password=…`, `?a=1&token=…`). A secret's name contains a secret word.
 ASSIGNMENT = re.compile(r"(?<![A-Za-z0-9_\-])([A-Za-z0-9_\-]++)[\"']?\s*+[=:]\s*+[\"']?")
+#: A command-line option and the space before its value (`--password hunter2`, `-token x`).
+OPTION = re.compile(r"(?<![A-Za-z0-9_\-])(--?[A-Za-z0-9_\-]++)\s++(?=[^\s-])")
 VALUE = re.compile(r"[^\s\"',;}]++")
+#: A value after its opening quote, up to its closing one: the whole of it is replaced.
+QUOTED = {'"': re.compile(r'(?:[^"\\\n]|\\.)*+'), "'": re.compile(r"[^'\n]*+")}
 SECRET_WORD = re.compile(r"(?i)api[_-]?key|access[_-]?key|private[_-]?key|secret|password|passwd|token")
 
 #: Where a URL's authority ends; its userinfo ends at the authority's last `@`.
@@ -41,8 +49,11 @@ AUTHORITY_END = re.compile(r"[/?#\s]")
 
 #: A key whose value is withheld whatever its shape: `token`, `github_token`, `api_key`, `password`…
 SECRET_KEY = re.compile(
-    r"(?i)^(?:.*[_-])?(?:token|secret|password|passwd|api[_-]?key|authorization|credentials?)$"
+    r"(?:^|[_.\-])(?:token|secret|password|passwd|api[_\-]?key|access[_\-]?key|private[_\-]?key|"
+    r"authorization|credentials?)(?:$|[_.\-])"
 )
+#: Where a camelCase key's parts meet (`accessTokenValue`).
+CAMEL = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 #: The longest string kept whole when an event must be shortened (CONTRACTS.md: a line of 4096 bytes).
 MAX_STRING = 512
@@ -65,17 +76,30 @@ def redact_text(text: str) -> str:
 
 
 def _without_secret_values(text: str) -> str:
-    """`text` with the value of each assignment to a secret's name replaced."""
+    """`text` with the value of each assignment to a secret's name, and of each option whose name is a
+    secret's, replaced; a quoted value whole."""
+    spans: list[tuple[int, int]] = []
+    for pattern in (ASSIGNMENT, OPTION):
+        for name in pattern.finditer(text):
+            if not SECRET_WORD.search(name.group(1)):
+                continue
+            start = name.end()
+            opening = text[start - 1] if pattern is ASSIGNMENT else text[start]
+            if opening in QUOTED:
+                start += 0 if pattern is ASSIGNMENT else 1
+                value = QUOTED[opening].match(text, start)
+            else:
+                value = VALUE.match(text, start)
+            if value is not None and value.end() > start:
+                spans.append((start, value.end()))
     parts: list[str] = []
     done = 0
-    for name in ASSIGNMENT.finditer(text):
-        if name.start() < done or not SECRET_WORD.search(name.group(1)):
+    for start, end in sorted(spans):
+        if start < done:
+            done = max(done, end)
             continue
-        value = VALUE.match(text, name.end())
-        if value is None:
-            continue
-        parts.extend((text[done : name.end()], MARKER))
-        done = value.end()
+        parts.extend((text[done:start], MARKER))
+        done = end
     return "".join(parts) + text[done:] if parts else text
 
 
@@ -115,7 +139,10 @@ def redact(value: Any, _depth: int = 0) -> Any:
         return redact_text(value)
     if isinstance(value, dict):
         return {
-            key: MARKER if _withheld(key, item) else redact(item, _depth + 1) for key, item in value.items()
+            redact_text(key) if isinstance(key, str) else key: (
+                MARKER if _withheld(key, item) else redact(item, _depth + 1)
+            )
+            for key, item in value.items()
         }
     if isinstance(value, (list, tuple)):
         return [redact(item, _depth + 1) for item in value]
@@ -123,7 +150,10 @@ def redact(value: Any, _depth: int = 0) -> Any:
 
 
 def _withheld(key: Any, item: Any) -> bool:
-    return isinstance(key, str) and bool(SECRET_KEY.match(key)) and item is not None
+    """Whether `key` has a secret word as one of its parts, split at `_`, `-`, `.` and camelCase."""
+    if not isinstance(key, str) or item is None:
+        return False
+    return bool(SECRET_KEY.search(CAMEL.sub("_", key[:MAX_STRING]).lower()))
 
 
 def truncate(value: Any, limit: int = MAX_STRING, _depth: int = 0) -> tuple[Any, bool]:
