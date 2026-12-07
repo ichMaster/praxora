@@ -47,8 +47,9 @@ on any input.
    another site, gets `403 forbidden_origin`.
 3. Run `/ship-phase vA.B` in Claude Code. At its start it runs `run pending`:
    1. no unfinished run: it starts a new one, and writes `run.start` and the estimate;
-   2. an unfinished run is active: it asks you to **resume** it or start a **new** one; a new run closes the
-      old one as `run.aborted` and names it in its own `run.start`.
+   2. an unfinished run (one still active, or the last one, closed when its session ended): it asks you to
+      **resume** it or start a **new** one; a new run closes an open one as `run.aborted` and names it in its
+      own `run.start`.
 
 ## During the phase
 
@@ -70,10 +71,11 @@ Things to know while a run is active:
 1. **Every Claude Code session in this repository records into it**, a second one you open included: the hooks
    are the project's, and they write while `current` names a run. Calls made outside the run's work show in
    reconcile as test runs charged to no issue.
-2. **Closing the session that runs `/ship-phase` closes the run.** Its `SessionEnd` hook writes `run.aborted`
-   for a run the session wrote into and releases `current`. The next `/ship-phase` then starts a new run; it
-   offers to resume only a run that is still open (a session stopped without its `SessionEnd` hook, for
-   example). Both runs stay in History.
+2. **Closing the session that runs `/ship-phase` stops the run, not the work.** Its `SessionEnd` hook writes
+   `run.aborted` for a run the session wrote into and releases `current`, so the page shows it as failed and
+   no other session records into it. The next `/ship-phase` still offers it: **resume** opens it again
+   (`run.resumed`, with the time between the sessions shown apart), **new** starts a run that names it. Both
+   runs stay in History.
 3. **Do not replay while a real run is active.** The replay command makes its own run the active one.
 4. **A refused event** (bad JSON, an unknown type, a scope the schema does not accept) is not written; its
    reason goes to `tracking/runs/emit-errors.log`. The step goes on.
@@ -132,6 +134,6 @@ commits and tag as missing from git, as it should.
 | `stop.sh` says the dashboard still listens after 5 s | It did not stop on `SIGTERM` | `kill -9 <PID>`, with the PID `stop.sh` prints |
 | The page shows `forbidden_origin` | It was opened under another host name or port | Open the address the command printed |
 | The page shows an earlier run, not the one you expect | No run is active (`current` is missing), so it shows the newest | Expected between phases; the Run menu shows any run |
-| `/ship-phase` asks to resume a run you no longer want | The run was left open | Choose **new**: it closes the old run as aborted |
+| `/ship-phase` asks to resume a run you no longer want | The run was left open, or its session ended | Choose **new**: it closes an open run as aborted and names the old run in its own start |
 | A run stays open with no session behind it | The session stopped without its `SessionEnd` hook | Resume it with the next `/ship-phase`, or close it: `uv run python -m tracking.tracker.run finish --phases 0 --issues 0 --status fail` |
 | The runs folder has grown | Each run is a folder | Delete old run folders by hand, never the one `current` names |

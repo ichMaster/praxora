@@ -130,9 +130,10 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
    - The tree is clean.
    - The gates are green; a gate the configuration doesn't list is `n/a`. Never start on a red suite.
 8. **An unfinished run.** Run `{run} pending`. It prints `null`, or the run a stopped session left open: its
-   id, its command, its start and last event, its event count, the nodes still open, the step held and whether
-   its last line is torn. When it names a run, the owner chooses at confirmation (item 10) whether to
-   **resume** it or to start a **new** run, which closes the old one as aborted; show them what it printed.
+   id, its command, its start and last event, its event count, the nodes still open, the step held, whether
+   its last line is torn, and `closed_by_session` when the session's end closed it. When it names a run, the
+   owner chooses at confirmation (item 10) whether to **resume** it, which opens it again, or to start a
+   **new** run, which closes the old one as aborted if it is still open; show them what it printed.
    Never choose for them.
 9. **Flag the owner's work up front.** Every phase's DoD has **Manual (owner)** checks, and some phases have
    owner-run steps (`ops` issues) that other issues need. Tell the user at confirmation that the run **will

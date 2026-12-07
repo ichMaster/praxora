@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 from tests.tracking.conftest import golden_now
-from tracking.tracker import paths, schema
+from tracking.tracker import paths, run, schema
 from tracking.tracker.reduce import reduce
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -187,6 +187,9 @@ def test_session_end_aborts_only_a_run_left_open(run_log, runs_dir):
     state = reduce(run_log.path.read_text(encoding="utf-8"), golden_now("waves"))
     assert state["status"] == "fail" and state["set_aside"] == 1 and not state["torn"]
     assert paths.current_run_id() is None, "an aborted run is still the active one"
+    offered = run.pending()
+    assert offered is not None and offered.run_id == run_id, "the next /ship-phase may resume it"
+    assert offered.closed_by_session == "the session ended (prompt_input_exit) with the run open"
     after = run_log.path.read_bytes()
     hook(SESSION_END, {"session_id": "s-1"})
     assert run_log.path.read_bytes() == after

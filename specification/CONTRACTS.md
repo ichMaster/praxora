@@ -889,7 +889,9 @@ the tracker needs; with an older one a hook writes nothing, and `reconcile` says
 - `SessionEnd` runs `tracking/hooks/on_session_end.py`. It writes `run.aborted` (`fail`, its `reason` naming
   the session's end) for the active run only when the run is still open, a held step and a torn last line
   included, and the session wrote into it (a `tool.used` with its `session`); a run another session drives
-  is left alone. It ends a torn last line first, and releases `current` after.
+  is left alone. It ends a torn last line first, and releases `current` after. The session stopped, not the
+  work: the next `pending` still names that run, the newest of the runs folder, with `closed_by_session` (the
+  abort's reason), and `resume` opens it again; `new` names it in `resumes` without a second `run.aborted`.
 
 `Stop` is not registered: it fires after every response, so it would abort a run that waits for the
 owner.
@@ -964,7 +966,7 @@ placeholder the skill fills in.
 | `trial.start` | How the owner starts the build to try. |
 | `runs.dir` | The run monitor's logs: the tracker's own folder, `tracking/runs`, of the main working tree (§The event log). |
 | `runs.emit` | The command that appends one event to the active run, `python -m <module>` through uv or not: `<type> --emitter skill:<name> [--scope k=v,…] [--status S] [--data '<JSON object>']`. It always exits 0 and prints nothing; with no active run it writes nothing. |
-| `runs.run` | The run context's command, the same form: `pending` (prints the unfinished run as JSON, or `null`), `start` and `new` (`--command`, `--plan` with the phases separated by commas, `--tests`; print the run's id), `resume <run-id>` (prints the gap in seconds; an id that names no run with a log is refused, noted, and nothing is printed or written), `finish --phases N --issues N [--status fail]`. It always exits 0. |
+| `runs.run` | The run context's command, the same form: `pending` (prints the unfinished run as JSON, or `null`: the active run while it is open, else the newest run when the `SessionEnd` hook closed it, with `closed_by_session`; it writes nothing), `start` and `new` (`--command`, `--plan` with the phases separated by commas, `--tests`; print the run's id), `resume <run-id>` (prints the gap in seconds; an id that names no run with a log is refused, noted, and nothing is printed or written), `finish --phases N --issues N [--status fail]`. It always exits 0. |
 | `decisions.log`, `.document`, `.command` | The decision log, the document generated from it, and the command that alone writes them, run from the repository's root (§`.praxora/decisions.jsonl`); the `decision` skill runs the command. Its module is a package of the repository. |
 | `optional_skills` | Optional, may be absent. A map from a step to a skill of a plugin outside the repository, `plugin:skill`, that the step may use when the session lists it; the step runs the same without it, and the skill's result is an input the step checks, never a step of its own. The steps: `failure` (`execute-issues` and `owner-trial`: the cause of a failed fork, a red gate after a merge, a failed owner check). |
 

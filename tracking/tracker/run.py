@@ -1,8 +1,9 @@
 """A run's context: its start, the unfinished run at the next start, its resume or replacement, its end.
 
 A run left open is the normal result of a red gate or a closed session, not an error. This module never
-decides what happens to one: `pending` reports it, and `ship-phase` asks the owner whether to `resume` it or
-start a `new` run, which closes it with `run.aborted` and names it in its own `run.start` (`resumes`).
+decides what happens to one: `pending` reports it, a run its session's end closed included, and `ship-phase`
+asks the owner whether to `resume` it or start a `new` run, which closes it with `run.aborted` when it is
+still open and names it in its own `run.start` (`resumes`).
 
 The command form, for `ship-phase` (it always exits 0):
 
@@ -31,9 +32,11 @@ EMITTER = "skill:ship-phase"
 #: The events that close a run.
 CLOSING = {"run.end", "run.aborted"}
 
+#: The emitter of the `run.aborted` a session's end writes (tracking/hooks/on_session_end.py).
+SESSION_END = "hook:on-session-end"
+
 #: The last part of a type that ends the node its `*.start` opened.
 ENDS = {"end", "skipped", "aborted"}
-
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,7 @@ class Pending:
     open: list[str] = field(default_factory=list)
     held: str | None = None
     torn: bool = False
+    closed_by_session: str | None = None
 
     def gap_s(self, now: datetime) -> int:
         """The seconds since the run's last event."""
@@ -124,12 +128,25 @@ def open_nodes(events: list[dict[str, Any]]) -> list[str]:
 
 
 def pending() -> Pending | None:
-    """The active run when it has no `run.end` or `run.aborted`; None otherwise. It changes nothing."""
-    run_id = paths.current_run_id()
+    """The unfinished run, or None. It changes nothing.
+
+    It is the active run while it is open (no `run.end` or `run.aborted` since its start or its last
+    `run.resumed`). With no active run, it is the newest run when its last close is the `run.aborted` its
+    session's end wrote: the session stopped, the work did not, and the owner may resume it
+    (`closed_by_session` holds the reason)."""
+    active = paths.current_run_id()
+    run_id = active or newest()
     if run_id is None:
         return None
     events, torn = read_events(run_id)
-    if not events or any(event.get("type") in CLOSING for event in events):
+    marks = [event for event in events if event.get("type") in (*CLOSING, "run.resumed")]
+    last = marks[-1] if marks else None
+    closed_by_session = None
+    if last is not None and last.get("type") in CLOSING:
+        if active is not None or last.get("type") != "run.aborted" or last.get("emitter") != SESSION_END:
+            return None
+        closed_by_session = str((last.get("data") or {}).get("reason") or "the session ended")
+    elif active is None or not events:
         return None
     first = next((event for event in events if event.get("type") == "run.start"), events[0])
     held = None
@@ -147,7 +164,17 @@ def pending() -> Pending | None:
         open=open_nodes(events),
         held=held,
         torn=torn,
+        closed_by_session=closed_by_session,
     )
+
+
+def newest() -> str | None:
+    """The newest run of the runs folder, by its id, or None."""
+    try:
+        names = [item.name for item in paths.runs_root().iterdir() if schema.RUN_ID.match(item.name)]
+    except OSError:
+        return None
+    return max(names, default=None)
 
 
 def start(
@@ -210,9 +237,10 @@ def new(
     now: emit.Clock = emit.utc_now,
     cwd: Path | None = None,
 ) -> str:
-    """A new run in place of the unfinished one, which is closed with `run.aborted` and named in `resumes`."""
+    """A new run in place of the unfinished one, named in `resumes`; an open one is closed with
+    `run.aborted` first, one its session's end closed already is."""
     info = pending()
-    if info is not None:
+    if info is not None and info.closed_by_session is None:
         seal(info.run_id)
         emit.emit(
             "run.aborted", emitter=EMITTER, status="fail", data={"reason": "replaced by a new run"}, now=now

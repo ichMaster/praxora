@@ -96,6 +96,59 @@ def test_resume_keeps_the_run_and_a_new_run_closes_the_old_one(run_log, runs_dir
     assert len(started) == 1 and f'"resumes":"{first}"' in started[0]
 
 
+def session_closed(run_log, run_id: str) -> str:
+    """Close the run as the `SessionEnd` hook does: `run.aborted` from the hook, then `current` released."""
+    reason = "the session ended (prompt_input_exit) with the run open"
+    run_log.emit("run.aborted", None, "fail", emitter=run.SESSION_END, reason=reason)
+    run.release(run_id)
+    assert paths.current_run_id() is None
+    return reason
+
+
+def test_a_run_its_session_closed_is_offered_and_resumed(run_log, runs_dir):
+    first = run_log.start()
+    run_log.emit("phase.start", PHASE)
+    reason = session_closed(run_log, first)
+
+    found = run.pending()
+    assert found is not None and found.run_id == first and found.closed_by_session == reason
+    assert found.open == ["phase v0.9"] and found.command == "/ship-phase v0.9"
+    an_hour_later = run_log.clock.moment + timedelta(hours=1)
+    assert run.resume(first, now=lambda: an_hour_later) == 3630
+    assert paths.current_run_id() == first
+    state = reduce(run_log.path.read_text(encoding="utf-8"), an_hour_later)
+    assert state["status"] == "running", "the resumed run is open again"
+    again = run.pending()
+    assert again is not None and again.run_id == first and again.closed_by_session is None
+
+    run_log.emit("run.end", None, "ok", phases_done=1, issues_done=1)
+    run.release(first)
+    assert run.pending() is None, "a run that ended is never offered"
+
+
+def test_a_new_run_names_a_run_its_session_closed_and_aborts_nothing(run_log, runs_dir):
+    first = run_log.start()
+    session_closed(run_log, first)
+    before = run_log.path.read_bytes()
+    second = run.new("/ship-phase v0.9", ["v0.9"], {"tests": 280}, now=run_log.clock, cwd=runs_dir)
+    assert run_log.path.read_bytes() == before, "the closed run got a second run.aborted"
+    started = paths.events_path(second).read_text(encoding="utf-8").splitlines()
+    assert len(started) == 1 and f'"resumes":"{first}"' in started[0]
+    replaced = run.pending()
+    assert replaced is not None and replaced.run_id == second, "the new run is the unfinished one now"
+    run.finish(0, 0, "fail", now=run_log.clock)
+    assert run.pending() is None, "a run replaced, then the new one ended: nothing is offered"
+
+
+def test_a_run_closed_by_hand_or_by_a_new_run_is_never_offered(run_log, runs_dir):
+    first = run_log.start()
+    run_log.emit("run.aborted", None, "fail", reason="replaced by a new run")
+    run.release(first)
+    assert run.pending() is None, "only the session's end leaves a closed run to resume"
+    (runs_dir / "not-a-run").mkdir()
+    assert run.newest() == first
+
+
 def test_resume_and_a_new_run_end_a_torn_last_line_first(run_log, runs_dir):
     first = run_log.start()
     run_log.emit("version.start", {"version": "v0"})

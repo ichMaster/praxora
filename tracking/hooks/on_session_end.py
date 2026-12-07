@@ -48,7 +48,7 @@ def main() -> int:
         if not isinstance(session, str) or not session:
             return 0
         info = run.pending()
-        if info is None:
+        if info is None or info.closed_by_session is not None:
             return 0
         log = paths.events_path(info.run_id)
         if not owned(log.read_text(encoding="utf-8", errors="replace").splitlines(), session):
