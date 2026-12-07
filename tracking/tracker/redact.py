@@ -150,10 +150,11 @@ def redact(value: Any, _depth: int = 0) -> Any:
 
 
 def _withheld(key: Any, item: Any) -> bool:
-    """Whether `key` has a secret word as one of its parts, split at `_`, `-`, `.` and camelCase."""
+    """Whether `key` has a secret word as one of its parts, split at `_`, `-`, `.` and camelCase. The whole
+    key is checked; a key longer than `MAX_SCAN` is withheld unread."""
     if not isinstance(key, str) or item is None:
         return False
-    return bool(SECRET_KEY.search(CAMEL.sub("_", key[:MAX_STRING]).lower()))
+    return len(key) > MAX_SCAN or bool(SECRET_KEY.search(CAMEL.sub("_", key).lower()))
 
 
 def truncate(

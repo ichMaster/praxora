@@ -90,6 +90,11 @@ def test_prose_and_counts_that_name_a_token_are_kept():
     assert redact.redact(data) == data
 
 
+@pytest.mark.parametrize("key", ["x" * 600 + "_token", "x" * (redact.MAX_SCAN + 1)])
+def test_a_long_key_is_checked_whole(key):
+    assert redact.redact({key: "plain-looking-value"}) == {redact.redact_text(key): redact.MARKER}
+
+
 def test_a_credential_in_a_key_never_reaches_the_log(run_log):
     run_log.start()
     keys = {GITHUB: 1, f"ANTHROPIC_API_KEY={ANTHROPIC}": "x"}
