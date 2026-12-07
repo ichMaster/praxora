@@ -133,6 +133,12 @@ SHAPES = [
      ["hidden-branch"]),
     ("cd app && uv run ruff check src/quiet_module.py", {"kind": "lint", "program": "cd"}, ["quiet_module"]),
     ("python -m pytest -x", {"kind": "tests", "program": "python"}, []),
+    ("timeout 300 env CI=1 /usr/bin/python3.12 -I -m pytest -q", {"kind": "tests", "program": "timeout"}, []),
+    ("uv run --with pytest-xdist pytest -n 4", {"kind": "tests", "program": "uv"}, []),
+    ("grep -n pytest pyproject.toml", {"kind": "other", "program": "grep"}, ["pyproject"]),
+    ("uv add --dev pytest", {"kind": "other", "program": "uv"}, []),
+    ("git push origin main && rg pytest docs", {"kind": "push", "program": "git"}, ["docs"]),
+    ("rg ruff .claude && git commit -qm done", {"kind": "commit", "program": "rg"}, ["done"]),
     ('echo "unterminated quote', {"kind": "other", "program": "echo"}, ["unterminated"]),
 ]
 

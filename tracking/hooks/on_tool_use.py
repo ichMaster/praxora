@@ -16,6 +16,7 @@ and exits 0 on any input: the hook runs inside the session it watches and must n
 from __future__ import annotations
 
 import json
+import re
 import shlex
 import sys
 from pathlib import Path, PurePath
@@ -31,6 +32,16 @@ SEPARATORS = {"&&", "||", ";", "|", "&", "(", ")", "\n"}
 
 #: Programs whose first argument says what they do.
 WITH_SUBCOMMAND = {"git", "gh"}
+
+#: Programs that run the command after their own options and assignments (`env X=1 pytest`).
+WRAPPERS = {"env", "time", "nohup", "nice", "command", "exec"}
+
+#: The options of `uv run` that take a value in the next word.
+UV_RUN_VALUES = {"--with", "--project", "--directory", "--python", "-p", "--package", "--group", "--extra",
+                 "--env-file", "--with-requirements", "--index"}
+
+#: A Python interpreter's name: `python`, `python3`, `python3.12`.
+PYTHON = re.compile(r"python[0-9.]*")
 
 #: The longest line the hook reads; a longer one is skipped unparsed (the tracker's `MAX_LINE_BYTES`).
 MAX_LINE = 4096
@@ -70,18 +81,47 @@ def subcommand(words: list[str]) -> str:
     return ""
 
 
+def program(words: list[str]) -> str:
+    """The program a command runs, its folder dropped: through the wrappers (`env`, `timeout 60`, …), `uv run`
+    and `python -m`. `grep pytest …` runs `grep`, `uv add pytest` runs `uv`, `uv run pytest` runs `pytest`."""
+    index = 0
+    while index < len(words):
+        name = PurePath(words[index]).name
+        index += 1
+        if name in WRAPPERS or name == "timeout":
+            while index < len(words) and (words[index].startswith("-") or "=" in words[index]):
+                index += 1
+            index += 1 if name == "timeout" else 0  # its duration
+        elif name == "uv" and subcommand(words[index - 1 :]) == "run":
+            index = words.index("run", index) + 1
+            while index < len(words) and words[index].startswith("-"):
+                index += 2 if words[index] in UV_RUN_VALUES else 1
+        elif PYTHON.fullmatch(name):
+            rest = words[index:]
+            for at, word in enumerate(rest):
+                if word == "-m" and at + 1 < len(rest):
+                    return PurePath(rest[at + 1]).name
+                if not word.startswith("-"):
+                    break
+            return name
+        else:
+            return name
+    return ""
+
+
 def kind_of(found: list[list[str]]) -> str:
-    """What a shell line does: its tests first, then a commit, a push, a lint; `other` for anything else."""
+    """What a shell line does: a test run first, then a commit, a push, a lint; `other` for anything else.
+    A test run comes first because `reconcile` checks the test runs against the skills' reports, and a line
+    such as `uv run pytest && git commit …` is how an issue is validated and committed; git holds the
+    commit."""
     kinds: set[str] = set()
     for words in found:
-        names = [PurePath(word).name for word in words]
-        if {"pytest", "py.test"} & set(names) or any(
-            word == "-m" and nxt == "pytest" for word, nxt in zip(words, words[1:], strict=False)
-        ):
+        name = program(words)
+        if name in ("pytest", "py.test"):
             kinds.add("tests")
-        if "ruff" in names:
+        elif name == "ruff":
             kinds.add("lint")
-        if names[0] == "git" and subcommand(words) in ("commit", "push"):
+        if PurePath(words[0]).name == "git" and subcommand(words) in ("commit", "push"):
             kinds.add(subcommand(words))
     for kind in ("tests", "commit", "push", "lint"):
         if kind in kinds:

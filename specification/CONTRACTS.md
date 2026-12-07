@@ -890,6 +890,10 @@ blocks a call, and with no active run it writes nothing. The `python3` the harne
 the tracker needs; with an older one a hook writes nothing, and `reconcile` says the hooks recorded nothing.
 - `PostToolUse`, with the matcher `Bash|Write|Edit`, runs `tracking/hooks/on_tool_use.py`: one `tool.used`
   per call, `fail` when the call failed or exited non-zero, else `ok`.
+  - Its `kind`: `tests` when a command of the line runs pytest as its program (directly, or through `uv run`,
+    `python -m` or a wrapper such as `env` or `timeout`; `grep pytest …` and `uv add pytest` do not), `lint`
+    the same for ruff, `commit` and `push` for git's; a line with a test run and a commit is `tests`, which
+    `reconcile` checks against the skills (git holds the commit); `other` else.
   - Its data is the call's shape, never its text: `tool`; `kind`; for Bash, `program?` (the first command's
     program, its folder dropped) and `subcommand?` (of `git` and `gh`); for Write and Edit, `file?` (the
     file's name, its folder dropped); `exit_code?` and `duration_ms?` when the harness gives them; `session?`,
