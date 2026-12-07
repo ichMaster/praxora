@@ -1,0 +1,174 @@
+"""The event schema: the envelope, the catalogue and the scope each level needs.
+
+specification/CONTRACTS.md §The event log is the contract; `tests/contract/test_event_log.py` reads its
+catalogue table and compares it with `CATALOGUE`. `validate` lists the problems of an event and never raises:
+the emitter must never fail, and the reader sets a bad line aside instead of stopping.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+#: The schema version every line carries in `v`.
+VERSION = 1
+
+REQUIRED = ("v", "ts", "run_id", "type", "scope", "emitter")
+OPTIONAL = ("status", "data")
+
+TS = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$")
+RUN_ID = re.compile(r"^run-\d{8}-\d{6}$")
+EMITTER = re.compile(r"^(skill|hook):[a-z0-9-]+$")
+
+STATUSES = ("ok", "fail", "skip", "held", "running")
+
+#: The steps of a phase: the skill each runs (`owner-trial` is the owner's trial, wherever it runs).
+STEPS = (
+    "test-plan",
+    "generate-issues",
+    "upload-issues",
+    "execute-issues",
+    "owner-trial",
+    "test-audit",
+    "review-and-fix-issues",
+    "release-version",
+)
+
+#: The scope's keys, outermost first, and the form of each value.
+SCOPE = {
+    "version": re.compile(r"^v\d+$"),
+    "phase": re.compile(r"^v\d+\.\d+$"),
+    "step": re.compile("^(" + "|".join(re.escape(step) for step in STEPS) + ")$"),
+    "wave": re.compile(r"^[1-9]\d*$"),
+    "issue": re.compile(r"^[A-Z][A-Z0-9]*-\d+$"),
+}
+
+#: The scope keys each family of events needs. `issue.*` also carries `wave` when the issues run in waves.
+LEVELS = {
+    "run": (),
+    "tool": (),
+    "harden": (),
+    "version": ("version",),
+    "phase": ("version", "phase"),
+    "finding": ("version", "phase"),
+    "release": ("version", "phase"),
+    "step": ("version", "phase", "step"),
+    "gate": ("version", "phase", "step"),
+    "wave": ("version", "phase", "step", "wave"),
+    "issue": ("version", "phase", "step", "issue"),
+}
+
+NONE = frozenset()
+
+#: Every event type: the statuses it may carry (empty: no `status`) and the `data` keys it requires.
+CATALOGUE: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
+    "run.start": (NONE, ("command", "plan", "baseline", "git")),
+    "run.resumed": (NONE, ("gap_s",)),
+    "run.estimate": (NONE, ("source", "phases", "total")),
+    "run.end": (frozenset({"ok", "fail"}), ("phases_done", "issues_done")),
+    "run.aborted": (frozenset({"fail"}), ("reason",)),
+    "version.start": (NONE, ()),
+    "version.end": (frozenset({"ok"}), ()),
+    "phase.start": (NONE, ()),
+    "phase.end": (frozenset({"ok"}), ("tag",)),
+    "phase.skipped": (frozenset({"skip"}), ("reason",)),
+    "phase.decomposed": (frozenset({"ok"}), ("issues",)),
+    "step.start": (NONE, ()),
+    "step.end": (frozenset({"ok", "fail"}), ()),
+    "step.held": (frozenset({"held"}), ("reason",)),
+    "gate.blocked": (frozenset({"fail"}), ("gate", "reason")),
+    "issue.uploaded": (frozenset({"ok"}), ("issue", "gh_number", "url")),
+    "wave.start": (NONE, ("issues",)),
+    "wave.end": (frozenset({"ok"}), ("merged", "sent_back")),
+    "issue.start": (NONE, ("size", "area", "fork")),
+    "issue.implement.end": (frozenset({"ok", "fail"}), ("files_changed",)),
+    "issue.validate.end": (frozenset({"ok", "fail"}), ("attempt", "pytest", "ruff")),
+    "issue.commit": (frozenset({"ok"}), ("sha", "files")),
+    "issue.merged": (frozenset({"ok"}), ("sha",)),
+    "issue.sent_back": (frozenset({"fail"}), ("reason", "attempt")),
+    "issue.failed": (frozenset({"fail"}), ("attempt", "reason")),
+    "issue.closed": (frozenset({"ok"}), ("gh_number",)),
+    "issue.question": (frozenset({"held"}), ("question",)),
+    "issue.blocked": (frozenset({"skip"}), ("blocked_by",)),
+    "issue.end": (frozenset({"ok", "fail", "skip", "held"}), ("attempts",)),
+    "finding.raised": (NONE, ("finding", "severity", "title")),
+    "finding.classified": (NONE, ("finding", "disposition")),
+    "finding.fixed": (frozenset({"ok"}), ("finding", "sha")),
+    "finding.deferred": (frozenset({"skip"}), ("finding", "home")),
+    "harden.start": (NONE, ("range",)),
+    "harden.end": (frozenset({"ok", "fail"}), ("fixed", "held")),
+    "harden.skipped": (frozenset({"skip"}), ("reason",)),
+    "harden.finding.fixed": (frozenset({"ok"}), ("finding", "sha")),
+    "harden.finding.held": (frozenset({"held"}), ("finding", "reason")),
+    "tool.used": (frozenset({"ok", "fail"}), ("tool",)),
+    "release.tagged": (frozenset({"ok"}), ("tag",)),
+    "release.pushed": (frozenset({"ok"}), ("tag", "remote")),
+}
+
+#: The `data` fields with a closed set of values.
+ENUMS = {
+    ("issue.start", "size"): ("S", "M", "L"),
+    ("issue.sent_back", "reason"): ("conflict", "red_gate"),
+    ("finding.raised", "severity"): ("HIGH", "MEDIUM", "LOW"),
+    ("finding.classified", "disposition"): ("fix-now", "defer"),
+}
+
+
+def family(event_type: str) -> str:
+    """The level an event belongs to: `issue.validate.end` → `issue`, `harden.finding.held` → `harden`."""
+    return event_type.split(".", 1)[0]
+
+
+def required_scope(event_type: str) -> tuple[str, ...]:
+    return LEVELS.get(family(event_type), ())
+
+
+def validate(event: Any) -> list[str]:
+    """Every problem of `event` against the contract; an empty list when it is valid. Never raises."""
+    if not isinstance(event, dict):
+        return [f"an event is an object, not {type(event).__name__}"]
+    problems = [f"no {key!r}" for key in REQUIRED if key not in event]
+    problems += [f"unknown field {key!r}" for key in sorted(set(event) - set(REQUIRED) - set(OPTIONAL))]
+    if "v" in event and event["v"] != VERSION:
+        problems.append(f"v {event['v']!r} is not {VERSION}")
+    for key, form in (("ts", TS), ("run_id", RUN_ID), ("emitter", EMITTER)):
+        if key in event and not (isinstance(event[key], str) and form.match(event[key])):
+            problems.append(f"{key} {event[key]!r} is not of the form {form.pattern}")
+    event_type = event.get("type")
+    if "type" in event and event_type not in CATALOGUE:
+        problems.append(f"unknown type {event_type!r}")
+        return problems
+    if "scope" in event:
+        problems += _scope_problems(event["scope"], event_type)
+    if event_type is None:
+        return problems
+    statuses, data_keys = CATALOGUE[event_type]
+    status = event.get("status")
+    if status is not None and status not in STATUSES:
+        problems.append(f"status {status!r} is not one of {', '.join(STATUSES)}")
+    elif statuses and status not in statuses:
+        problems.append(f"{event_type} has the status {' or '.join(sorted(statuses))}, not {status!r}")
+    elif not statuses and status is not None:
+        problems.append(f"{event_type} has no status")
+    data = event.get("data", {})
+    if not isinstance(data, dict):
+        problems.append("data is an object")
+        return problems
+    problems += [f"{event_type} needs data.{key}" for key in data_keys if key not in data]
+    for (typed, key), values in ENUMS.items():
+        if typed == event_type and key in data and data[key] not in values:
+            problems.append(f"{event_type} data.{key} {data[key]!r} is not one of {', '.join(values)}")
+    return problems
+
+
+def _scope_problems(scope: Any, event_type: Any) -> list[str]:
+    if not isinstance(scope, dict):
+        return ["scope is an object"]
+    problems = [f"unknown scope key {key!r}" for key in sorted(set(scope) - set(SCOPE))]
+    for key, form in SCOPE.items():
+        if key in scope and not (isinstance(scope[key], str) and form.match(scope[key])):
+            problems.append(f"scope.{key} {scope[key]!r} is not of the form {form.pattern}")
+    if isinstance(event_type, str):
+        needed = required_scope(event_type)
+        problems += [f"{event_type} needs scope.{key}" for key in needed if key not in scope]
+    return problems

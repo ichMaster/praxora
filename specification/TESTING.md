@@ -112,10 +112,18 @@ In `tests/conftest.py` (v0.2):
 
 | Fixture | Gives |
 |---|---|
-| `isolated_home` (autouse) | `HOME` and git's global configuration (`GIT_CONFIG_GLOBAL`) in an empty temporary folder; `GIT_CONFIG_NOSYSTEM=1`; git's location variables (`GIT_DIR`, `GIT_INDEX_FILE` and the rest of `GIT_LOCATION`, which git exports to its hooks) cleared, and `run_git` drops them too. Every test runs inside it. |
+| `isolated_home` (autouse) | `HOME` and git's global configuration (`GIT_CONFIG_GLOBAL`) in an empty temporary folder; `GIT_CONFIG_NOSYSTEM=1`; git's location variables (`GIT_DIR`, `GIT_INDEX_FILE` and the rest of `GIT_LOCATION`, which git exports to its hooks) cleared, and `run_git` drops them too; the run monitor's runs folder (`PRAXORA_RUNS_DIR`, v0.4) in another temporary folder, so no test, and no hook or command a test runs, writes `tracking/runs/`. Every test runs inside it. |
 | `git` | `git(cwd, *args) → stdout`: git with an argument list and a fixed test identity; on a non-zero exit raises `GitError`, a `CalledProcessError` whose message holds the folder and git's own error output. Also importable as `tests.conftest.run_git`. |
 | `git_repo` | A `GitRepo` with `path`, `main_sha`, `branch`, `branch_sha` and `tag`: a commit on `main`, the branch `feature` one commit ahead, the annotated tag `v0.1.0`, a clean working tree. |
 | `projects_dir` | A factory: `projects_dir(repos=("stoa",), plain=())` makes a temporary projects folder with one git repository per name in `repos` and a plain folder per name in `plain`, and returns its path. |
+
+In `tests/tracking/conftest.py` (v0.3, v0.4), for the tracking tests:
+
+| Fixture | Gives |
+|---|---|
+| `decision_log` (v0.3) | The decision log of a temporary project (`.praxora/`, `specification/`), on a fixed clock. |
+| `runs_dir` (v0.4) | The test's temporary runs folder, the one `isolated_home` set. |
+| `run_log` (v0.4) | A run in `runs_dir`: `start()` begins it with `run.start`, `emit(type, scope, status, **data)` appends one event through the emitter on a clock that moves thirty seconds at each event, `raw(text)` appends a line as it is. |
 
 In `tests/page/conftest.py` (v0.2):
 

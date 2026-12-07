@@ -2,7 +2,8 @@
 
 - `isolated_home` (autouse): HOME points at a temporary folder, so no test reads or writes the real
   `~/.praxora`, the real projects folder or the user's git configuration; git's location variables are
-  cleared, so no git command in a test reaches another repository.
+  cleared, so no git command in a test reaches another repository; the run monitor's runs folder
+  (`PRAXORA_RUNS_DIR`) is a temporary folder, so no test, and no hook a test runs, writes `tracking/runs/`.
 - `git`: runs git with an argument list, a fixed identity and no global or system configuration.
 - `git_repo`: a temporary repository with a commit on `main`, a second branch and an annotated tag.
 - `projects_dir`: a factory for a temporary projects folder holding the repositories a test asks for.
@@ -19,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+
+from tracking.tracker.paths import RUNS_DIR_ENV
 
 GIT_NAME = "Praxora Tests"
 GIT_EMAIL = "tests@praxora.invalid"
@@ -71,8 +74,10 @@ def run_git(cwd: Path, *args: str) -> str:
 
 @pytest.fixture(autouse=True)
 def isolated_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point HOME, and git's global configuration, at an empty temporary folder; clear git's location."""
+    """Point HOME, git's global configuration and the runs folder at temporary folders; clear git's
+    location variables."""
     home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv(RUNS_DIR_ENV, str(tmp_path_factory.mktemp("runs")))
     for name in GIT_LOCATION:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HOME", str(home))

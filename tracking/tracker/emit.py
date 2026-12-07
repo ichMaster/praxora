@@ -1,0 +1,171 @@
+"""Append one event to the active run's log: the only writer of `events.jsonl`.
+
+The rules of specification/CONTRACTS.md §The event log, "Writing":
+- the event is checked against the schema, and a credential-shaped value is redacted, before the write;
+- it is one line of at most 4096 bytes, written with one `os.write` on an `O_APPEND` descriptor, so several
+  processes append at once without a torn line; a longer payload is truncated, never split;
+- `emit` never raises: a failure is noted in the runs folder's error log, best effort. Tracking watches the
+  pipeline and must never fail a step of it.
+
+The command form, for the skills (it always exits 0):
+
+    python3 -m tracking.tracker.emit <type> --emitter skill:<name> [--scope k=v,…] [--status S] [--data JSON]
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any
+
+from tracking.tracker import paths, redact, schema
+
+#: A line's budget in bytes, its newline included.
+MAX_LINE_BYTES = 4096
+
+Clock = Callable[[], datetime]
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def timestamp(moment: datetime) -> str:
+    """`moment` in the contract's form: UTC, milliseconds, a `Z`."""
+    moment = moment.astimezone(UTC)
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
+
+
+def build(
+    event_type: str,
+    *,
+    emitter: str,
+    run_id: str,
+    scope: dict[str, str] | None = None,
+    status: str | None = None,
+    data: dict[str, Any] | None = None,
+    now: Clock = utc_now,
+) -> dict[str, Any]:
+    """The event, redacted and fitted to the line's budget. It reads only the clock."""
+    event: dict[str, Any] = {
+        "v": schema.VERSION,
+        "ts": timestamp(now()),
+        "run_id": run_id,
+        "type": event_type,
+        "scope": dict(scope or {}),
+        "emitter": emitter,
+    }
+    if status is not None:
+        event["status"] = status
+    if data:
+        event["data"] = data
+    return fit(redact.redact(event))
+
+
+def fit(event: dict[str, Any]) -> dict[str, Any]:
+    """`event` shortened until its line fits `MAX_LINE_BYTES`: the payload truncated, the event never lost."""
+    if len(line(event)) <= MAX_LINE_BYTES:
+        return event
+    data = event.get("data")
+    if isinstance(data, dict):
+        for limit in (512, 128, 32):
+            trimmed, hit = redact.truncate(data, limit)
+            candidate = {**event, "data": {**trimmed, "_truncated": True} if hit else trimmed}
+            if len(line(candidate)) <= MAX_LINE_BYTES:
+                return candidate
+    return {**event, "data": {"_truncated": True}}
+
+
+def line(event: dict[str, Any]) -> bytes:
+    """The event as one line of JSON in UTF-8, with its newline."""
+    return (json.dumps(event, separators=(",", ":"), ensure_ascii=False, default=str) + "\n").encode("utf-8")
+
+
+def emit(
+    event_type: str,
+    *,
+    emitter: str,
+    scope: dict[str, str] | None = None,
+    status: str | None = None,
+    data: dict[str, Any] | None = None,
+    now: Clock = utc_now,
+) -> bool:
+    """Append one event to the active run; True when it was written. Never raises.
+
+    Without an active run nothing is written: there is no run to attribute the event to.
+    """
+    try:
+        run_id = paths.current_run_id()
+        if run_id is None:
+            return False
+        event = build(
+            event_type, emitter=emitter, run_id=run_id, scope=scope, status=status, data=data, now=now
+        )
+        problems = schema.validate(event)
+        if problems:
+            note(f"{event_type} refused: {'; '.join(problems)}", now)
+            return False
+        append(paths.events_path(run_id), line(event))
+        return True
+    except BaseException as error:  # noqa: BLE001 - never raising is the contract
+        note(f"{event_type} lost: {type(error).__name__}: {error}", now)
+        return False
+
+
+def append(path: os.PathLike[str] | str, payload: bytes) -> None:
+    """One open, one write, one close; the folder made first. Raises: the caller guards it."""
+    folder = os.path.dirname(os.fspath(path))
+    os.makedirs(folder, exist_ok=True)
+    descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+    try:
+        os.write(descriptor, payload)
+    finally:
+        os.close(descriptor)
+
+
+def note(message: str, now: Clock = utc_now) -> None:
+    """Note a lost event in the error log. Best effort: silence here is allowed, a raise is not."""
+    try:
+        stamp = timestamp(now())
+    except BaseException:  # noqa: BLE001
+        stamp = "?"
+    try:
+        append(paths.errors_path(), f"{stamp} {redact.redact_text(message)}\n".encode())
+    except BaseException:  # noqa: BLE001, S110
+        pass
+
+
+def parse_scope(text: str) -> dict[str, str]:
+    """`version=v0,phase=v0.4` → a scope; a pair without `=` is ignored."""
+    pairs = (part.split("=", 1) for part in text.split(",") if "=" in part)
+    return {key.strip(): value.strip() for key, value in pairs}
+
+
+def main(argv: list[str]) -> int:
+    """The command form. It always exits 0: a skill goes on whatever happens here."""
+    try:
+        import argparse
+
+        parser = argparse.ArgumentParser(prog="tracking.tracker.emit", description="Append one event.")
+        parser.add_argument("type")
+        parser.add_argument("--emitter", required=True)
+        parser.add_argument("--scope", default="", help="comma-separated key=value pairs")
+        parser.add_argument("--status", default=None)
+        parser.add_argument("--data", default=None, help="a JSON object")
+        args = parser.parse_args(argv)
+        data = json.loads(args.data) if args.data else None
+        if data is not None and not isinstance(data, dict):
+            raise ValueError("--data is not a JSON object")
+        emit(args.type, emitter=args.emitter, scope=parse_scope(args.scope), status=args.status, data=data)
+    except SystemExit:
+        note(f"emit command refused: {argv[:1]}")
+    except BaseException as error:  # noqa: BLE001
+        note(f"emit command failed: {type(error).__name__}: {error}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

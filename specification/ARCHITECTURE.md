@@ -751,8 +751,10 @@ in [CONTRACTS.md](CONTRACTS.md):
   container. Pinned by tests of the token file, of the application's start sequence and of the compose file,
   when v6.1 is written.
 - **The event log** (v0.4): the event envelope and catalogue, the scope (run, version, phase, step, issue,
-  with the wave and the fork), and the append rule. Pinned by the tracker's schema tests. From v0.17 the run
-  state the server sends is pinned by the run tests over the same golden fixtures.
+  with the wave and the fork), the append rule, and the runs folder of the main working tree. Pinned by
+  `tests/contract/test_event_log.py` (the catalogue against CONTRACTS.md, the standard-library rule) and the
+  tracker's tests. From v0.17 the run state the server sends is pinned by the run tests over the same golden
+  fixtures.
 - **The path rule:** every path parameter is resolved against the project root and rejected if it leaves
   it (`..`, an absolute path, a symlink out). Pinned by traversal tests.
 - **The access table** (decided 2026-12-04, D-019): [ACCESS.md](ACCESS.md) lists, for every route and socket,

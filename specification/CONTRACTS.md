@@ -746,8 +746,12 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 **Where it lives.**
 - One run is `tracking/runs/<run-id>/events.jsonl`.
 - `tracking/runs/current` holds the active run's id.
+- `tracking/runs/emit-errors.log` notes, best effort, each event the emitter refused or could not write.
 - The folder is gitignored.
-- A fork in a worktree writes to the main working tree's log through its absolute path.
+- The folder is the **main working tree's**, found through git's common directory: a fork in a worktree
+  writes to the main working tree's log through its absolute path.
+- `PRAXORA_RUNS_DIR` overrides the folder; the tests set it to a temporary one, so no test writes the real
+  one.
 - The dashboard (v0.4) and, from v0.17, Praxora's server read it; neither writes it.
 
 **The envelope.** One JSON object per line:
@@ -814,8 +818,10 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - `harden.*`: no keys; it covers the run's phase range.
 - `phase.*`, `finding.*` and `release.*`: `version` and `phase`.
 - `step.*` and `gate.*`: `version`, `phase` and `step`. `step` is the name of the skill the step runs:
-  `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (the owner's trial),
-  `review-and-fix-issues` or `release-version`.
+  `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (the owner's trial),
+  `test-audit`, `review-and-fix-issues` or `release-version`.
+- **The values:** `version` is `vA`, `phase` is `vA.B`, `wave` a number from 1, `issue` an issue id
+  (`PRAX-012`). A line whose scope has another key or value fails the schema.
 - **A specification skill's run** (`design-options`, `spec-from-concept` from v0.19; `onboard-project` from
   v1.1): `run.start` has the skill's command and, as `plan`, the names of its steps; its `step.*` events have
   `step` alone in their scope, the step's name (`vision`, `architecture`, …), and `step.held` while the

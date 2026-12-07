@@ -224,3 +224,6 @@ __marimo__/
 
 # macOS Finder metadata
 .DS_Store
+
+# The run monitor's runs (v0.4): written by tracking/tracker/, never committed.
+tracking/runs/

@@ -1,0 +1,124 @@
+"""The emitter (tracking/tracker/emit.py): one valid, redacted line per event, appended, never raising."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from tracking.tracker import emit, paths, schema
+
+ROOT = Path(__file__).resolve().parents[2]
+PHASE = {"version": "v0", "phase": "v0.9"}
+
+
+class Unprintable:
+    def __str__(self) -> str:
+        raise RuntimeError("no text")
+
+
+def test_emit_never_raises(run_log, monkeypatch):
+    assert emit.emit("phase.start", emitter="skill:ship-phase", scope=PHASE) is False  # no active run
+    run_log.start()
+    written = run_log.path.read_bytes()
+    assert emit.emit("phase.finished", emitter="skill:ship-phase", scope=PHASE) is False  # no such type
+    assert emit.emit("phase.start", emitter="agent", scope=PHASE) is False  # a malformed envelope
+    assert emit.emit("phase.end", emitter="skill:ship-phase", scope=PHASE, status="ok",
+                     data={"tag": Unprintable()}) is False  # a payload that does not serialise
+    assert run_log.path.read_bytes() == written, "a refused event was written"
+    assert "phase.finished refused" in run_log.errors() and "phase.end lost" in run_log.errors()
+    run_log.path.unlink()
+    run_log.path.mkdir()  # the log cannot be written: its path is a folder
+    assert emit.emit("phase.start", emitter="skill:ship-phase", scope=PHASE) is False
+    monkeypatch.setattr(emit, "build", lambda *args, **kwargs: 1 / 0)
+    assert emit.emit("phase.start", emitter="skill:ship-phase", scope=PHASE) is False
+
+
+WRITER = """
+import sys
+from tracking.tracker import emit
+for n in range(int(sys.argv[2])):
+    emit.emit("tool.used", emitter="hook:on-tool-use", status="ok",
+              data={"tool": "Bash", "writer": sys.argv[1], "n": n, "padding": "x" * 3900})
+"""
+
+
+def test_several_processes_append_whole_lines(run_log):
+    run_log.start()
+    writers, each = 8, 25
+    processes = [
+        subprocess.Popen([sys.executable, "-c", WRITER, str(writer), str(each)], cwd=ROOT)
+        for writer in range(writers)
+    ]
+    assert [process.wait(timeout=120) for process in processes] == [0] * writers
+    lines = run_log.path.read_bytes().split(b"\n")
+    assert lines.pop() == b"", "the log does not end with a newline"
+    events = [json.loads(line) for line in lines[1:]]  # line 1 is run.start
+    assert len(events) == writers * each
+    assert all(schema.validate(event) == [] for event in events)
+    assert all(len(line) + 1 <= emit.MAX_LINE_BYTES for line in lines)
+    seen = {(event["data"]["writer"], event["data"]["n"]) for event in events}
+    assert len(seen) == writers * each
+
+
+def test_each_event_is_one_write_of_at_most_4096_bytes(run_log, monkeypatch):
+    run_log.start()
+    writes: list[bytes] = []
+    real_write = os.write
+
+    def counted(descriptor: int, payload: bytes) -> int:
+        writes.append(bytes(payload))
+        return real_write(descriptor, payload)
+
+    monkeypatch.setattr(os, "write", counted)
+    huge = {"tag": "v0.9.0", "notes": ["n" * 2000] * 50, "deep": {"text": "t" * 100_000}}
+    assert emit.emit("phase.end", emitter="skill:ship-phase", scope=PHASE, status="ok", data=huge)
+    assert len(writes) == 1
+    assert len(writes[0]) <= emit.MAX_LINE_BYTES and writes[0].endswith(b"\n") and writes[0].count(b"\n") == 1
+    event = json.loads(writes[0])
+    assert event["data"]["_truncated"] is True and event["data"]["tag"] == "v0.9.0"
+    assert schema.validate(event) == []
+    assert "seq" not in event
+
+
+def test_emit_appends_and_never_rewrites(run_log):
+    run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    before = run_log.path.read_bytes()
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("phase.end", PHASE, "ok", tag="v0.9.0")
+    after = run_log.path.read_bytes()
+    assert after.startswith(before) and after.count(b"\n") == before.count(b"\n") + 2
+
+
+def command(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "tracking.tracker.emit", *args], cwd=ROOT, capture_output=True, text=True,
+        timeout=60,
+    )
+
+
+def test_the_emit_command_writes_an_event_and_exits_zero_on_bad_input(run_log):
+    run_log.start()
+    done = command("phase.end", "--emitter", "skill:ship-phase", "--scope", "version=v0,phase=v0.9",
+                   "--status", "ok", "--data", '{"tag": "v0.9.0"}')
+    assert done.returncode == 0
+    assert run_log.events()[-1]["type"] == "phase.end" and run_log.events()[-1]["data"] == {"tag": "v0.9.0"}
+    lines = len(run_log.events())
+    for bad in (
+        ("phase.end",),  # no emitter
+        ("phase.end", "--emitter", "skill:ship-phase", "--data", "{not json"),
+        ("phase.end", "--emitter", "skill:ship-phase", "--data", "[1]"),
+        ("phase.ended", "--emitter", "skill:ship-phase", "--scope", "version=v0,phase=v0.9"),
+    ):
+        assert command(*bad).returncode == 0, bad
+    assert len(run_log.events()) == lines
+    assert run_log.errors().count("\n") == 4
+
+
+def test_the_errors_go_to_the_runs_folder(run_log, runs_dir):
+    run_log.start()
+    emit.emit("phase.ended", emitter="skill:ship-phase", scope=PHASE)
+    assert paths.errors_path() == runs_dir / "emit-errors.log" and paths.errors_path().exists()

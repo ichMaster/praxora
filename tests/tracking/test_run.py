@@ -1,0 +1,102 @@
+"""The run context (tracking/tracker/run.py): a run's start, the unfinished run, its resume or replacement."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from datetime import timedelta
+from pathlib import Path
+
+from tests.tracking.conftest import RUN_START
+from tracking.tracker import paths, run, schema
+
+ROOT = Path(__file__).resolve().parents[2]
+PHASE = {"version": "v0", "phase": "v0.9"}
+STEP = {**PHASE, "step": "execute-issues"}
+ISSUE = {**STEP, "issue": "PRAX-090"}
+
+
+def test_a_run_starts_with_its_pointer_and_a_valid_run_start(run_log, runs_dir, git_repo):
+    run_id = run_log.start("/ship-phase v0.9", ("v0.9", "v0.10"), tests=277)
+    assert run_id == "run-20261207-090000"
+    assert (runs_dir / "current").read_text(encoding="utf-8") == run_id
+    [event] = run_log.events()
+    assert schema.validate(event) == []
+    assert event["type"] == "run.start" and event["emitter"] == "skill:ship-phase"
+    assert event["data"]["plan"] == ["v0.9", "v0.10"] and event["data"]["baseline"] == {"tests": 277}
+    assert event["data"]["git"] == {"branch": None, "head_sha": None, "remote": None}  # outside a repository
+    assert run.git_context(git_repo.path) == {
+        "branch": "main", "head_sha": git_repo.main_sha[:7], "remote": None,
+    }
+
+
+def test_two_runs_started_in_one_second_get_two_ids(runs_dir):
+    first = run.start("/ship-phase v0.9", ["v0.9"], {"tests": 1}, now=lambda: RUN_START, cwd=runs_dir)
+    second = run.start("/ship-phase v0.9", ["v0.9"], {"tests": 1}, now=lambda: RUN_START, cwd=runs_dir)
+    assert first != second and paths.current_run_id() == second
+
+
+def test_an_unfinished_run_is_pending_until_the_owner_chooses(run_log, runs_dir):
+    assert run.pending() is None
+    run_id = run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("step.start", STEP)
+    run_log.emit("issue.start", ISSUE, size="M", area="tracking", fork=None)
+    run_log.emit("issue.end", ISSUE, "held", attempts=1)
+    run_log.emit("step.end", STEP, "ok")
+    owner = {**PHASE, "step": "owner-trial"}
+    run_log.emit("step.start", owner)
+    run_log.emit("step.held", owner, "held", reason="the owner tries the build")
+    run_log.raw('{"v":1,"ts":"2026-12-07T09:')  # the session stopped in the middle of a line
+    before = {path: path.read_bytes() for path in runs_dir.rglob("*") if path.is_file()}
+
+    found = run.pending()
+    assert found is not None and run.pending() == found
+    assert found.run_id == run_id and found.command == "/ship-phase v0.9" and found.torn
+    assert found.open == ["version v0", "phase v0.9", "step owner-trial"]
+    assert found.held == "the owner tries the build"
+    assert {path: path.read_bytes() for path in runs_dir.rglob("*") if path.is_file()} == before
+
+    run_log.raw("\n")
+    run_log.emit("run.end", None, "ok", phases_done=1, issues_done=1)
+    assert run.pending() is None
+
+
+def test_resume_keeps_the_run_and_a_new_run_closes_the_old_one(run_log, runs_dir):
+    first = run_log.start()
+    run_log.emit("phase.start", PHASE)
+    last = run.pending()
+    assert last is not None
+    an_hour_later = run_log.clock.moment + timedelta(hours=1)
+
+    assert run.resume(first, now=lambda: an_hour_later) == 3630
+    resumed = run_log.events()[-1]
+    assert resumed["type"] == "run.resumed" and resumed["data"] == {"gap_s": 3630}
+    assert paths.current_run_id() == first
+
+    second = run.new("/ship-phase v0.9", ["v0.9"], {"tests": 280}, now=lambda: an_hour_later, cwd=runs_dir)
+    assert second != first and paths.current_run_id() == second
+    closed = run_log.events()[-1]
+    assert closed["type"] == "run.aborted" and closed["status"] == "fail"
+    started = [line for line in paths.events_path(second).read_text().splitlines() if line]
+    assert len(started) == 1 and f'"resumes":"{first}"' in started[0]
+
+
+def test_the_run_command_reports_and_starts_runs(runs_dir):
+    def command(*args: str) -> str:
+        done = subprocess.run(
+            [sys.executable, "-m", "tracking.tracker.run", *args], cwd=ROOT, capture_output=True, text=True,
+            timeout=60,
+        )
+        assert done.returncode == 0, done.stderr
+        return done.stdout.strip()
+
+    assert command("pending") == "null"
+    run_id = command("start", "--command", "/ship-phase v0.9", "--plan", "v0.9", "--tests", "277")
+    assert schema.RUN_ID.match(run_id) and paths.current_run_id() == run_id
+    assert '"run_id": "' + run_id in command("pending")
+    command("finish", "--phases", "1", "--issues", "3")
+    assert command("pending") == "null"
+    assert command("resume") == ""  # used wrongly: it still exits 0, and notes why
+    assert "run command refused" in paths.errors_path().read_text(encoding="utf-8")

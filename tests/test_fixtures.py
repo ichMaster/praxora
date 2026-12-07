@@ -82,3 +82,17 @@ def test_a_failing_git_command_says_why(tmp_path):
     """The error holds git's own message, not only the exit status (code review v0.2 #3)."""
     with pytest.raises(subprocess.CalledProcessError, match="not a git repository"):
         run_git(tmp_path, "status")
+
+
+def test_the_tests_never_write_the_real_runs_folder(isolated_home, tmp_path_factory):
+    from tracking.tracker import paths
+
+    real = (ROOT / "tracking" / "runs").resolve()
+    folder = Path(os.environ[paths.RUNS_DIR_ENV]).resolve()
+    assert folder != real and folder.is_relative_to(tmp_path_factory.getbasetemp().resolve())
+    assert paths.runs_root() == folder
+    seen_by_a_hook = subprocess.run(
+        [sys.executable, "-c", "from tracking.tracker import paths; print(paths.runs_root())"],
+        cwd=ROOT, capture_output=True, text=True, check=True, timeout=60,
+    ).stdout.strip()
+    assert Path(seen_by_a_hook) == folder
