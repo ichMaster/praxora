@@ -10,7 +10,6 @@ Open questions come first, by id; the decided ones follow, newest first.
 | Id | Question | Options | Recommended | Due | Links |
 |---|---|---|---|---|---|
 | D-048 | How do other users authenticate once Praxora serves them? | Anthropic's approval to offer subscription login; API keys | — | v6.1 | [VISION.md](VISION.md); [ROADMAP.md](ROADMAP.md) |
-| D-049 | Does the server check the Host and Origin headers of /api/* and of each socket, besides the launch token? | check Host and Origin; the launch token only | check Host and Origin: It refuses DNS rebinding and cross-site requests at the cost of one check, pinned by a contract test. | v0.5 | [VISION.md](VISION.md); [ARCHITECTURE.md](ARCHITECTURE.md) |
 | D-050 | How does a fix reach Stable while the next phase is half built on the default branch? | only between phases; from a branch made from the release tag | — | v0.7 | [VISION.md](VISION.md) |
 | D-051 | Is design-options the way v4.4's change proposals are written, once the specification is approved? | yes; no: v4.4 has a way of its own | — | v4.4 | [design-options.md](features/design-options.md) |
 | D-052 | Should onboarding bring matrix-agora's and lumi's own pipeline skills into Praxora's set? | bring them into Praxora's set; leave them as the project's own | — | v1.1 | [project-onboarding.md](features/project-onboarding.md) |
@@ -23,6 +22,7 @@ Open questions come first, by id; the decided ones follow, newest first.
 
 | Id | Date | Question | Chosen | By | Rationale | Links |
 |---|---|---|---|---|---|---|
+| D-049 | 2026-12-07 | Does the server check the Host and Origin headers of /api/* and of each socket, besides the launch token? | check Host and Origin | owner | A second guard that holds even if the launch token leaks; the owner chose the recommended option. | [VISION.md](VISION.md); [ARCHITECTURE.md](ARCHITECTURE.md); phase v0.5 |
 | D-057 | 2026-12-07 | Does the security-guidance plugin stay on, stay on without the review at every stop, or go off? | keep it as it is | owner | The owner chose the recommended option after the measure over v0.3: 0 findings, 0 warnings, about 0.40 USD. | phase v0.3; issue PRAX-010 |
 | D-047 | 2026-12-07 | How does the /ship-phase run of v0.3 go? | sequential, no HARDEN | owner | The owner chose the simple mode, as for v0.1 and v0.2. | phase v0.3 |
 | D-046 | 2026-12-07 | How is a failure inside a run recorded? | a failure record with the fields of a bug report | owner | A failed fork, a red gate after a merge or a failed owner check reads the same as a bug found in use: expected, actual, steps, cause, fix and the test that covers it. | [ARCHITECTURE.md](ARCHITECTURE.md) |

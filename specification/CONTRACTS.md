@@ -27,12 +27,18 @@ that pins it, in the same commit. Each section is marked with the phase that del
     (`new WebSocket(url, ["praxora", token])`). The server checks the token before it accepts, and answers
     with the subprotocol `praxora`.
   - **Refused:** a request without the token, or with it in a query string, gets `401 unauthorized`.
+- **The origin** (v0.5, D-049). Every `/api/*` request and every socket's handshake has the `Host`
+  `127.0.0.1:<port>` or `localhost:<port>`, and, when the browser sends one, the `Origin`
+  `http://127.0.0.1:<port>` or `http://localhost:<port>`; any other value gets `403 forbidden_origin`,
+  before the token is checked. A client that sends no `Origin` is checked by its token alone. From v6.1 the
+  allowed names come from the environment's configuration.
 - **Errors.** An HTTP error has its status and the body `{"error": {"code": "<code>", "message": "<plain
   words>"}}`. A socket error is the message `{"type": "error", "code": "<code>", "message": "…"}`.
 
   | Code | HTTP | When |
   |---|---|---|
   | `unauthorized` | 401 | the token is missing or wrong |
+  | `forbidden_origin` | 403 | a `Host` or `Origin` header that is not the server's own address (v0.5) |
   | `no_project` | 409 | any route or socket other than `GET /api/projects`, `POST /api/projects/clone`, `POST /api/projects/open` and the settings routes, before a project is open (`GET /api/project` included) |
   | `bad_request` | 400 | a missing or malformed field, a clone URL that is not GitHub's |
   | `outside_project` | 400 | a path parameter that leaves the project root |

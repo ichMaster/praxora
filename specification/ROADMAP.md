@@ -390,7 +390,9 @@ of v0.1 connected to the server and tested as TESTING.md (v0.2) says.
   becomes the client application.
 - `app/server/auth.py`: a token generated at each launch; every `/api/*` route and every socket refuses a
   request without it. The page reads it from the URL fragment, keeps it in `sessionStorage` and sends it
-  in the `Authorization` header and the `Sec-WebSocket-Protocol` header (ARCHITECTURE §Contracts).
+  in the `Authorization` header and the `Sec-WebSocket-Protocol` header (ARCHITECTURE §Contracts). A
+  request or a socket whose `Host` or `Origin` is not the server's own address is refused with
+  `forbidden_origin` (D-049).
 - `app/server/projects.py`: the projects folder from `~/.praxora/config.toml` (`projects_dir`, by default
   `~/praxora-projects`); `GET /api/projects` (each subfolder that is a git repository or a linked
   worktree), `POST /api/projects/clone` (a GitHub URL, cloned into a new subfolder with the owner's git
@@ -422,13 +424,15 @@ of v0.1 connected to the server and tested as TESTING.md (v0.2) says.
   beside the main panel and resize.
 - (Manual, owner) Light, chosen with the theme button, is still on after the window is closed and Praxora
   starts again; System follows the system's appearance.
-- A request without the token is refused; the server listens on `127.0.0.1` only.
+- A request without the token is refused; the server listens on `127.0.0.1` only; a request or a socket
+  from another host or origin is refused, the token notwithstanding (D-049).
 - The design checks pass on the page served from the server (TESTING.md §The design checks): the handoff's
   tokens, fonts, icons and sizes, and each screen's drift within its baseline, with the project list and the
   window in their handoff states from the server's test data.
 
 **Tests:** unit — the token check (in the header, in the WebSocket subprotocol, missing, in a query string —
-refused), the free-port choice, the project list over a temporary folder (git repositories and linked
+refused), the `Host` and `Origin` check (another host or origin, on a route and on a socket — refused; no
+`Origin` from a client that sends none — checked by the token), the free-port choice, the project list over a temporary folder (git repositories and linked
 worktrees only), the clone against a local repository standing in for GitHub (no network), a clone into a
 missing projects folder creating it, a URL that is not GitHub's or starts with `-` refused, a clone into an
 existing folder refused, a second open refused, the other routes refused before a project is open, `GET

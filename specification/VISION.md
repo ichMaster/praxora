@@ -79,9 +79,9 @@ These rules hold in every version. A design that breaks one of them is wrong.
   subscription**, never an API key (ARCHITECTURE.md §Configuration and secrets).
 - [ ] How other users authenticate once Praxora serves them (v6): Anthropic's approval to offer
   subscription login, or API keys. Open: D-048, due v6.1.
-- [ ] Whether the server checks the `Host` and `Origin` headers besides the launch token (ARCHITECTURE.md
-  §Security and access), to decide before v0.5's issues are generated. Open: D-049,
-  due v0.5.
+- [x] Whether the server checks the `Host` and `Origin` headers besides the launch token. **Decided
+  (2026-12-07, D-049): it checks them**, from v0.5, so that a leaked token alone does not let a page of
+  another site in (ARCHITECTURE.md §Security and access).
 - [ ] How a fix reaches Stable while the next phase is half built on the default branch: only between phases,
   or from a branch made from the release tag. To decide before v0.7's issues are generated, since a bug in
   Stable needs it (ARCHITECTURE.md §Testing and CI, the bug log). Open: D-050, due v0.7.

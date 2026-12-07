@@ -738,8 +738,9 @@ in [CONTRACTS.md](CONTRACTS.md):
   it in the `Authorization: Bearer` header on HTTP and in the `Sec-WebSocket-Protocol` header on a
   socket, where the server checks it before accepting. The static page holds no data and needs no token. The
   window's Copy browser link (v0.5) puts the address with its token on the clipboard, at the owner's request
-  only.
-  Pinned by a test that calls each route and socket without it, and with it in a query string.
+  only. A `Host` or `Origin` that is not the server's own is refused before the token is checked (D-049).
+  Pinned by a test that calls each route and socket without it, with it in a query string, and from another
+  host and origin.
 - **`~/.praxora/config.toml`** (v0.5): `projects_dir`, the projects folder; `~/praxora-projects` when the file
   or the key is missing. From v6.1, `[environments.stable]` and `[environments.dev]` with their box and port
   ([DEPLOYMENT.md](DEPLOYMENT.md)).
@@ -859,10 +860,11 @@ in [CONTRACTS.md](CONTRACTS.md):
 The prototype has no authentication beyond the launch token, no user accounts and no remote server. Those
 arrive with v6.
 
-**Open, to decide before v0.5's issues are generated (D-049):** whether the server also checks the `Host` and
-`Origin` headers of `/api/*` and of each socket, against DNS rebinding and cross-site requests. The launch
-token is the guard today; a header check, if added, is pinned by a contract test (VISION.md §Open
-questions).
+**The `Host` and `Origin` check** (v0.5; decided 2026-12-07, D-049). Besides the launch token, the server
+refuses a request to `/api/*` or a socket whose `Host` header is not its own address, or whose `Origin`
+header, when the browser sends one, is not its own page: against DNS rebinding and cross-site requests, so
+that a leaked token alone does not let a page of another site in. Pinned by a contract test; from v6.1 the
+allowed names come from the environment's configuration.
 
 ## Repository layout
 
