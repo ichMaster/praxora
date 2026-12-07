@@ -349,6 +349,8 @@ def test_ship_phase_asks_to_resume_and_forks_write_to_the_main_log():
         "the unfinished run is found first, the owner chooses at the confirmation, and the run starts after"
     )
     execute = skill_text("execute-issues")
+    said = " ".join(execute.split())
+    assert "neither has an issue Step 3 closes" in said, "an issue closed in the owner's trial has no wave"
     brief = execute.split("**The fork brief:**", 1)[1].split("```", 2)[1]
     assert "{emit}" in brief and "--emitter skill:execute-issues" in brief and "{scope}" in brief
     assert "orchestrator's working tree" in brief and "never to a log of your own" in brief

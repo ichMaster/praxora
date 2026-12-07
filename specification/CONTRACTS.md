@@ -870,7 +870,9 @@ again, and such a start is set aside.
 - `run.*` and `tool.*`: no keys.
 - `version.*`: `version`.
 - `harden.*`: no keys; it covers the run's phase range.
-- `phase.*`, `finding.*` and `release.*`: `version` and `phase`.
+- `phase.*`, `finding.*` and `release.*`: `version` and `phase`. A `release.*` event is read whether or not
+  its phase is open: a patch release (`harden-findings --release`) names a phase that has ended.
+- `issue.closed` written in the owner's trial (`step` `owner-trial`) has no `wave`: no wave is open there.
 - `step.*` and `gate.*`: `version`, `phase` and `step`. `step` is the name of the skill the step runs:
   `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (the owner's trial),
   `test-audit`, `review-and-fix-issues` or `release-version`.

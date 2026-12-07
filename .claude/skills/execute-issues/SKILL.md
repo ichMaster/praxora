@@ -265,7 +265,8 @@ contracts document (`spec.contracts`, §The event log) gives the catalogue. Each
 
 - **The scope:** `version` (`vA`), `phase` (`vA.B`), `step` (`execute-issues`; `owner-trial` for the issues
   Step 3 closes under `ship-phase`), `issue` (`{prefix}-###`), and `wave` (k, from 1) when the issues run in
-  waves. A `wave.*` event has no `issue`; a blocked issue has no `wave`.
+  waves. A `wave.*` event has no `issue`; a blocked issue has no `wave`, and neither has an issue Step 3
+  closes, since no wave is open in the owner's trial.
 - **Never a stop.** The command always exits 0, and with no active run it writes nothing. Whatever it prints,
   the step goes on.
 

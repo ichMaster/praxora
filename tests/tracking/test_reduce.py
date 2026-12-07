@@ -317,6 +317,19 @@ def test_a_line_the_reducer_cannot_apply_is_set_aside_and_the_rest_is_read(run_l
     assert [node["id"] for node in nodes(state["tree"]) if node["kind"] == "step"] == ["execute-issues"]
 
 
+def test_a_release_of_an_ended_phase_is_read(run_log):
+    run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("phase.end", PHASE, "ok", tag="v0.9.0")
+    run_log.emit("harden.start", None, range="v0.9")
+    release = "skill:release-version"
+    run_log.emit("release.tagged", PHASE, "ok", emitter=release, tag="v0.9.1")
+    run_log.emit("release.pushed", PHASE, "ok", emitter=release, tag="v0.9.1", remote="origin")
+    state = reduce(run_log.path.read_text(encoding="utf-8"), run_log.clock.moment)
+    assert (state["set_aside"], state["quarantine"]) == (0, []), "the patch release under HARDEN is read"
+
+
 def test_a_step_a_wave_or_an_issue_started_again_after_its_end_runs_again(run_log):
     wave = {**STEP, "wave": "1"}
     issue = {**wave, "issue": "PRAX-090"}

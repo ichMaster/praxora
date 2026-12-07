@@ -284,6 +284,8 @@ class Reducer:
         """The event's own node, the nodes its scope names above it, and a problem with them."""
         if family == "harden":
             return (("harden", "harden"),), [], ""
+        if family == "release":
+            return None, [], ""  # a tag is a record: a patch release names a phase that has ended
         path: Path = tuple((kind, scope[kind]) for kind in KINDS if kind in scope)
         if family not in KINDS:
             return None, [path[:depth] for depth in range(1, len(path) + 1)], ""
