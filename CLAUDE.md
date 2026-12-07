@@ -64,7 +64,8 @@ v0.3, and the run monitor, v0.4), `tests/` (the shared fixtures in `tests/confte
   from `tracking/runs/`, and an earlier run from its Run menu or its History, and writes nothing. A run's health: the header names where the run is, what
   waits for the owner, and any line set aside or torn; the failure surface lists what was sent back, failed,
   blocked or asked. `uv run python -m tracking.tracker.reconcile [<run-id>]` writes the run's
-  `reconcile.md`: where the skills' events, the hooks' `tool.used` events and git disagree, never a gate.
+  `reconcile.md`: where the skills' events, the hooks' `tool.used` events and git disagree, never a gate;
+  `/ship-phase` runs it through `runs.reconcile` after each phase's release and at the end of the run (D-059).
   `uv run python -m tracking.tracker.replay <events.jsonl>` replays a recorded run into a new one.
   The delivery skills write the events through `runs.emit` of `.claude/pipeline/config.yaml`, and
   `/ship-phase` starts, resumes and ends the run through `runs.run`: at its start it asks whether to resume an

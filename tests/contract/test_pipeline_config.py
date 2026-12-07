@@ -37,7 +37,7 @@ KEYS = {
     "execute": {"forks"},
     "release": {"version_file", "notes_file", "manifest", "lock", "installed"},
     "trial": {"project", "base_branch", "branch", "worktree", "projects_dir", "phases", "start"},
-    "runs": {"dir", "emit", "run"},
+    "runs": {"dir", "emit", "run", "reconcile"},
     "decisions": {"log", "document", "command"},
 }
 
@@ -123,7 +123,7 @@ def test_the_runs_section_names_the_folder_and_the_emit_command(runs_dir: Path):
     runs = load()["runs"]
     folder = Path(runs["dir"])
     assert not folder.is_absolute() and ".." not in folder.parts, folder
-    for key in ("emit", "run"):
+    for key in ("emit", "run", "reconcile"):
         module = MODULE_COMMAND.fullmatch(runs[key])
         assert module, f"runs.{key} is {runs[key]!r}"
         source = ROOT / (module.group(1).replace(".", "/") + ".py")
@@ -148,6 +148,11 @@ def test_the_runs_section_names_the_folder_and_the_emit_command(runs_dir: Path):
     assert [event["type"] for event in log.events()] == ["run.start", "version.start", "phase.start"]
     assert run(runs["run"], "finish", "--phases", "0", "--issues", "0").returncode == 0
     assert json.loads(run(runs["run"], "pending").stdout) is None and not paths.current_pointer().exists()
+    reconciled = run(runs["reconcile"], run_id)
+    report = Path(reconciled.stdout.strip())
+    assert reconciled.returncode == 0 and report == runs_dir / run_id / "reconcile.md", reconciled
+    assert "**Result:**" in report.read_text(encoding="utf-8"), "the line ship-phase reports"
+    assert run(runs["reconcile"], "run-20991231-235959").returncode == 0, "no such run: still 0"
 
 
 def test_the_runs_folder_is_the_trackers(monkeypatch: pytest.MonkeyPatch):
@@ -184,6 +189,8 @@ def project_values(config: dict) -> list[tuple[str, str, bool]]:
         ("runs.emit (module)", config["runs"]["emit"].split()[-1]),
         ("runs.run", config["runs"]["run"]),
         ("runs.run (module)", config["runs"]["run"].split()[-1]),
+        ("runs.reconcile", config["runs"]["reconcile"]),
+        ("runs.reconcile (module)", config["runs"]["reconcile"].split()[-1]),
         ("decisions.command", config["decisions"]["command"]),
         ("decisions.command (module)", config["decisions"]["command"].split()[-1]),
     ]

@@ -795,7 +795,8 @@ in [CONTRACTS.md](CONTRACTS.md):
   (decided 2026-12-07, D-043). Its `decisions` section names the decision log, its document and its command, which
   the `decision` skill runs (v0.3), and the guide's **Decisions** section says which steps of the skills are
   records. Its `runs` section (v0.4) names the run monitor's folder, the emit command the skills write their
-  events with, and the run context's command `ship-phase` starts, resumes and ends a run with. Pinned by
+  events with, the run context's command `ship-phase` starts, resumes and ends a run with, and the reconcile
+  command it runs after each phase's release and at the end of the run (D-059). Pinned by
   `tests/contract/test_pipeline_config.py`, and the skills' events by `tests/contract/test_event_log.py`.
 
 ## Data and state files

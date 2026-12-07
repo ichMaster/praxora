@@ -340,6 +340,10 @@ def test_ship_phase_asks_to_resume_and_forks_write_to_the_main_log():
     for said in ("`{run} pending`", "`{run} resume <run-id>`", "`{run} new …`", "`{run} start …`",
                  "{run} finish", "**resume**", "**new**", "Never choose for them"):
         assert said in ship, f"ship-phase does not say {said!r}"
+    assert "`runs.reconcile`" in ship, "ship-phase reads the reconcile command"
+    report, end = ship.split("### Step 2: REPORT", 1)[1].split("### Step 3:", 1)
+    assert "`{reconcile}`" in report, "each phase's report has its run reconciled so far (D-059)"
+    assert "`{reconcile} <run-id>`" in end.split("## Important Rules")[0], "the run is reconciled at its end"
     start = ship.index("**An unfinished run.**")
     assert start < ship.index("**Confirm the plan once.**") < ship.index("`{run} resume <run-id>`"), (
         "the unfinished run is found first, the owner chooses at the confirmation, and the run starts after"

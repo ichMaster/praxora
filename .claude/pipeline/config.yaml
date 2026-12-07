@@ -90,6 +90,7 @@ runs:                           # the run monitor (CONTRACTS.md §The event log)
   dir: tracking/runs            # its logs, gitignored: the tracker's own folder, of the main working tree
   emit: uv run python -m tracking.tracker.emit   # appends one event to the active run; always exits 0
   run: uv run python -m tracking.tracker.run     # the run context: pending, start, resume, new, finish
+  reconcile: uv run python -m tracking.tracker.reconcile   # a run's reconcile.md; prints its path, exits 0
 
 decisions:                      # the decision log (CONTRACTS.md §`.praxora/decisions.jsonl`): the decision skill
                                 # writes the log only through the command, which generates the document again

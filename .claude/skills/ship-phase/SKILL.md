@@ -28,6 +28,7 @@ command:
 | the fork count | `execute.forks` |
 | `{run}` | `runs.run`: the run context's command (`pending`, `start`, `resume`, `new`, `finish`) |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
+| `{reconcile}` | `runs.reconcile`: the command that writes a run's reconcile report, where the skills' events, the hooks' events and git disagree, and prints its path |
 
 The guide (`project.guide`), section **Owner trial**, says where each phase is tried.
 
@@ -52,9 +53,9 @@ for each PHASE vA.B in PLAN (in order):
     5. review-and-fix-issues vA.B   (review → ranked doc, the audit's findings included → fix-now fixes)
     6. release-version A.B.0        ← RELEASE PER PHASE (tag vA.B.0); from release.installed.from the new
                                       installed release
-    → REPORT the phase to chat
+    → REPORT the phase to chat, with {reconcile}'s report so far
 → END OF RUN: HARDEN (harden-findings <plan scope> --release) — BY DEFAULT, skipped with --no-harden
-→ overall summary to chat
+→ {run} finish, {reconcile} <run-id> → overall summary to chat
 ```
 
 This skill is a **thin orchestrator**. It sequences the sub-skills, adds the gating and the end-of-run
@@ -276,7 +277,10 @@ After each release, report:
 - the manual checks the owner confirmed or waived, and where they were tried;
 - the review findings (fixed now / deferred, with homes);
 - any "Architecture impact" notes;
-- the release tag, and whether it is the new installed release.
+- the release tag, and whether it is the new installed release;
+- the run so far, reconciled: run `{reconcile}` (the active run) and give the report's path it prints and the
+  report's **Result:** line. It is a report, never a gate, and always exits 0: a disagreement goes into the
+  report, and one that points to a defect in a skill or the tracker becomes a finding of the next review.
 
 Then continue with the next phase.
 
@@ -293,9 +297,11 @@ the Skill tool, with the run's phase range.
 - **With `--no-harden`:** skip it, write `harden.skipped`, and list the outstanding HIGH/MEDIUM findings and
   their homes in the summary.
 
-Then end the run's log with `{run} finish`, the phases released and the issues closed (§The run's events), and
+Then end the run's log with `{run} finish`, the phases released and the issues closed (§The run's events),
+reconcile the whole run with `{reconcile} <run-id>` (the run's id, since `{run} finish` released it), and
 give a short **overall summary**: phases shipped, phases skipped as already released, the HARDEN
-outcome, anything that stopped early and what remains, and what's next.
+outcome, the reconcile report's path and its **Result:** line, anything that stopped early and what remains,
+and what's next.
 
 ## Important Rules
 
