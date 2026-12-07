@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 from dataclasses import asdict, dataclass, field
@@ -25,7 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from tracking.tracker import emit, paths
+from tracking.tracker import emit, paths, redact
 
 EMITTER = "skill:ship-phase"
 
@@ -35,8 +34,6 @@ CLOSING = {"run.end", "run.aborted"}
 #: The last part of a type that ends the node its `*.start` opened.
 ENDS = {"end", "skipped", "aborted"}
 
-#: The user and password in a URL's authority, up to its last `@`, kept out of the run's start.
-USERINFO = re.compile(r"^([a-z][a-z0-9+.\-]{0,31}://)[^/?#]*@", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -88,9 +85,7 @@ def git_context(cwd: Path | None = None) -> dict[str, str | None]:
 
 def without_credentials(url: str | None) -> str | None:
     """`url` without the user and password a remote's URL may carry (`https://user:token@host/…`)."""
-    if url is None:
-        return None
-    return USERINFO.sub(r"\1", url)
+    return None if url is None else redact.without_userinfo(url)
 
 
 def read_events(run_id: str) -> tuple[list[dict[str, Any]], bool]:

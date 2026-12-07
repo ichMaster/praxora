@@ -25,6 +25,9 @@ SECRETS = [
     ("git clone https://someone:s3cr3t-pa55@example.invalid/o/r.git", "s3cr3t-pa55"),
     ("git clone https://tok3n-as-user-1234@example.invalid/o/r.git", "tok3n-as-user-1234"),
     ("git clone https://someone:p4ss@word@example.invalid/o/r.git", "word@example"),
+    ("git clone https://" + "u" * 700 + ":l0ng-pa55@example.invalid/o/r.git", "l0ng-pa55"),
+    ("export " + "A" * 80 + "_PASSWORD=hunter4hunter4", "hunter4hunter4"),
+    ("password =\n  hunter5hunter5", "hunter5hunter5"),
     ("export DB_PASSWORD_PROD=hunter3hunter3", "hunter3hunter3"),
     ("MY_TOKEN_2: abcdefgh12345678", "abcdefgh12345678"),
 ]
@@ -73,7 +76,8 @@ def test_redaction_stops_at_its_depth():
     assert redact.MARKER in str(redact.redact(nested("plain", redact.MAX_DEPTH + 5)))
 
 
-LONG = ["a-" * 100_000, "token" * 40_000, "https://" * 25_000, "x://" + "@" * 200_000]
+LONG = ["a-" * 100_000, "token" * 40_000, "https://" * 25_000, "x://" + "@" * 200_000, "a=" * 100_000,
+        "token-" * 30_000 + "=", "bearer " * 30_000]
 
 
 @pytest.mark.parametrize("text", LONG)

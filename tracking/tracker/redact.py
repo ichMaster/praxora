@@ -2,8 +2,8 @@
 
 A hook sees every Bash command, and a command line can carry a token, so the emitter redacts every event,
 always: a call site that had to remember it could forget. A value is replaced when its shape is a credential
-(an Anthropic or GitHub token, a `Bearer` header, the user and password of a URL, an assignment to a key whose
-name contains a secret word, Praxora's launch token in a local URL), or when it sits under such a key in the
+(an Anthropic or GitHub token, a `Bearer` header, the user and password of a URL, an assignment to a name that
+contains a secret word, Praxora's launch token in a local URL), or when it sits under such a key in the
 event's data, whatever its type. The key stays, so a reader sees what was withheld; prose that only says
 "token" is kept.
 """
@@ -17,8 +17,7 @@ from typing import Any
 MARKER = "«redacted»"
 
 #: Values that are credentials by their shape. A pattern with a group keeps the group and replaces the rest.
-#: Every repetition before the secret itself is bounded, so a long string costs linear time (no backtracking
-#: blow-up): a command line is redacted before it is shortened, and it can be long.
+#: None can backtrack without end: each anchors on a literal, or repeats one class possessively.
 PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bsk-[A-Za-z0-9_\-]{16,}"),
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}"),
@@ -26,14 +25,19 @@ PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}"),
     re.compile(r"(https?://(?:127\.0\.0\.1|localhost)(?::\d+)?/?#)[A-Za-z0-9_\-]{16,}"),
-    re.compile(r"(?i)(\b[a-z][a-z0-9+.\-]{0,31}://)[^/?#\s]{1,512}(?=@)"),
-    re.compile(r"(?i)(\bbearer\s+)[A-Za-z0-9._~+/\-]{8,}=*"),
-    re.compile(r"(?i)(\bauthorization[\"']?[ \t]{0,8}[=:][ \t]{0,8}[\"']?)[^\s\"',;}]+"),
-    re.compile(
-        r"(?i)(\b[a-z0-9_\-]{0,64}?(?:api[_-]?key|access[_-]?key|private[_-]?key|secret|password|passwd|token)"
-        r"[a-z0-9_\-]{0,64}[\"']?[ \t]{0,8}[=:][ \t]{0,8}[\"']?)[^\s\"',;}]+"
-    ),
+    re.compile(r"(?i)(\bbearer\s++)[A-Za-z0-9._~+/\-]{8,}+=*+"),
+    re.compile(r"(?i)(\bauthorization[\"']?\s*+[=:]\s*+[\"']?)[^\s\"',;}]++"),
 )
+
+#: An assignment `name = value`, `name: value` or `"name": "value"`. The name is matched once, whole, from
+#: where a run of name characters starts; it is a secret's when it contains a secret word (`SECRET_WORD`).
+ASSIGNMENT = re.compile(r"(?<![A-Za-z0-9_\-])([A-Za-z0-9_\-]++[\"']?\s*+[=:]\s*+[\"']?)([^\s\"',;}]++)")
+SECRET_WORD = re.compile(r"(?i)api[_-]?key|access[_-]?key|private[_-]?key|secret|password|passwd|token")
+
+#: A URL's scheme, matched from where a run of scheme characters starts; its userinfo ends at the last `@`
+#: before the first `/`, `?`, `#` or space.
+SCHEME = re.compile(r"(?<![A-Za-z0-9+.\-])[A-Za-z][A-Za-z0-9+.\-]*+://")
+AUTHORITY_END = re.compile(r"[/?#\s]")
 
 #: A key whose value is withheld whatever its shape: `token`, `github_token`, `api_key`, `password`…
 SECRET_KEY = re.compile(
@@ -57,7 +61,32 @@ def redact_text(text: str) -> str:
         text = text[:MAX_SCAN] + "…"
     for pattern in PATTERNS:
         text = pattern.sub(_replacement, text)
-    return text
+    text = ASSIGNMENT.sub(_assignment, text)
+    return without_userinfo(text, MARKER)
+
+
+def without_userinfo(text: str, replacement: str = "") -> str:
+    """`text` with the user and password of each URL in it replaced, up to the authority's last `@`.
+
+    The `@` stays after a replacement (`https://«redacted»@host`) and goes with the userinfo without one.
+    """
+    parts: list[str] = []
+    done = 0
+    for scheme in SCHEME.finditer(text):
+        start = scheme.end()
+        if start <= done:
+            continue
+        end = AUTHORITY_END.search(text, start)
+        at = text.rfind("@", start, end.start() if end else len(text))
+        if at < 0:
+            continue
+        parts.extend((text[done:start], replacement))
+        done = at if replacement else at + 1
+    return "".join(parts) + text[done:] if parts else text
+
+
+def _assignment(match: re.Match[str]) -> str:
+    return match.group(1) + MARKER if SECRET_WORD.search(match.group(1)) else match.group(0)
 
 
 def _replacement(match: re.Match[str]) -> str:
