@@ -81,7 +81,8 @@ def fit(event: dict[str, Any]) -> dict[str, Any]:
 
 def line(event: dict[str, Any]) -> bytes:
     """The event as one line of JSON in UTF-8, with its newline."""
-    return (json.dumps(event, separators=(",", ":"), ensure_ascii=False, default=str) + "\n").encode("utf-8")
+    text = json.dumps(event, separators=(",", ":"), ensure_ascii=False, allow_nan=False, default=str)
+    return (text + "\n").encode("utf-8")
 
 
 def emit(
@@ -172,7 +173,7 @@ def main(argv: list[str]) -> int:
         parser.add_argument("--status", default=None)
         parser.add_argument("--data", default=None, help="a JSON object")
         args = parser.parse_args(argv)
-        data = json.loads(args.data) if args.data else None
+        data = schema.loads(args.data) if args.data else None
         if data is not None and not isinstance(data, dict):
             raise ValueError("--data is not a JSON object")
         emit(args.type, emitter=args.emitter, scope=parse_scope(args.scope), status=args.status, data=data)

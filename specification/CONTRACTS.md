@@ -795,6 +795,8 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 **Writing.**
 - Each event is one line of at most 4096 bytes, written with one append; a longer payload is truncated.
 - Credential-shaped values are redacted before the write.
+- A line is JSON as JSON defines it: `NaN` and `Infinity` are refused by the emitter and set aside by the
+  readers as `not JSON`.
 - The emitter never raises, and the hooks always exit 0.
 - The order of the lines is the order of the events. The reader numbers them (`seq`); a writer never
   does.

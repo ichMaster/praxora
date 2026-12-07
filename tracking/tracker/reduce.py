@@ -16,7 +16,6 @@ the data of each chart of the dashboard. The ETA is a range, `null` before `run.
 
 from __future__ import annotations
 
-import json
 import math
 import re
 from collections.abc import Iterable
@@ -199,8 +198,8 @@ class Reducer:
         if not text.strip():
             return "an empty line"
         try:
-            event = json.loads(text)
-        except json.JSONDecodeError:
+            event = schema.loads(text)
+        except ValueError:
             return "not JSON"
         problems = schema.validate(event)
         if problems:

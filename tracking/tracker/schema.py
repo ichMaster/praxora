@@ -7,6 +7,7 @@ the emitter must never fail, and the reader sets a bad line aside instead of sto
 
 from __future__ import annotations
 
+import json
 import math
 import re
 from typing import Any
@@ -156,6 +157,16 @@ def _has_kind(value: Any, kind: str) -> bool:
     if kind == COUNT:
         return isinstance(value, int) and value >= 0
     return isinstance(value, (int, float)) and math.isfinite(value) and 0 <= value <= GAP_MAX_S
+
+
+def loads(text: str | bytes) -> Any:
+    """A line's JSON, as the readers and the emit command take it: `NaN` and `Infinity` are refused, as
+    JSON itself refuses them, so no state built from a line holds a value a JSON client cannot read."""
+    return json.loads(text, parse_constant=_no_constant)
+
+
+def _no_constant(name: str) -> Any:
+    raise ValueError(f"{name} is not JSON")
 
 
 def family(event_type: str) -> str:

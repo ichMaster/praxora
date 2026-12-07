@@ -315,3 +315,13 @@ def test_a_line_the_reducer_cannot_apply_is_set_aside_and_the_rest_is_read(run_l
     assert state["set_aside"] == 1
     assert state["quarantine"] == [{"line": 4, "reason": "could not be applied (TypeError)"}]
     assert [node["id"] for node in nodes(state["tree"]) if node["kind"] == "step"] == ["execute-issues"]
+
+
+@pytest.mark.parametrize("constant", ["NaN", "Infinity", "-Infinity"])
+def test_a_line_with_nan_or_infinity_is_set_aside(run_log, constant):
+    run_log.start()
+    last = json.dumps(run_log.events()[-1] | {"type": "run.resumed", "data": {"gap_s": 0}})
+    run_log.raw(last.replace('"gap_s": 0', f'"gap_s": {constant}') + "\n")
+    state = reduce(run_log.path.read_text(encoding="utf-8"), golden_now("waves"))
+    assert state["set_aside"] == 1 and state["quarantine"][0]["reason"] == "not JSON"
+    json.dumps(state, allow_nan=False)  # the state stays JSON a client can read

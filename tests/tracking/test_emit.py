@@ -141,3 +141,17 @@ def test_the_errors_go_to_the_runs_folder(run_log, runs_dir):
     run_log.start()
     emit.emit("phase.ended", emitter="skill:ship-phase", scope=PHASE)
     assert paths.errors_path() == runs_dir / "emit-errors.log" and paths.errors_path().exists()
+
+
+def test_nan_and_infinity_never_reach_the_log(run_log):
+    run_log.start()
+    written = run_log.path.read_bytes()
+    pytest_run = {"passed": 1, "failed": 0, "duration_s": float("nan")}
+    assert emit.emit("issue.validate.end", emitter="skill:execute-issues", status="ok",
+                     scope={**PHASE, "step": "execute-issues", "issue": "PRAX-090"},
+                     data={"attempt": 1, "pytest": pytest_run, "ruff": {"errors": 0}}) is False
+    for value in ("NaN", "Infinity", "-Infinity"):
+        assert command("phase.end", "--emitter", "skill:ship-phase", "--scope", "version=v0,phase=v0.9",
+                       "--status", "ok", "--data", f'{{"tag": "v0.9.0", "x": {value}}}').returncode == 0
+    assert run_log.path.read_bytes() == written, "a value JSON cannot hold was written"
+    assert run_log.errors().count("\n") == 4
