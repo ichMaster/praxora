@@ -70,7 +70,9 @@ def protected(relative: str) -> str | None:
 
 def protect(data: dict) -> dict | None:
     path = edited_file(data)
-    root = project_root(path) if path else None
+    if path is None:
+        return None
+    root = project_root(path)
     if root is None:
         return None
     relative = path.relative_to(root).as_posix()
