@@ -773,10 +773,11 @@ in [CONTRACTS.md](CONTRACTS.md):
   prompt that tells the agent to use them. Pinned with the fake SDK client.
 - **`.praxora/documents.yaml`** (v0.14): the group names, the pattern syntax and the defaults.
 - **The decision record and `.praxora/decisions.jsonl`** (v0.3; the tools v0.15): the fields, `due`
-  included, append-only lines of at most 64 KiB, ids never renumbered; `specification/DECISIONS.md`
-  generated from it in one format; the command `python -m tracking.decisions`, its verbs and exit codes; from
-  v0.15 the custom tools `request_decision` and `record_decision`. Pinned by the decision log's tests and by
-  a test that reads this repository's own log.
+  included, a `document` link that stays inside the project, append-only lines of at most 64 KiB, ids never
+  renumbered; `specification/DECISIONS.md` generated from it in one format; the command
+  `python -m tracking.decisions`, its verbs and exit codes; from v0.15 the custom tools `request_decision`
+  and `record_decision`. Pinned by the decision log's tests and by a test that reads this repository's own
+  log.
 - **The roadmap format the tracker reads** (v0.16): `## vA` version headings, `### vA.B` phase headings, the
   `**Status:**` line of a version and of a phase, the phases only outlined, the issues file's summary table, and
   release tags `vA.B.C`; any other line of a version or a phase is skipped. Praxora's own

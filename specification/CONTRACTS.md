@@ -685,7 +685,8 @@ state is its last line.
   - `status` is `open`, `decided` or `superseded`.
   - `decided_by` is `owner` or `agent`, and `null` while the record is open.
 - **Ids.** `D-###`, sequential, never renumbered.
-- **`links`.** Each `{"kind", "ref"}`: `document` with a project path, `phase` with `vA.B`, `issue` with the
+- **`links`.** Each `{"kind", "ref"}`: `document` with a path from the project root that stays inside it (no
+  leading `/`, no drive, no `\`, no `..` segment), `phase` with `vA.B`, `issue` with the
   issue id (`PRAX-###` in this repository), `commit` with a short sha.
 - **`recommended`.** The option the asker recommends, one of `options`, and `why`, the reason in one
   sentence (the criterion that decided it, for a comparison); or `null`.

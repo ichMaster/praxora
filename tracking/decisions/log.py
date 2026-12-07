@@ -13,7 +13,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from tracking.decisions.render import render
 
@@ -34,6 +34,7 @@ GROUP_ID = re.compile(r"G-\d{3,}")
 PHASE = re.compile(r"v(\d+)\.(\d+)")
 TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")
 COMMIT = re.compile(r"[0-9a-f]{7,40}")
+DRIVE = re.compile(r"[A-Za-z]:")
 ID_IN_LINE = re.compile(rb'"id"\s*:\s*"D-(\d+)"')
 
 
@@ -145,6 +146,15 @@ def _check_links(links: object) -> None:
             raise DecisionError(f"the phase link {ref!r} is not vA.B")
         if kind == "commit" and not COMMIT.fullmatch(ref):
             raise DecisionError(f"the commit link {ref!r} is not a short sha")
+        if kind == "document" and not inside_project(ref):
+            raise DecisionError(f"the document link {ref!r} is not a path inside the project")
+
+
+def inside_project(ref: str) -> bool:
+    """A path from the project's root that stays in it: relative, `/`-separated, with no `..` segment."""
+    if ref.startswith("/") or "\\" in ref or DRIVE.match(ref):
+        return False
+    return ".." not in PurePosixPath(ref).parts
 
 
 def link(text: str) -> dict:

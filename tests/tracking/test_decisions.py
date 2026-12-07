@@ -209,3 +209,14 @@ def test_each_change_generates_decisions_md_again(decision_log):
     assert opened["id"] in text.split("## Decided")[1] and opened["id"] not in text.split("## Decided")[0]
     decision_log.record("Server language?", ["Python"], "Python", "Why.", day="2026-12-04")
     assert "D-002 | 2026-12-04" in decision_log.document_path.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "ref", ["/etc/passwd", "../outside.md", "specification/../../x.md", "C:/x.md", "docs\\x.md"]
+)
+def test_a_document_link_outside_the_project_is_refused(decision_log, ref):
+    with pytest.raises(DecisionError, match="inside the project"):
+        decision_log.open(question="Q?", options=["a"], links=[{"kind": "document", "ref": ref}])
+    assert not decision_log.log_path.exists()
+    inside = decision_log.open(question="Q?", options=["a"], links=[{"kind": "document", "ref": "docs/x.md"}])
+    assert inside["links"] == [{"kind": "document", "ref": "docs/x.md"}]
