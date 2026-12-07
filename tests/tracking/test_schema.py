@@ -172,3 +172,25 @@ def test_a_status_is_absent_on_a_start():
     event = example("phase.start")
     event["status"] = "running"
     assert "phase.start has no status" in schema.validate(event)
+
+
+WRONG_KINDS = [
+    ("phase.decomposed", "issues", 5),
+    ("run.estimate", "phases", 3),
+    ("run.resumed", "gap_s", 1e300),
+    ("run.resumed", "gap_s", -1),
+    ("run.resumed", "gap_s", float("nan")),
+    ("run.resumed", "gap_s", True),
+    ("run.resumed", "gap_s", "60"),
+    ("issue.end", "attempts", "2"),
+    ("wave.end", "merged", "PRAX-1"),
+    ("issue.validate.end", "pytest", 5),
+]
+
+
+@pytest.mark.parametrize("event_type, key, value", WRONG_KINDS)
+def test_a_data_key_of_the_wrong_kind_is_refused(event_type, key, value):
+    event = example(event_type)
+    event["data"][key] = value
+    problems = schema.validate(event)
+    assert len(problems) == 1 and f"{event_type} data.{key} is " in problems[0], problems

@@ -7,6 +7,7 @@ the emitter must never fail, and the reader sets a bad line aside instead of sto
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -114,6 +115,49 @@ ENUMS = {
 }
 
 
+#: The longest gap a resumed run may report: ten years, in seconds.
+GAP_MAX_S = 10 * 365 * 24 * 3600
+
+#: The kind of value each `data` key the reducer reads as a structure or a number must hold. A line whose
+#: key holds another kind is refused, so the reducer is never handed a value it cannot apply.
+LIST, OBJECT, COUNT, SECONDS = "a list", "an object", "a count", "a number of seconds"
+TYPES: dict[tuple[str, str], str] = {
+    ("run.start", "plan"): LIST,
+    ("run.start", "baseline"): OBJECT,
+    ("run.start", "git"): OBJECT,
+    ("run.resumed", "gap_s"): SECONDS,
+    ("run.estimate", "phases"): LIST,
+    ("run.end", "phases_done"): COUNT,
+    ("run.end", "issues_done"): COUNT,
+    ("phase.decomposed", "issues"): LIST,
+    ("wave.start", "issues"): LIST,
+    ("wave.end", "merged"): LIST,
+    ("wave.end", "sent_back"): LIST,
+    ("issue.uploaded", "gh_number"): COUNT,
+    ("issue.implement.end", "files_changed"): COUNT,
+    ("issue.validate.end", "attempt"): COUNT,
+    ("issue.validate.end", "pytest"): OBJECT,
+    ("issue.validate.end", "ruff"): OBJECT,
+    ("issue.commit", "files"): COUNT,
+    ("issue.sent_back", "attempt"): COUNT,
+    ("issue.failed", "attempt"): COUNT,
+    ("issue.closed", "gh_number"): COUNT,
+    ("issue.end", "attempts"): COUNT,
+}
+
+
+def _has_kind(value: Any, kind: str) -> bool:
+    if kind == LIST:
+        return isinstance(value, list)
+    if kind == OBJECT:
+        return isinstance(value, dict)
+    if isinstance(value, bool):
+        return False
+    if kind == COUNT:
+        return isinstance(value, int) and value >= 0
+    return isinstance(value, (int, float)) and math.isfinite(value) and 0 <= value <= GAP_MAX_S
+
+
 def family(event_type: str) -> str:
     """The level an event belongs to: `issue.validate.end` → `issue`, `harden.finding.held` → `harden`."""
     return event_type.split(".", 1)[0]
@@ -155,6 +199,9 @@ def validate(event: Any) -> list[str]:
         problems.append("data is an object")
         return problems
     problems += [f"{event_type} needs data.{key}" for key in data_keys if key not in data]
+    for (typed, key), kind in TYPES.items():
+        if typed == event_type and key in data and not _has_kind(data[key], kind):
+            problems.append(f"{event_type} data.{key} is {kind}, not {_shown(data[key])}")
     for (typed, key), values in ENUMS.items():
         if typed == event_type and key in data and data[key] not in values:
             problems.append(f"{event_type} data.{key} {data[key]!r} is not one of {', '.join(values)}")
@@ -172,3 +219,9 @@ def _scope_problems(scope: Any, event_type: Any) -> list[str]:
         needed = required_scope(event_type)
         problems += [f"{event_type} needs scope.{key}" for key in needed if key not in scope]
     return problems
+
+
+def _shown(value: Any) -> str:
+    """A value as a refusal names it: its type, and the value itself when it is short."""
+    text = repr(value)
+    return f"{type(value).__name__} {text}" if len(text) <= 40 else type(value).__name__

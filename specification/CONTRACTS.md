@@ -423,7 +423,7 @@ versions or phases: its tree is its steps.
   once the run has ended.
 - **`seq`:** the number of lines read. **`set_aside`:** the lines set aside, which change nothing: they fail
   the schema, or do not fit the run (the scope names a node that is not open, the line ends a node that is
-  not open, follows the run's end or belongs to another run).
+  not open, follows the run's end or belongs to another run), or could not be applied.
 - **`issue.sha`:** the merged commit on the branch (`issue.merged`), or `null`.
 - **`run_id`:** it must match `run-YYYYMMDD-HHMMSS` (`bad_request` otherwise) and name a folder in the runs
   folder (`not_found` otherwise).
@@ -798,7 +798,12 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - The emitter never raises, and the hooks always exit 0.
 - The order of the lines is the order of the events. The reader numbers them (`seq`); a writer never
   does.
-- A line that fails the schema is quarantined by the reader, never repaired.
+- A line that fails the schema is quarantined by the reader, never repaired. The schema checks the kind of
+  each `data` key the reader takes as a structure or a number: `plan`, `phases`, `issues`, `merged` and
+  `sent_back` are lists; `baseline`, `git`, `pytest` and `ruff` objects; `phases_done`, `issues_done`,
+  `attempt`, `attempts`, `files`, `files_changed` and `gh_number` counts; `gap_s` a number of seconds from 0 to
+  ten years. A line the reader still cannot apply is set aside with the reason `could not be applied`, and
+  the dashboard shows a run it cannot reduce as `fail`, never failing the other runs.
 - A writer that follows a stopped session (`run.resume`, `run.new`, the `SessionEnd` hook) first ends a torn
   last line with its newline, so its own event is a line of its own and the torn one is set aside alone.
 - **Who writes** (v0.4, PRAX-016): the delivery skills, each event with the configured emit command

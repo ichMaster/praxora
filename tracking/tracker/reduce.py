@@ -205,7 +205,10 @@ class Reducer:
         problems = schema.validate(event)
         if problems:
             return "; ".join(problems[:3])
-        return self._event(event)
+        try:
+            return self._event(event)
+        except Exception as error:  # noqa: BLE001 - one line the reducer cannot apply never stops the run
+            return f"could not be applied ({type(error).__name__})"
 
     # ── one event ────────────────────────────────────────────────────────────────────────────────────────
 

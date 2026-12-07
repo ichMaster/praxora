@@ -4,6 +4,7 @@ it."""
 
 from __future__ import annotations
 
+import json
 import re
 import time
 from collections.abc import Callable, Iterator
@@ -17,7 +18,7 @@ from starlette.websockets import WebSocketDisconnect
 from tests.tracking.conftest import GOLDEN, golden_now, golden_state
 from tracking.dashboard import server
 from tracking.tracker import paths
-from tracking.tracker.reduce import empty_state
+from tracking.tracker.reduce import Reducer, empty_state
 
 BASE = "http://127.0.0.1:8420"
 SOCKET = "ws://127.0.0.1:8420/ws"
@@ -173,3 +174,32 @@ def test_the_dashboard_page_writes_no_html():
     sinks = re.findall(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|"
                        r"srcdoc|setAttribute\(['\"]on|\.on[a-z]+ = (?!\()", script)
     assert sinks == [], "run data reaches the page as text only"
+
+
+def test_one_run_that_cannot_be_reduced_never_breaks_the_api(dashboard_client, run_log, monkeypatch):
+    good = run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", {"version": "v0", "phase": "v0.9"})
+    last = run_log.events()[-1]
+    run_log.raw(json.dumps(last | {"type": "phase.decomposed", "status": "ok", "data": {"issues": 5}}) + "\n")
+    state = dashboard_client.get("/api/state")
+    assert state.status_code == 200 and state.json()["set_aside"] == 1, "a wrong kind is set aside"
+    for route in ("/api/runs", "/api/history"):
+        assert dashboard_client.get(route).status_code == 200, route
+
+    bad = run_log("waves")
+    original = Reducer.state
+
+    def faulty(self: Reducer, now: Any) -> dict[str, Any]:
+        if self.run and self.run["id"] == bad:
+            raise RuntimeError("a fault of the reducer")
+        return original(self, now)
+
+    monkeypatch.setattr(Reducer, "state", faulty)
+    listing = dashboard_client.get("/api/runs")
+    assert listing.status_code == 200
+    rows = {row["id"]: row for row in listing.json()["runs"]}
+    assert rows[bad]["status"] == "fail" and "could not be reduced (RuntimeError)" in rows[bad]["reason"]
+    assert rows[good]["status"] == "running"
+    assert dashboard_client.get("/api/history").status_code == 200
+    assert dashboard_client.get("/api/state", params={"run_id": bad}).json()["status"] == "fail"

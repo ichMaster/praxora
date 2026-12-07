@@ -299,3 +299,19 @@ def test_an_empty_log_gives_an_empty_state():
     assert state["id"] is None and state["status"] is None and state["tree"] == [] and state["seq"] == 0
     assert state["header"] == {"running": [], "held": None, "eta": None}
     assert tuple(state["panels"]) == reducer.PANELS and state["panels"]["burndown"] == []
+
+
+def test_a_line_the_reducer_cannot_apply_is_set_aside_and_the_rest_is_read(run_log, monkeypatch):
+    def broken(*_: Any) -> None:
+        raise TypeError("a handler that cannot apply its line")
+
+    monkeypatch.setattr(Reducer, "_on_phase_decomposed", broken)
+    run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("phase.decomposed", PHASE, "ok", issues=[{"id": "PRAX-090", "size": "S", "wave": "1"}])
+    run_log.emit("step.start", STEP)
+    state = reduce(run_log.path.read_text(encoding="utf-8"), golden_now("waves"))
+    assert state["set_aside"] == 1
+    assert state["quarantine"] == [{"line": 4, "reason": "could not be applied (TypeError)"}]
+    assert [node["id"] for node in nodes(state["tree"]) if node["kind"] == "step"] == ["execute-issues"]

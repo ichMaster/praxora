@@ -80,7 +80,12 @@ class Runs:
         """The run's reduced state at `now`."""
         with self._lock:
             tail = self._tails.setdefault(run_id, Tail(run_id))
-            return tail.read().state(now)
+            try:
+                return tail.read().state(now)
+            except Exception as error:  # noqa: BLE001 - a fault in one run shows on that run, not on every run
+                del self._tails[run_id]  # read again from its start next time
+                reason = f"the run could not be reduced ({type(error).__name__})"
+                return empty_state() | {"id": run_id, "status": "fail", "reason": reason}
 
     def size(self, run_id: str) -> int:
         """The bytes of the run's log, or -1 without one: a change of it is a change of the run."""
