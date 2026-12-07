@@ -188,16 +188,23 @@ def test_the_log_read_twice_gives_the_same_records(decision_log):
         {"extra": 1},
     ],
 )
-def test_a_record_that_breaks_the_contract_is_refused(decision_log, changes):
+def test_a_record_that_breaks_the_contract_is_refused(changes):
     with pytest.raises(DecisionError):
         check(valid_record(**changes))
+
+
+def test_the_record_the_cases_change_is_valid():
+    check(valid_record())
+
+
+def test_a_change_that_breaks_the_contract_writes_nothing(decision_log):
     with pytest.raises(DecisionError):
         advice = {"option": "c", "why": "Not an option."}
         decision_log.open(question="Q?", options=["a", "b"], recommended=advice)
     with pytest.raises(DecisionError):
         decision_log.open(question="Q?", options=["a", "b"], due="soon")
     assert not decision_log.log_path.exists()
-    check(valid_record())  # the record the cases change is valid
+    assert not decision_log.document_path.exists()
 
 
 def test_each_change_generates_decisions_md_again(decision_log):
