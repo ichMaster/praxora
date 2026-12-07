@@ -9,10 +9,12 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from tests.tracking.conftest import GOLDEN_RUNS, RUN_START, Clock, golden_state
-from tracking.tracker import paths, schema
+from tracking.tracker import paths, run, schema
 from tracking.tracker.reduce import reduce
-from tracking.tracker.replay import replay
+from tracking.tracker.replay import Refused, replay
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,6 +48,25 @@ def test_a_replay_copies_the_lines_a_reader_sets_aside(runs_dir):
     assert paths.current_run_id() == run_id, "an open run stays the active one"
 
 
+def test_a_replay_never_takes_over_an_active_or_unfinished_run(run_log, runs_dir):
+    source = GOLDEN_RUNS / "aborted" / "events.jsonl"
+    live = run_log.start()
+    before = sorted(path.name for path in runs_dir.iterdir())
+    with pytest.raises(Refused, match=live):
+        replay(source, sleep=lambda _: None)
+    assert paths.current_run_id() == live and sorted(path.name for path in runs_dir.iterdir()) == before
+
+    run_log.emit("run.aborted", None, "fail", emitter=run.SESSION_END, reason="the session ended")
+    run.release(live)
+    with pytest.raises(Refused, match=live):
+        replay(source, sleep=lambda _: None)
+    assert run.pending() is not None and run.pending().run_id == live, "the next /ship-phase still offers it"
+
+    run.resume(live, now=run_log.clock)
+    run.finish(0, 0, "fail", now=run_log.clock)
+    assert replay(source, sleep=lambda _: None) != live, "with nothing unfinished it replays"
+
+
 def test_the_replay_command_prints_the_new_run(runs_dir):
     def command(*args: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
@@ -58,3 +79,6 @@ def test_the_replay_command_prints_the_new_run(runs_dir):
     run_id = done.stdout.strip()
     assert (runs_dir / run_id / "events.jsonl").is_file()
     assert command(str(runs_dir / "missing.jsonl")).returncode == 1
+    paths.current_pointer().write_text(run_id, encoding="utf-8")  # a run is active
+    refused = command(str(GOLDEN_RUNS / "aborted" / "events.jsonl"), "--speed", "1000000", "--max-gap", "0")
+    assert refused.returncode == 1 and refused.stderr.startswith("replay: the run") and not refused.stdout

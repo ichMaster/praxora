@@ -8,6 +8,10 @@ line that parses gets the new run's id and the moment it is written as its `ts`,
 live run; any other line, a malformed or torn one included, is copied as it is, so the reader's tolerance
 shows too. When the replayed run ends, `current` is released as `run.end` releases it. The golden runs of
 `tests/tracking/golden/runs/` are its input for the owner's check of the dashboard.
+
+It refuses, writing nothing, while a run is active or unfinished (`run.pending`): its own run would take
+`current` from a live run, whose later events would then be lost, or hide a run its session's end closed from
+the next `/ship-phase`.
 """
 
 from __future__ import annotations
@@ -30,7 +34,14 @@ def replay(
     sleep: Callable[[float], object] = time.sleep,
     now: emit.Clock = emit.utc_now,
 ) -> str:
-    """Append the recorded run at `source` into a new run; returns the new run's id."""
+    """Append the recorded run at `source` into a new run; returns the new run's id. Raises `Refused`, before
+    anything is written, while a run is active or unfinished."""
+    active = paths.current_run_id() or getattr(run.pending(), "run_id", None)
+    if active is not None:
+        raise Refused(
+            f"the run {active} is active or unfinished; let /ship-phase resume or replace it, or close it "
+            f"(run resume {active}, then run finish --phases 0 --issues 0 --status fail), and replay after"
+        )
     chunks = source.read_bytes().split(b"\n")
     run_id, _ = run.allocate(now())
     paths.current_pointer().write_text(run_id, encoding="utf-8")
@@ -60,6 +71,10 @@ def replay(
     return run_id
 
 
+class Refused(Exception):
+    """A replay that would take over a live or unfinished run."""
+
+
 def _parse(raw: bytes) -> dict | None:
     event = schema.parse(raw)
     return event if isinstance(event, dict) else None
@@ -76,7 +91,11 @@ def main(argv: list[str]) -> int:
     if not args.source.is_file():
         print(f"replay: no file {args.source}", file=sys.stderr)
         return 1
-    print(replay(args.source, speed=args.speed, max_gap_s=args.max_gap))
+    try:
+        print(replay(args.source, speed=args.speed, max_gap_s=args.max_gap))
+    except Refused as refused:
+        print(f"replay: {refused}", file=sys.stderr)
+        return 1
     return 0
 
 

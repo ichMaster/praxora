@@ -76,7 +76,8 @@ Things to know while a run is active:
    no other session records into it. The next `/ship-phase` still offers it: **resume** opens it again
    (`run.resumed`, with the time between the sessions shown apart), **new** starts a run that names it. Both
    runs stay in History.
-3. **Do not replay while a real run is active.** The replay command makes its own run the active one.
+3. **A replay waits for the real run.** The replay command refuses while a run is active or unfinished, since
+   its own run would become the active one; it says how to close the run when you no longer want it.
 4. **A refused event** (bad JSON, an unknown type, a scope the schema does not accept) is not written; its
    reason goes to `tracking/runs/emit-errors.log`. The step goes on.
 
