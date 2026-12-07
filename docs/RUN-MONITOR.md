@@ -12,7 +12,7 @@ page, the dashboard is the only place a run is shown.
 | The run context | `uv run python -m tracking.tracker.run` | `/ship-phase` starts, resumes and ends the run with it. You only use it to close a run by hand (below). |
 | The skills' events | `uv run python -m tracking.tracker.emit` | Each delivery skill appends its events to the active run. |
 | The hooks | `tracking/hooks/on_tool_use.py`, `on_session_end.py` | Registered in `.claude/settings.json`. During an active run, each Bash, Write and Edit call of a Claude Code session in this repository becomes one `tool.used` event. |
-| The dashboard | `uv run python -m tracking.dashboard` | Shows the runs on `http://127.0.0.1:8420`. It reads the runs folder and writes nothing. |
+| The dashboard | `tracking/dashboard/start.sh`, `tracking/dashboard/stop.sh`; or `uv run python -m tracking.dashboard` in a terminal of its own | Shows the runs on `http://127.0.0.1:8420`. It reads the runs folder and writes nothing. |
 | Reconcile | `uv run python -m tracking.tracker.reconcile` | Compares the skills' events, the hooks' events and git, and writes `reconcile.md` into the run's folder. |
 | The runs folder | `tracking/runs/` of the main working tree | Holds one folder per run (`run-YYYYMMDD-HHMMSS/events.jsonl`, later `reconcile.md`), the file `current` that names the active run, and `emit-errors.log` when an event was refused. It is gitignored: nothing here is committed. |
 
@@ -21,15 +21,28 @@ on any input.
 
 ## Before the phase
 
-1. Start the dashboard in a terminal of its own, from this repository:
+1. Start the dashboard. Either way it listens on `127.0.0.1` only, may be started before or after the run, and
+   may be stopped at any time: the run does not depend on it.
+   1. **With the scripts**, in the background, from any folder:
 
-   ```bash
-   uv run python -m tracking.dashboard            # http://127.0.0.1:8420
-   uv run python -m tracking.dashboard --port 8421   # when 8420 is taken
-   ```
+      ```bash
+      tracking/dashboard/start.sh                 # http://127.0.0.1:8420
+      tracking/dashboard/start.sh --open          # the same, and open the page in the browser
+      tracking/dashboard/start.sh --port 8421     # when 8420 is taken
+      tracking/dashboard/stop.sh                  # stop it (stop.sh --port 8421 for another port)
+      ```
 
-   It prints its address and serves until Ctrl-C. It listens on `127.0.0.1` only. It may be started before or
-   after the run, and stopped at any time: the run does not depend on it.
+      `start.sh` waits until the dashboard listens and prints its address, its PID and its log, a file in the
+      system's temporary folder (`$TMPDIR/praxora-run-monitor-<port>.log`). A dashboard already running on the
+      port is left as it is. `stop.sh` stops only the dashboard: another process on the port is never stopped,
+      and nothing is started on a port another process holds. Both find the process with `lsof`.
+   2. **In a terminal of its own**, in the foreground, stopped with Ctrl-C:
+
+      ```bash
+      uv run python -m tracking.dashboard               # http://127.0.0.1:8420
+      uv run python -m tracking.dashboard --port 8421   # when 8420 is taken
+      ```
+
 2. Open `http://127.0.0.1:8420` (or `http://localhost:8420`) in a browser. Any other host name, or a page of
    another site, gets `403 forbidden_origin`.
 3. Run `/ship-phase vA.B` in Claude Code. At its start it runs `run pending`:
@@ -113,7 +126,9 @@ commits and tag as missing from git, as it should.
 
 | What you see | Why | What to do |
 |---|---|---|
-| The dashboard does not start: the address is in use | Another process holds 8420 | `--port N`, or find it with `lsof -nP -iTCP:8420 -sTCP:LISTEN` |
+| The dashboard does not start: the address is in use, or `start.sh` says the port is held by another process | Another process holds 8420 | `--port N`, or find it with `lsof -nP -iTCP:8420 -sTCP:LISTEN` |
+| `start.sh` says the dashboard did not start | It failed at its start | Read the end of its log, which `start.sh` prints, and the whole log at `$TMPDIR/praxora-run-monitor-<port>.log` |
+| `stop.sh` says the dashboard still listens after 5 s | It did not stop on `SIGTERM` | `kill -9 <PID>`, with the PID `stop.sh` prints |
 | The page shows `forbidden_origin` | It was opened under another host name or port | Open the address the command printed |
 | The page shows an earlier run, not the one you expect | No run is active (`current` is missing), so it shows the newest | Expected between phases; the Run menu shows any run |
 | `/ship-phase` asks to resume a run you no longer want | The run was left open | Choose **new**: it closes the old run as aborted |

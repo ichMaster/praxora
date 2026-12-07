@@ -58,9 +58,10 @@ v0.3, and the run monitor, v0.4), `tests/` (the shared fixtures in `tests/confte
 - **Dev:** `uv run praxora`, from this repository.
 - **From v6.1:** both run as Docker containers on a Linux box, with applications on the Mac
   (specification/DEPLOYMENT.md).
-- **The run monitor** (from v0.4): `uv run python -m tracking.dashboard [--port N]` serves its dashboard on
-  `127.0.0.1:8420`; it shows the active `/ship-phase` run live from `tracking/runs/`, and an earlier run from
-  its Run menu or its History, and writes nothing. A run's health: the header names where the run is, what
+- **The run monitor** (from v0.4): `tracking/dashboard/start.sh [--port N] [--open]` starts its dashboard in the
+  background and `tracking/dashboard/stop.sh [--port N]` stops it (or `uv run python -m tracking.dashboard
+  [--port N]` in the foreground); it serves on `127.0.0.1:8420`; it shows the active `/ship-phase` run live
+  from `tracking/runs/`, and an earlier run from its Run menu or its History, and writes nothing. A run's health: the header names where the run is, what
   waits for the owner, and any line set aside or torn; the failure surface lists what was sent back, failed,
   blocked or asked. `uv run python -m tracking.tracker.reconcile [<run-id>]` writes the run's
   `reconcile.md`: where the skills' events, the hooks' `tool.used` events and git disagree, never a gate.

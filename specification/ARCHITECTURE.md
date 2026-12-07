@@ -921,7 +921,7 @@ praxora/
     tracker/                # the event schema, emit, redaction, the reducer, reconcile (standard library only)
     hooks/                  # the PostToolUse and SessionEnd hooks (standard library only)
     decisions/              # v0.3: the decision log, DECISIONS.md and the command (standard library only)
-    dashboard/              # FastAPI on 127.0.0.1:8420 and a page without a build step
+    dashboard/              # FastAPI on 127.0.0.1:8420 and a page without a build step; start.sh and stop.sh
     runs/                   # one folder per run with its events.jsonl (gitignored)
   tests/
   docs/                     # advice for the owner, outside the specification
