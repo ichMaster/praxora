@@ -204,7 +204,7 @@ real Claude session, so its behaviour is the owner's check.
 
 The dependency check of design-options.md, applied: the skill needs the decision log (v0.3), `pipeline-install`
 (v0.13 and the Pipeline panel of v0.18), and `design-options` (v0.19) and `spec-from-concept` (v0.20), all
-decided 2026-12-06. It is needed
+decided 2026-12-06 (D-024, D-030, D-034, D-040). It is needed
 by v1.2, which checks the configuration against a second project's needs, and by v1's success criterion.
 
 | # | Option | Where | For | Against |
@@ -212,7 +212,7 @@ by v1.2, which checks the configuration against a second project's needs, and by
 | 1 | A | In v1, before "Configuration", in v1's outline (the third placement of design-options.md) | The first phase that meets a second project's needs; everything it needs comes earlier | Waits for v1's phases to be written in full |
 | 2 | B | A phase of v0 after `spec-from-concept` | The three skills are built in v0 | In v0 only Stoa needs onboarding, and `spec-from-concept` with the Pipeline panel covers it |
 
-**Decided by the owner, 2026-12-06: A, a phase of its own, v1.1 "Onboarding",** with its part of the Pipeline
+**Decided by the owner, 2026-12-06 (D-038): A, a phase of its own, v1.1 "Onboarding",** with its part of the Pipeline
 panel; "Configuration" follows as v1.2. This skill is how a second project gets its configuration, and its
 assessment of matrix-agora is what v1.2 checks the configuration against. ROADMAP §v1's outline line of v1.1
 links this document.
@@ -221,12 +221,12 @@ links this document.
 
 - [ ] matrix-agora and lumi also have pipeline skills that Praxora lacks (`execute-issues-file`,
   `reconcile-issues`, `ship-solution`). Should the onboarding bring them into Praxora's set, or leave them as
-  the project's own? To decide when v1.1 is written in full.
+  the project's own? To decide when v1.1 is written in full. Open: D-052, due v1.1.
 - [ ] A specification from code, for a project with code and no specification: write that feature now, or
-  when a project needs it?
-- [ ] Can a skill run `/init` inside a Praxora chat? It can be answered once v0.13 shows the `/` list.
+  when a project needs it? Open: D-053.
+- [ ] Can a skill run `/init` inside a Praxora chat? It can be answered once v0.13 shows the `/` list. Open: D-054, due v1.1.
 - [ ] A full run on an existing project happens on a trial worktree, as the owner's trial does on Stoa. Which
-  project, and which branch? To decide when v1.1 is written in full.
+  project, and which branch? To decide when v1.1 is written in full. Open: D-055, due v1.1.
 - [ ] Which trial project does a project other than Praxora use for the owner's trial: a separate project,
   as Stoa is for Praxora, or a trial branch of the project itself? The configuration's `trial` assumes a
-  separate one. To decide when v1.1 is written in full.
+  separate one. To decide when v1.1 is written in full. Open: D-056, due v1.1.

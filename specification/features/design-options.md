@@ -366,19 +366,19 @@ The two options follow §Placement of a new feature. The phase numbers are those
 | 1 | A | A task of v1.3, "The plugin": v1's phases are still outline lines (the third placement), so v1.3's outline line links this document | No change to v0's scope | v1's own phases are written in full before v1 starts, so without the skill |
 | 2 | B | A new phase at the end of v0 (the second placement), whose section links this document | v1 is the first version written with the skill, and the skill is in the plugin from v1.3 | Adds a phase to v0; it is built after v0.18 |
 
-**Decided by the owner, 2026-12-06: B, a phase of its own, v0.19,** with its part of the Spec panel. The
+**Decided by the owner, 2026-12-06 (D-034): B, a phase of its own, v0.19,** with its part of the Spec panel. The
 first real use of the skill is writing v1's phases in full, which happens at the end of v0; under A, that
 first use would be lost.
 
 ## Open questions
 
 - [x] Should `ship-phase` stop on a phase that is still an outline line, and name `/design-options vA.B` in
-  its message? **Decided (2026-12-06): it already stops**, and sends the reader to the guide's **Writing a
+  its message? **Decided (2026-12-06, D-035): it already stops**, and sends the reader to the guide's **Writing a
   version** section; once this skill exists, that section names it, and no skill changes.
-- [x] Should the architects run on a cheaper model than the session? **Decided (2026-12-06): the session's
-  model.** VISION records no cost limit (decided 2026-12-04).
+- [x] Should the architects run on a cheaper model than the session? **Decided (2026-12-06, D-036): the session's
+  model.** VISION records no cost limit (decided 2026-12-04, D-005).
 - [x] Should the design document of a question or a feature go into the implementation folder, or into a
-  folder of its own? **Decided (2026-12-06): the implementation folder**, which already holds documents of no
+  folder of its own? **Decided (2026-12-06, D-037): the implementation folder**, which already holds documents of no
   single phase: the review of the whole tree (`branch-YYYY-MM-DD-code-review.md`) and the bug logs.
 - [ ] Is this skill the way v4.4's change proposals are written, once the specification is approved? To
-  decide when v4.4 is written in full.
+  decide when v4.4 is written in full. Open: D-051, due v4.4.

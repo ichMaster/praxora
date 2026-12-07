@@ -73,29 +73,30 @@ These rules hold in every version. A design that breaks one of them is wrong.
 ## Open questions
 
 - [x] Whether the server stays in Python or moves to the TypeScript SDK when the web client grows.
-  **Decided (2026-12-04): Python** — the reasons and the condition for revisiting it are in
+  **Decided (2026-12-04, D-001): Python** — the reasons and the condition for revisiting it are in
   ARCHITECTURE.md §Tech stack.
-- [x] Which credential the Agent SDK session uses. **Decided (2026-12-04): the owner's Claude
+- [x] Which credential the Agent SDK session uses. **Decided (2026-12-04, D-002): the owner's Claude
   subscription**, never an API key (ARCHITECTURE.md §Configuration and secrets).
 - [ ] How other users authenticate once Praxora serves them (v6): Anthropic's approval to offer
-  subscription login, or API keys.
+  subscription login, or API keys. Open: D-048, due v6.1.
 - [ ] Whether the server checks the `Host` and `Origin` headers besides the launch token (ARCHITECTURE.md
-  §Security and access), to decide before v0.5's issues are generated.
+  §Security and access), to decide before v0.5's issues are generated. Open: D-049,
+  due v0.5.
 - [ ] How a fix reaches Stable while the next phase is half built on the default branch: only between phases,
   or from a branch made from the release tag. To decide before v0.7's issues are generated, since a bug in
-  Stable needs it (ARCHITECTURE.md §Testing and CI, the bug log).
-- [x] Whether GitHub is required or the offline flow is the default. **Decided (2026-12-04): GitHub
+  Stable needs it (ARCHITECTURE.md §Testing and CI, the bug log). Open: D-050, due v0.7.
+- [x] Whether GitHub is required or the offline flow is the default. **Decided (2026-12-04, D-003): GitHub
   only** — the delivery pipeline runs through GitHub Issues, and there is no offline flow
   (ARCHITECTURE.md §Delivery pipeline).
-- [x] Roles and permissions when several users share a project. **Decided (2026-12-04), for now:
+- [x] Roles and permissions when several users share a project. **Decided (2026-12-04, D-004), for now:
   every user can do everything** — each user has all of the owner's rights; there are no roles or
   permissions.
-- [x] Cost limits per run and per agent. **Decided (2026-12-04), for now: no limits.** Token usage is
+- [x] Cost limits per run and per agent. **Decided (2026-12-04, D-005), for now: no limits.** Token usage is
   shown (v0.11) but never capped.
-- [x] Where the run logs (`runs/<run-id>/events.jsonl`) live. **Decided (2026-12-04): in the project
+- [x] Where the run logs (`runs/<run-id>/events.jsonl`) live. **Decided (2026-12-04, D-006): in the project
   repository, gitignored** — `tracking/runs/` in this repository from v0.4, and the folder the plugin's
   configuration names for other projects from v1 (ARCHITECTURE.md §Event log).
-- [x] Where Praxora runs. **Decided (2026-12-04): in v0, one process on the Mac, in two copies, Stable
+- [x] Where Praxora runs. **Decided (2026-12-04, D-007): in v0, one process on the Mac, in two copies, Stable
   and Dev; from v6.1, the server in a Docker container on a Linux box, where development moves, and the
   window as an application on the Mac** (DEPLOYMENT.md).
 

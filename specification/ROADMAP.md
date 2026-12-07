@@ -4,7 +4,7 @@ Eight self-contained versions, built in order: **v0** Prototype (a desktop appli
 **v1** Pipeline plugin → **v2** Specification flow → **v3** Tracking → **v4** Decisions and validation →
 **v5** Farm → **v6** Server → **v7** Deployment. The specification flow comes right after the pipeline
 plugin, first as a view of the flow; its statuses arrive with the event log (v3) and the decision tracker
-(v4) (decided 2026-12-04). The farm comes late on purpose: it adds speed, while decisions and validation are
+(v4) (decided 2026-12-04, D-015). The farm comes late on purpose: it adds speed, while decisions and validation are
 what the product is for.
 
 **Versioning (`A.B.C`).** `A` = roadmap version (v0→0 … v7→7), `B` = phase within it, `C` = a post-release fix
@@ -199,7 +199,7 @@ run on.
   phase is tried) into `.claude/pipeline/guide.md`. No skill names a project value (VISION §Principles,
   project-independent); `owner-trial` takes any project of the projects folder.
 - `pyproject.toml` (uv, Python 3.11+; dev `ruff`, `pytest`, `pytest-playwright` for the page tests, decided
-  2026-12-05) and `tests/conftest.py` with the shared fixtures TESTING.md names (a temporary git repository
+  2026-12-05, D-022) and `tests/conftest.py` with the shared fixtures TESTING.md names (a temporary git repository
   with a commit, a branch and a tag; a temporary projects folder). The gates run from this phase on.
 - Tests that run in several worktrees at once: `execute-issues` runs the issues of a wave in parallel
   worktrees, so tests use temporary folders and port 0 only, and write nothing to `~/.praxora` or the
@@ -225,7 +225,7 @@ their shapes, its paths, the guide's sections, no skill naming a value it holds)
 **Goal:** every decision made on the way, in the pipeline's runs and in the specification, is one record in
 one list, and no phase starts while a decision due at it is open.
 
-The decision log comes before the decision tracker and before the run monitor (decided 2026-12-06).
+The decision log comes before the decision tracker and before the run monitor (decided 2026-12-06, D-024).
 Decisions are made now, in the pipeline's runs and in conversation, and the specification records them as
 "decided" lines in five documents. From this phase each one is a record in `.praxora/decisions.jsonl`, in the
 format v0.15 uses, and `specification/DECISIONS.md` lists them all: the open ones with the phase they are due
@@ -280,8 +280,8 @@ events of the log.
 - (Manual, owner) `specification/DECISIONS.md` lists every decision the specification records, once each and
   with its date, and each place in the specification names its id; the open questions of VISION and of the
   feature documents are open records.
-- (Manual, owner) The owner answers an open question with `/decision answer` (the `Host` and `Origin` check is
-  due at v0.5): its record moves from Open to Decided in `DECISIONS.md`, and `/generate-issues` would no
+- (Manual, owner) The owner answers an open question with `/decision answer` (the `Host` and `Origin` check,
+  D-049, is due at v0.5): its record moves from Open to Decided in `DECISIONS.md`, and `/generate-issues` would no
   longer stop on it.
 - `tracking/decisions/` imports only the standard library; `uv run ruff check .` and `uv run pytest` run
   green.
@@ -714,7 +714,7 @@ command puts the delivery pipeline's skills into a project, so that the list off
 - The page: the `/` list, the Attach button, the drop target and the attachment chips above the prompt box,
   as the design adoption (v0.1) draws them; the attachments shown with the message in the conversation.
 - `praxora pipeline status <path>` and `praxora pipeline install <path>`
-  ([features/pipeline-install.md](features/pipeline-install.md), decided 2026-12-06): the delivery skills,
+  ([features/pipeline-install.md](features/pipeline-install.md), decided 2026-12-06, D-030): the delivery skills,
   the testing skills and the `decision` skill, the configuration's and the guide's templates (written only
   when absent) and the manifest `.claude/pipeline/installed.json`, copied from the running Praxora into a
   project's `.claude/`. The plan is printed first; a skill file the owner changed is kept unless the owner
@@ -903,7 +903,7 @@ rule; lint green.
 button.
 
 The command of v0.13 installs the pipeline from a terminal; this phase gives it the Pipeline panel
-([features/pipeline-install.md](features/pipeline-install.md), decided 2026-12-06). The panel and the Spec
+([features/pipeline-install.md](features/pipeline-install.md), decided 2026-12-06, D-030). The panel and the Spec
 panel of v0.19–v0.20 look as the owner's second handoff from Claude Design shows, made from
 [design/brief-update-v0_18.md](design/brief-update-v0_18.md) and adopted here. v1.1 adds onboarding to the
 panel, and v1.3 turns Install into the plugin's installation.
@@ -1125,7 +1125,7 @@ Depends on: v0.
 
 The specification is where the pipeline starts: the vision or mission, the architecture, the roadmap and
 the feature documents (ARCHITECTURE §Specification flow). v2 shows that flow in the Spec panel and records
-no status of its own (decided 2026-12-04). The statuses arrive with the versions that can carry them: the
+no status of its own (decided 2026-12-04, D-015). The statuses arrive with the versions that can carry them: the
 step running now with the event log (v3); the approvals, the approval gate, change proposals and the
 intake answers as decision records with the decision tracker (v4).
 
@@ -1218,7 +1218,7 @@ documents approved.
 - The release gate: a phase is not released while any criterion is neither verified nor waived; a waiver
   is an owner decision.
 - The statuses of the specification flow: the specification skills of v0.19–v0.20 extended (decided
-  2026-12-06), each answer a decision event, each document's approval as a decision, the approval gate
+  2026-12-06, D-041), each answer a decision event, each document's approval as a decision, the approval gate
   (nothing is built from an unapproved spec), and change proposals with a diff, a reason and a status.
 - The two-way interface: the open queue with one-click answers and the searchable history; the
   Validation panel; the statuses in the Spec panel.
@@ -1258,7 +1258,7 @@ result passes the gates, and the Run tree shows every agent and its worktree.
 - The merge queue: finished issues are integrated one at a time and the gates run again on the merged
   result; on a conflict or a red gate the issue goes back to its executor.
 - The concurrency limit: per project, three executors by default; no spending limit (decided
-  2026-12-04).
+  2026-12-04, D-005).
 - Agent identity: every event carries the agent id and the worktree.
 - The independent review: the reviewer runs in a fresh session that has not seen the implementation.
 - The human in the loop: an agent's question goes to the decision queue and blocks only its own issue.
@@ -1289,7 +1289,7 @@ with nothing of either left on the Mac, and works on both from a browser on anot
 open at once, with the same panels as in the desktop window.
 
 **What it delivers:**
-- The Linux box and the containers, moved out of the prototype (decided 2026-12-04):
+- The Linux box and the containers, moved out of the prototype (decided 2026-12-04, D-007):
   - development moves from the Mac to the box;
   - the server runs in a Docker container per environment, Stable and Dev, published on the box's
     `127.0.0.1`;
@@ -1299,13 +1299,13 @@ open at once, with the same panels as in the desktop window.
   - "Open in VS Code" opens a VS Code Remote-SSH window on the box;
   - the repositories and the logins move once ([DEPLOYMENT.md](DEPLOYMENT.md) §v6.1).
 - Several projects open at once: one server holds several open projects, each with its own chat session,
-  terminals and file index, and the page switches between them (decided 2026-12-04).
+  terminals and file index, and the page switches between them (decided 2026-12-04, D-017).
 - The server on a host, reached over an encrypted connection; authentication takes the place of the launch
   token for a browser on another machine.
 - Several users: for now every user can do everything; there are no roles or permissions (decided
-  2026-12-04).
+  2026-12-04, D-004).
 - How other users authenticate to Claude: Anthropic's approval to offer subscription login, or API keys
-  (VISION §Open questions); decided before this version's phases are written.
+  (VISION §Open questions, D-048); decided before this version's phases are written.
 - A security pass before this version's phases are written: `claude-security` builds the threat model again,
   for a server reached from other machines, and scans the tree; its findings feed the phases
   (docs/ANTHROPIC-ENGINEERING-SKILLS.md P13).

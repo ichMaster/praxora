@@ -163,7 +163,7 @@ v1 packages the skills as a plugin (ROADMAP §v1).
   orchestrating session runs it, never a fork. The delivery skills record the owner's answers through it
   (`.claude/pipeline/guide.md` §Decisions), and `/generate-issues vA.B` does not start while a decision due at
   `vA.B` or before it is open (`/decision due vA.B`).
-- **The project's skills first** (decided 2026-12-06). For the delivery work — a phase's test plan, issues,
+- **The project's skills first** (decided 2026-12-06, D-026). For the delivery work — a phase's test plan, issues,
   execution, trial, test audit, review and release, a design question, the specification — use the skills in
   `.claude/skills/`, also when the request is in plain words. A skill of Anthropic's plugins (`engineering:*`
   and the like) is used only when a project skill calls it through `optional_skills` in

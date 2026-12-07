@@ -283,7 +283,7 @@ each change to the specification.
 
 ## Stoa
 
-**The runs** (decided by the owner, 2026-12-06):
+**The runs** (decided by the owner, 2026-12-06, D-039):
 1. **A proof of concept before Praxora's Skeleton phase** (v0.5 since the renumbering of 2026-12-06), the
    first phase whose owner checks run on Stoa. This document's procedure, run by hand in Claude Code on a test
    branch of Stoa. Everything on the branch is deleted afterwards; Stoa's main branch keeps the concept only.
@@ -298,7 +298,7 @@ each change to the specification.
    documents (ROADMAP §Development on Stoa).
 3. **The trials before that run.** The owner's trials of the earlier application phases run on trial branches
    made from Stoa's main branch, which holds only the concept; that is enough for them (decided by the owner,
-   2026-12-06). v0.13's trial installs the pipeline in its own trial worktree first.
+   2026-12-06, D-039). v0.13's trial installs the pipeline in its own trial worktree first.
 
 **What the proof of concept keeps.** Before the branch is deleted, its design document and the findings (the
 questions that should have been recommendations, the steps that went wrong, the time each step took) are
@@ -408,7 +408,7 @@ the skill on Stoa needs the skills installed in Stoa ([pipeline-install.md](pipe
 | 2 | B | A new phase at the end of v0, after `design-options` and after both runs | The skill is written from two runs, the proof of concept and the owner's run; it reads the method of `design-options` | The owner's run follows this document by hand, without the skill |
 | 3 | C | A task of v1.3, "The plugin" | The skill reaches Stoa through the plugin, with no copy | After v0; the owner's run is by hand, as in B |
 
-**Decided by the owner, 2026-12-06: B, a phase of its own, v0.20,** after `design-options` (v0.19), with its
+**Decided by the owner, 2026-12-06 (D-040): B, a phase of its own, v0.20,** after `design-options` (v0.19), with its
 part of the Spec panel. The proof of concept tries the procedure, the owner's run from Praxora tries it again
 inside the application, and the skill is written from both design documents. The owner tries the skill on a
 Stoa branch made from the commit that holds only the concept, where the specification, and from it the code,
@@ -417,9 +417,9 @@ are generated from scratch; the branch is deleted after the trial.
 ## Open questions
 
 - [x] Should the run's design document go in the implementation folder, or into a folder of its own?
-  **Decided (2026-12-06): the implementation folder**, as for `design-options`.
-- [x] Does v4.4 extend this skill, or replace it with the intake in Praxora's chat? **Decided (2026-12-06):
+  **Decided (2026-12-06, D-037): the implementation folder**, as for `design-options`.
+- [x] Does v4.4 extend this skill, or replace it with the intake in Praxora's chat? **Decided (2026-12-06, D-041):
   v4.4 extends it.** The steps stay; the answers and the approvals become `decision.*` events, and the
   approval gate holds the first phase (§Records).
 - [x] The method shared with `design-options`: one file that both skills read, or a copy in each? **Decided
-  (2026-12-06): one file** that both skills read.
+  (2026-12-06, D-042): one file** that both skills read.

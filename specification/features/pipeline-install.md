@@ -112,7 +112,7 @@ tie on High cells and on the first two criteria of the order; verification decid
 Option 2 would also put the pipeline's skills in the `/` list of every project of the user, and no project's
 history would record the version it was built with. Option 3 is the target, and v1.3 builds it.
 
-**The command, then the panel** (decided by the owner, 2026-12-06). v0.13 builds the command, with no route and
+**The command, then the panel** (decided by the owner, 2026-12-06, D-030). v0.13 builds the command, with no route and
 no page: it serves v0.13's DoD and v0's success criterion at about half the size of a button, and
 `onboard-project` and the Linux box of v6.1 can run it. v0.18, a phase of its own, adds the Pipeline panel with
 its Install button over the same logic.
@@ -173,17 +173,17 @@ writes when the project is open. It is needed by v0.13's DoD and v0's success cr
 | 3 | B | A new phase at the end of v0, v0.18 | A goal of its own | After v0.13: the DoD and v0's success criterion would need a copy by hand first |
 | 4 | C | Only the plugin, in v1.3 | No work in v0 | Every copy before v1 is made by hand, with no record of its version |
 
-**Decided by the owner, 2026-12-06: A′, with the button in v0 too:** the command in v0.13, and the Pipeline
+**Decided by the owner, 2026-12-06 (D-030): A′, with the button in v0 too:** the command in v0.13, and the Pipeline
 panel with its Install button in a phase of its own, v0.18.
 
 ## Open questions
 
 - [x] The run monitor's hooks: should a later version of this feature register them in the project's
-  `.claude/settings.json`, or are they left to the plugin? **Decided (2026-12-06): left to the plugin of
+  `.claude/settings.json`, or are they left to the plugin? **Decided (2026-12-06, D-031): left to the plugin of
   v1.3.**
-- [x] A command beside the button (`praxora pipeline install <path>`)? **Decided (2026-12-06): the command
+- [x] A command beside the button (`praxora pipeline install <path>`)? **Decided (2026-12-06, D-030): the command
   first (v0.13), then the Pipeline panel (v0.18)**, over the same logic.
-- [x] All the skills at once, or groups (delivery, testing, specification)? **Decided (2026-12-06): all at
+- [x] All the skills at once, or groups (delivery, testing, specification)? **Decided (2026-12-06, D-032): all at
   once.**
 - [x] Should the install also remove the pipeline, or is removal the owner's step in the terminal?
-  **Decided (2026-12-06): the owner's step until v1.3**, whose install removes the copies.
+  **Decided (2026-12-06, D-033): the owner's step until v1.3**, whose install removes the copies.

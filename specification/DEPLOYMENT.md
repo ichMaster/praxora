@@ -7,7 +7,7 @@ How Praxora itself runs:
   application on the Mac;
 - the deployment of the projects Praxora manages, in the last section (v7).
 
-Decided 2026-12-04:
+Decided 2026-12-04 (D-007):
 
 - **Two copies, Stable and Dev.** Stable is the last release tag; Dev is the working tree.
 - **v0 stays one process on the Mac.** The server in a container and the window as a separate application
@@ -86,7 +86,7 @@ same command with the previous release's tag, for procedure 1 below.
 
 ### When something goes wrong
 
-The owner's procedures, each a numbered list of steps (decided 2026-12-06).
+The owner's procedures, each a numbered list of steps (decided 2026-12-06, D-027).
 
 1. **Return Stable to the previous release** (from `v0.7.0`).
    1. Read the notes of the release being left in `RELEASE.txt`. A `Format change:` line names a file whose

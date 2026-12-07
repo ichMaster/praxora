@@ -97,6 +97,7 @@ def test_every_path_the_configuration_names_exists():
     paths = [config["project"]["guide"], *spec.pop("frozen"), *spec.values(), *config["sources"]]
     paths += config["shared_files"]
     paths += [config["release"][key] for key in ("version_file", "notes_file", "manifest")]
+    paths += [config["decisions"]["log"], config["decisions"]["document"]]
     missing = [path for path in paths if not (ROOT / path).exists()]
     assert not missing, f"the configuration names paths that do not exist: {missing}"
 

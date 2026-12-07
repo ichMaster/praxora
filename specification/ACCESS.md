@@ -1,7 +1,7 @@
 # Access — Praxora
 
 What each route and socket of the server may write, and which git operations it may run (decided
-2026-12-04). The server may run any git command, and routes may write, but only as this table allows.
+2026-12-04, D-019). The server may run any git command, and routes may write, but only as this table allows.
 
 - **One table, two files.** This document is the table for people. `app/server/access.toml` (from v0.5) is the
   same table for the server. A test checks that `access.toml` matches the server's real routes and the rows of

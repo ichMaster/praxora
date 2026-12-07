@@ -96,7 +96,7 @@ in a Docker container on the Linux box and the window is an application on the M
 The stack has the same shape as the agent-arena-sandbox dashboard: Python on the server and a page without
 a build step.
 
-**The server stays in Python** (decided 2026-12-04). It does not move to the TypeScript Agent SDK when the
+**The server stays in Python** (decided 2026-12-04, D-001). It does not move to the TypeScript Agent SDK when the
 web client grows:
 
 - The code Praxora reuses is Python: the hooks, tracker and dashboard server of agent-arena-sandbox, and
@@ -138,7 +138,7 @@ capability comes before moving the server.
 - **Access table** (`app/server/access.toml`, v0.5): what each route and socket may write in the project
   and which git operations it may run; the server loads it at start and enforces it. Its readable copy is
   [ACCESS.md](ACCESS.md).
-- **Projects** (`app/server/projects.py`, v0.5; decided 2026-12-04). The projects live in one folder on the
+- **Projects** (`app/server/projects.py`, v0.5; decided 2026-12-04, D-008). The projects live in one folder on the
   server: `projects_dir` in `~/.praxora/config.toml`, by default `~/praxora-projects`. Each subfolder that is
   a git repository, or a linked worktree of one (a `.git` folder or a `.git` file), is a project. The window
   starts on the project list; the owner opens a project from it, or adds one from GitHub by its URL, which the
@@ -160,19 +160,19 @@ The chat reproduces the Claude Code extension for VS Code, driven by the Claude 
 - **Streaming (v0.6).** Partial messages are enabled, so text appears as it is generated.
 - **Project settings (v0.6).** The session loads the **project and user setting sources**, so skills,
   `CLAUDE.md`, hooks and slash commands work as in VS Code. Without that option the SDK loads none of them.
-- **One chat per window** (decided 2026-12-04). The window holds one chat session at a time.
+- **One chat per window** (decided 2026-12-04, D-009). The window holds one chat session at a time.
 - **Subagents (v0.7).** The agent may start as many subagents as it decides, through Claude Code's own
   Agent tool, inside the one session. Their tool calls and permission prompts appear nested under the card
   of the Agent call that started them (`parent_tool_use_id`).
 - **Reconnect (v0.6).** The session and its running turn belong to the server, not to the socket (decided
-  2026-12-04). When the chat socket drops — a page reload, a laptop asleep — the turn goes on. The server
+  2026-12-04, D-010). When the chat socket drops — a page reload, a laptop asleep — the turn goes on. The server
   keeps the messages of the session in memory and, when a page connects, sends them again in order (the
   answered permission prompts and the errors included), followed by every pending `permission_request`. A new
   connection replaces the old one, so one page at a time drives the chat. Everything stops when the window
   closes; from v6.1 the session lives as long as its container.
 - **Tool cards (v0.7).** Each tool call is a card: tool name, a short form of its input, a collapsible
   result.
-- **Permissions (v0.7).** The same model as the Claude Code extension for VS Code (decided 2026-12-04).
+- **Permissions (v0.7).** The same model as the Claude Code extension for VS Code (decided 2026-12-04, D-011).
   The allow and deny rules already in the project and user settings apply first, as in the extension. For
   any other call the SDK's tool-approval callback pauses the turn, and the page offers:
   - **Allow**: this call only;
@@ -238,7 +238,7 @@ The Terminal panel is a real shell, not a command box.
 - **Implementation.** xterm.js on the page, a pseudo-terminal on the server, one WebSocket per terminal
   between them.
 - **Start.** The user's login shell, opened in the project root.
-- **A session on the server** (decided 2026-12-04). The shell belongs to the server, not to the page's
+- **A session on the server** (decided 2026-12-04, D-012). The shell belongs to the server, not to the page's
   connection. Another panel shown, a page reload or a dropped socket leaves it running; a page that
   connects again reattaches to the same shell, and the server sends its recent output again from a
   scrollback buffer.
@@ -247,14 +247,14 @@ The Terminal panel is a real shell, not a command box.
   over a WebSocket and a second set of accounts. To reach another machine, the owner runs `ssh` inside the
   shell. From v6.1 the shells run in the environment's container on the Linux box, and later in a container
   per user.
-- **Several terminals** (decided 2026-12-04). The owner may open several terminals, each its own shell
+- **Several terminals** (decided 2026-12-04, D-013). The owner may open several terminals, each its own shell
   and its own session on the server, and close any of them. All of them are killed when the window closes.
 - **Behaviour.** Colours, resize, interactive programs.
 
 ## Change detection (v0.8)
 
 The owner may change the project in parallel outside Praxora — in VS Code, in the terminal or with any
-other tool — while the agent changes it from the chat (decided 2026-12-04). Praxora notices every change,
+other tool — while the agent changes it from the chat (decided 2026-12-04, D-014). Praxora notices every change,
 shows the owner what changed, and updates its views only when the owner agrees. `app/server/events.py`
 holds this.
 
@@ -370,7 +370,7 @@ tree.
 Decisions are kept in one append-only file and listed in one generated document. The file comes with the
 delivery pipeline's tooling (v0.3), so that the decisions of every run and of the specification are records
 before Praxora can show them; Praxora shows them as an open queue and a history from v0.15 (decided
-2026-12-06). There is no event log of decisions yet.
+2026-12-06, D-024). There is no event log of decisions yet.
 
 - **Record.** Id, date, question, options, the recommended option with its reason, chosen option, decided
   by, rationale, links to a document, a phase, an issue or a commit, the phase it is due at, the group of the
@@ -475,7 +475,7 @@ not a separate program; the deploy agent is a small service.
 | Deploy agent | Service | Moves green builds to dev and confirmed tags to production |
 
 - **Several users (v6).** For now every user can do everything: each user has all of the owner's rights,
-  and there are no roles or permissions (decided 2026-12-04).
+  and there are no roles or permissions (decided 2026-12-04, D-004).
 - **State is derived.** Every panel is a reduction of the event log plus git; the server keeps no second
   copy that can drift.
 - **Documents live in the repository** as Markdown: the spec, the issues files, the execution and review
@@ -488,9 +488,9 @@ not a separate program; the deploy agent is a small service.
 A spec is written in a guided dialogue, approved by the owner, and changed only through recorded
 proposals. The file names below are the Lumi layout; a project's configuration may name others.
 
-It is built in three steps (decided 2026-12-04), after the skills that write it:
+It is built in three steps (decided 2026-12-04, D-015), after the skills that write it:
 
-- **v0.19–v0.20, the skills** (decided 2026-12-06). `spec-from-concept` writes a new project's specification
+- **v0.19–v0.20, the skills** (decided 2026-12-06, D-034 and D-040). `spec-from-concept` writes a new project's specification
   from its concept, and `design-options` changes an existing one, one target at a time; the Spec panel starts
   them and shows their runs. v0.20 rewrites the steps below as `spec-from-concept`'s steps.
 - **v2, the view.** The Spec panel shows the steps below and, for each, its documents: whether they
@@ -519,7 +519,7 @@ It is built in three steps (decided 2026-12-04), after the skills that write it:
 ### Delivery pipeline (v1)
 
 Each roadmap phase passes through five steps in a fixed order, and a hardening sweep closes the run. The
-pipeline runs **through GitHub only** (decided 2026-12-04): a project has a GitHub remote and `gh` is
+pipeline runs **through GitHub only** (decided 2026-12-04, D-003): a project has a GitHub remote and `gh` is
 logged in. There is no offline flow.
 
 | Step | Skill | Output |
@@ -538,7 +538,7 @@ logged in. There is no offline flow.
 - **The decision log** (v0.3, §Decisions). The `decision` skill records each decision a run meets in
   `.praxora/decisions.jsonl`, and `specification/DECISIONS.md` lists them; `generate-issues` does not start a
   phase while a decision due at it is open.
-- **Waves of forks** (decided 2026-12-04). `execute-issues` reads the issues file's dependency table and
+- **Waves of forks** (decided 2026-12-04, D-016). `execute-issues` reads the issues file's dependency table and
   runs every issue whose dependencies are done at the same time, each in a forked subagent: a copy of the
   orchestrating session with its full context (the specification, the issues file, the earlier results)
   that works in its own git worktree. The orchestrator merges the commits one at a time by cherry-pick,
@@ -556,7 +556,7 @@ logged in. There is no offline flow.
   Issues hold each issue's status and its link to the closing commit.
 - **Hand-offs are gated.** Release happens only when fix-now items are committed, the gates are green and
   the owner has confirmed the manual checks.
-- **Project-independent skills** (decided 2026-12-05, in v0.2's owner trial). No skill names a project, branch,
+- **Project-independent skills** (decided 2026-12-05, D-020, in v0.2's owner trial). No skill names a project, branch,
   path or command. Each reads `.claude/pipeline/config.yaml`: the project's name and branch, the issue prefix
   and areas, the spec paths, the source folders and shared files, the gate commands, the trial project and its
   branches, the installed release. The project's own rules for the skills (how each component is built, the
@@ -589,7 +589,7 @@ implementation's context.
 - **Merge queue.** Finished issues are integrated one at a time. The gates run again on the merged result;
   on a conflict or a red gate the issue goes back to its executor.
 - **Concurrency limit.** Configurable per project, three executors by default.
-- **Cost.** For now no spending limit per run or per agent (decided 2026-12-04); the concurrency limit is
+- **Cost.** For now no spending limit per run or per agent (decided 2026-12-04, D-005); the concurrency limit is
   the only bound.
 - **Identity.** Every event carries the agent id and the worktree, so the log always shows who did what.
 - **Independent review.** The reviewer runs in a fresh session that has not seen the implementation being
@@ -714,7 +714,7 @@ external editor for manual changes. What the client does, screen by screen, is i
   project isolation are added, with a container per user for the terminals.
 - **Several projects.** In v0 a window opens one project, and another project is another launch of Praxora. In
   v6 one server holds several open projects, each with its own chat session, terminal and file index, and the
-  page switches between them (decided 2026-12-04).
+  page switches between them (decided 2026-12-04, D-017).
 - **Farm.** The session manager goes from one session to one per worktree.
 
 ## Contracts
@@ -732,7 +732,7 @@ in [CONTRACTS.md](CONTRACTS.md):
 - **The events socket messages** (v0.8): `changes` with the change set (files added, modified, deleted, each
   the agent's, Praxora's own or outside Praxora; the git changes) and `update`. The page never updates a view
   of the project before `update`. From v0.17, `run` with a run's new state, which the Run panel shows at once.
-- **The launch token rule** (decided 2026-12-04): generated at each launch; required on every `/api/*`
+- **The launch token rule** (decided 2026-12-04, D-018): generated at each launch; required on every `/api/*`
   route and on every socket. The window opens the page at `/#<token>`: the fragment never reaches the
   server, so the token is in no request line and no log. The page keeps it in `sessionStorage` and sends
   it in the `Authorization: Bearer` header on HTTP and in the `Sec-WebSocket-Protocol` header on a
@@ -754,7 +754,7 @@ in [CONTRACTS.md](CONTRACTS.md):
   state the server sends is pinned by the run tests over the same golden fixtures.
 - **The path rule:** every path parameter is resolved against the project root and rejected if it leaves
   it (`..`, an absolute path, a symlink out). Pinned by traversal tests.
-- **The access table** (decided 2026-12-04): [ACCESS.md](ACCESS.md) lists, for every route and socket,
+- **The access table** (decided 2026-12-04, D-019): [ACCESS.md](ACCESS.md) lists, for every route and socket,
   the project paths it may write and the git operations it may run. The server may run any git command,
   and routes may write to the project, but only as the table allows: the server loads the same table from
   `app/server/access.toml` at start and refuses any write it does not list. No route changes the git
@@ -780,13 +780,13 @@ in [CONTRACTS.md](CONTRACTS.md):
   `**Status:**` line of a version and of a phase, the phases only outlined, the issues file's summary table, and
   release tags `vA.B.C`; any other line of a version or a phase is skipped. Praxora's own
   [ROADMAP.md](ROADMAP.md) and its delivery skills use the same format.
-- **The pipeline configuration** (v0.2, decided 2026-12-05): `.claude/pipeline/config.yaml`, every
+- **The pipeline configuration** (v0.2, decided 2026-12-05, D-020): `.claude/pipeline/config.yaml`, every
   project-specific name, branch, path, command and phase number the delivery skills use, and the guide it
   names, `.claude/pipeline/guide.md`, with the project's rules for them. No skill names a value the
   configuration holds. Its optional `optional_skills` names a skill of a plugin outside the repository that a
-  step may use when the session lists it; the pipeline never needs one (decided 2026-12-06). Each skill's
+  step may use when the session lists it; the pipeline never needs one (decided 2026-12-06, D-026). Each skill's
   description names the requests it owns, so a request in plain words reaches it before a plugin's skill
-  (decided 2026-12-07). Its `decisions` section names the decision log, its document and its command, which
+  (decided 2026-12-07, D-043). Its `decisions` section names the decision log, its document and its command, which
   the `decision` skill runs (v0.3), and the guide's **Decisions** section says which steps of the skills are
   records. Pinned by `tests/contract/test_pipeline_config.py`.
 
@@ -822,7 +822,7 @@ in [CONTRACTS.md](CONTRACTS.md):
   (§Contracts), never in a query string.
 - **Git credentials for a clone:** the owner's own git configuration (SSH keys or a credential helper);
   from v6.1 the box user's git credentials, mounted read-only into the container. Praxora stores none.
-- **Claude credentials: the owner's Claude subscription, never an API key** (decided 2026-12-04). The
+- **Claude credentials: the owner's Claude subscription, never an API key** (decided 2026-12-04, D-002). The
   session uses the machine's Claude Code login (a claude.ai account), or `CLAUDE_CODE_OAUTH_TOKEN` from
   `claude setup-token`; from v6.1 the login made once in the environment's container and kept in its
   home volume. Praxora never reads, stores or logs any of them. The guard against being billed to an
@@ -859,7 +859,7 @@ in [CONTRACTS.md](CONTRACTS.md):
 The prototype has no authentication beyond the launch token, no user accounts and no remote server. Those
 arrive with v6.
 
-**Open, to decide before v0.5's issues are generated:** whether the server also checks the `Host` and
+**Open, to decide before v0.5's issues are generated (D-049):** whether the server also checks the `Host` and
 `Origin` headers of `/api/*` and of each socket, against DNS rebinding and cross-site requests. The launch
 token is the guard today; a header check, if added, is pinned by a contract test (VISION.md §Open
 questions).
@@ -969,13 +969,13 @@ the fakes, the fixtures, the owner's trial, the per-phase testing document and t
   from v0.5 on **Dev** is tried on a temporary Stoa **trial branch** in a separate worktree, deleted after the
   trial and never merged. A build that
   behaves well on its trial branch is tagged and becomes Stable.
-- **The two copies, Stable and Dev** (decided 2026-12-04). Stable is installed with
+- **The two copies, Stable and Dev** (decided 2026-12-04, D-007). Stable is installed with
   `uv tool install git+ssh://git@github.com/ichMaster/praxora@vA.B.C` and runs as `praxora`; moving it to
   a new tag is the same command with `--force`. Dev runs from this repository with `uv run praxora`. Both
   read the same `~/.praxora/config.toml`, so the trial worktree is created inside the projects folder.
   From v6.1 each becomes a Docker container on the Linux box with an application on the Mac
   ([DEPLOYMENT.md](DEPLOYMENT.md)); a Docker build needs the network, so it is never an acceptance gate.
-- **Bug log** (from v0.7, decided 2026-12-06). A failure found in daily use of a release is a bug in
+- **Bug log** (from v0.7, decided 2026-12-06, D-025). A failure found in daily use of a release is a bug in
   `specification/implementation/vA.B-bugs.md`, the file of the release in use (`vA.B.0` and its patches).
   - **A bug** is a `### BUG-### — {title}` block: when and where it was found; what was expected; what
     happened; the steps that reproduce it; the cause, once known; the fix, with its commit and the regression
@@ -992,7 +992,7 @@ the fakes, the fixtures, the owner's trial, the per-phase testing document and t
     configuration's contract test); its block says what the run did, from the run's event log from v0.4.
   - **Failures inside a run** that the phase's own code caused are not bugs: a failed fork, a red gate after a
     merge or a failed owner check is a failure record with the same fields (expected, actual, steps, cause, fix, the test that covers it), in
-    the phase's execution report or in the Owner trial section of its testing document (decided 2026-12-07).
+    the phase's execution report or in the Owner trial section of its testing document (decided 2026-12-07, D-046).
 - **Gaps.** A function the owner misses in daily use is not a bug: it is an open record in the decision log
   (§Decisions), whether to add it and in which phase. A gap decided in is written into that phase's Tasks in
   the roadmap in the same change.

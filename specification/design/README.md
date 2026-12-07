@@ -36,7 +36,7 @@ adopts it. [UX.md](../UX.md) says what the page does; this folder says how it lo
 - **Docked panels** (UC-34, built in v0.5). Any panel opens on the left, on the right or at the bottom of
   the main panel, from the rail's menu or by dragging its icon onto an edge; docks resize; a narrow dock
   shows the panel's compact layout. UX.md's "one panel shown at a time" became "one in the main area, up to
-  three docked beside it". Decided by the owner on 2026-12-05.
+  three docked beside it". Decided by the owner on 2026-12-05 (D-023).
 - **Two themes**, dark and light, that follow the system's appearance; the handoff has no control for
   them, and the page adds a theme button (below).
 - **The Open button of a Markdown Write card** opens the document in Documents (the handoff), not in Files
@@ -91,7 +91,7 @@ handoff's own patterns, so no second Claude Design round was needed; the owner c
 Adopted on 2026-12-06. The handoff adds the Pipeline and Spec panels and one change in Decisions, as its brief
 asked; its other files are the first handoff's, unchanged, and it adds no token.
 
-**Accepted into UX.md** (decided by the owner, 2026-12-06):
+**Accepted into UX.md** (decided by the owner, 2026-12-06, D-029):
 - **Show the turn in Chat** on a run of the Spec panel (UC-37, and the links between panels).
 - **The command a start button sends,** shown under the button (`/design-options v1.1`) before it starts
   (UC-37, UC-38).

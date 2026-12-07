@@ -1,6 +1,6 @@
 # Testing — Praxora
 
-How every phase is tested (decided 2026-12-05, v0.2): the test layers, what is faked, the shared fixtures,
+How every phase is tested (decided 2026-12-05, D-021, v0.2): the test layers, what is faked, the shared fixtures,
 where tests live, the gates, the owner's checks and trial, and the per-phase testing document that the three
 testing skills write. ARCHITECTURE.md §Testing and CI is the summary of this document.
 
@@ -52,7 +52,7 @@ The tracking code (`tracking/`) is tested in the same layers: unit tests for the
 for the event schema, the redaction and the reducer (v0.4), and integration tests for the hooks and the
 dashboard (v0.4).
 
-**Replay** (decided 2026-12-07). A state built from a log or a stream is built the same way every time, so
+**Replay** (decided 2026-12-07, D-044). A state built from a log or a stream is built the same way every time, so
 its tests give it the same input twice and compare the two results:
 - the decision log (v0.3): `.praxora/decisions.jsonl` read twice gives the same records, and `DECISIONS.md`
   generated twice is the same file;
@@ -183,7 +183,7 @@ tests/
 
 ## How the page is tested
 
-- **Playwright, inside `uv run pytest`** (decided by the owner on 2026-12-05). The page tests check
+- **Playwright, inside `uv run pytest`** (decided by the owner on 2026-12-05, D-022). The page tests check
   behaviour; the design checks (§The design checks) check the look against the handoff:
   - every screen and state renders without a console error or a page error;
   - a click does what UX.md says;
@@ -210,7 +210,7 @@ tests/
 
   Each panel's page test renders them and checks that no element was created from them, no dialog opened and
   no request left the page and the server.
-- **Keyboard and names** (from v0.5; each panel in its own phase, decided 2026-12-07). Over every state of the
+- **Keyboard and names** (from v0.5; each panel in its own phase, decided 2026-12-07, D-045). Over every state of the
   panel, each control (a button, a link, a field, anything the owner clicks) is reachable with Tab, being a
   native control or having `tabindex="0"`, and has a name: its text, `aria-label`, or a `<label>`. A control
   shown only as an icon needs `aria-label`. The order of focus and whether focus can be seen are the owner's
@@ -220,7 +220,7 @@ tests/
 
 ## The design checks
 
-Decided by the owner on 2026-12-06: the page is built to the design handoff in `specification/design/`, and
+Decided by the owner on 2026-12-06 (D-028): the page is built to the design handoff in `specification/design/`, and
 the gates measure how far it is from it. There is no skill of its own: `test-plan`, `test-audit`,
 `review-and-fix-issues` and `owner-trial` apply these rules (`.claude/pipeline/guide.md`). The code and the
 data are in `tests/design/`; the tests are `tests/page/test_design.py` and `tests/page/test_design_drift.py`.
