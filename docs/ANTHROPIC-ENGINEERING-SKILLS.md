@@ -210,7 +210,7 @@ The verdicts:
 |---|---|---|
 | 27 | `github` | **Removed on 2026-12-06.** It held only an MCP server, which sent `Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}` with that variable unset, and so failed at every start with "Authorization header is badly formatted". The pipeline uses `gh`, which removing the plugin does not touch (§5, P15). |
 | 28 | `playwright` (Microsoft) | **By hand only.** Claude drives the page in a browser, useful to reproduce a page bug while debugging. The gates stay `pytest-playwright`, which also runs the design checks; checks in the window stay the owner's. |
-| 29 | `context7` | **Optional.** Current documentation of FastAPI, xterm.js and other libraries while writing code. It sends the queries to an outside service. |
+| 29 | `context7` | **No**, declined by the owner on 2026-12-06 (P16). It would give the current documentation of FastAPI, xterm.js and other libraries while writing code, and sends the queries to an outside service. |
 | 30 | `serena` | **No.** Code navigation over a language server; `pyright-lsp` covers it. |
 | 31 | `gitlab`, `linear`, `asana` | **No.** The pipeline is GitHub only. |
 | 32 | `terraform`, `firebase`, `laravel-boost` | **No.** Not Praxora's stack. |
@@ -358,13 +358,13 @@ revision this was a verdict in §4.1 without an id.)
 It was run on 2026-12-06 (`claude-code-setup` 1.0.1, its skill `claude-automation-recommender`, on the tree
 of `v0.2.0` plus the design checks). It read Python 3.11 with uv and no runtime dependencies yet, the plain
 JavaScript page, pytest with Playwright, ruff, GitHub through `gh`, no CI workflow, no `.mcp.json` and the ten
-delivery skills. Its suggestions, filtered by Praxora's rules, each for the owner to decide:
+delivery skills. Its suggestions, filtered by Praxora's rules, and the owner's decision on each:
 
-| # | Kind | Suggestion | Why for Praxora | Against it |
-|---|---|---|---|---|
-| 1 | MCP server | `context7` (§4.1, row 29) | The current documentation of FastAPI, the Agent SDK, pywebview and Playwright when the server code starts (v0.5) | It sends the queries to an outside service |
-| 2 | Hook | `PreToolUse` on `Edit` and `Write`: refuse a path under `specification/history/` or `specification/design/design_handoff_praxora_*`, and `uv.lock` | Turns three rules of `CLAUDE.md` into a check: the history is frozen, the handoffs are the owner's, and the lock changes only by `uv lock` | It shares `PreToolUse` with the run monitor's hooks (v0.4); the pipeline's "never" rules may belong in the v1 plugin (P14) |
-| 3 | Hook | `PostToolUse` on `Edit` and `Write` of a `.py` file: `uv run ruff check` on that file | A lint error shows at the edit, not at the gate; useful in the forks of `execute-issues` | The gate catches it anyway; it adds a second or so to each edit. Check only: not every file is ruff-formatted, so the hook must not format |
+| # | Kind | Suggestion | Why for Praxora | Against it | Owner's decision |
+|---|---|---|---|---|---|
+| 1 | MCP server | `context7` (§4.1, row 29) | The current documentation of FastAPI, the Agent SDK, pywebview and Playwright when the server code starts (v0.5) | It sends the queries to an outside service | Declined, 2026-12-06 |
+| 2 | Hook | `PreToolUse` on `Edit` and `Write`: refuse a path under `specification/history/` or `specification/design/design_handoff_praxora_*`, and `uv.lock` | Turns three rules of `CLAUDE.md` into a check: the history is frozen, the handoffs are the owner's, and the lock changes only by `uv lock` | It shares `PreToolUse` with the run monitor's hooks (v0.4); the pipeline's "never" rules may belong in the v1 plugin (P14) | Added, 2026-12-06 (§5.4, row 13) |
+| 3 | Hook | `PostToolUse` on `Edit` and `Write` of a `.py` file: `uv run ruff check` on that file | A lint error shows at the edit, not at the gate; useful in the forks of `execute-issues` | The gate catches it anyway; it adds a second or so to each edit. Check only: not every file is ruff-formatted, so the hook must not format | Added, 2026-12-06 (§5.4, row 13) |
 
 Nothing more in the other kinds:
 - skills: the delivery skills already cover what its templates offer (release notes, a test generator, a pull
@@ -406,7 +406,8 @@ Nothing more in the other kinds:
 | 9 | P13 Installed | `security-guidance` 2.0.23 and `claude-security` 0.13.1 installed for the project. `security-guidance`'s model reviews use the owner's Claude Code sign-in, the subscription, not an API key; on its first session it installs the Agent SDK with pip into `~/.claude/security/`. `claude-security`'s option `live_view` (a live map of a scan, drawn by the plugin's own code inside Claude Code) is not set; it is asked at the first scan, or set with `/plugin configure claude-security@claude-plugins-official` | `.claude/settings.json` | 2026-12-06 |
 | 10 | P14, its first check, for the two security plugins | No hook takes an approval from the owner. `security-guidance` has no `PermissionRequest` hook; its hooks are `SessionStart`, `UserPromptSubmit`, `PostToolUse` (edits; `git commit` and `git push`, in the background) and `Stop` (in the background, and may wake the session with findings). `claude-security`'s `PermissionRequest` hook matches only `AskUserQuestion` and returns at once unless the question is one of the plugin's own two confirmations before a scan, which it refuses after 60 seconds unanswered; its `PreToolUse` guard refuses commands only to the plugin's own agents; after `git push` and `gh pr create` it may print a tip suggesting a scan (`CLAUDE_SECURITY_SCAN_TIP=off` stops it). The second check, the run monitor's hooks, waits for v0.4 | The plugins' `hooks/hooks.json` and `hooks/hooks.py` | 2026-12-06 |
 | 11 | P15 Removed | The `github` plugin uninstalled for the user. It held only an MCP server whose header needed `GITHUB_PERSONAL_ACCESS_TOKEN`, which is not set; `gh` (logged in through the keyring) is untouched | `~/.claude/settings.json` | 2026-12-06 |
-| 12 | P16 Run once | Its three suggestions are in P16, for the owner | This file, P16 | 2026-12-06 |
+| 12 | P16 Run once | Its three suggestions are in P16, with the owner's decision on each | This file, P16 | 2026-12-06 |
+| 13 | P16, its two hooks | `.claude/hooks/project_hooks.py`, standard library only, run with `python3 -I`. `protect` (`PreToolUse` on `Edit`, `Write`, `MultiEdit`, `NotebookEdit`) refuses `specification/history/`, `specification/design/design_handoff_*/` and `uv.lock`, ignoring case; it only refuses, never approves, and the shell is not checked. `lint` (`PostToolUse` on `Edit`, `Write`, `MultiEdit`) runs `ruff check` on an edited `.py` file with the project's ruff and hands the findings back; it never formats. Both find the project root from the file, so a fork's worktree is its own root. `context7` was declined | `.claude/settings.json`, `.claude/hooks/project_hooks.py`, `tests/test_project_hooks.py`, `CLAUDE.md` | 2026-12-06 |
 
 **How they were installed.** `claude plugin install <name>@claude-plugins-official --scope project`, run with
 the Claude Code of the VS Code extension (2.1.337). The `claude` first on the path is Homebrew's 2.1.29
@@ -431,4 +432,4 @@ the next session, not in the one that installed them.
 | 11 | P13 `claude-security`, `security-guidance` | A review document | Before `v0.7.0` and before v6; `security-guidance` measured on v0.3 | Installed 2026-12-06; the measurement and the scans open |
 | 12 | P14 The hooks check | Every plugin with hooks | Before any plugin with hooks is enabled; the run monitor's half in v0.4 | Done 2026-12-06 for the two security plugins; the run monitor's half open |
 | 13 | P15 The `github` plugin | The user's plugins | Now | Done 2026-12-06: removed |
-| 14 | P16 `claude-code-setup` | A list for the owner | Now; again when v1.1 is written | Run 2026-12-06; its three suggestions wait for the owner |
+| 14 | P16 `claude-code-setup` | A list for the owner | Now; again when v1.1 is written | Run 2026-12-06; its two hooks added, `context7` declined |

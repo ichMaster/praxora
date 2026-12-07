@@ -148,6 +148,7 @@ tests/
   tracking/test_<module>.py # the decision log (v0.3), the run monitor (v0.4)
   fakes/                    # the fakes: sdk.py and scripts/<name>.json (v0.6)
   test_main.py              # app/main.py: the one process, the window, the shutdown (v0.5)
+  test_project_hooks.py     # .claude/hooks/project_hooks.py: the kept paths refused, the lint handed back
 ```
 
 - Test names say the behaviour, not the function: `test_a_url_that_is_not_githubs_is_refused`, not

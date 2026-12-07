@@ -114,6 +114,11 @@ git services run against a temporary git repository.
   files and diffs are never rendered as raw HTML.
 - **Praxora and Stoa import nothing from each other.** A trial runs on a Stoa trial branch in a separate
   worktree, never on Stoa's main branch, and never touches Stable.
+- **The project's hooks** (`.claude/hooks/project_hooks.py`, registered in `.claude/settings.json`): before
+  an Edit or Write, `protect` refuses `specification/history/`, a design handoff folder
+  (`specification/design/design_handoff_*/`) and `uv.lock`, which only `uv lock` changes; after an edit of a
+  `.py` file, `lint` runs `ruff check` on it and hands the findings back. The same file enables the plugins
+  installed for the project (docs/ANTHROPIC-ENGINEERING-SKILLS.md §5.4).
 
 ## Contracts
 

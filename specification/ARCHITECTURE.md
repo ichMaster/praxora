@@ -909,7 +909,8 @@ praxora/
   tests/
   docs/                     # advice for the owner, outside the specification
   .praxora/decisions.jsonl  # v0.3: the decision log, one line per change of a decision
-  .claude/settings.json     # v0.4: the run monitor's hooks
+  .claude/settings.json     # the project's plugins and hooks; v0.4: the run monitor's hooks
+  .claude/hooks/            # project_hooks.py: protect (kept paths refused before an edit), lint (ruff after one)
   .claude/skills/           # the delivery skills (CLAUDE.md §Delivery workflow)
   .claude/pipeline/         # v0.2: config.yaml, the project's values for the skills; guide.md, its rules
 ```
