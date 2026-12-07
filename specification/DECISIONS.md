@@ -23,6 +23,7 @@ Open questions come first, by id; the decided ones follow, newest first.
 
 | Id | Date | Question | Chosen | By | Rationale | Links |
 |---|---|---|---|---|---|---|
+| D-057 | 2026-12-07 | Does the security-guidance plugin stay on, stay on without the review at every stop, or go off? | keep it as it is | owner | The owner chose the recommended option after the measure over v0.3: 0 findings, 0 warnings, about 0.40 USD. | phase v0.3; issue PRAX-010 |
 | D-047 | 2026-12-07 | How does the /ship-phase run of v0.3 go? | sequential, no HARDEN | owner | The owner chose the simple mode, as for v0.1 and v0.2. | phase v0.3 |
 | D-046 | 2026-12-07 | How is a failure inside a run recorded? | a failure record with the fields of a bug report | owner | A failed fork, a red gate after a merge or a failed owner check reads the same as a bug found in use: expected, actual, steps, cause, fix and the test that covers it. | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | D-045 | 2026-12-07 | When are the panels' controls tested for the keyboard and for names? | from v0.5, each panel in its own phase | owner | Each control is reachable with Tab and has a name over every state of its panel, tested in the phase that builds the panel. | [TESTING.md](TESTING.md); phase v0.5 |
