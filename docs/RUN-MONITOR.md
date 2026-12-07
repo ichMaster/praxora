@@ -67,8 +67,9 @@ Things to know while a run is active:
 
 ## After the phase: reconcile
 
-Run it when `/ship-phase` has ended (the run ends with `run.end` after the release), or at any moment during
-the run for a report so far:
+The owner decided that `/ship-phase` runs it itself, after each phase's release and once more after the run
+ends (D-059); until that lands in the skill, and for any other moment, run it by hand: when `/ship-phase` has
+ended (the run ends with `run.end` after the release), or at any moment during the run for a report so far:
 
 ```bash
 uv run python -m tracking.tracker.reconcile                       # the active run, else the newest
