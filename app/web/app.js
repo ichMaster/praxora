@@ -5,9 +5,11 @@
  * from the URL fragment, talks to the server through `PX.api` alone, keeps the theme in the server's
  * settings, and shows when the server stops answering. The window opens on the project list from the server
  * (panels/projects.js), or straight on the project the server has open; Chat, Files, Commits and Terminal
- * open on their empty state (PRAX-020). Each phase replaces the sample data of its panel; until then the
- * query string (`?screen=chat&view=running&conn=lost…`) still picks a panel's sample state, for the tests
- * and the design checks.
+ * open on their empty state (PRAX-020). From v0.6 the Chat panel is the server's chat, on its socket
+ * (panels/chat.js, PX.socket), and a socket that drops shows the connection lost as an unanswered request
+ * does (PRAX-023). Each phase replaces the sample data of its panel; until then the query string
+ * (`?screen=chat&view=running&conn=lost…`) still picks a panel's sample state, for the tests and the design
+ * checks.
  *
  * Rules: plain JavaScript, no framework, no build step, no CDN. Content goes into the page as text nodes
  * (PX.h), never as HTML; `h` refuses what would run script (code review v0.1, finding 2), and the server's
@@ -174,8 +176,11 @@
   /* ── Panels ────────────────────────────────────────────────────────────────────────────────────── */
 
   // registerPanel({id, label, icon, noun, error, states: [[view, label]…], render(view, ctx) → Node,
-  //   reason() → string|null, retry()}): the Error view shows `reason()` when the panel has the server's
-  //   reason, else the sample `error`; its Try again calls `retry`.
+  //   reason() → string|null, retry(), view() → string|null, open(project)}): the Error view shows
+  //   `reason()` when the panel has the server's reason, else the sample `error`; its Try again calls `retry`.
+  //   A panel on the server's data (the chat, PRAX-023) has `open`, called when a project opens unless the
+  //   query chose its view, and `view`, its own view from the server's data: while it gives one, a view
+  //   asked of `go` is not taken.
   // ctx: {compact, mode, models…, go(panel, view), pickMode(mode), rerender(), where, app}
   PX.panels = {};
   PX.registerPanel = (def) => { PX.panels[def.id] = def; };
@@ -289,9 +294,11 @@
     return where && where !== 'main' ? 'dock-' + where : 'main';
   }
   // Show panel `screen` (in its dock when it is docked), in `view`. The panel is painted again even when its
-  // view is the same: a panel may keep state of its own that the click changed.
+  // view is the same: a panel may keep state of its own that the click changed. A panel that has a view of
+  // its own from the server's data keeps it.
   function go(screen, view) {
-    if (view) S.views[screen] = view;
+    const def = PX.panels[screen];
+    if (view && !(def && def.view && def.view())) S.views[screen] = view;
     const docked = Object.values(S.docks).includes(screen);
     if (!docked) S.screen = screen;
     S.menu = null;
@@ -380,13 +387,21 @@
   }
   PX.api = api;
 
-  // The connection (UX.md §States). Without a socket in v0.5, a request is how the page learns that the
-  // server stopped answering: one that cannot reach it shows Connection lost, keeps the last state on
-  // screen, and retries GET /api/settings with a backoff (PX.RETRY_MS); an answer recovers the page by
-  // itself, and a theme chosen meanwhile is sent then. When the retries have failed for PX.GONE_AFTER_MS, the
-  // page shows Server gone; so does a 401, a server that no longer knows this tab's token (a new launch).
-  // While the page is visible and connected, GET /api/settings every PX.HEARTBEAT_MS notices a stopped
-  // server without a click. A `conn` the query forces stays as the query says (`conn.live` is false).
+  // A socket of the server's own: `PX.socket('/ws/chat')` opens it on this page's host. The token goes in its
+  // subprotocols, `['praxora', <token>]`, never in its address (CONTRACTS.md §The launch token).
+  PX.socket = function (path) {
+    if (!/^\/ws\//.test(path)) throw new TypeError('PX.socket(): ' + JSON.stringify(path) + ' is not a socket of the server\'s /ws/');
+    return new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + path, ['praxora', token]);
+  };
+
+  // The connection (UX.md §States). A request that cannot reach the server, or a socket of the page that
+  // drops while it is open (PX.socketDown, the chat's from v0.6), shows Connection lost, keeps the last state
+  // on screen, and retries GET /api/settings with a backoff (PX.RETRY_MS); an answer recovers the page by
+  // itself once every dropped socket is back (PX.socketUp), and a theme chosen meanwhile is sent then. When
+  // the retries have failed for PX.GONE_AFTER_MS, the page shows Server gone; so does a 401, a server that no
+  // longer knows this tab's token (a new launch). While the page is visible and connected, GET /api/settings
+  // every PX.HEARTBEAT_MS notices a stopped server without a click. A `conn` the query forces stays as the
+  // query says (`conn.live` is false).
   // A test may shorten them, before the page loads (an init script that sets `window.PX`) or after.
   const timing = (name, value) => { if (PX[name] === undefined) PX[name] = value; };
   timing('GONE_AFTER_MS', 10000);
@@ -395,25 +410,33 @@
   const conn = { live: false, lostAt: 0, attempts: 0, timer: 0, beat: 0, lastAnswer: null, goneWhy: null, unsent: null };
   PX.conn = conn;
 
+  // The page's sockets that dropped and are not back yet: the connection stays lost until none is left.
+  const down = new Set();
+  PX.socketDown = (name) => { down.add(name); unreachable(); };
+  PX.socketUp = (name) => {
+    down.delete(name);
+    if (!down.size && S.conn === 'lost' && conn.live) recover();
+  };
+
   function reached(status) {
     if (status === 401) { gone('token'); return; }
     if (S.conn === 'gone' && conn.live) return;
-    if (S.conn === 'lost' && conn.live) {
-      clearTimeout(conn.timer);
-      conn.timer = 0;
-      conn.attempts = 0;
-      S.conn = 'ok';
-      conn.lastAnswer = new Date();
-      render();
-      if (conn.unsent) {
-        const id = conn.unsent;
-        conn.unsent = null;
-        api('PUT', '/api/settings', { theme: id }).catch((e) => { if (e.code === 'unreachable') conn.unsent = conn.unsent || id; });
-      }
-      heartbeat();
-      return;
-    }
     conn.lastAnswer = new Date();
+    if (S.conn === 'lost' && conn.live && !down.size) recover();
+  }
+  function recover() {
+    clearTimeout(conn.timer);
+    conn.timer = 0;
+    conn.attempts = 0;
+    S.conn = 'ok';
+    conn.lastAnswer = new Date();
+    render();
+    if (conn.unsent) {
+      const id = conn.unsent;
+      conn.unsent = null;
+      api('PUT', '/api/settings', { theme: id }).catch((e) => { if (e.code === 'unreachable') conn.unsent = conn.unsent || id; });
+    }
+    heartbeat();
   }
   function unreachable() {
     if (!conn.live || S.conn === 'gone') return;
@@ -503,6 +526,9 @@
     } else (kind === 'projects' ? projectsFrame : projectFrame)(again, false);
   }
   PX.rerender = render;
+  // Build again the part that shows panel `id`, if one does, and patch the others: a panel whose content
+  // changed without a change of its view (the chat's conversation, PRAX-023).
+  PX.refresh = (id) => { render(whereIs(id) ? [partOf(id)] : undefined); };
 
   // One part: built when it is new, built again and put in place of the old node when its key changed or
   // the render asks for it. `identity` says when the new part shows the same thing (a panel in the same
@@ -967,12 +993,14 @@
 
   // Open the window on `project` (the object of GET /api/project or POST /api/projects/open): the header
   // shows its name and branch, and Chat, Files, Commits and Terminal open on their empty state, except a
-  // view the query chose. `show`: the project list gives way to the window, with Chat shown, and without the
-  // sample page's update notice, which no server sends before change detection (v0.8); otherwise the screen
-  // stays (one the query chose), with the notice the sample shows.
+  // view the query chose; a panel on the server's data (the chat, PRAX-023) opens on it. `show`: the project
+  // list gives way to the window, with Chat shown, and without the sample page's update notice, which no
+  // server sends before change detection (v0.8); otherwise the screen stays (one the query chose), with the
+  // notice the sample shows.
   function openProject(project, show) {
     S.project = { name: project.name, root: project.root, branch: project.branch, head: project.head };
     for (const id of OPEN_EMPTY) if (!sampled.has(id)) S.views[id] = 'empty';
+    for (const def of Object.values(PX.panels)) if (def.open && !sampled.has(def.id)) def.open(S.project);
     if (show && !forced.has('update')) S.update = 'none';
     if (show) S.screen = 'chat';
     render(true);

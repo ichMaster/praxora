@@ -412,3 +412,12 @@
 }
 .px-chat-drop-title { font-size: 13px; color: var(--px-accent-text); }
 .px-chat-drop-sub { font-size: 12px; color: var(--px-text-muted); max-width: 520px; text-wrap: pretty; }
+
+/* ── the server's chat (PRAX-023) ───────────────────────────────────────────────────────────────── */
+/* A reply's Markdown blocks (markdown.js), spaced as the mock's paragraphs. */
+.px-chat-reply-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* Unavailable for now, still reachable with Tab and named: Send while a turn runs, Sessions and New (v0.11). */
+.px-chat-send[aria-disabled="true"], .px-chat-barbtn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+/* The session's permission mode, shown without its menu (v0.7). */
+.px-chat-chip.is-static { cursor: default; }
+.px-chat-chip.is-static:hover { color: var(--px-text-muted); background: transparent; }

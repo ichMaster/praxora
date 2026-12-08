@@ -1,0 +1,5 @@
+{
+  "description": "connect raises: the claude executable is not on PATH, in the words of the design's Error screen (02-chat-14).",
+  "connect": {"raise": "the claude executable was not found on PATH."},
+  "turns": [[]]
+}

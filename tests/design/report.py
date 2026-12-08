@@ -33,6 +33,7 @@ from tests.conftest import LiveServer, serve
 from tests.design import states
 from tests.design.drift import BASELINES, TITLE_BAR, VIEWPORT, load_baselines, measure
 from tests.design.screens import SCREENS, THEMES, Screen
+from tests.fakes.sdk import FakeSDK
 from tests.page.conftest import InFlight, chrome_installed, visit
 
 THRESHOLD = 40  # a channel difference above this counts; written into drift.json by --record
@@ -43,12 +44,12 @@ TOLERANCE = 0.5  # percentage points either side of a baseline; written into dri
 def served() -> Iterator[LiveServer]:
     """The page served as the tests serve it (`live_server`, through `tests.conftest.serve`): a launch on
     `127.0.0.1` at a port the system chose, with a home and a projects folder of its own in a temporary
-    folder, the test's controls in front of it, and git kept off the network (`states.offline_git`); stopped
-    at the end."""
+    folder, the test's controls in front of it, git kept off the network (`states.offline_git`), and the
+    fake Agent SDK client for the chat's states, so no `claude` CLI starts; stopped at the end."""
     with tempfile.TemporaryDirectory(prefix="praxora-design-home-") as tmp:
         home = Path(tmp)
         with states.offline_git(home):
-            server = serve(home, home / "projects")
+            server = serve(home, home / "projects", fake=FakeSDK())
             try:
                 yield server
             finally:

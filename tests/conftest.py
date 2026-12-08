@@ -21,7 +21,9 @@
   fixed test token and port, and two `TestClient`s: `client` sends the token, `bare` does not.
 - `live_server` (v0.5): the same application served by uvicorn on `127.0.0.1` at port 0, in a thread, with
   the test's controls (`hold`, `release`, `refuse`, `fail`, `heal`, `alias`, `stop`, `start`) in front of it;
-  `serve()` makes one outside a test too (the design report).
+  `serve()` makes one outside a test too (the design report). From v0.6 `hold("WS /ws/chat")` holds the chat
+  socket's handshake, and `drop_chat()` closes the chat socket from the server's side while the server keeps
+  running; `fake` is the test's `FakeSDK`, when it uses one.
 - `fake_sdk` (v0.6): the fake Agent SDK client of `tests/fakes/sdk.py` (`FakeSDK`): `script(name, …)`,
   `hold(point)`, `release(point)`, `wait(point)`, and what the clients recorded (`clients`, `queries`,
   `options`, `env`). `server` and `live_server` take its factory when the test uses it; without it their
@@ -34,6 +36,7 @@ Tests run in several worktrees at once (execute-issues): temporary folders and p
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
 import subprocess
@@ -527,8 +530,9 @@ class Held:
 class Control:
     """The test's hand on a live server's answers, an ASGI application in front of the server's own.
 
-    A route is a path (`/api/projects`) or a method and a path (`GET /api/projects`). `hold(route)` keeps its
-    requests waiting until `release` passes them on to the server or `refuse` answers them with an error;
+    A route is a path (`/api/projects`) or a method and a path (`GET /api/projects`; a socket's method is
+    `WS`: `WS /ws/chat`). `hold(route)` keeps its requests, or a socket's handshake, waiting until `release`
+    passes them on to the server or `refuse` answers them with an error (a socket: its handshake refused);
     `fail(route, status, code, message)` answers them with that error at once, until `heal`. `alias(real,
     shown)` writes `shown` in place of `real` in every `/api/` answer, until `unalias`. None of them touches
     the server: they sit between it and the socket."""
@@ -633,6 +637,15 @@ class Control:
                 return
             if aliases:
                 send = self.rewriting(send, aliases)
+        elif scope["type"] == "websocket":
+            with self.lock:
+                held = next((v for k, v in self.held.items() if self.matches(k, "WS", scope["path"])), None)
+            while held is not None and not held.passed.is_set():
+                await asyncio.sleep(0.02)
+            if held is not None and held.refused:
+                with contextlib.suppress(Exception):  # the page may have gone while its handshake waited
+                    await send({"type": "websocket.close", "code": 1011})
+                return
         await self.app(scope, receive, send)
 
 
@@ -650,6 +663,7 @@ class LiveServer:
     app: Any
     control: Control
     serving: Any = field(repr=False)
+    fake: FakeSDK | None = None
 
     @property
     def link(self) -> str:
@@ -673,6 +687,23 @@ class LiveServer:
     def heal(self, route: str | None = None) -> None:
         self.control.heal(route)
 
+    def drop_chat(self, code: int = 1011) -> None:
+        """Close the open chat socket from the server's side, with `code`, while the server keeps running: the
+        socket drops as a network fault drops it. The chat and its messages stay."""
+        chat = self.app.state.launch.chats.chat
+        connection = chat.connection if chat is not None else None
+        if connection is None:
+            raise AssertionError("no page has the chat socket open")
+        closed = threading.Event()
+
+        def close() -> None:
+            connection.close(code)
+            closed.set()
+
+        chat.loop.call_soon_threadsafe(close)
+        if not closed.wait(5):
+            raise AssertionError("the server did not close the chat socket")
+
     @property
     def running(self) -> bool:
         return self.serving is not None
@@ -692,11 +723,20 @@ class LiveServer:
             self.serving = main.Serving(self.control, main.bind(self.port)).start()
 
 
-def serve(home: Path, projects: Path, sdk_client: Callable[[Any], Any] = no_client) -> LiveServer:
+def serve(
+    home: Path,
+    projects: Path,
+    sdk_client: Callable[[Any], Any] = no_client,
+    *,
+    fake: FakeSDK | None = None,
+) -> LiveServer:
     """A launch's server on `127.0.0.1` at a port the system chose, for the projects folder `projects` and the
     home `home`, in a thread, with the test's controls in front of it; `stop()` it at the end. The
     `live_server` fixture and the design report (`tests.design.report`) serve the page through it. Its
-    chat makes its clients with `sdk_client` (a `FakeSDK`'s `factory`); by default it makes none."""
+    chat makes its clients with `sdk_client`, or with `fake`'s factory when `fake` is given (a `FakeSDK`,
+    kept as the server's `fake`); by default it makes none."""
+    if fake is not None:
+        sdk_client = fake.factory
     from app import main
     from app.server import auth
     from app.server.app import create_app
@@ -714,15 +754,16 @@ def serve(home: Path, projects: Path, sdk_client: Callable[[Any], Any] = no_clie
     )
     control = Control(app)
     serving = main.Serving(control, sock).start()
-    return LiveServer(f"http://127.0.0.1:{port}", port, token, home, projects, app, control, serving)
+    return LiveServer(f"http://127.0.0.1:{port}", port, token, home, projects, app, control, serving, fake)
 
 
 @pytest.fixture
 def live_server(tmp_path: Path, isolated_home: Path, request: pytest.FixtureRequest) -> Iterator[LiveServer]:
     """The server of one launch on `127.0.0.1` at port 0, in a thread, for the projects folder
-    `tmp_path / "projects"` and the isolated home, with the fake SDK client when the test uses `fake_sdk`;
-    stopped after the test."""
-    live = serve(isolated_home, tmp_path / "projects", client_factory(request))
+    `tmp_path / "projects"` and the isolated home, with the fake SDK client when the test uses `fake_sdk`
+    (`live_server.fake`); stopped after the test."""
+    fake = request.getfixturevalue("fake_sdk") if "fake_sdk" in request.fixturenames else None
+    live = serve(isolated_home, tmp_path / "projects", client_factory(request), fake=fake)
     try:
         yield live
     finally:

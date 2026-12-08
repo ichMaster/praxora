@@ -2,7 +2,9 @@
 
 The design checks render those screens from the server (ROADMAP §v0.5 DoD), so each is a state of a live
 server (`tests.conftest.LiveServer`): the projects folder with the mocks' repositories and branches, an
-empty or a missing folder, an answer held or failed, a clone the page asks for, or the project open.
+empty or a missing folder, an answer held or failed, a clone the page asks for, or the project open; from
+v0.6 the chat of the open project (PRAX-023): a new session, its socket held (Loading), or a session that
+cannot start, through the server's fake Agent SDK client (`LiveServer.fake`) and a prompt the page sends.
 `design_state` (`tests/page/conftest.py`) puts `live_server` into one before a screen is loaded, and
 `tests.design.report` its own server, both through `load`, so the drift test and the report render the
 same page. `tests/design/screens.py` names each screen's state.
@@ -15,6 +17,7 @@ failed answer), and the open project.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import shutil
@@ -45,6 +48,10 @@ PROJECTS: tuple[tuple[str, str | None], ...] = (
 
 CLONE = "POST /api/projects/clone"
 LIST = "GET /api/projects"
+CHAT_SOCKET = "WS /ws/chat"
+
+#: The message the Error state sends; its session cannot start (the fake's `no_cli`, 02-chat-14's words).
+CHAT_PROMPT = "Run the server tests."
 
 #: The mock's git output for a repository that does not exist on GitHub (01-projects-05).
 GIT_NOT_FOUND = (
@@ -55,9 +62,9 @@ GIT_NOT_FOUND = (
 PERMISSION = "PermissionError: [Errno 13] Permission denied: '/Users/ada/Projects'"
 
 
-def shown(view: str) -> str:
-    """The page's condition for the project list in `view`."""
-    return f"() => !!document.querySelector('.px-panel-host[data-panel=\"projects\"][data-view=\"{view}\"]')"
+def shown(view: str, panel: str = "projects") -> str:
+    """The page's condition for the panel `panel` (by default the project list) in `view`."""
+    return f"() => !!document.querySelector('.px-panel-host[data-panel=\"{panel}\"][data-view=\"{view}\"]')"
 
 
 @dataclass(frozen=True)
@@ -71,6 +78,8 @@ class State:
     open: str = ""  # the project open before the page loads
     settle: bool = True  # False: an answer is held, so the page never settles
     answered: tuple[int, ...] = ()  # the error statuses the page is answered with, which the browser logs
+    script: str = ""  # the fake Agent SDK client's script for the chat's next session
+    prompt: str = ""  # a message typed into the chat's prompt box and sent once the page has loaded
 
     def expected(self, error: str) -> bool:
         """Whether `error`, a console line the page's load collected, is the browser's log of an error answer
@@ -109,6 +118,9 @@ STATES: dict[str, State] = {
             "() => !!(PX.state.project && PX.state.project.name === 'stoa')",
             open="stoa",
         ),
+        State("chat-empty", "list", shown("empty", "chat"), open="stoa"),
+        State("chat-loading", "list", shown("loading", "chat"), hold=(CHAT_SOCKET,), open="stoa"),
+        State("chat-error", "list", shown("error", "chat"), open="stoa", script="no_cli", prompt=CHAT_PROMPT),
     )
 }
 
@@ -139,12 +151,22 @@ def build(projects: Path, folder: str) -> None:
 
 def reset(server: LiveServer) -> None:
     """Back to a new launch: no answer held (a held one is refused, so a held clone never runs git), none
-    failing, no alias, no project open; the projects folder is left as it is."""
+    failing, no alias, no chat (its socket closed, its messages gone, no script waiting), no project open; the
+    projects folder is left as it is."""
     control = server.control
     control.refuse()
     control.heal()
     control.unalias()
-    opened = server.app.state.launch.opened
+    launch = server.app.state.launch
+    chat = launch.chats.chat
+    if chat is not None and chat.loop.is_running():
+        asyncio.run_coroutine_threadsafe(launch.chats.close(), chat.loop).result(10)
+    launch.chats.chat = None
+    if server.fake is not None:
+        server.fake.release()
+        with server.fake.lock:
+            server.fake.queued.clear()
+    opened = launch.opened
     with opened.lock:
         opened.name = opened.root = None
 
@@ -165,6 +187,9 @@ def apply(server: LiveServer, name: str) -> State | None:
         server.control.hold(route)
     for route, status, code, message in state.fail:
         server.control.fail(route, status, code, message)
+    if state.script:
+        assert server.fake is not None, f"the state {name} needs a server with the fake Agent SDK client"
+        server.fake.script(state.script)
     if state.open:
         post(server, "/api/projects/open", {"name": state.open, "confirm": False})
     return state
@@ -185,12 +210,16 @@ def post(server: LiveServer, path: str, body: dict) -> Any:
 
 
 def finish(page: Page, state: State) -> None:
-    """The state's steps once the page has loaded: the clone it asks for; then wait until the page shows it.
-    The pointer leaves the controls, so no hover is drawn."""
+    """The state's steps once the page has loaded: the clone it asks for, the message it sends; then wait
+    until the page shows it. The pointer leaves the controls, so no hover is drawn."""
     if state.clone:
         page.wait_for_function(shown("list"))
         page.fill(".px-projects-url", state.clone)
         page.click(".px-projects-clone")
+    if state.prompt:
+        page.wait_for_function(shown("empty", "chat"))
+        page.fill(".px-chat-textarea", state.prompt)
+        page.click(".px-chat-send")
     page.mouse.move(0, 0)
     page.wait_for_function(state.ready, timeout=10000)
 

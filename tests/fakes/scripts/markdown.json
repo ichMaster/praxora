@@ -1,0 +1,15 @@
+{
+  "description": "A reply in Markdown: headings, emphasis, a list, a link, a table and a fenced Python block, in several deltas that cut through the table and the fence.",
+  "turns": [
+    [
+      {"init": {"apiKeySource": "none"}},
+      {"message": "msg_markdown"},
+      {"delta": "# Watching the tree\n\nThe watcher keeps **two** things, and *nothing* moves until Update:\n\n"},
+      {"delta": "- the pending set\n- the snapshot\n\n## Where\n\nSee [the watcher's docs](https://example.com/watchfiles).\n\n| File | Ch"},
+      {"delta": "ange |\n|---|---|\n| files.py | the snapshot |\n| routes.py | POST /update |\n\n```python\ndef list_tree(root):\n"},
+      {"delta": "    return sorted(root.iterdir())\n```\n"},
+      {"assistant": "(the whole message, already streamed)", "id": "msg_markdown"},
+      {"result": {"result": "(the whole message, already streamed)"}}
+    ]
+  ]
+}

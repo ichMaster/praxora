@@ -43,5 +43,16 @@ TERMINAL = "\x1b]0;<img src=x onerror=alert(6)>\x07\x1b]8;;javascript:alert(7)\x
 #: An agent reply, a tool input and a tool result with HTML (v0.6, v0.7).
 AGENT = "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>"
 
+#: An agent reply with images from outside the page: a Markdown image and an HTML one with a remote source,
+#: each a request to another host if it became an element (v0.6).
+REMOTE_IMAGE = (
+    "![a tracking pixel](https://tracker.invalid/pixel.png)\n\n"
+    '<img src="https://tracker.invalid/raw.png" alt="raw">\n'
+)
+
+#: The agent's hostile reply of the chat (`tests/fakes/scripts/hostile.json` streams it in these parts): HTML,
+#: Markdown with raw HTML, a `javascript:` link, an image with an `onerror` attribute and remote images.
+REPLY = (AGENT, "\n\n", MARKDOWN, "\n", REMOTE_IMAGE)
+
 #: Every string, for a test that renders them all.
-ALL = (NAME, CONTENT, MARKDOWN, COMMIT, AUTHOR, BRANCH, TAG, TERMINAL, AGENT)
+ALL = (NAME, CONTENT, MARKDOWN, COMMIT, AUTHOR, BRANCH, TAG, TERMINAL, AGENT, REMOTE_IMAGE)

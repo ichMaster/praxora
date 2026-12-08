@@ -1,0 +1,16 @@
+{
+  "description": "The agent's hostile reply of tests/hostile.py (REPLY), in its parts: HTML, Markdown with raw HTML, a javascript: link, an image with onerror, and remote images.",
+  "turns": [
+    [
+      {"init": {"apiKeySource": "none"}},
+      {"message": "msg_hostile"},
+      {"delta": "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>"},
+      {"delta": "\n\n"},
+      {"delta": "# Notes\n\n<b onclick=alert(3)>raw HTML</b>\n\n[a link](javascript:alert(4))\n\n![an image](x\" onerror=\"alert(5))\n"},
+      {"delta": "\n"},
+      {"delta": "![a tracking pixel](https://tracker.invalid/pixel.png)\n\n<img src=\"https://tracker.invalid/raw.png\" alt=\"raw\">\n"},
+      {"assistant": "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>\n\n# Notes\n\n<b onclick=alert(3)>raw HTML</b>\n\n[a link](javascript:alert(4))\n\n![an image](x\" onerror=\"alert(5))\n\n![a tracking pixel](https://tracker.invalid/pixel.png)\n\n<img src=\"https://tracker.invalid/raw.png\" alt=\"raw\">\n", "id": "msg_hostile"},
+      {"result": {"result": "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>\n\n# Notes\n\n<b onclick=alert(3)>raw HTML</b>\n\n[a link](javascript:alert(4))\n\n![an image](x\" onerror=\"alert(5))\n\n![a tracking pixel](https://tracker.invalid/pixel.png)\n\n<img src=\"https://tracker.invalid/raw.png\" alt=\"raw\">\n"}}
+    ]
+  ]
+}

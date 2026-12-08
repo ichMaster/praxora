@@ -1,12 +1,21 @@
-/* Praxora — the Chat panel (handoff §2 Chat: PraxoraChat.dc.html and PraxoraToolCard.dc.html), on sample data.
+/* Praxora — the Chat panel (handoff §2 Chat: PraxoraChat.dc.html and PraxoraToolCard.dc.html).
  *
  * Column: toolbar 40 · conversation (anchored to the bottom) · prompt box; a todo column while a turn runs.
- * The prompt box footer also carries the v0.11/v0.12 elements that are not in the handoff, built from its
- * patterns: Attach, the model and effort chips, the context meter, the / command list, attachments and
- * dropping files.
  *
- * Markdown, highlighted code and diffs are static samples drawn with spans (highlight.js, markdown-it and
- * diff2html arrive in later phases). Every node is built with PX.h; text goes in as text nodes.
+ * From v0.6 (PRAX-023) the panel is the server's chat when a project is open and the query chose no sample
+ * view: it connects to WS /ws/chat (CONTRACTS.md §The chat socket), shows the conversation the server sends,
+ * streams the reply as it comes, rendered by PX.markdown, and sends the owner's message from the prompt box
+ * (UC-03). Its state is the server's messages and nothing else; a reload or a dropped socket gets the whole
+ * conversation again from the server's replay (UC-04).
+ *
+ * The sample states stay for the views the query picks (`?screen=chat&view=running` and the rest), until the
+ * phase that builds what they show: tool cards and permissions v0.7; sessions, @ files and Stop v0.11; the
+ * model and the context v0.12; commands and attachments v0.13; decisions v0.15. Their prompt box footer
+ * carries the v0.11/v0.12 elements that are not in the handoff, built from its patterns: Attach, the model
+ * and effort chips, the context meter, the / command list, attachments and dropping files. Their Markdown,
+ * highlighted code and diffs are static samples drawn with spans.
+ *
+ * Every node is built with PX.h; text goes in as text nodes, and a reply only through PX.markdown.
  */
 'use strict';
 
@@ -663,9 +672,351 @@
         h('div', { class: 'px-chat-drop-sub' }, 'Images go to Claude with the message; other files are kept by Praxora and named in it.')));
   }
 
+
+  /* ── The server's chat (PRAX-023) ──────────────────────────────────────────────────────────────── */
+
+  // The chat of the open project, on WS /ws/chat. Everything it shows comes from the server's messages:
+  // `session` (the session and whether a turn runs), then `user_prompt`, `text_delta`, `turn_end` and `error`,
+  // which build the conversation. A `session` on a new socket clears what the page had: the replay that
+  // follows brings it all back. What the page keeps of its own is the prompt box: its text, the text it sent
+  // until the server answers it, and the answer when the server refused it.
+  const REPLACED = 4000;  // another page opened the chat (CONTRACTS.md §The chat socket)
+  const POLICY = 1008;  // the server refused the socket: no project open
+  const LIVE = {
+    root: null,  // the open project's root, once the chat is the server's
+    socket: null,
+    fresh: true,  // no `session` yet on this socket
+    session: null,  // the last `session`: {session_id, mode, turn_running}
+    items: [],  // {kind: 'user', text, ts, notSent} | {kind: 'reply', id, text} | {kind: 'error', code, message, restored}
+    fatal: null,  // why the page has no chat: another page took it, or the server refused the socket
+    notice: null,  // the server's refusal of this page's last prompt (an error it does not keep)
+    draft: '',  // the prompt box's text
+    pending: null,  // the text this page sent, until its `user_prompt` or the refusal comes back
+    sent: null,  // the text of this page's last prompt the server took
+    attempts: 0, timer: 0, flush: 0, full: false, grown: new Set()
+  };
+  const live = () => !!LIVE.root && !PX.sampled('chat');
+  const two = (n) => String(n).padStart(2, '0');
+  function hhmm(ts) {
+    const d = new Date(ts);
+    return isNaN(d.getTime()) ? '' : two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+  function lastOf(kind) {
+    for (let i = LIVE.items.length - 1; i >= 0; i--) if (LIVE.items[i].kind === kind) return LIVE.items[i];
+    return null;
+  }
+
+  // The session could not start: its first turn ended on an SDK failure before the CLI reported a session.
+  function cannotStart() {
+    const last = LIVE.items[LIVE.items.length - 1];
+    return !!(LIVE.session && last && last.kind === 'error' && last.code === 'sdk_failed' && !LIVE.session.turn_running &&
+      LIVE.session.session_id == null && !LIVE.items.some((i) => i.kind === 'reply'));
+  }
+  // The panel's view, from the server's messages: Error, Loading until `session` arrives, the turn running,
+  // a new session (Empty), or the conversation with its turn ended.
+  function liveView() {
+    if (LIVE.fatal || cannotStart()) return 'error';
+    if (!LIVE.session) return 'loading';
+    if (LIVE.session.turn_running) return 'running';
+    return LIVE.items.length ? 'ended' : 'empty';
+  }
+  const socketOpen = () => !!LIVE.socket && LIVE.socket.readyState === WebSocket.OPEN;
+
+  // A project opened (app.js openProject): the chat of its root, on a new socket.
+  function openChat(project) {
+    if (LIVE.root === project.root && LIVE.socket) return;
+    if (LIVE.socket) {
+      const ws = LIVE.socket;
+      LIVE.socket = null;
+      ws.close();
+    }
+    Object.assign(LIVE, { root: project.root, session: null, items: [], fatal: null, notice: null, pending: null, sent: null, attempts: 0 });
+    PX.state.views.chat = liveView();
+    connect();
+  }
+
+  function connect() {
+    clearTimeout(LIVE.timer);
+    LIVE.timer = 0;
+    if (!live() || LIVE.socket || PX.state.conn === 'gone') return;
+    let ws;
+    try { ws = PX.socket('/ws/chat'); } catch (_) { dropped(); return; }
+    LIVE.socket = ws;
+    LIVE.fresh = true;
+    ws.addEventListener('open', () => {
+      if (LIVE.socket !== ws) return;
+      LIVE.attempts = 0;
+      PX.socketUp('chat');
+      full();
+    });
+    ws.addEventListener('message', (e) => { if (LIVE.socket === ws && typeof e.data === 'string') received(e.data); });
+    ws.addEventListener('close', (e) => {
+      if (LIVE.socket !== ws) return;
+      LIVE.socket = null;
+      LIVE.pending = null;
+      if (e.code === REPLACED) {
+        LIVE.fatal = 'Another page opened this chat, so this page no longer shows it. Try again to show it here; the other page then lets it go.';
+        PX.socketUp('chat');
+        full();
+      } else if (e.code === POLICY) {
+        LIVE.fatal = LIVE.fatal || 'The server refused the chat: no project is open.';
+        PX.socketUp('chat');
+        full();
+      } else dropped();
+    });
+  }
+  // The socket dropped while the server may still run: the connection is lost (the banner), the page keeps
+  // what it shows, and the socket is opened again at the connection's retry times, until the server is gone.
+  function dropped() {
+    PX.socketDown('chat');
+    const wait = PX.RETRY_MS[Math.min(LIVE.attempts, PX.RETRY_MS.length - 1)];
+    LIVE.attempts += 1;
+    clearTimeout(LIVE.timer);
+    LIVE.timer = setTimeout(connect, wait);
+    full();
+  }
+
+  function received(data) {
+    let m;
+    try { m = JSON.parse(data); } catch (_) { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.type === 'session') {
+      if (LIVE.fresh) { LIVE.items = []; LIVE.fresh = false; }
+      LIVE.session = {
+        session_id: m.session_id == null ? null : String(m.session_id),
+        mode: String(m.mode || 'default'),
+        turn_running: m.turn_running === true
+      };
+      full();
+    } else if (m.type === 'user_prompt') {
+      LIVE.items.push({ kind: 'user', text: String(m.text == null ? '' : m.text), ts: m.ts, notSent: false });
+      if (LIVE.pending !== null) { LIVE.sent = LIVE.pending; LIVE.pending = null; }
+      full();
+    } else if (m.type === 'text_delta') {
+      const id = String(m.message_id);
+      let reply = LIVE.items.find((i) => i.kind === 'reply' && i.id === id);
+      if (!reply) {
+        reply = { kind: 'reply', id, text: '' };
+        LIVE.items.push(reply);
+        full();
+      } else grow(id);
+      reply.text += String(m.text == null ? '' : m.text);
+    } else if (m.type === 'turn_end') {
+      full();
+    } else if (m.type === 'error') {
+      const code = String(m.code || 'internal');
+      const message = String(m.message || '');
+      if (LIVE.fresh) LIVE.fatal = message;  // before `session`: the server refused the socket
+      else if (LIVE.pending !== null) {
+        // The server refused this page's prompt and keeps nothing of it: its answer shows under the box, and
+        // the text goes back into it.
+        LIVE.notice = message;
+        if (!LIVE.draft) LIVE.draft = LIVE.pending;
+        LIVE.pending = null;
+      } else {
+        const item = { kind: 'error', code, message, restored: false };
+        if (code === 'not_subscription') {
+          const you = lastOf('user');
+          if (you) you.notSent = true;
+          if (you && LIVE.sent !== null && you.text === LIVE.sent && !LIVE.draft) {
+            LIVE.draft = LIVE.sent;
+            item.restored = true;
+          }
+        }
+        LIVE.items.push(item);
+      }
+      full();
+    }
+    // A message the page does not know is ignored.
+  }
+
+  // A change is shown once the messages that came with it are in: a reply that grew is patched in place, and
+  // anything else builds the panel again.
+  function full() { LIVE.full = true; schedule(); }
+  function grow(id) { LIVE.grown.add(id); schedule(); }
+  function schedule() { if (!LIVE.flush) LIVE.flush = setTimeout(flush, 0); }
+  function flush() {
+    LIVE.flush = 0;
+    const whole = LIVE.full;
+    const grown = [...LIVE.grown];
+    LIVE.full = false;
+    LIVE.grown.clear();
+    if (whole || !grown.every(patch)) repaint();
+  }
+  const HOST = '.px-panel-host[data-panel="chat"]';
+  function patch(id) {
+    const reply = LIVE.items.find((i) => i.kind === 'reply' && i.id === id);
+    for (const host of document.querySelectorAll(HOST)) {
+      const el = [...host.querySelectorAll('[data-reply]')].find((e) => e.dataset.reply === id);
+      if (!el || !reply) return false;
+      el.querySelector('.px-chat-reply-body').replaceChildren(replyBody(reply));
+    }
+    return true;
+  }
+  function repaint() {
+    if (!live()) return;
+    // The part built again takes the old box's text (app.js), so the old box holds the text to show.
+    for (const box of document.querySelectorAll(HOST + ' .px-chat-textarea')) box.value = LIVE.draft;
+    const active = document.activeElement;
+    const typing = !!(active && active.matches && active.matches(HOST + ' .px-chat-textarea'));
+    const caret = typing ? [active.selectionStart, active.selectionEnd] : null;
+    PX.state.views.chat = liveView();
+    PX.refresh('chat');
+    // A part built for another view (the turn ended) is a new box: the owner goes on typing in it.
+    const box = typing && document.querySelector(HOST + ' .px-chat-textarea');
+    if (box && document.activeElement !== box) {
+      box.focus({ preventScroll: true });
+      box.setSelectionRange(caret[0], caret[1]);
+    }
+  }
+
+  function send(text) {
+    if (!socketOpen()) return false;
+    LIVE.socket.send(JSON.stringify({ type: 'prompt', text }));
+    return true;
+  }
+  const canSend = () => socketOpen() && !!LIVE.session && !LIVE.session.turn_running && LIVE.pending === null;
+  // Send the prompt box's text as it is written; text of spaces alone is not sent.
+  function submit(box) {
+    const text = box.value;
+    if (!text.trim() || !canSend() || !send(text)) return;
+    LIVE.pending = text;
+    LIVE.draft = '';
+    LIVE.notice = null;
+    box.value = '';
+    full();
+  }
+
+  // Try again: take the chat back from another page, open a refused socket again, or send again the prompt
+  // whose session could not start.
+  function retryChat() {
+    if (!live()) return;
+    if (LIVE.fatal) {
+      LIVE.fatal = null;
+      LIVE.attempts = 0;
+      connect();
+      repaint();
+    } else if (cannotStart()) {
+      const you = lastOf('user');
+      if (you && canSend() && send(you.text)) {
+        LIVE.pending = you.text;
+        full();
+      }
+    }
+  }
+
+  function liveReason() {
+    if (!live()) return null;
+    if (LIVE.fatal) return LIVE.fatal;
+    return cannotStart() ? LIVE.items[LIVE.items.length - 1].message : null;
+  }
+
+  // A reply: its Markdown, with the caret while it is the end of a running turn.
+  function replyBody(reply) {
+    const frag = PX.markdown(reply.text);
+    const streaming = !!(LIVE.session && LIVE.session.turn_running) && LIVE.items[LIVE.items.length - 1] === reply;
+    if (streaming) {
+      const last = frag.lastElementChild;
+      const caret = h('span', { class: 'px-chat-caret px-caret', 'aria-hidden': 'true' });
+      if (last && /^(P|H[1-6])$/.test(last.tagName)) last.appendChild(caret);
+      else frag.appendChild(caret);
+    }
+    return frag;
+  }
+  function liveBlock(it, before) {
+    if (it.kind === 'user') return userBlock({ time: hhmm(it.ts), text: it.text, notSent: it.notSent });
+    if (it.kind === 'reply') {
+      const head = before && before.kind === 'user'
+        ? h('div', { class: 'px-chat-who px-chat-who-claude' }, h('span', { class: 'px-chat-claude' }, 'Claude'), h('span', { class: 'px-faint' }, hhmm(before.ts)))
+        : null;
+      return h('div', { class: 'px-chat-md px-chat-reply', dataset: { reply: it.id } }, head, h('div', { class: 'px-chat-reply-body' }, replyBody(it)));
+    }
+    if (it.code === 'not_subscription') {
+      return h('div', { class: 'px-chat-errbox', role: 'alert' },
+        h('div', { class: 'px-chat-errbox-head' }, icon('hand-palm', { size: 16, color: 'var(--px-danger)' }), h('span', { class: 'px-chat-errbox-title' }, "Praxora didn't send this message")),
+        h('div', { class: 'px-chat-errbox-body' }, it.message),
+        it.restored ? h('div', { class: 'px-chat-errbox-note' }, 'Your message is back in the prompt box.') : null);
+    }
+    return h('div', { class: 'px-chat-errbox', role: 'alert' },
+      h('div', { class: 'px-chat-errbox-head' }, icon('warning-circle', { size: 16, color: 'var(--px-danger)' }), h('span', { class: 'px-chat-errbox-title' }, 'The turn ended on an error from the Claude Code SDK')),
+      h('div', { class: 'px-chat-errbox-msg' }, it.message),
+      h('div', { class: 'px-chat-errbox-note' }, 'The conversation is kept as it was. Send a message to carry on.'));
+  }
+
+  // The toolbar: the session's first message and its time, or a new session. Sessions and New come with the
+  // session list (v0.11).
+  function liveBar(v, compact) {
+    const first = LIVE.items.find((i) => i.kind === 'user');
+    const title = first ? first.text.trim().split('\n')[0] : 'New session';
+    const meta = compact ? '' : (first ? hhmm(first.ts) : 'not started');
+    const later = { 'aria-disabled': 'true', title: 'Sessions come in a later version' };
+    return h('div', { class: 'px-toolbar px-chat-bar' },
+      h('span', { class: 'px-chat-title' }, title),
+      meta ? h('span', { class: 'px-chat-meta' }, meta) : null,
+      h('span', { style: 'flex:1' }),
+      !compact && v === 'running' ? h('span', { class: 'px-chat-status px-chat-status-run', role: 'status' }, icon('circle-notch', { cls: 'px-spin' }), 'Turn running') : null,
+      h('span', { class: 'px-chat-bardiv' }),
+      h('button', Object.assign({ class: 'btn btn-secondary px-chat-barbtn' }, later), icon('clock-counter-clockwise'), 'Sessions'),
+      h('button', Object.assign({ class: 'btn btn-secondary px-chat-barbtn' }, later), icon('plus'), 'New'));
+  }
+
+  // The prompt box (UC-03): Enter adds a line; Send or ⌘↵ sends. While a turn runs the box keeps its text and
+  // Send is unavailable; it is available again when the turn ends. The mode shown is the session's; its menu
+  // comes in v0.7.
+  function liveCompose(v, compact) {
+    const mode = (LIVE.session && LIVE.session.mode) || 'default';
+    const ml = MODE_LABEL[mode] || [mode, 'shield-check'];
+    const ready = canSend();
+    const why = v === 'running' ? 'Available when the turn ends' : !socketOpen() ? 'Available when the connection is back' : null;
+    const box = h('textarea', {
+      class: 'px-chat-textarea', rows: 1, placeholder: 'Message Claude — / runs a command, @ points at a file', 'aria-label': 'Message Claude',
+      on: {
+        input: (e) => {
+          LIVE.draft = e.target.value;
+          if (!LIVE.notice) return;
+          LIVE.notice = null;
+          const note = e.target.closest('.px-chat-compose-in').querySelector('.px-chat-box-err');
+          if (note) note.remove();
+        },
+        keydown: (e) => {
+          if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
+          e.preventDefault();
+          submit(e.target);
+        }
+      }
+    });
+    box.value = LIVE.draft;
+    const foot = h('div', { class: 'px-chat-foot' },
+      h('div', { class: 'px-chat-foot-l' },
+        h('span', { class: 'px-chat-chip px-chat-chip-mode is-static', title: 'Permission mode: ' + ml[0] }, icon(ml[1], { size: 14 }), ml[0], icon('caret-up', { size: 10 })),
+        compact ? null : h('span', { class: 'px-chat-hint' }, '@ file · / command')),
+      h('div', { class: 'px-chat-foot-r' },
+        h('span', { class: 'px-chat-kbd' }, '⌘↵'),
+        h('button', { class: 'btn btn-primary px-chat-send', 'aria-disabled': ready ? null : 'true', title: ready ? null : why, onClick: () => submit(box) },
+          icon('arrow-up'), 'Send')));
+    return h('div', { class: 'px-chat-compose' },
+      h('div', { class: 'px-chat-compose-in' },
+        h('div', { class: 'px-chat-box' }, box, foot),
+        LIVE.notice ? h('div', { class: 'px-chat-box-err', role: 'alert' }, LIVE.notice) : null));
+  }
+
+  function liveRender(ctx) {
+    const compact = !!ctx.compact;
+    const v = liveView();
+    const body = h('div', { class: 'px-chat-body' },
+      v === 'empty'
+        ? emptyState(compact)
+        : h('div', { class: 'px-chat-convo px-scroll' },
+            h('div', { class: 'px-chat-thread', dataset: { live: '' } }, LIVE.items.map((it, i) => liveBlock(it, LIVE.items[i - 1])))));
+    return h('div', { class: ['px-chat', compact && 'is-compact'] },
+      liveBar(v, compact),
+      h('div', { class: 'px-chat-stage' }, body, liveCompose(v, compact)));
+  }
+
   /* ── The panel ─────────────────────────────────────────────────────────────────────────────────── */
 
   function render(view, ctx) {
+    if (live()) return liveRender(ctx);
     const v = view || 'running';
     const compact = !!ctx.compact;
     const busy = ['running', 'permission', 'waiting'].includes(v);
@@ -699,6 +1050,10 @@
       ['commands', '/ command list'], ['attachments', 'Attachments'], ['drop', 'Dropping files'],
       ['loading', 'Loading'], ['error', 'Error']
     ],
-    render
+    render,
+    view: () => (live() ? liveView() : null),
+    open: openChat,
+    reason: liveReason,
+    retry: retryChat
   });
 })();

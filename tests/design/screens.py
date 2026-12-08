@@ -9,8 +9,9 @@ The first handoff's screens show the branch `main`, the second's `trial/v0.18` (
 
 A screen of a panel the server drives names its server state (`state`, from `tests/design/states.py`): the
 project list's screens take everything from the server, and the window's take the open project from it, with
-the query only for the sample state of the panels not yet connected (the chat, the files, the mode, the update
-notice and the connection).
+the query only for the sample state of the panels not yet connected (the files, the mode, the update notice
+and the connection). The chat's new session, Loading and Error come from the server too (v0.6); its other
+screens keep their sample query until the phase that builds what they show.
 """
 
 from __future__ import annotations
@@ -90,9 +91,15 @@ SCREENS: list[Screen] = [
             ("02-chat-09-stopped", "stopped"),
             ("02-chat-10-sdk-error", "sdk-error"),
             ("02-chat-11-api-key-refusal", "refusal"),
-            ("02-chat-12-new-session", "empty"),
-            ("02-chat-13-loading", "loading"),
-            ("02-chat-14-error", "error"),
+        ],
+    ),
+    *_served(
+        FIRST,
+        "screen=chat",
+        [
+            ("02-chat-12-new-session", "chat-empty"),
+            ("02-chat-13-loading", "chat-loading"),
+            ("02-chat-14-error", "chat-error"),
         ],
     ),
     *_panel(

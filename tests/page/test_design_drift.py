@@ -162,6 +162,49 @@ def test_the_window_screens_take_the_project_from_the_server(design_state, page,
         assert (main.get_attribute("data-panel"), main.get_attribute("data-view")) == (panel, view)
 
 
+# ── the chat's screens the server drives (PRAX-023) ──────────────────────────────────────────────────
+
+#: The chat's handoff screens v0.6 builds, and the view each shows.
+CHAT_SERVED = {
+    "02-chat-12-new-session": "empty",
+    "02-chat-13-loading": "loading",
+    "02-chat-14-error": "error",
+}
+
+
+def test_the_chat_screens_take_their_state_from_the_server(design_state, page, live_server):
+    screens = [s for s in SCREENS if s.handoff == FIRST and s.shot.startswith("02-chat-")]
+    assert len(screens) == 14
+    served = {s.shot: s for s in screens if s.state}
+    assert set(served) == set(CHAT_SERVED)
+    sockets: list[str] = []
+    page.on("websocket", lambda ws: sockets.append(ws.url))
+    for shot, screen in served.items():
+        assert screen.state.startswith("chat-"), shot
+        assert "view" not in parse_qs(screen.query), f"{shot}: a sample state from the query"
+        sockets.clear()
+        design_state.load(screen.state, screen.url_query("dark"))
+        assert page.evaluate("() => PX.sampled('chat')") is False, shot
+        host = page.locator('.px-main .px-panel-host[data-panel="chat"]')
+        assert host.get_attribute("data-view") == CHAT_SERVED[shot], shot
+        assert sockets == [f"ws://127.0.0.1:{live_server.port}/ws/chat"], shot
+        # The open project is the server's: the mocks' stoa on main.
+        expect(page.locator(".px-header-name")).to_have_text("stoa")
+        expect(page.locator(".px-header-branch")).to_have_text("main")
+    # A new session works in the project the server has open, in the mocks' projects folder.
+    design_state.load("chat-empty", "screen=chat")
+    expect(page.locator(".px-chat-empty-body")).to_contain_text("working in ~/Projects/stoa on main")
+    # The Error screen's reason is the server's: the session could not start (the fake's `no_cli`).
+    design_state.load("chat-error", "screen=chat")
+    expect(page.locator(".px-error-reason")).to_have_text(
+        "The Agent SDK failed: Claude Code could not start: the claude executable was not found on PATH."
+    )
+    # The other chat screens keep their sample query until the phase that builds what they show.
+    for screen in screens:
+        if screen.shot not in CHAT_SERVED:
+            assert screen.state == "" and "view" in parse_qs(screen.query), screen.shot
+
+
 def test_the_report_renders_the_served_page(design_state, page):
     """The report serves the page as the tests do and puts it in each state with the same code: the page
     shows the same text in each."""
