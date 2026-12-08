@@ -1,3 +1,34 @@
+Version 0.6.0 (2026-12-08)
+---------------------------
+- Phase v0.6 Chat: text only: one Agent SDK session per open project (app/server/chat.py, WS /ws/chat), its
+  options from the contract, the project and user setting sources, the CLI's environment cleared of
+  ANTHROPIC_* and CLAUDE_CODE_USE_*, and every turn refused unless system/init reports apiKeySource "none";
+  the kept messages replayed to a page that connects again; a request body or socket message over 1 MiB is
+  too_large; tested against a fake SDK client and its failure scripts, never a paid call (PRAX-021).
+- Markdown and highlighted code: markdown-it 15.0.3 and highlight.js 11.12.0 vendored with their licences;
+  agent Markdown rendered with raw HTML off, code highlighted into text nodes and class spans in the token
+  colours (PRAX-022).
+- The Chat tab connected: the prompt box, the reply streamed as it is written, the states (new session,
+  loading, error, connection lost), reloading during a reply keeps it going, and the design states of the
+  chat built from the server's state (PRAX-023).
+- Code review fixes: a trust step before a project's own .claude/ settings load (D-067), listing what trusting
+  would load (hooks, MCP servers, permission rules, env keys, commands, skills, agents), tied to the list
+  shown by its digest (stale_settings otherwise), reading frontmatters as YAML the way the CLI does, never
+  following a link or waiting on a pipe, failing closed on anything it cannot read; a turn is refused when a
+  loaded settings file sets an apiKeyHelper or an ANTHROPIC_* or CLAUDE_CODE_USE_* variable, or cannot be read
+  as JSON; the session runs in the default permission mode; a client whose turn ends while it connects is
+  disconnected. LOW findings are deferred to their phases, never fixed (D-068).
+- The owner's trial on a Stoa trial worktree: checks 1-7 confirmed by the owner. The version review of v0
+  was skipped at this phase by the owner (D-069).
+- Delivery tooling: the run monitor shows each review in the run tree with its findings and their progress,
+  each fix's gate runs (finding.validate.end) and the failed tool calls (PostToolUseFailure), the time of each
+  review split into reviewing, each fix and the rest, the reviews in the estimate, and where the tokens went
+  with a token calculator at the API's list price, read from the sessions' Claude Code transcripts.
+- Format change: ~/.praxora/settings.json (trusted_projects, the projects whose own settings the owner
+  trusted).
+- Format change: tracking/runs/<run-id>/events.jsonl (the events step.skipped and finding.validate.end; an
+  earlier release's reducer sets them aside).
+
 Version 0.5.0 (2026-12-08)
 ---------------------------
 - Phase v0.5 Skeleton: the one process, praxora (app/main.py): the server on 127.0.0.1 at a port the system

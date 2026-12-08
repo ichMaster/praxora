@@ -47,10 +47,12 @@ runs in `tracking/runs/`), and the skeleton of v0.5: the one process (`app/main.
 `127.0.0.1` at a free port and the pywebview window on it, with the launch token), the server (`app/server/`:
 the token and `Host`/`Origin` guard, the access table `access.toml`, the settings, the projects folder, the
 clone and the open project) and the page served from it (the project list, Add from GitHub, the project window
-with its docks and the theme; the other screens keep their sample data). The next phase is v0.6 (Chat: text
-only).
+with its docks and the theme), and the chat of v0.6: one Agent SDK session per open project on the
+subscription (`app/server/chat.py`, `WS /ws/chat`, the trust step before a project's own `.claude/` settings
+load), its replies streamed into the Chat tab as Markdown with highlighted code (markdown-it and highlight.js
+vendored); the other screens keep their sample data. The next phase is v0.7 (Chat: tools and permissions).
 
-Latest release: v0.5.0 (phase v0.5 — Skeleton).
+Latest release: v0.6.0 (phase v0.6 — Chat: text only).
 
 ## Layout and commands
 
