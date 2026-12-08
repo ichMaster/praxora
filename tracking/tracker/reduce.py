@@ -342,7 +342,14 @@ class Reducer:
             ended = node is not None and node.ended and kind not in REOPENED
             return f"{kind} {name} has already ended" if ended else ""
         if last == "end":
-            return "" if node is not None and node.open else f"ends {kind} {name}, which is not open"
+            if node is None or not node.open:
+                return f"ends {kind} {name}, which is not open"
+            open_phase = next((child for child in node.children if child.kind == "phase" and child.open),
+                              None)
+            if kind == "version" and open_phase is not None:
+                # an ended version never opens again: ended now, its open phase could never end
+                return f"ends version {name} while phase {open_phase.id} is open"
+            return ""
         if last == "skipped" or event_type == "issue.blocked":
             if node is not None and node.ended:
                 return f"{kind} {name} has already ended"

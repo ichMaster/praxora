@@ -472,7 +472,9 @@ versions or phases: its tree is its steps.
   times its own time per fix, or what is left of that prior before its first fix.
 - **`seq`:** the number of lines read. **`set_aside`:** the lines set aside, which change nothing: they fail
   the schema, or do not fit the run (the scope names a node that is not open, the line ends a node that is
-  not open, follows the run's end or belongs to another run), or could not be applied.
+  not open, ends a version while a phase of it is open, follows the run's end or belongs to another run), or
+  could not be applied. A version ends only after its phases: an ended version never opens again, so a
+  phase still open under it could never end.
 - **`issue.sha`:** the merged commit on the branch (`issue.merged`), or `null`.
 - **`run_id`:** it must match `run-YYYYMMDD-HHMMSS` (`bad_request` otherwise) and name a folder in the runs
   folder (`not_found` otherwise).

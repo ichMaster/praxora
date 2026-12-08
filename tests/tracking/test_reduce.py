@@ -80,6 +80,7 @@ STEP = {**PHASE, "step": "execute-issues"}
 MISFITS = [
     ("issue.end", {**STEP, "issue": "PRAX-090"}, "fail", {"attempts": 1}, "names step execute-issues"),
     ("step.end", STEP, "ok", None, "ends step execute-issues, which is not open"),
+    ("version.end", {"version": "v0"}, "ok", None, "ends version v0 while phase v0.9 is open"),
     ("phase.start", {"version": "v1", "phase": "v0.9"}, None, None, "phase v0.9 is not in version v1"),
     ("step.start", {**STEP, "wave": "1"}, None, None, "a step event names scope.wave"),
     ("run.start", None, None, {"command": "/ship-phase", "plan": [], "baseline": {"tests": 1},
@@ -107,6 +108,22 @@ def test_a_line_that_does_not_fit_the_run_is_set_aside_and_changes_nothing(
     assert {key: after[key] for key in ("tree", "kpi", "header", "status")} == {
         key: before[key] for key in ("tree", "kpi", "header", "status")
     }
+
+
+def test_a_version_ended_before_its_phase_stays_open_so_the_phase_can_still_end(run_log):
+    run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("version.end", {"version": "v0"}, "ok")
+    run_log.emit("run.end", None, "ok", phases_done=1, issues_done=0)
+    run_log.emit("run.resumed", None, gap_s=0)
+    run_log.emit("phase.end", PHASE, "ok", tag="v0.9.0")
+    run_log.emit("version.end", {"version": "v0"}, "ok")
+    run_log.emit("run.end", None, "ok", phases_done=1, issues_done=0)
+    state = reduce(run_log.path.read_text(encoding="utf-8"), golden_now("waves"))
+    assert state["set_aside"] == 1, "only the early version.end"
+    assert find(state, "version", "v0")[0]["status"] == "ok"
+    assert find(state, "phase", "v0.9")[0]["status"] == "ok"
 
 
 def test_a_line_after_the_end_or_of_another_run_is_set_aside(run_log):
