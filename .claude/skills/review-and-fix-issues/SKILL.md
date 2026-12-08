@@ -1,6 +1,6 @@
 ---
 name: review-and-fix-issues
-description: Code-review a phase, the whole version built so far, a component or the current branch, write a criticality-ranked recommendations doc in the implementation folder, fix the findings with regression tests (every HIGH and MEDIUM finding; a LOW finding is never fixed, only ranked and deferred to its home), then record what was done in the SAME doc. ship-phase runs it on every phase (vA.B-code-review.md), and once per version of its plan, in that version's last phase, on the whole version so far (vA.B-version-code-review.md). Never releases. The project's review checklist, paths and commands come from .claude/pipeline/config.yaml and its guide. Use it, rather than a general code-review skill, for requests such as "review phase vA.B", "review the whole version vA", "review the branch", "review and fix", "what is wrong in vA.B".
+description: Code-review a phase, the whole version built so far, a component or the current branch, write a criticality-ranked recommendations doc in the implementation folder, fix the findings with regression tests (the severities the configuration's reviews section lists, by default HIGH and MEDIUM; a LOW finding is never fixed, only ranked and deferred to its home), then record what was done in the SAME doc. ship-phase runs it on a phase (vA.B-code-review.md), and once per version of its plan, in that version's last phase, on the whole version so far (vA.B-version-code-review.md), as that section turns each review on. Never releases. The project's review checklist, paths and commands come from .claude/pipeline/config.yaml and its guide. Use it, rather than a general code-review skill, for requests such as "review phase vA.B", "review the whole version vA", "review the branch", "review and fix", "what is wrong in vA.B".
 ---
 
 # Skill: Review & Fix Issues
@@ -19,12 +19,13 @@ Under `/ship-phase` it runs after the owner has tried the phase build and the te
 the owner's trial → test audit → the phase's review → the version's review, in the last phase of a version in
 the plan → release):
 
-1. **The phase's review** (`vA.B`), in every phase: the code the phase delivered, in
-   `{impl}vA.B-code-review.md`. A finding from the owner's trial, a finding of the phase's test audit (the
-   Audit section of `vA.B-testing.md`, from `phases.testing_from`), or an open bug given to this phase in a
-   bug log, is an input; a bug it fixes is marked with the fix commit.
-2. **The version's review** (`vA --at vA.B`), **once per version of the plan**, in its last phase vA.B, once
-   that phase's review is done: the code of **every phase of the version built so far**, this one included,
+1. **The phase's review** (`vA.B`), in each phase `reviews.phase.run` turns it on for: the code the phase
+   delivered, in `{impl}vA.B-code-review.md`. A finding from the owner's trial, a finding of the phase's test
+   audit (the Audit section of `vA.B-testing.md`, when `reviews.test_audit` runs for the phase), a finding of
+   the plugins' checks (`reviews.plugin_checks`), or an open bug given to this phase in a bug log, is an
+   input; a bug it fixes is marked with the fix commit.
+2. **The version's review** (`vA --at vA.B`), **once per version of the plan**, in its last phase vA.B, when
+   `reviews.version.run` turns it on for that phase, once that phase's review, if it runs, is done: the code of **every phase of the version built so far**, this one included,
    reviewed again as one whole, in `{impl}vA.B-version-code-review.md`. The earlier reviews' open findings are
    its inputs.
 
@@ -35,15 +36,18 @@ cuts a release (that stays with `/release-version`).
 
 | Severity | The phase's review | The version's review |
 |---|---|---|
-| 🔴 HIGH, 🟠 MEDIUM | FIX NOW | FIX NOW |
+| 🔴 HIGH, 🟠 MEDIUM | FIX NOW when `reviews.phase.fix` lists it, else DEFER | FIX NOW when `reviews.version.fix` lists it, else DEFER |
 | 🟡 LOW | DEFER: ranked and recorded, never fixed | DEFER: ranked and recorded, never fixed |
+
+The configuration lists both HIGH and MEDIUM unless the owner has made a review lighter. A severity it does not
+list is ranked, given its home and recorded, like a LOW finding.
 
 A LOW finding is never fixed in a review, however small: it is ranked, given its home and recorded. A
 finding's severity is its **impact on the project**, never the size or the difficulty of its fix (Step 1).
 
-A HIGH or MEDIUM finding that **cannot** be fixed now, because its code belongs to a phase not built yet or its fix
-needs a decision the owner makes, is **held**: `DEFER → <home>`, with an open record of that decision (Step 3).
-A HIGH or MEDIUM finding is never deferred without one.
+A finding of a listed severity that **cannot** be fixed now, because its code belongs to a phase not built yet or
+its fix needs a decision the owner makes, is **held**: `DEFER → <home>`, with an open record of that decision
+(Step 3). A finding of a listed severity is never deferred without one.
 
 ## Configuration
 
@@ -57,6 +61,8 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the roadmap, the architecture, the contracts document | `spec.roadmap`, `spec.architecture`, `spec.contracts` |
 | the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the version file | `release.version_file` |
+| the severities each review fixes | `reviews.phase.fix`, `reviews.version.fix` (a component's or the branch's review: `reviews.phase.fix`) |
+| the phases with a test audit, and with the plugins' checks | `reviews.test_audit.run`, `reviews.plugin_checks.run`: `true` (every phase), `false` (none) or a phase `vA.B` (that phase and every later one) |
 | the decisions | the `decision` skill, over `decisions.log` |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
@@ -95,11 +101,15 @@ A component's or the branch's review follows the phase's column of the fix rule.
 2. **Clean tree:** check `git status` is clean and note the branch.
 3. **Green baseline:** run the gates. If the suite is **red or flaky**, say so. Fix a clear flake first
    (small, its own commit) or raise it and ask. **Never review or fix on top of a red suite.**
-4. **The test audit** (a phase target, from `phases.testing_from`): read the Audit section of
+4. **The test audit** (a phase target, when `reviews.test_audit` runs for the phase): read the Audit section of
    `{impl}vA.B-testing.md`, written by `/test-audit`. Each of its findings becomes a finding of this review,
    with the audit's severity unless the review has a reason to change it. Under `/ship-phase`, a missing audit
-   stops the review: run `/test-audit vA.B` first.
-5. **The earlier reviews** (a version target): read every review document of the version's phases so far,
+   stops the review: run `/test-audit vA.B` first. A phase the audit is off for is reviewed without it; the
+   document's header says so.
+5. **The plugins' checks** (a phase target, when `reviews.plugin_checks` runs for the phase): run the checks
+   the guide's **Review** section names for the phase, and take their findings as inputs. When it is off, the
+   document's header names the checks the guide gives the phase as not run, off in the configuration.
+6. **The earlier reviews** (a version target): read every review document of the version's phases so far,
    `{impl}vA.*-code-review.md` and `{impl}vA.*-version-code-review.md`, this phase's review included. Check each
    finding whose Status is not `✅ FIXED` against the code:
    - **still there:** it is a finding of this review, ranked again, and its row names its first id (`vA.B-N`);
@@ -159,10 +169,11 @@ Include:
 
 Decide **FIX NOW vs DEFER by the fix rule**:
 
-- **FIX NOW:** every HIGH and MEDIUM finding, and nothing else (the guide's **Review** section lists the
-  project's typical ones).
-- **DEFER →:** every LOW finding, and a HIGH or MEDIUM finding that is held (Step 3). Give the home: a later
-  phase, a version, `backlog` (no phase owns it) or `cleanup (/simplify)`. Do **not** pull a LOW forward.
+- **FIX NOW:** every finding of a severity the review's `fix` lists, and nothing else (the guide's **Review**
+  section lists the project's typical ones).
+- **DEFER →:** every LOW finding, every finding of a severity the review's `fix` does not list, and a finding
+  of a listed severity that is held (Step 3). Give the home: a later phase, a version, `backlog` (no phase owns
+  it) or `cleanup (/simplify)`. Do **not** pull a deferred finding forward.
 
 Commit the doc as the plan (`docs: vA.B code review`, or `docs: vA version review at vA.B`) **and push it** if a
 remote exists. The review is worth keeping even if the fix pass is interrupted. Then write the findings'
@@ -185,7 +196,7 @@ For each **FIX NOW** finding, in criticality order:
 
 **A fix that cannot land cleanly now** (its code belongs to a phase not built yet, it touches a contract broadly,
 or it needs a design decision): **stop and re-classify it as DEFER** in the doc, with the reason, and move on.
-Don't half-land it. A HIGH or MEDIUM finding re-classified this way is **held**: open a record of the decision
+Don't half-land it. A finding of a listed severity re-classified this way is **held**: open a record of the decision
 its fix needs (`/decision open`, with the options, a recommendation, `--due` its home when that is a phase, and
 the review document as a `document` link); it goes into the commit of Step 4. Its `finding.classified` is
 written again, now `defer` with its home.
@@ -260,8 +271,8 @@ confirmation.
 
 - **One document per review, updated in place.** Recommendations and results share a single doc; under
   `/ship-phase` the last phase of a version in the plan has two, its own review and its version's.
-- **The fix rule decides FIX NOW.** Every HIGH and MEDIUM finding is fixed in both reviews, unless it is held
-  with an open record; a LOW finding is never fixed, in either review. Never pull deferred work forward
+- **The fix rule decides FIX NOW.** Every finding of a severity the review's `fix` lists is fixed, unless it
+  is held with an open record; a LOW finding is never fixed, in either review. Never pull deferred work forward
   without re-classifying it in the doc.
 - **Every fix ships a regression test**, with what the testing strategy fakes faked. No test calls the network
   or a paid API.

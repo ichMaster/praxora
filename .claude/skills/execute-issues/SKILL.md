@@ -28,6 +28,9 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the specification | the `spec` paths: the roadmap, the architecture, the vision, the contracts document, the access table, the testing strategy, the UX document, the design handoff |
 | the shared files | `shared_files`: two issues that change one never run in the same wave |
 | the fork count | `execute.forks`, unless `--parallel` or `--sequential` |
+| the runs an issue gets | `execute.attempts`: a conflict or a red gate sends an issue back until it has had this many runs |
+| the tests a fork runs | `execute.fork_tests`: `all`, the `gates.tests` command; or `touched`, the tests of the files the issue changed, through `commands.test_one` |
+| when the gates run on the merged result | `execute.merge_gates`: `each`, after every pick; or `batch`, once after the batch's picks |
 | the run monitor's log | `runs.dir`, in the orchestrator's working tree, which a fork's events reach too |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 | the phases tried on a trial branch | `trial.phases` |
@@ -150,8 +153,9 @@ not, stop and report it.
 {only when the issue was sent back: the conflict or the red gate of the earlier attempt}
 
 1. Implement the issue as the execute-issues rules "Implement" say, inside your worktree only.
-2. Validate it as the rules "Validate" say: the gates and the acceptance criteria, in your worktree.
-   Run the read-only checks you can. Do not ask the owner anything: list the Manual (owner) checks.
+2. Validate it as the rules "Validate" say: the gates and the acceptance criteria, in your worktree, the
+   tests as {fork_tests} says. Run the read-only checks you can. Do not ask the owner anything: list the
+   Manual (owner) checks.
 3. If the issue is unclear, do not guess: commit nothing and reply with status `question` and the
    question.
 4. If the gates are green, make ONE commit as the rules "Commit" say: `Closes #N` when the issue has no
@@ -174,9 +178,11 @@ not, stop and report it.
    as you found it.
 ```
 
-In the brief, `{emit}` is the configured command, `{scope}` the issue's scope
-(`version=vA,phase=vA.B,step=execute-issues,wave=k,issue={prefix}-###`) and `{attempt}` its attempt: 1, or 2
-after it was sent back once.
+In the brief, `{fork_tests}` is `all: the whole tests gate` or `touched: the lint gate, and only the tests of
+the files you changed (the test files you added or changed, and those of the modules you changed), run with`
+followed by `commands.test_one`, as `execute.fork_tests` sets; `{emit}` is the configured command, `{scope}` the
+issue's scope (`version=vA,phase=vA.B,step=execute-issues,wave=k,issue={prefix}-###`) and `{attempt}` its run:
+1, then one more each time it is sent back, up to `execute.attempts`.
 
 Forks run in the background. Wait until every fork of the batch has reported; never act on a result that
 has not arrived. While they run, change nothing in this working tree.
@@ -189,10 +195,15 @@ Take the reports in table order. For each fork with status `committed`:
    stays linear, with no merge commits.
 2. **Conflict:** `git cherry-pick --abort`. The issue is **sent back**: it runs again in the next wave as
    a new fork, on top of the merged result, with the conflict named in its brief.
-3. **Gates on the merged result:** run the gates. If they are red, check that `HEAD` is the commit just
-   picked and drop it with `git reset --hard HEAD~1`: the tree was clean before the pick and nothing is
-   pushed yet. Then send the issue back the same way, with a failure record (Step 4).
-4. **Twice:** an issue sent back twice is `failed` (Step 4).
+3. **Gates on the merged result**, as `execute.merge_gates` sets:
+   - `each`: run the gates after this pick. If they are red, check that `HEAD` is the commit just picked and
+     drop it with `git reset --hard HEAD~1`: the tree was clean before the pick and nothing is pushed yet.
+     Then send the issue back the same way, with a failure record (Step 4).
+   - `batch`: pick every committed issue of the batch first (each conflict sent back as in item 2), then run
+     the gates once on the result. Green: every pick of the batch is merged. Red: check that the commits
+     since the batch's base commit (noted in 2a) are only the batch's picks, return to it with `git reset
+     --hard <base>`, and pick the batch again as `each` does, so the red gate names its issue.
+4. **The last run:** an issue sent back when it has had `execute.attempts` runs is `failed` (Step 4).
 5. **Clean up:** once its commit is on the branch, or once it is sent back, remove the fork's worktree and
    branch (`git worktree remove <path>`, `git branch -D <branch>`). Only a failed fork's worktree is kept
    (Step 4).
@@ -279,7 +290,7 @@ contracts document (`spec.contracts`, §The event log) gives the catalogue. Each
 | the commit | `issue.commit` | the fork | `ok`; `sha`, `files` |
 | the pick is on the branch with green gates (2b) | `issue.merged` | this session | `ok`; `sha` on the branch |
 | a conflict, or a red gate after the pick (2b) | `issue.sent_back`, then `issue.end` | this session | `fail`; `reason` (`conflict` or `red_gate`), `attempt`; then `attempts` |
-| a fork failed, or an issue sent back twice | `issue.failed`, then `issue.end` | this session | `fail`; `attempt`, `reason`; then `attempts` |
+| a fork failed, or an issue sent back after its last run (`execute.attempts`) | `issue.failed`, then `issue.end` | this session | `fail`; `attempt`, `reason`; then `attempts` |
 | a fork asked a question | `issue.question`, then `issue.end` | this session | `held`; `question`; then `skip`, `attempts` |
 | a dependency failed | `issue.blocked` | this session | `skip`; `blocked_by` |
 | the issue is closed on GitHub (2c, Step 3) | `issue.closed` | this session | `ok`; `gh_number` |
@@ -299,7 +310,10 @@ contracts document (`spec.contracts`, §The event log) gives the catalogue. Each
 
 #### Validate
 
-1. **Gates:** every command in `gates` must be green.
+1. **Gates:** every command in `gates` must be green. A fork with `execute.fork_tests` `touched` runs the
+   lint gate and only the tests of the files it changed; the whole suite then runs on the merged result
+   (2b). This session, running an issue itself (`--sequential`, `--issue`), always runs every gate: no
+   merged result follows to run the rest.
 2. **Tests:** every code issue adds or extends tests, as the guide's **Tests** section says: what the testing
    strategy fakes is faked, and no test touches the network or a paid API. Tests must pass when several
    worktrees run them at once: temporary folders only, port 0, nothing written to the owner's home or the
@@ -458,7 +472,8 @@ Commit the report (`docs: vA.B execution report`, with the trailer) and push.
 - **A fork carries the full context and works only in its worktree.** It never pushes, never runs `gh`,
   never asks the owner and never starts agents. This session alone merges, pushes, and talks to GitHub
   and the owner.
-- **Merge one issue at a time**, by cherry-pick, and run the gates on the merged result after each.
+- **Merge one issue at a time**, by cherry-pick, and run the gates on the merged result after each, or once
+  after the batch's picks with `execute.merge_gates` `batch`.
 - **One issue = one commit.** Never mix work across ids; no merge commits. A fix from the owner's trial is
   its own `fix(…)` commit.
 - **At most N forks at once** (`--parallel N`, `execute.forks` by default).

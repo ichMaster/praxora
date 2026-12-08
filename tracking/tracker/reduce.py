@@ -865,6 +865,14 @@ class Reducer:
                 return estimated
         return REVIEW_PRIOR_S
 
+    def _review_off(self, phase: str, step: str) -> bool:
+        """Whether the estimate gives the phase's review `0`: the pipeline configuration turns it off."""
+        for entry in (self.estimate or {}).get("phases") or []:
+            if isinstance(entry, dict) and str(entry.get("id")) == phase and REVIEW_ESTIMATE[step] in entry:
+                value = entry[REVIEW_ESTIMATE[step]]
+                return isinstance(value, (int, float)) and not isinstance(value, bool) and value == 0
+        return False
+
     def _review_left(self, phase: str, step: str, end: datetime) -> float:
         """The time a review still needs: none once it has ended; while it runs, its open fixes at its own
         time per fix, or what is left of its prior before its first fix; its prior before it starts."""
@@ -872,6 +880,8 @@ class Reducer:
         path = (("version", found.group(1)), ("phase", phase), ("step", step)) if found else None
         node = self.nodes.get(path) if path else None
         if node is not None and node.ended:
+            return 0.0
+        if node is None and self._review_off(phase, step):
             return 0.0
         prior = self._review_prior(phase, step, end)
         if node is None or not node.open:

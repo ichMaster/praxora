@@ -1,8 +1,9 @@
 # The delivery pipeline's configuration (specification/CONTRACTS.md §Pipeline configuration).
 #
 # Every project-specific name, branch, path, command and phase number the skills in .claude/skills/ use
-# is here; the skills name none of them. The project's own rules for the skills (how to implement each
-# component, what the review looks for, the security invariants) are prose, in the guide this file names.
+# is here, with the settings that trade a run's time against its thoroughness (`reviews`, `execute`); the
+# skills name none of them. The project's own rules for the skills (how to implement each component, what
+# the review looks for, the security invariants) are prose, in the guide this file names.
 # Paths are relative to the repository root; {placeholders} are filled in by the skills.
 
 project:
@@ -59,11 +60,40 @@ commands:
   test_one: "uv run pytest {test}"     # some tests only: {test} is one or more test ids
   tests_report: uv run pytest -rsx     # the test run that lists the skipped and expected-failure tests
 
-phases:
-  testing_from: v0.3    # the first phase with a test plan and a test audit
+# Run time against what reaches a release. The values below are the thorough ones: a lighter value shortens
+# a ship-phase run and lets more defects through to the owner's trial and the release; a check turned on
+# again makes the run longer and catches more. ship-phase shows at the plan's confirmation what each phase
+# runs (D-070).
+#
+# The checks a phase runs besides being built and tried by the owner. `run` is true (every phase), false
+# (no phase) or a phase vA.B (that phase and every later one, so a check can be off now and on from a later
+# version). A check that is off for a phase is a `step.skipped` of its step in the run's log, naming the key.
+reviews:
+  test_plan:              # step 0b, test-plan: each DoD item mapped to a test or an owner check before the
+    run: v0.3             # issues; off, generate-issues takes each issue's tests from the DoD directly
+  test_audit:             # step 4b, test-audit: the phase's tests against the testing strategy and the
+    run: v0.3             # plan; its findings are inputs of the phase's review
+    parallel_suite: true  # its check 8: the whole suite twice at once in two worktrees, two full runs
+  plugin_checks:          # the plugins' checks before a phase's review, in the phases the guide's §Review
+    run: true             # names (the Agent SDK verifier, the security scan)
+  phase:                  # step 5, review-and-fix-issues vA.B: the phase's code review and its fixes
+    run: true
+    fix: [HIGH, MEDIUM]   # the severities it fixes; the others go to their homes. LOW never (D-068)
+  version:                # step 5b, review-and-fix-issues vA: every phase of the version so far reviewed
+    run: true             # again as one whole, in the last phase of the version in the plan
+    fix: [HIGH, MEDIUM]
 
-execute:
-  forks: 3              # at most this many forks at once, unless --parallel or --sequential
+execute:                  # how execute-issues runs a phase's issues
+  forks: 3                # at most this many forks at once, unless --parallel or --sequential: more is a
+                          # shorter wave, and more issues sent back on a merge conflict
+  attempts: 2             # the runs an issue gets: a conflict or a red gate after its pick sends it back
+                          # until it has had this many, then it fails
+  fork_tests: all         # the tests a fork runs before its commit: all (the whole suite), or touched (the
+                          # tests of the files it changed, through commands.test_one; the merged result
+                          # still runs the whole suite)
+  merge_gates: each       # each: the gates on the merged result after every pick, so a red gate names its
+                          # issue; batch: once after all the picks of a batch, and on red the batch is
+                          # picked again one at a time with the gates after each
 
 release:
   version_file: VERSION

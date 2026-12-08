@@ -24,7 +24,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the bug logs | every `vA.B-bugs.md` in the folder `spec.implementation` |
 | the frozen folders | `spec.frozen`: never read as a source of truth |
 | the real code | `sources` |
-| the first phase with a test plan | `phases.testing_from` |
+| the phases with a test plan | `reviews.test_plan.run`: `true` (every phase), `false` (none) or a phase `vA.B` (that phase and every later one) |
 | the decisions | the `decision` skill, over `decisions.log` |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
@@ -61,8 +61,10 @@ regeneration runs**. Never reset them.
 3. Read the architecture for the mechanisms and **Contracts** the phase touches, and the vision for the
    principles and **non-goals**. Read the contracts document for the shapes the phase touches, and the access
    table. For any user-interface work, read the UX document and the design handoff. For the tests, read the
-   testing strategy and the **Test plan** section of `{impl}vA.B-testing.md`, written by `/test-plan` (from
-   `phases.testing_from`). If the plan is missing for such a phase, stop and ask for `/test-plan vA.B` first.
+   testing strategy and the **Test plan** section of `{impl}vA.B-testing.md`, written by `/test-plan` (for the
+   phases `reviews.test_plan.run` turns it on for). If the plan is missing for such a phase, stop and ask for
+   `/test-plan vA.B` first. A phase it is off for has no plan: each issue's tests come from the roadmap §vA.B's
+   DoD and Tests line directly.
    The scope fence is the phase itself, the version's out-of-scope list and the non-goals: never pull a later
    phase's work in early, and never add what no phase asks for.
 4. Read `CLAUDE.md` for the rules that are easy to break, and the guide's **Decompose** and **Tests**
@@ -129,7 +131,7 @@ pad. Each issue is a coherent, independently verifiable slice:
 - **Tests in every code issue.** Keep decision logic pure so it can be unit-tested with plain data (the guide
   lists the project's). What the testing strategy fakes is faked, and no test touches the network or a paid
   API.
-- **Tests from the plan** (from `phases.testing_from`). Each row of the Test plan goes to exactly one issue: the
+- **Tests from the plan** (when the phase has one). Each row of the Test plan goes to exactly one issue: the
   issue that builds what the row tests.
   - The issue's **Tests:** criterion names the rows by number, with their files and names, and its **Files**
     line includes the test files.

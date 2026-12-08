@@ -530,6 +530,25 @@ def test_without_an_estimate_of_its_own_a_review_takes_an_hour(run_log):
     assert state_of(run_log)["header"]["eta"]["reviews_s"] == 2 * int(reducer.REVIEW_PRIOR_S)
 
 
+def test_a_review_the_configuration_turns_off_is_not_waited_for(run_log):
+    """The estimate gives a review the pipeline configuration's `reviews` turns off `0`: it adds no time, even
+    after another review of its kind has ended; a review that starts anyway is counted again."""
+    review_log(run_log, review_s=1800, version_review_s=0)
+    assert state_of(run_log)["header"]["eta"]["reviews_s"] == 1800, "only the phase's review"
+    review = {**PHASE, "step": "review-and-fix-issues"}
+    run_log.emit("step.start", review)
+    run_log.emit("step.end", review, "ok")
+    assert state_of(run_log)["header"]["eta"]["reviews_s"] == 0, "the version's review is off"
+    version = {**PHASE, "step": "review-version"}
+    run_log.emit("step.start", version)
+    assert state_of(run_log)["header"]["eta"]["reviews_s"] > 0, "started anyway: counted"
+
+
+def test_a_review_with_no_number_in_the_estimate_still_takes_an_hour(run_log):
+    review_log(run_log, review_s=None, version_review_s=False)
+    assert state_of(run_log)["header"]["eta"]["reviews_s"] == 2 * int(reducer.REVIEW_PRIOR_S)
+
+
 def test_a_fix_gate_runs_are_counted_red_or_green(run_log):
     review_log(run_log)
     review = {**PHASE, "step": "review-and-fix-issues"}

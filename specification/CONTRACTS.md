@@ -467,8 +467,9 @@ versions or phases: its tree is its steps.
   reviews' seconds apart, the estimate's before any is done), plus the reviews left (`reviews_s`), widened by
   half over the square root of the issues done plus one; `{0, 0, 0}` once the run has ended. The reviews left
   are each planned phase's review and, in the last phase of each version in the plan, the version's review,
-  until it ends or is skipped: before it starts, the mean of the run's reviews of its kind that ended, else
-  the estimate's `review_s` or `version_review_s`, else an hour; while it runs, its open fix-now findings
+  until it ends or is skipped, and none that the estimate gives `0` before it starts (the configuration turns
+  it off for the phase): before it starts, the mean of the run's reviews of its kind that ended, else the
+  estimate's `review_s` or `version_review_s`, else an hour; while it runs, its open fix-now findings
   times its own time per fix, or what is left of that prior before its first fix.
 - **`seq`:** the number of lines read. **`set_aside`:** the lines set aside, which change nothing: they fail
   the schema, or do not fit the run (the scope names a node that is not open, the line ends a node that is
@@ -933,7 +934,7 @@ again, and such a start is set aside.
 |---|---|---|
 | `run.start` | — | `command`, `plan` (ordered phase ids), `baseline` `{tests}`, `git` `{branch, head_sha, remote}`, `resumes?` |
 | `run.resumed` | — | `gap_s` |
-| `run.estimate` | — | `source`, `phases` `[{id, issues_low, issues_high, duration_s, review_s?, version_review_s?}]`, `total`; `duration_s` without the reviews, `review_s` the phase's review and its fixes, `version_review_s` the version's review, on the last phase of a version in the plan |
+| `run.estimate` | — | `source`, `phases` `[{id, issues_low, issues_high, duration_s, review_s?, version_review_s?}]`, `total`; `duration_s` without the reviews, `review_s` the phase's review and its fixes, `version_review_s` the version's review, on the last phase of a version in the plan; `0` for a review the pipeline configuration's `reviews` turns off for the phase |
 | `run.end` | ok / fail | `phases_done`, `issues_done` |
 | `run.aborted` | fail | `reason` |
 | `version.start`, `version.end` | — / ok | — |
@@ -942,7 +943,7 @@ again, and such a start is set aside.
 | `phase.decomposed` | ok | `issues` `[{id, size, wave}]` |
 | `step.start`, `step.end` | — / ok, fail | — |
 | `step.held` | held | `reason`; the step waits for the owner, and its next event resumes it |
-| `step.skipped` | skip | `reason`; the owner skipped the step (a decision, which the reason names) |
+| `step.skipped` | skip | `reason`; the owner skipped the step (a decision, which the reason names), or the pipeline configuration's `reviews` turns its check off for the phase (the key, which the reason names) |
 | `gate.blocked` | fail | `gate`, `reason` |
 | `issue.uploaded` | ok | `issue`, `gh_number`, `url` |
 | `wave.start`, `wave.end` | — / ok | `issues` on the start; `merged`, `sent_back` on the end |
@@ -1078,8 +1079,11 @@ placeholder the skill fills in.
 | `gates` | A map from each gate's name to its command; all must be green to commit. |
 | `commands.test_one` | Runs some tests only: `{test}` is one or more test ids. |
 | `commands.tests_report` | The test run that lists the skipped and expected-failure tests. |
-| `phases.testing_from` | The first phase with a test plan and a test audit. |
+| `reviews` | (D-070) The checks `ship-phase` runs on a phase besides building it, the owner's trial and the release, each with `run`: `true` (every phase), `false` (no phase) or a phase `vA.B` (that phase and every later one, in roadmap order). `test_plan` (step 0b, `test-plan`; a phase without it has its issues' tests from the DoD), `test_audit` (step 4b, `test-audit`; its `parallel_suite`, `true` or `false`, is its run of the whole suite twice at once in two worktrees), `plugin_checks` (the plugins' checks the guide's §Review names before a phase's review), `phase` (step 5, `review-and-fix-issues vA.B`) and `version` (step 5b, `review-and-fix-issues vA`, in the last phase of the version in the plan, which its `run` is compared with). `phase.fix` and `version.fix` list the severities each review fixes, out of `HIGH` and `MEDIUM`, at least one; a LOW finding is never fixed (D-068). A check that is off for a phase is a `step.skipped` naming the key. |
 | `execute.forks` | At most this many forks at once. |
+| `execute.attempts` | The runs an issue gets, at least 1: a conflict or a red gate after its pick sends it back until it has had this many, then it fails. |
+| `execute.fork_tests` | The tests a fork runs before its commit: `all` (the `gates.tests` command) or `touched` (the tests of the files it changed, through `commands.test_one`). An issue `execute-issues` runs itself always runs every gate. |
+| `execute.merge_gates` | When the gates run on the merged result: `each` (after every pick) or `batch` (once after the batch's picks; on red, the batch is picked again as `each`). |
 | `release.version_file`, `.notes_file` | The version file and the release notes `release-version` writes. |
 | `release.manifest`, `.lock` | The build file whose project version is bumped, and the command run after it. |
 | `release.installed` | The owner's installed release: its `name`, the first release that becomes it (`from`), and the `install` command with `{version}`. |

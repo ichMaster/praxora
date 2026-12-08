@@ -33,13 +33,32 @@ KEYS = {
     },
     "gates": {"lint", "tests"},
     "commands": {"test_one", "tests_report"},
-    "phases": {"testing_from"},
-    "execute": {"forks"},
+    "reviews": {"test_plan", "test_audit", "plugin_checks", "phase", "version"},
+    "execute": {"forks", "attempts", "fork_tests", "merge_gates"},
     "release": {"version_file", "notes_file", "manifest", "lock", "installed"},
     "trial": {"project", "base_branch", "branch", "worktree", "projects_dir", "phases", "start"},
     "runs": {"dir", "emit", "run", "reconcile"},
     "decisions": {"log", "document", "command"},
 }
+
+# Each setting that trades a run's time against its thoroughness, and the skills that read it by its key.
+SETTING_READERS = {
+    "reviews.test_plan": {"ship-phase", "test-plan", "generate-issues", "test-audit"},
+    "reviews.test_audit": {"ship-phase", "test-audit", "review-and-fix-issues"},
+    "reviews.test_audit.parallel_suite": {"test-audit"},
+    "reviews.plugin_checks": {"ship-phase", "review-and-fix-issues"},
+    "reviews.phase": {"ship-phase", "review-and-fix-issues"},
+    "reviews.phase.fix": {"ship-phase", "review-and-fix-issues"},
+    "reviews.version": {"ship-phase", "review-and-fix-issues"},
+    "reviews.version.fix": {"ship-phase", "review-and-fix-issues"},
+    "execute.forks": {"ship-phase", "execute-issues"},
+    "execute.attempts": {"execute-issues"},
+    "execute.fork_tests": {"execute-issues"},
+    "execute.merge_gates": {"execute-issues"},
+}
+
+#: A check's `run`: every phase, none, or a phase and every later one.
+RUN = re.compile(r"v\d+\.\d+")
 
 # The steps that may use a skill of a plugin outside the repository (`optional_skills`, optional), and the
 # skills that read each one.
@@ -76,7 +95,20 @@ def test_the_values_have_their_shapes():
     assert re.fullmatch(r"[A-Z][A-Z0-9]*", config["issues"]["prefix"])
     assert "ops" in config["issues"]["areas"], "the owner's steps need the ops area"
     assert isinstance(config["execute"]["forks"], int) and config["execute"]["forks"] >= 1
-    assert re.fullmatch(r"v\d+\.\d+", config["phases"]["testing_from"])
+    execute = config["execute"]
+    assert isinstance(execute["attempts"], int) and not isinstance(execute["attempts"], bool)
+    assert execute["attempts"] >= 1
+    assert execute["fork_tests"] in ("all", "touched") and execute["merge_gates"] in ("each", "batch")
+    for check, setting in config["reviews"].items():
+        run = setting["run"]
+        shaped = isinstance(run, bool) or (isinstance(run, str) and RUN.fullmatch(run))
+        assert shaped, f"{check}.run is {run!r}"
+    for review in ("phase", "version"):
+        fix = config["reviews"][review]["fix"]
+        assert isinstance(fix, list) and fix and set(fix) <= {"HIGH", "MEDIUM"}, (
+            f"{review}.fix is {fix!r}: LOW is never fixed (D-068)")
+        assert len(fix) == len(set(fix)), fix
+    assert isinstance(config["reviews"]["test_audit"]["parallel_suite"], bool)
     item = r"v\d+\.\d+(-v\d+\.\d+)?"
     assert re.fullmatch(rf"{item}(, {item})*", config["trial"]["phases"])
     assert "{test}" in config["commands"]["test_one"]
@@ -277,6 +309,17 @@ def test_each_optional_step_is_read_by_its_skills(step: str):
     for name in OPTIONAL_READERS[step]:
         text = (ROOT / ".claude" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         assert f"optional_skills.{step}" in text, f"{name} does not read optional_skills.{step}"
+
+
+@pytest.mark.parametrize("key", sorted(SETTING_READERS))
+def test_each_setting_is_read_by_its_skills(key: str):
+    section, *path = key.split(".")
+    value = load()[section]
+    for part in path:
+        value = value[part]
+    for name in SETTING_READERS[key]:
+        text = (ROOT / ".claude" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+        assert re.search(rf"`{re.escape(key)}(?:[.`])", text), f"{name} does not read {key}"
 
 
 def test_the_pattern_finds_a_value_and_skips_a_longer_word():
