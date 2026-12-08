@@ -743,7 +743,7 @@ in [CONTRACTS.md](CONTRACTS.md):
   Pinned by a test that calls each route and socket without it, with it in a query string, and from another
   host and origin.
 - **`~/.praxora/config.toml`** (v0.5): `projects_dir`, the projects folder; `~/praxora-projects` when the file
-  or the key is missing. From v6.1, `[environments.stable]` and `[environments.dev]` with their box and port
+  or the key is missing, the file does not parse or the value is not a path. From v6.1, `[environments.stable]` and `[environments.dev]` with their box and port
   ([DEPLOYMENT.md](DEPLOYMENT.md)).
 - **`~/.praxora/settings.json`** (v0.5): Praxora's own settings, written only by `PUT /api/settings`: the
   theme, `system`, `light` or `dark`.

@@ -66,3 +66,81 @@ def test_errors_have_the_error_body(server, monkeypatch):
         response = client.get("/api/settings")
     assert_error(response, "internal")
     assert "a bug" not in response.text
+
+
+# ── The projects routes (PRAX-018) ───────────────────────────────────────────────────────────────────
+
+PROJECT_KEYS = {"name", "root", "branch", "head", "environment"}
+
+
+def assert_project(body: dict, name: str, root: Path) -> None:
+    """The `GET /api/project` object: exactly its keys, each of its type."""
+    assert set(body) == PROJECT_KEYS
+    assert body["name"] == name
+    assert body["root"] == str(root) and Path(body["root"]).is_absolute()
+    assert body["branch"] is None or isinstance(body["branch"], str)
+    assert body["head"] is None or re.fullmatch(r"[0-9a-f]{40}", body["head"])
+    assert body["environment"] is None
+
+
+def test_get_projects_matches_its_contract(server, projects_dir):
+    missing = server.client.get("/api/projects")
+    assert missing.status_code == 200
+    assert missing.json() == {
+        "projects_dir": str(server.projects_dir),
+        "exists": False,
+        "environment": None,
+        "open": None,
+        "projects": [],
+    }
+    root = projects_dir(repos=("stoa", "lumi"), detached=("lumi",))
+    shown = server.client.get("/api/projects").json()
+    assert set(shown) == {"projects_dir", "exists", "environment", "open", "projects"}
+    assert shown["projects_dir"] == str(root) and Path(shown["projects_dir"]).is_absolute()
+    assert shown["exists"] is True
+    assert shown["environment"] is None
+    assert shown["open"] is None
+    assert shown["projects"] == [{"name": "lumi", "branch": None}, {"name": "stoa", "branch": "main"}]
+    server.open("stoa")
+    assert server.client.get("/api/projects").json()["open"] == "stoa"
+
+
+def test_clone_matches_its_contract(server, projects_dir, github_remote):
+    projects_dir()
+    clone = "/api/projects/clone"
+    created = server.client.post(clone, json={"url": github_remote.https})
+    assert created.status_code == 201
+    assert created.json() == {"name": "sample", "branch": "main"}
+    assert_error(server.client.post(clone, json={"url": github_remote.https}), "exists")
+    assert_error(server.client.post(clone, json={"url": "https://gitlab.com/a/b"}), "bad_request")
+    assert_error(server.client.post(clone, json={"url": "-u"}), "bad_request")
+    assert_error(server.client.post(clone, json={}), "bad_request")
+    assert_error(server.client.post(clone, content=b"not json"), "bad_request")
+    failed = server.client.post(clone, json={"url": github_remote.missing})
+    assert_error(failed, "git_failed")
+    assert "no-such-repository" in failed.json()["error"]["message"]
+
+
+def test_open_matches_its_contract(server, projects_dir):
+    root = projects_dir(repos=("stoa", "kiln"))
+    assert_error(server.open("lumi"), "not_found")
+    assert_error(server.client.post("/api/projects/open", json={}), "bad_request")
+    not_a_flag = {"name": "stoa", "confirm": "yes"}
+    assert_error(server.client.post("/api/projects/open", json=not_a_flag), "bad_request")
+    opened = server.open("stoa")
+    assert opened.status_code == 200
+    assert_project(opened.json(), "stoa", root / "stoa")
+    assert opened.json() == server.client.get("/api/project").json()
+    assert_error(server.open("kiln"), "project_open")
+    assert_error(server.open("kiln", confirm=True), "project_open")
+
+
+def test_get_project_matches_its_contract(server, projects_dir):
+    root = projects_dir(repos=("stoa",))
+    assert_error(server.client.get("/api/project"), "no_project")
+    server.open("stoa")
+    shown = server.client.get("/api/project")
+    assert shown.status_code == 200
+    assert_project(shown.json(), "stoa", root / "stoa")
+    assert shown.json()["branch"] == "main"
+    assert shown.json()["head"] is not None

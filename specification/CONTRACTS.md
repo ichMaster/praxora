@@ -79,6 +79,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
 - A project is a subfolder that is a git repository or a linked worktree of one (a `.git` folder or a
   `.git` file).
 - `exists` is `false` when the folder is missing; `projects` is then empty.
+- `projects` is sorted by name.
 - `branch` is `null` on a detached HEAD.
 - `environment` is `"stable"` or `"dev"` from v6.1, `null` before.
 - `open` is the open project's name, or `null`.
@@ -91,10 +92,11 @@ works too. The folder takes the repository's name.
 Response `201`: `{"name": "repo", "branch": "main"}`.
 
 Errors:
-- `bad_request`: not a GitHub URL, or a URL that starts with `-`;
+- `bad_request`: not a GitHub URL, or a URL that starts with `-`, or a body with no `url` string;
 - `exists`: the folder is already there;
 - a missing projects folder is created first, and is not an error;
-- `git_failed`: the clone itself failed.
+- `git_failed`: the clone itself failed; the message holds git's own output, and the clone leaves no
+  folder behind.
 
 ### `POST /api/projects/open` (v0.5; v6.1)
 
@@ -106,6 +108,11 @@ Request: `{"name": "stoa", "confirm": false}`.
   The open project's chat session and terminals end.
 
 Response: the `GET /api/project` object.
+
+Errors:
+- `bad_request`: a body with no `name` string, a name that is no folder name (empty, `.`, `..`, or one
+  holding `/`, `\` or NUL), or a `confirm` that is not a boolean;
+- `not_found`: no project of that name in the projects folder.
 
 ### `GET /api/project` (v0.5)
 
@@ -617,8 +624,9 @@ output. A socket for an unknown id gets `error` with `not_found` and is closed (
 ### `~/.praxora/config.toml` (v0.5; v6.1)
 
 Written by the owner; Praxora reads it and never writes it. `~` is expanded to the home of the user Praxora
-runs as; in a container (v6.1) that home has the same path as the box user's. A missing file or key takes
-the default.
+runs as; in a container (v6.1) that home has the same path as the box user's. A missing file or key, a
+file that does not parse and a value of the wrong type take the default; a relative `projects_dir` is
+taken from the home.
 
 From v6.1 the file exists on both sides: on the box, where the servers and `praxora-deploy` read it, and on
 the Mac, where the applications read `port` and `host`. A server learns its own environment from

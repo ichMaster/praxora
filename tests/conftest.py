@@ -6,7 +6,12 @@
   (`PRAXORA_RUNS_DIR`) is a temporary folder, so no test, and no hook a test runs, writes `tracking/runs/`.
 - `git`: runs git with an argument list, a fixed identity and no global or system configuration.
 - `git_repo`: a temporary repository with a commit on `main`, a second branch and an annotated tag.
-- `projects_dir`: a factory for a temporary projects folder holding the repositories a test asks for.
+- `projects_dir`: a factory for a temporary projects folder holding the repositories, linked worktrees and
+  plain folders a test asks for.
+- `github_remote` (v0.5): a local bare repository standing in for GitHub, with git's global configuration
+  mapping `https://github.com/` and `git@github.com:` to its folder, so no clone reaches the network.
+- `hostile_repo` (v0.5): a repository in the projects folder whose names, content and history hold the
+  hostile strings of `tests/hostile.py`.
 - `runs_dir` (v0.4): the run monitor's temporary runs folder, which `isolated_home` set for the test.
 - `run_log` (v0.4): a run in that folder (`tests.tracking.conftest.RunLog`), for the tracking and the page
   tests.
@@ -145,13 +150,21 @@ def git_repo(tmp_path: Path) -> GitRepo:
 
 @pytest.fixture
 def projects_dir(tmp_path: Path) -> Callable[..., Path]:
-    """`projects_dir(repos=("stoa",), plain=())`: a temporary projects folder.
+    """`projects_dir(repos=("stoa",), plain=(), worktrees={}, detached=())`: a temporary projects folder,
+    `tmp_path / "projects"`, the one the `server` and `live_server` fixtures serve.
 
-    Each name in `repos` becomes a git repository with one commit; each name in `plain` a folder that is
-    not a repository. Returns the folder's path.
+    Each name in `repos` becomes a git repository with one commit on `main`; each name in `plain` a folder
+    that is not a repository; each `name: repository` of `worktrees` a linked worktree of that repository in
+    the folder, on a new branch named `name`; each name in `detached` (a repository or a worktree) is left on
+    a detached HEAD. Returns the folder's path.
     """
 
-    def make(repos: Iterable[str] = ("stoa",), plain: Iterable[str] = ()) -> Path:
+    def make(
+        repos: Iterable[str] = ("stoa",),
+        plain: Iterable[str] = (),
+        worktrees: dict[str, str] | None = None,
+        detached: Iterable[str] = (),
+    ) -> Path:
         root = tmp_path / "projects"
         root.mkdir(exist_ok=True)
         for name in repos:
@@ -159,9 +172,99 @@ def projects_dir(tmp_path: Path) -> Callable[..., Path]:
         for name in plain:
             (root / name).mkdir()
             (root / name / "notes.txt").write_text("not a repository\n")
+        for name, repository in (worktrees or {}).items():
+            run_git(root / repository, "worktree", "add", "--quiet", "-b", name, str(root / name))
+        for name in detached:
+            run_git(root / name, "switch", "--quiet", "--detach")
         return root
 
     return make
+
+
+@dataclass(frozen=True)
+class GitHubRemote:
+    """GitHub, as a local folder: `base` stands in for `https://github.com/` and `git@github.com:`, each
+    repository a bare one at `base/<owner>/<name>.git`. `https` and `ssh` are the GitHub URLs of `path`, the
+    first repository; `missing` names one that does not exist, so its clone fails (`git_failed`)."""
+
+    base: Path
+    owner: str
+    name: str
+    path: Path
+    https: str
+    ssh: str
+    missing: str
+
+    def add(self, name: str, *, owner: str | None = None, files: dict[str, str] | None = None) -> str:
+        """Another repository on this GitHub, with one commit on `main`; returns its HTTPS URL."""
+        owner = owner or self.owner
+        work = self.base.parent / "github-work" / owner / name
+        make_repo(work, files=files or {"README.md": f"# {name}\n"})
+        bare = self.base / owner / f"{name}.git"
+        bare.parent.mkdir(parents=True, exist_ok=True)
+        run_git(work.parent, "clone", "--quiet", "--bare", str(work), str(bare))
+        return f"https://github.com/{owner}/{name}.git"
+
+
+@pytest.fixture
+def github_remote(tmp_path: Path, isolated_home: Path) -> GitHubRemote:
+    """A local bare repository for `https://github.com/praxora-tests/sample.git`: git's global configuration
+    (the isolated one, `GIT_CONFIG_GLOBAL`) rewrites `https://github.com/` and `git@github.com:` to a
+    temporary folder with `url.<folder>/.insteadOf`, so every GitHub URL a test or the server clones resolves
+    there, and a repository not added there fails without a request leaving the machine."""
+    base = tmp_path / "github"
+    base.mkdir()
+    global_config = Path(os.environ["GIT_CONFIG_GLOBAL"])
+    assert global_config.is_relative_to(isolated_home), "the mapping must go into the test's own home"
+    run_git(tmp_path, "config", "--global", "--add", f"url.{base}/.insteadOf", "https://github.com/")
+    run_git(tmp_path, "config", "--global", "--add", f"url.{base}/.insteadOf", "git@github.com:")
+    owner, name = "praxora-tests", "sample"
+    remote = GitHubRemote(
+        base=base,
+        owner=owner,
+        name=name,
+        path=base / owner / f"{name}.git",
+        https=f"https://github.com/{owner}/{name}.git",
+        ssh=f"git@github.com:{owner}/{name}.git",
+        missing=f"https://github.com/{owner}/no-such-repository.git",
+    )
+    remote.add(name, files={"README.md": "# sample\n", "src/app.py": "print('sample')\n"})
+    return remote
+
+
+@dataclass(frozen=True)
+class HostileRepo:
+    """A repository of the projects folder built from `tests/hostile.py`: its folder (`name`), a file named
+    and filled with the strings, a Markdown README, a commit by `author` with the message `commit`, the
+    checked-out branch `branch` and the annotated tag `tag`."""
+
+    path: Path
+    projects_dir: Path
+    name: str
+    branch: str
+    tag: str
+    commit: str
+    author: str
+
+
+@pytest.fixture
+def hostile_repo(projects_dir: Callable[..., Path]) -> HostileRepo:
+    """The hostile strings, where git and the file system accept them, in a repository of
+    `tmp_path / "projects"` (the folder `server` and `live_server` serve)."""
+    from tests import hostile
+
+    root = projects_dir(repos=())
+    path = root / hostile.NAME
+    path.mkdir()
+    run_git(path, "init", "--quiet", "--initial-branch=main")
+    (path / hostile.NAME).write_text(hostile.CONTENT)
+    (path / "README.md").write_text(hostile.MARKDOWN)
+    run_git(path, "add", "--all")
+    author = f"{hostile.AUTHOR} <mallory@praxora.invalid>"
+    run_git(path, "commit", "--quiet", "--author", author, "--message", hostile.COMMIT)
+    run_git(path, "switch", "--quiet", "--create", hostile.BRANCH)
+    run_git(path, "tag", "--annotate", hostile.TAG, "--message", hostile.COMMIT)
+    return HostileRepo(path, root, hostile.NAME, hostile.BRANCH, hostile.TAG, hostile.COMMIT, hostile.AUTHOR)
 
 
 @pytest.fixture

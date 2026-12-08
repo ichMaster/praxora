@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.conftest import GIT_EMAIL, GIT_LOCATION, make_repo, run_git
+from tests.conftest import GIT_EMAIL, GIT_LOCATION, GitError, make_repo, run_git
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,6 +46,47 @@ def test_projects_dir_holds_exactly_the_repositories_it_was_given(projects_dir):
         assert run_git(root / name, "rev-parse", "--is-inside-work-tree") == "true"
         assert run_git(root / name, "rev-parse", "--show-toplevel") == str((root / name).resolve())
     assert not (root / "notes" / ".git").exists()
+
+
+def test_projects_dir_adds_linked_worktrees_and_detached_heads(projects_dir):
+    root = projects_dir(repos=("stoa", "kiln"), worktrees={"stoa-trial": "stoa"}, detached=("kiln",))
+    assert (root / "stoa-trial" / ".git").is_file()
+    assert run_git(root / "stoa-trial", "branch", "--show-current") == "stoa-trial"
+    assert run_git(root / "stoa", "branch", "--show-current") == "main"
+    assert run_git(root / "kiln", "branch", "--show-current") == ""
+    listed = run_git(root / "stoa", "worktree", "list", "--porcelain")
+    assert f"worktree {(root / 'stoa-trial').resolve()}" in listed
+
+
+def test_github_remote_maps_both_github_url_forms_to_the_local_repository(github_remote, tmp_path):
+    """Plan row 44: every GitHub URL resolves to the local folder, so no clone reaches the network."""
+    sha = run_git(github_remote.path, "rev-parse", "HEAD")
+    for url in (github_remote.https, github_remote.ssh, "https://github.com/praxora-tests/sample"):
+        assert run_git(tmp_path, "ls-remote", url, "HEAD").split()[0] == sha
+    mapped = run_git(tmp_path, "config", "--global", "--get-all", f"url.{github_remote.base}/.insteadOf")
+    assert mapped.splitlines() == ["https://github.com/", "git@github.com:"]
+    with pytest.raises(GitError):
+        run_git(tmp_path, "ls-remote", github_remote.missing)
+    another = github_remote.add("ember", owner="hollis-dev")
+    assert another == "https://github.com/hollis-dev/ember.git"
+    run_git(tmp_path, "clone", "--quiet", another, str(tmp_path / "ember"))
+    assert (tmp_path / "ember" / "README.md").read_text() == "# ember\n"
+
+
+def test_hostile_repo_holds_the_hostile_strings(hostile_repo, server):
+    """Plan row 45: the folder, a file, the content, the commit, the author, the branch and the tag."""
+    from tests import hostile
+
+    path = hostile_repo.path
+    assert path.parent == hostile_repo.projects_dir == server.projects_dir
+    assert path.name == hostile.NAME
+    assert (path / hostile.NAME).read_text() == hostile.CONTENT
+    assert (path / "README.md").read_text() == hostile.MARKDOWN
+    assert run_git(path, "log", "-1", "--format=%s") == hostile.COMMIT
+    assert run_git(path, "log", "-1", "--format=%an") == hostile.AUTHOR
+    assert run_git(path, "branch", "--show-current") == hostile.BRANCH
+    assert run_git(path, "tag", "--list") == hostile.TAG
+    assert run_git(path, "status", "--porcelain") == ""
 
 
 def test_home_is_a_temporary_folder(isolated_home, tmp_path_factory):

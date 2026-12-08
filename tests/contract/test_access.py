@@ -9,12 +9,15 @@ repository).
 
 from __future__ import annotations
 
+import hashlib
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from app.server import access
+from app.server import access, projects
 from app.server.access import Access, AccessError, Entry
 from app.server.app import create_app
 
@@ -130,6 +133,88 @@ def test_the_servers_own_write_function_follows_its_table(server):
     assert not launch.settings_file.exists()
 
 
+#: The git commands that change nothing: HEAD, the refs, the index and the working tree stay as they were.
+READ_COMMANDS = frozenset({"symbolic-ref", "rev-parse", "log", "show", "status", "for-each-ref", "ls-files"})
+
+#: What each `git` value of the table allows (ACCESS.md, Git).
+GIT_ALLOWED = {"none": frozenset(), "read": READ_COMMANDS, "clone": READ_COMMANDS | {"clone"}}
+
+
+def snapshot(*roots: Path) -> dict[str, tuple]:
+    """Every folder and file under `roots`: a folder by its path, a file by its size, time and content."""
+    seen: dict[str, tuple] = {}
+    for root in roots:
+        for folder, _folders, files in os.walk(root):
+            seen[access.canonical(folder)] = ("dir",)
+            for name in files:
+                path = os.path.join(folder, name)
+                stat = os.lstat(path)
+                digest = hashlib.sha256(Path(path).read_bytes()).hexdigest() if os.path.isfile(path) else ""
+                seen[access.canonical(path)] = ("file", stat.st_size, stat.st_mtime_ns, digest)
+    return seen
+
+
+def unlisted(writer: Access, route: str, before: dict[str, tuple], after: dict[str, tuple]) -> list[str]:
+    """The paths a route added, changed or removed that its entry does not list. A new folder the route may
+    write covers what is in it; a new folder made to hold a path the route may write is that path's."""
+    added = set(after) - set(before)
+    kept = set(before) & set(after)
+    changed = added | (set(before) - set(after)) | {path for path in kept if before[path] != after[path]}
+    allowed = {path for path in changed if writer.allows(route, path)}
+
+    def permitted(path: str) -> bool:
+        if path in allowed:
+            return True
+        if any(str(parent) in added and str(parent) in allowed for parent in Path(path).parents):
+            return True
+        return path in added and any(other.startswith(path + "/") for other in allowed)
+
+    return sorted(path for path in changed if not permitted(path))
+
+
+def test_every_route_changes_only_what_the_table_lists(
+    server, projects_dir, github_remote, tmp_path, isolated_home, monkeypatch
+):
+    """Plan row 65: each route, called against a temporary projects folder and repository, writes only what
+    its entry lists and runs only the git commands its `git` value allows."""
+    projects_dir(repos=("stoa",))
+    calls = [
+        ("GET", "/api/projects", None),
+        ("POST", "/api/projects/clone", {"url": github_remote.https}),
+        ("POST", "/api/projects/open", {"name": "stoa"}),
+        ("GET", "/api/project", None),
+        ("GET", "/api/settings", None),
+        ("PUT", "/api/settings", {"theme": "light"}),
+    ]
+    assert {(method, path) for method, path, _ in calls} == set(server.routes()), "a route is not called"
+
+    ran: list[list[str]] = []
+    real_run = subprocess.run
+
+    def recorded(args, *rest, **kwargs):
+        if isinstance(args, list) and args and args[0] == "git":
+            ran.append(args)
+        return real_run(args, *rest, **kwargs)
+
+    monkeypatch.setattr(projects.subprocess, "run", recorded)
+    writer = server.app.state.launch.access
+    table = access.load()
+    stray = access.canonical(server.projects_dir / "stoa" / "stray.txt")
+    assert unlisted(writer, "POST /api/projects/clone", {}, {stray: ("file", 1, 0, "")}) == [stray]
+    for method, path, body in calls:
+        name = f"{method} {path}"
+        before = snapshot(tmp_path, isolated_home)
+        ran.clear()
+        response = server.client.request(method, path, json=body)
+        assert response.status_code < 300, (name, response.text)
+        after = snapshot(tmp_path, isolated_home)
+        assert unlisted(writer, name, before, after) == [], name
+        commands = {args[1] for args in ran}
+        assert commands <= GIT_ALLOWED[table[name].git], (name, commands)
+    assert (server.projects_dir / "sample" / ".git").is_dir()
+    assert server.app.state.launch.settings_file.is_file()
+
+
 def test_the_server_refuses_to_start_with_a_route_missing_from_the_table(tmp_path, isolated_home):
     partial = tmp_path / "access.toml"
     partial.write_text('[[entry]]\nname = "GET /api/settings"\nsince = "v0.5"\nwrites = []\ngit = "none"\n')
@@ -137,8 +222,10 @@ def test_the_server_refuses_to_start_with_a_route_missing_from_the_table(tmp_pat
         create_app(token="t", port=1, home=isolated_home, table=partial)
     empty = tmp_path / "empty.toml"
     empty.write_text("")
-    with pytest.raises(AccessError, match="GET /api/settings, PUT /api/settings"):
+    with pytest.raises(AccessError) as refused:
         create_app(token="t", port=1, home=isolated_home, table=empty)
+    for name in access.load():
+        assert name in str(refused.value)
 
 
 def test_a_route_the_check_cannot_see_into_is_refused():

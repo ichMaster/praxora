@@ -18,3 +18,27 @@ name   = "PUT /api/settings"
 since  = "v0.5"
 writes = ["{settings_file}"]    # ~/.praxora/settings.json, never in the project
 git    = "none"
+
+[[entry]]
+name   = "GET /api/projects"
+since  = "v0.5"
+writes = []
+git    = "read"
+
+[[entry]]
+name   = "POST /api/projects/clone"
+since  = "v0.5"
+writes = ["{projects_dir}", "{projects_dir}/*"]   # the folder if missing, and a new folder in it
+git    = "clone"
+
+[[entry]]
+name   = "POST /api/projects/open"
+since  = "v0.5"
+writes = []
+git    = "read"
+
+[[entry]]
+name   = "GET /api/project"
+since  = "v0.5"
+writes = []
+git    = "read"

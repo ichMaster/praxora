@@ -9,7 +9,11 @@ it uses, and the projects folder. It
   the token;
 - answers every refusal with the error body (`errors.py`), and anything unexpected with `internal`;
 - loads `access.toml` and refuses to build, so the server does not start, when one of its routes or sockets
-  has no entry there (`access.AccessError`).
+  has no entry there (`access.AccessError`);
+- answers `no_project` from every route and socket but the projects and settings routes until a project is
+  open (`projects.NoProject`).
+
+The projects folder is `projects_dir` of `~/.praxora/config.toml` (`config.py`) unless the caller gives one.
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.server import access, auth, settings
+from app.server import access, auth, config, projects, settings
 from app.server.errors import ApiError, error_response
 
 #: The page: index.html, app.js, the panels and the vendored files.
@@ -44,20 +48,17 @@ HEADERS = {
     "Cache-Control": "no-store",
 }
 
-#: The projects folder when nothing configures it (`~/.praxora/config.toml`, read from PRAX-018).
-DEFAULT_PROJECTS = "praxora-projects"
-
-
 @dataclass(frozen=True)
 class Launch:
-    """What one launch's application knows: its port, its home, its projects folder and its write function.
-    The token is not kept here, so no `repr` of the state can show it."""
+    """What one launch's application knows: its port, its home, its projects folder, its write function and
+    the project it has open. The token is not kept here, so no `repr` of the state can show it."""
 
     port: int
     home: Path
     projects_dir: Path
     settings_file: Path
     access: access.Access
+    opened: projects.Opened
 
 
 class Headers:
@@ -103,18 +104,19 @@ def create_app(
 ) -> FastAPI:
     """The application of one launch. Raises `access.AccessError` when a route has no entry in `table`."""
     home = home if home is not None else Path.home()
-    projects = projects_dir if projects_dir is not None else home / DEFAULT_PROJECTS
+    folder = projects_dir if projects_dir is not None else config.projects_dir(home)
     settings_path = settings.settings_file(home)
     places = {
-        "projects_dir": projects,
+        "projects_dir": folder,
         "settings_file": settings_path,
         "attachments_dir": home / ".praxora" / "attachments",
     }
     entries = access.load(table)
-    writer = access.Access(entries, places)
+    opened = projects.Opened()
+    writer = access.Access(entries, places, project=lambda: opened.root)
 
     app = FastAPI(title="Praxora", docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.launch = Launch(port, home, projects, settings_path, writer)
+    app.state.launch = Launch(port, home, folder, settings_path, writer, opened)
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, error: ApiError) -> JSONResponse:
@@ -137,9 +139,11 @@ def create_app(
         return error_response("internal", "Something went wrong in Praxora's server.")
 
     settings.add_routes(app, settings_path, writer)
+    projects.add_routes(app, folder, opened, writer)
     app.mount("/", StaticFiles(directory=web, html=True), name="page")
 
     access.check_routes(entries, access.route_names(app.routes))
+    app.add_middleware(projects.NoProject, routes=app.router.routes, opened=opened)
     app.add_middleware(auth.Guard, token=token, port=port)
     app.add_middleware(Headers)
     return app
