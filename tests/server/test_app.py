@@ -5,6 +5,10 @@ Plan row 72 of specification/implementation/v0.5-testing.md (the v0.1 review's f
 
 from __future__ import annotations
 
+from starlette.testclient import TestClient
+
+from app.server import settings
+
 CSP = (
     "default-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data: blob:; "
     "style-src 'self' 'unsafe-inline'"
@@ -24,6 +28,23 @@ def test_a_refusal_carries_the_csp_too(server):
     response = server.bare.get("/api/settings")
     assert response.status_code == 401
     assert response.headers["content-security-policy"] == CSP
+
+
+def test_an_internal_error_carries_the_headers_too(server, monkeypatch):
+    # Code review v0.5 #5: Starlette answers an unexpected error outside the Headers middleware, so a 500
+    # had no CSP, no nosniff and no no-store.
+    def broken(_path):
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(settings, "read", broken)
+    quiet = TestClient(server.app, base_url=server.url, headers=server.auth(), raise_server_exceptions=False)
+    with quiet as client:
+        response = client.get("/api/settings")
+    assert response.status_code == 500
+    assert response.headers["content-security-policy"] == CSP
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["referrer-policy"] == "no-referrer"
 
 
 def test_an_unknown_page_file_is_not_found(server):

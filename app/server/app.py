@@ -136,7 +136,11 @@ def create_app(
 
     @app.exception_handler(Exception)
     async def unexpected(_request: Request, _error: Exception) -> JSONResponse:
-        return error_response("internal", "Something went wrong in Praxora's server.")
+        # Starlette answers an unexpected error outside the `Headers` middleware: the answer carries the
+        # headers itself (code review v0.5 #5).
+        response = error_response("internal", "Something went wrong in Praxora's server.")
+        response.headers.update(HEADERS)
+        return response
 
     settings.add_routes(app, settings_path, writer)
     projects.add_routes(app, folder, opened, writer)
