@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import os
 import pwd
+import socket
 import subprocess
 import sys
+import threading
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -96,3 +101,65 @@ def test_the_tests_never_write_the_real_runs_folder(isolated_home, tmp_path_fact
         cwd=ROOT, capture_output=True, text=True, check=True, timeout=60,
     ).stdout.strip()
     assert Path(seen_by_a_hook) == folder
+
+
+def fetch(url: str, headers: dict[str, str] | None = None) -> tuple[int, str]:
+    """A GET: its status and body."""
+    request = urllib.request.Request(url, headers=headers or {})
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:  # noqa: S310 - 127.0.0.1 only
+            return response.status, response.read().decode()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read().decode()
+
+
+def test_server_clients_send_the_token_or_none(server, isolated_home):
+    assert server.client.get("/api/settings").json() == {"theme": "system"}
+    assert server.bare.get("/api/settings").status_code == 401
+    assert server.home == isolated_home
+    assert server.projects_dir.name == "projects"
+    assert ("GET", "/api/settings") in server.routes()
+    assert server.url == f"http://127.0.0.1:{server.port}"
+
+
+def test_live_server_fails_and_heals_a_route(live_server):
+    settings = f"{live_server.url}/api/settings"
+    assert fetch(settings, live_server.auth()) == (200, '{"theme":"system"}')
+    live_server.fail("GET /api/settings", 503, "internal")
+    status, body = fetch(settings, live_server.auth())
+    assert status == 503
+    assert json.loads(body)["error"]["code"] == "internal"
+    assert fetch(f"{live_server.url}/")[0] == 200  # only the route named fails
+    live_server.heal()
+    assert fetch(settings, live_server.auth())[0] == 200
+
+
+def test_live_server_holds_a_route_until_released(live_server):
+    answers: list[int] = []
+
+    def ask() -> None:
+        answers.append(fetch(f"{live_server.url}/api/settings", live_server.auth())[0])
+
+    live_server.hold("/api/settings")
+    asking = threading.Thread(target=ask)
+    asking.start()
+    asking.join(0.3)
+    assert asking.is_alive()  # held
+    assert answers == []
+    live_server.release("/api/settings")
+    asking.join(5)
+    assert answers == [200]
+
+
+def test_live_server_stops_and_starts_on_the_same_port(live_server):
+    port, link = live_server.port, live_server.link
+    live_server.stop()
+    assert not live_server.running
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.settimeout(2)
+        with pytest.raises(OSError):
+            probe.connect(("127.0.0.1", port))
+    live_server.start()
+    assert live_server.running
+    assert (live_server.port, live_server.link) == (port, link)
+    assert fetch(f"{live_server.url}/api/settings", live_server.auth())[0] == 200

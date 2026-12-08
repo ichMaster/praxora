@@ -1,0 +1,20 @@
+# The access table the server enforces: specification/ACCESS.md, one [[entry]] per route and socket
+# (CONTRACTS.md §Files, `app/server/access.toml`). The server refuses to start when one of its /api/* routes or
+# sockets has no entry, and writes only through the one write function, which refuses a path not listed here.
+# Each phase adds the rows of its own routes; a change here changes ACCESS.md and its test in the same commit.
+#
+# writes: globs relative to the open project's root, or a place of Praxora's own: {projects_dir},
+#         {projects_dir}/*, {settings_file}, {attachments_dir}/*; "**" is anything; [] is nothing.
+# git:    none | read | clone | any
+
+[[entry]]
+name   = "GET /api/settings"
+since  = "v0.5"
+writes = []
+git    = "none"
+
+[[entry]]
+name   = "PUT /api/settings"
+since  = "v0.5"
+writes = ["{settings_file}"]    # ~/.praxora/settings.json, never in the project
+git    = "none"

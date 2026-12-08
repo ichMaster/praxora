@@ -650,9 +650,11 @@ at each start of its container; it is `/run/praxora/token` inside the container.
 
 ### `app/server/access.toml` (v0.5)
 
-One `[[entry]]` per route and socket, with `name`, `since`, `writes` (project paths, or
-`{projects_dir}/*` for the clone) and `git` (`none`, `read`, `clone` or `any`). The rows and a sample are in
-[ACCESS.md](ACCESS.md) §`access.toml`.
+One `[[entry]]` per route and socket, with exactly `name` (`GET /api/settings`, `WS /ws/chat`), `since`
+(`v0.5`), `writes` (a list of globs relative to the open project's root, or of the places of Praxora's own:
+`{projects_dir}`, `{projects_dir}/*`, `{settings_file}`, `{attachments_dir}/*`; `**` is anything; `[]`
+writes nothing) and `git` (`none`, `read`, `clone` or `any`). A malformed entry, or a route or socket with no
+entry, stops the server at start. The rows and a sample are in [ACCESS.md](ACCESS.md) §`access.toml`.
 
 ### `.claude/pipeline/installed.json` (v0.13)
 

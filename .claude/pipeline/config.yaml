@@ -49,6 +49,7 @@ shared_files:           # files many issues change: two issues that change one n
   - specification/CONTRACTS.md
   - pyproject.toml
   - tests/conftest.py
+  - app/server/access.toml
 
 gates:                  # every gate runs on every change; all must be green to commit
   lint: uv run ruff check .

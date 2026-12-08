@@ -118,6 +118,8 @@ In `tests/conftest.py` (v0.2):
 | `projects_dir` | A factory: `projects_dir(repos=("stoa",), plain=())` makes a temporary projects folder with one git repository per name in `repos` and a plain folder per name in `plain`, and returns its path. |
 | `runs_dir` (v0.4) | The test's temporary runs folder, the one `isolated_home` set. |
 | `run_log` (v0.4) | A run in `runs_dir`: `start()` begins it with `run.start`, `emit(type, scope, status, *, emitter, **data)` appends one event through the emitter on a clock that moves thirty seconds at each event, `raw(text)` appends a line as it is; `run_log(name)` copies the golden run `name` and makes it the active run. Its class, `RunLog`, and the golden runs' helpers are in `tests/tracking/conftest.py`; the tracking and the page tests (the dashboard's) use it. |
+| `server` (v0.5) | A `Server`: the application of one launch (`create_app`) for the projects folder `tmp_path / "projects"` and the isolated home, called in the process, with `app`, `token` (`TEST_TOKEN`), `port` (`TEST_PORT`), `home`, `projects_dir` and `url`; `client`, a `TestClient` that sends the token, and `bare`, one that sends none, both with `Host: 127.0.0.1:<port>`; `auth()` the token's header; `open(name, confirm=False)` posts `/api/projects/open`; `routes()` every `/api/*` route as `(method, path)`, a path parameter filled with `x`, so a contract test covers the routes of later phases. |
+| `live_server` (v0.5) | A `LiveServer`: the same application served on `127.0.0.1` at a port the system chose, in a thread, with a new token: `url`, `port`, `token`, `link` (the address the window opens), `home`, `projects_dir`, `auth()`. `hold(route)` keeps a route's answers until `release(route=None)`; `fail(route, status=500, code="internal")` answers a route with the error body until `heal(route=None)` (a route is `PATH` or `METHOD PATH`); `stop()` takes the server down and `start()` brings it back on the same port with the same token. The page tests and the window tests use it. |
 
 In `tests/tracking/conftest.py` (v0.3), for the tracking tests:
 
@@ -144,7 +146,6 @@ In `tests/page/conftest.py` (v0.2):
 - A fixture used across folders goes into `tests/conftest.py`.
 
 A shared fixture is added to the tables above in the same commit. Planned fixtures, each added by its phase:
-- `server` (v0.5): the app with a projects folder and a token, and a `TestClient` that sends the token;
 - `github_remote` (v0.5): the bare repository and the `insteadOf` mapping;
 - `hostile_repo` (v0.5): a git repository whose folder name, file names, file content, commit message,
   author, branch and tag hold the hostile strings of `tests/hostile.py` (§How the page is tested), where git

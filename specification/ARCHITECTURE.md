@@ -148,8 +148,8 @@ capability comes before moving the server.
   (§From the prototype to the full version).
 - **The open project.** Its root is the base for every path parameter, the working directory of the agent
   session and of the terminal, and the repository the git service reads. Until a project is open, only
-  `GET /api/projects`, `POST /api/projects/clone` and `POST /api/projects/open` answer; every other route
-  and socket answers `no_project`.
+  `GET /api/projects`, `POST /api/projects/clone`, `POST /api/projects/open` and the settings routes
+  answer; every other route and socket answers `no_project`.
 - **Stoa:** the real project Praxora is developed and tested on (§Testing and CI). A separate repository;
   neither imports anything from the other.
 
@@ -344,8 +344,8 @@ Messages on a terminal socket:
 | Server to client | `output` (the scrollback first, on connect), `exit` |
 
 Every `/api/*` request and every socket carries the launch token; the static page needs none. Until a project
-is open, every route and socket other than `GET /api/projects`, `POST /api/projects/clone` and `POST
-/api/projects/open` answers `no_project`. Every path parameter is resolved against the project root and
+is open, every route and socket other than `GET /api/projects`, `POST /api/projects/clone`, `POST
+/api/projects/open` and the settings routes answers `no_project`. Every path parameter is resolved against the project root and
 rejected if it leaves it. What each route and socket may write, and which git operations it may run, is in
 [ACCESS.md](ACCESS.md).
 
@@ -899,11 +899,16 @@ praxora/
     history/                # the original Full and Prototype specifications (+ Ukrainian copies), frozen
     implementation/         # per phase: issues, reports, testing documents (by the skills); bug logs (v0.7)
   app/
-    main.py                 # v0.5: start the server, open the window
+    main.py                 # v0.5: bind port 0, start the server, open the window, stop with it
     server/
-      auth.py               # v0.5: the launch token
-      projects.py           # v0.5: the projects folder, the clone, the open project
+      app.py                # v0.5: create_app: the routes, the page with its CSP, the error body, the table check
+      errors.py             # v0.5: the error body and its codes
+      auth.py               # v0.5: the launch token, the Host and Origin check
+      access.py             # v0.5: the access table's loader, its start check and its one write function
       access.toml           # v0.5: the access table the server enforces (= ACCESS.md)
+      settings.py           # v0.5: GET and PUT /api/settings over ~/.praxora/settings.json
+      config.py             # v0.5: ~/.praxora/config.toml
+      projects.py           # v0.5: the projects folder, the clone, the open project
       chat.py               # v0.6: the Agent SDK session and the chat socket
       files.py              # v0.8: tree and file content
       events.py             # v0.8: the file index, the git snapshot, the events socket

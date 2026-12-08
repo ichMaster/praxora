@@ -10,17 +10,25 @@
 - `runs_dir` (v0.4): the run monitor's temporary runs folder, which `isolated_home` set for the test.
 - `run_log` (v0.4): a run in that folder (`tests.tracking.conftest.RunLog`), for the tracking and the page
   tests.
+- `server` (v0.5): the server's application for a temporary projects folder and the isolated home, with a
+  fixed test token and port, and two `TestClient`s: `client` sends the token, `bare` does not.
+- `live_server` (v0.5): the same application served by uvicorn on `127.0.0.1` at port 0, in a thread, with
+  the test's controls (`hold`, `release`, `fail`, `heal`, `stop`, `start`) in front of it.
 
 Tests run in several worktrees at once (execute-issues): temporary folders and port 0 only.
 """
 
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import subprocess
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+import threading
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -169,3 +177,200 @@ def run_log(runs_dir: Path) -> RunLog:
     """A run in the test's runs folder, on a clock that moves thirty seconds at each event; `run_log(name)`
     copies a golden run instead."""
     return RunLog(runs_dir)
+
+
+# ── The server (v0.5) ──────────────────────────────────────────────────────────────────────────────────
+
+#: The `server` fixture's token: not a secret, and never a real launch's.
+TEST_TOKEN = "praxora-test-token-0123456789abcdefghijklmnop"
+
+#: The port in the `server` fixture's configuration. Nothing binds it: the TestClient calls the application
+#: in the process, and sends `Host: 127.0.0.1:<this port>`.
+TEST_PORT = 8765
+
+
+@dataclass
+class Server:
+    """The application of one launch, called in the process: `client` sends the token, `bare` sends none;
+    both send `Host: 127.0.0.1:<port>`, so the `Host` check passes unless a test sets another."""
+
+    app: Any
+    token: str
+    port: int
+    home: Path
+    projects_dir: Path
+    client: Any
+    bare: Any
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
+
+    def auth(self) -> dict[str, str]:
+        """The token's header, for a request built by hand."""
+        return {"Authorization": f"Bearer {self.token}"}
+
+    def open(self, name: str, *, confirm: bool = False) -> Any:
+        """`POST /api/projects/open` (PRAX-018), with the token."""
+        return self.client.post("/api/projects/open", json={"name": name, "confirm": confirm})
+
+    def routes(self) -> list[tuple[str, str]]:
+        """Every `/api/*` route of the application as `(method, path)`, a path parameter filled with `x`,
+        so a contract test covers the routes of later phases without changing."""
+        import re
+
+        from app.server.access import route_names
+
+        names = sorted(name for name in route_names(self.app.routes) if not name.startswith("WS "))
+        pairs = (name.partition(" ") for name in names)
+        return [(method, re.sub(r"\{[^}]+\}", "x", path)) for method, _, path in pairs]
+
+
+@pytest.fixture
+def server(tmp_path: Path, isolated_home: Path) -> Iterator[Server]:
+    """The server's application for the projects folder `tmp_path / "projects"` (the one `projects_dir`
+    makes) and the isolated home, with `TEST_TOKEN` and `TEST_PORT`."""
+    from starlette.testclient import TestClient
+
+    from app.server.app import create_app
+
+    projects = tmp_path / "projects"
+    app = create_app(token=TEST_TOKEN, port=TEST_PORT, home=isolated_home, projects_dir=projects)
+    base = f"http://127.0.0.1:{TEST_PORT}"
+    headers = {"Authorization": f"Bearer {TEST_TOKEN}"}
+    with TestClient(app, base_url=base, headers=headers) as client, TestClient(app, base_url=base) as bare:
+        yield Server(app, TEST_TOKEN, TEST_PORT, isolated_home, projects, client, bare)
+
+
+class Control:
+    """The test's hand on a live server's answers, an ASGI application in front of the server's own.
+
+    A route is a path (`/api/projects`) or a method and a path (`GET /api/projects`). `hold(route)` keeps its
+    requests waiting until `release`; `fail(route, status, code)` answers them with that error at once, until
+    `heal`. Neither touches the server: they sit between it and the socket."""
+
+    def __init__(self, app: Any) -> None:
+        self.app = app
+        self.held: dict[str, threading.Event] = {}
+        self.failing: dict[str, tuple[int, str]] = {}
+        self.lock = threading.Lock()
+
+    def hold(self, route: str) -> None:
+        with self.lock:
+            self.held[route] = threading.Event()
+
+    def release(self, route: str | None = None) -> None:
+        with self.lock:
+            for key in [route] if route is not None else list(self.held):
+                event = self.held.pop(key, None)
+                if event is not None:
+                    event.set()
+
+    def fail(self, route: str, status: int = 500, code: str = "internal") -> None:
+        with self.lock:
+            self.failing[route] = (status, code)
+
+    def heal(self, route: str | None = None) -> None:
+        with self.lock:
+            if route is None:
+                self.failing.clear()
+            else:
+                self.failing.pop(route, None)
+
+    @staticmethod
+    def matches(route: str, method: str, path: str) -> bool:
+        wanted_method, _, wanted_path = route.rpartition(" ")
+        return wanted_path == path and (not wanted_method or wanted_method == method)
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        if scope["type"] == "http":
+            method, path = scope["method"], scope["path"]
+            with self.lock:
+                failing = next((v for k, v in self.failing.items() if self.matches(k, method, path)), None)
+                event = next((v for k, v in self.held.items() if self.matches(k, method, path)), None)
+            if failing is not None:
+                status, code = failing
+                body = json.dumps({"error": {"code": code, "message": "failed by the test"}}).encode()
+                length = str(len(body)).encode()
+                headers = [(b"content-type", b"application/json"), (b"content-length", length)]
+                await send({"type": "http.response.start", "status": status, "headers": headers})
+                await send({"type": "http.response.body", "body": body})
+                return
+            while event is not None and not event.is_set():
+                await asyncio.sleep(0.02)
+        await self.app(scope, receive, send)
+
+
+@dataclass
+class LiveServer:
+    """A launch's server on `127.0.0.1`, at a port the system chose: `url` and `token` for the page,
+    `link` the address the window opens; `hold`, `release`, `fail` and `heal` steer its answers, and `stop`
+    and `start` take it down and bring it back on the same port."""
+
+    url: str
+    port: int
+    token: str
+    home: Path
+    projects_dir: Path
+    app: Any
+    control: Control
+    serving: Any = field(repr=False)
+
+    @property
+    def link(self) -> str:
+        return f"{self.url}/#{self.token}"
+
+    def auth(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.token}"}
+
+    def hold(self, route: str) -> None:
+        self.control.hold(route)
+
+    def release(self, route: str | None = None) -> None:
+        self.control.release(route)
+
+    def fail(self, route: str, status: int = 500, code: str = "internal") -> None:
+        self.control.fail(route, status, code)
+
+    def heal(self, route: str | None = None) -> None:
+        self.control.heal(route)
+
+    @property
+    def running(self) -> bool:
+        return self.serving is not None
+
+    def stop(self) -> None:
+        """Stop serving: every request is refused until `start`. Held requests are released first."""
+        self.control.release()
+        if self.serving is not None:
+            self.serving.stop()
+            self.serving = None
+
+    def start(self) -> None:
+        """Serve again, on the same port and with the same token."""
+        from app import main
+
+        if self.serving is None:
+            self.serving = main.Serving(self.control, main.bind(self.port)).start()
+
+
+@pytest.fixture
+def live_server(tmp_path: Path, isolated_home: Path) -> Iterator[LiveServer]:
+    """The server of one launch on `127.0.0.1` at port 0, in a thread, for the projects folder
+    `tmp_path / "projects"` and the isolated home; stopped after the test."""
+    from app import main
+    from app.server import auth
+    from app.server.app import create_app
+
+    token = auth.new_token()
+    sock = main.bind()
+    port = sock.getsockname()[1]
+    projects = tmp_path / "projects"
+    app = create_app(token=token, port=port, home=isolated_home, projects_dir=projects)
+    control = Control(app)
+    serving = main.Serving(control, sock).start()
+    live = LiveServer(f"http://127.0.0.1:{port}", port, token, isolated_home, projects, app, control, serving)
+    try:
+        yield live
+    finally:
+        live.stop()
