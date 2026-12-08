@@ -829,11 +829,12 @@ in [CONTRACTS.md](CONTRACTS.md):
   the `decision` skill runs (v0.3), and the guide's **Decisions** section says which steps of the skills are
   records. Its `runs` section (v0.4) names the run monitor's folder, the emit command the skills write their
   events with, the run context's command `ship-phase` starts, resumes and ends a run with, and the reconcile
-  command it runs after each phase's release and at the end of the run (D-059). Its `reviews` and `execute`
-  sections are the owner's trade of a run's time against its thoroughness (decided 2026-12-08, D-070): `reviews`
-  turns each check of a phase (the test plan, the test audit, the plugins' checks, the phase's review, the
-  version's review) on or off, or on from a phase, and lists the severities each review fixes; `execute` sets
-  the forks, the runs an issue gets, the tests a fork runs and when the gates run on the merged result. A check that is off is a
+  command it runs after each phase's release and at the end of the run (D-059). Its `ship_phase_steps`
+  and `execute_issues` sections are the owner's trade of a run's time against its thoroughness (decided
+  2026-12-08, D-071): `ship_phase_steps` turns each step of a phase that can be left out (the test plan, the
+  test audit, the plugins' checks, the phase's review, the version's review) on or off, or on from a phase, and
+  lists the severities each review fixes; `execute_issues` sets the forks, the attempts an issue gets, the tests
+  a fork runs and when the gates run on the merged result. A check that is off is a
   `step.skipped` of the run, and the run monitor counts no time for it. Pinned by
   `tests/contract/test_pipeline_config.py`, and the skills' events by `tests/contract/test_event_log.py`.
 

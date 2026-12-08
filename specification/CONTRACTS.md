@@ -934,7 +934,7 @@ again, and such a start is set aside.
 |---|---|---|
 | `run.start` | — | `command`, `plan` (ordered phase ids), `baseline` `{tests}`, `git` `{branch, head_sha, remote}`, `resumes?` |
 | `run.resumed` | — | `gap_s` |
-| `run.estimate` | — | `source`, `phases` `[{id, issues_low, issues_high, duration_s, review_s?, version_review_s?}]`, `total`; `duration_s` without the reviews, `review_s` the phase's review and its fixes, `version_review_s` the version's review, on the last phase of a version in the plan; `0` for a review the pipeline configuration's `reviews` turns off for the phase |
+| `run.estimate` | — | `source`, `phases` `[{id, issues_low, issues_high, duration_s, review_s?, version_review_s?}]`, `total`; `duration_s` without the reviews, `review_s` the phase's review and its fixes, `version_review_s` the version's review, on the last phase of a version in the plan; `0` for a review the pipeline configuration's `ship_phase_steps` turns off for the phase |
 | `run.end` | ok / fail | `phases_done`, `issues_done` |
 | `run.aborted` | fail | `reason` |
 | `version.start`, `version.end` | — / ok | — |
@@ -943,7 +943,7 @@ again, and such a start is set aside.
 | `phase.decomposed` | ok | `issues` `[{id, size, wave}]` |
 | `step.start`, `step.end` | — / ok, fail | — |
 | `step.held` | held | `reason`; the step waits for the owner, and its next event resumes it |
-| `step.skipped` | skip | `reason`; the owner skipped the step (a decision, which the reason names), or the pipeline configuration's `reviews` turns its check off for the phase (the key, which the reason names) |
+| `step.skipped` | skip | `reason`; the owner skipped the step (a decision, which the reason names), or the pipeline configuration's `ship_phase_steps` turns it off for the phase (the key, which the reason names) |
 | `gate.blocked` | fail | `gate`, `reason` |
 | `issue.uploaded` | ok | `issue`, `gh_number`, `url` |
 | `wave.start`, `wave.end` | — / ok | `issues` on the start; `merged`, `sent_back` on the end |
@@ -1079,11 +1079,16 @@ placeholder the skill fills in.
 | `gates` | A map from each gate's name to its command; all must be green to commit. |
 | `commands.test_one` | Runs some tests only: `{test}` is one or more test ids. |
 | `commands.tests_report` | The test run that lists the skipped and expected-failure tests. |
-| `reviews` | (D-070) The checks `ship-phase` runs on a phase besides building it, the owner's trial and the release, each with `run`: `true` (every phase), `false` (no phase) or a phase `vA.B` (that phase and every later one, in roadmap order). `test_plan` (step 0b, `test-plan`; a phase without it has its issues' tests from the DoD), `test_audit` (step 4b, `test-audit`; its `parallel_suite`, `true` or `false`, is its run of the whole suite twice at once in two worktrees), `plugin_checks` (the plugins' checks the guide's §Review names before a phase's review), `phase` (step 5, `review-and-fix-issues vA.B`) and `version` (step 5b, `review-and-fix-issues vA`, in the last phase of the version in the plan, which its `run` is compared with). `phase.fix` and `version.fix` list the severities each review fixes, out of `HIGH` and `MEDIUM`, at least one; a LOW finding is never fixed (D-068). A check that is off for a phase is a `step.skipped` naming the key. |
-| `execute.forks` | At most this many forks at once. |
-| `execute.attempts` | The runs an issue gets, at least 1: a conflict or a red gate after its pick sends it back until it has had this many, then it fails. |
-| `execute.fork_tests` | The tests a fork runs before its commit: `all` (the `gates.tests` command) or `touched` (the tests of the files it changed, through `commands.test_one`). An issue `execute-issues` runs itself always runs every gate. |
-| `execute.merge_gates` | When the gates run on the merged result: `each` (after every pick) or `batch` (once after the batch's picks; on red, the batch is picked again as `each`). |
+| `ship_phase_steps` | (D-071) The steps of `ship-phase` that can be turned off; building the issues, the owner's trial and the release always run. Each has `enabled` (`true` or `false`) and an optional `from_phase` (`vA.B`, the first phase it runs in, in roadmap order); a step that is off for a phase is a `step.skipped` naming its key. |
+| `ship_phase_steps.test_plan_before_issues` | Step 0b, `test-plan`: each DoD item mapped to a test or an owner check before the issues. A phase without it has its issues' tests from the DoD. |
+| `ship_phase_steps.test_audit_after_owner_trial` | Step 4b, `test-audit`: the phase's tests against the strategy and the plan. Its `run_suite_twice_in_parallel` (`true` or `false`) is its check 8, the whole suite twice at once in two worktrees. |
+| `ship_phase_steps.plugin_checks_before_phase_review` | The start of step 5: the plugins' checks the guide's §Review names for the phase, as inputs of its review. |
+| `ship_phase_steps.phase_code_review_and_fixes` | Step 5, `review-and-fix-issues vA.B`. Its `fix_severities` lists the severities it fixes, out of `HIGH` and `MEDIUM`, at least one; a LOW finding is never fixed (D-068). |
+| `ship_phase_steps.whole_version_code_review_and_fixes` | Step 5b, `review-and-fix-issues vA`, in the last phase of the version in the plan, which its `from_phase` is compared with; its `fix_severities` as above. |
+| `execute_issues.max_parallel_forks` | Step 3, `execute-issues`: at most this many forks at once. |
+| `execute_issues.max_attempts_per_issue` | The attempts an issue gets, at least 1: a conflict or a red gate after its merge sends it back until it has had this many, then it fails. |
+| `execute_issues.tests_in_each_fork` | The tests a fork runs before its commit: `all` (the `gates.tests` command) or `changed_files` (the tests of the files it changed, through `commands.test_one`). An issue `execute-issues` runs itself always runs every gate. |
+| `execute_issues.gates_on_merged_result` | When the gates run on the merged result: `after_each_issue` (after every merge) or `once_per_batch` (once after the batch's merges; on red, the batch is merged again one issue at a time). |
 | `release.version_file`, `.notes_file` | The version file and the release notes `release-version` writes. |
 | `release.manifest`, `.lock` | The build file whose project version is bumped, and the command run after it. |
 | `release.installed` | The owner's installed release: its `name`, the first release that becomes it (`from`), and the `install` command with `{version}`. |

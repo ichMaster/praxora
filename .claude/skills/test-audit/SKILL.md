@@ -25,8 +25,8 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the gates | every command in `gates` |
 | some tests only | `commands.test_one` |
 | the skipped and expected-failure tests | `commands.tests_report` |
-| the phases audited, under `/ship-phase` | `reviews.test_audit.run`: `true` (every phase), `false` (none) or a phase `vA.B` (that phase and every later one) |
-| the two-worktree run of check 8 | `reviews.test_audit.parallel_suite` |
+| the phases audited, under `/ship-phase` | `ship_phase_steps.test_audit_after_owner_trial`: `enabled` (`true` or `false`) and an optional `from_phase` (`vA.B`, the first phase it runs in) |
+| the two-worktree run of check 8 | `ship_phase_steps.test_audit_after_owner_trial.run_suite_twice_in_parallel` |
 
 The guide (`project.guide`), section **Test audit**, adds the project's own checks to Step 1.
 
@@ -46,8 +46,8 @@ Under `/ship-phase` it runs after the owner's trial and before `/review-and-fix-
 
 1. **The phase:** normalize the argument to `vA.B`.
 2. **The plan:** the Test plan section of the testing document, and its Owner trial section.
-   - A phase without a plan (one `reviews.test_plan.run` turns the plan off for) is audited against the
-     roadmap §vA.B's DoD and Tests directly. Say so in the section.
+   - A phase without a plan (one `ship_phase_steps.test_plan_before_issues` turns the plan off for) is audited
+     against the roadmap §vA.B's DoD and Tests directly. Say so in the section.
 3. **The phase's changes:**
    - the issues file;
    - the commits whose subjects carry its `{prefix}-###` ids, and the owner-trial fixes
@@ -87,7 +87,7 @@ Record each check as ✓ or ✗ with its detail.
    - No test writes outside its temporary folder or uses a fixed port. Search for fixed port numbers, for the
      home folder used outside the strategy's guard, and for absolute paths into the owner's folders.
    - Two runs of the `gates.tests` command at the same time, in two temporary worktrees of the current
-     commit, both pass. Remove the worktrees afterwards. When `reviews.test_audit.parallel_suite` is `false`,
+     commit, both pass. Remove the worktrees afterwards. When `run_suite_twice_in_parallel` is `false`,
      this run is left out: the check records it as off in the configuration, and the first bullet alone
      decides it.
 9. **Owner checks.** Every owner row of the plan is `confirmed` or `waived` in the Owner trial section.
@@ -131,4 +131,5 @@ Under `/ship-phase`, continue with `/review-and-fix-issues vA.B`, which takes th
   run.
 - **Every ✗ is a finding,** ranked, with a recommendation.
 - **The suite in parallel.** The two-worktree run is part of every audit unless
-  `reviews.test_audit.parallel_suite` is `false`; its worktrees are removed after it.
+  `ship_phase_steps.test_audit_after_owner_trial.run_suite_twice_in_parallel` is `false`; its worktrees are
+  removed after it.

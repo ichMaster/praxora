@@ -97,8 +97,9 @@ How `generate-issues` splits a phase.
 - **Owner-run steps:** the mocks in Claude Design; a trial of Dev on a Stoa trial branch.
 - **"Not an issue"** in a phase's Tasks marks a step of the run, not work to build: a measure of a plugin
   (v0.3, taken by the session that runs the phase and given to the owner with the trial's checklist), a
-  plugin's check before the review (v0.6, v0.7, v0.11–v0.13, when `reviews.plugin_checks` runs for the phase;
-  §Review, the plugins' checks). It becomes no issue; the scope notes name it.
+  plugin's check before the review (v0.6, v0.7, v0.11–v0.13, when
+  `ship_phase_steps.plugin_checks_before_phase_review` is on for the phase; §Review, the plugins' checks). It
+  becomes no issue; the scope notes name it.
 - **Fences:** no tool cards in v0.6; no git writes from the interface in any phase; nothing from v0's
   out-of-scope list or VISION.md's non-goals.
 - **What the reconcile step notes in the real code:** the module and function names, signatures, route
@@ -166,9 +167,9 @@ The invariants every issue, fix and review keeps.
 What `review-and-fix-issues` looks for, highest risk first.
 
 **The plugins' checks** (docs/ANTHROPIC-ENGINEERING-SKILLS.md P10, P13). Before the review of a phase whose
-Tasks name one ("Not an issue"), when `reviews.plugin_checks` in `.claude/pipeline/config.yaml` runs for the
-phase, run it and take its findings as inputs, each checked against the code and ranked like the review's own,
-with the plugin's name and version:
+Tasks name one ("Not an issue"), when `ship_phase_steps.plugin_checks_before_phase_review` in
+`.claude/pipeline/config.yaml` is on for the phase, run it and take its findings as inputs, each checked
+against the code and ranked like the review's own, with the plugin's name and version:
 - `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code: v0.6, v0.7, v0.11, v0.12, v0.13;
 - `claude-security`'s threat model and scan over the whole tree: v0.7, before the first Stable.
 
@@ -290,12 +291,13 @@ phases meet:
   added later without the token, a later write the access table does not list);
 - the findings the earlier reviews of the version left open.
 
-**Typical FIX NOW:** every finding of a severity the review's `fix` lists (`reviews.phase.fix`,
-`reviews.version.fix`; HIGH and MEDIUM unless the owner has made a review lighter), such as a route without the token, a path that escapes the
-project, a git write, script injected into the page, a process or port left behind, a crash that kills the chat
-socket. A LOW finding is never fixed in a review, however small: it is ranked and deferred to its home (D-068).
-A finding's severity is its impact on Praxora and its owner, never the size of its fix (D-066): a break of the
-subscription rule, the launch token, the path rule or the access table is HIGH.
+**Typical FIX NOW:** every finding of a severity the review's `fix_severities` lists (in
+`ship_phase_steps.phase_code_review_and_fixes` and `ship_phase_steps.whole_version_code_review_and_fixes`;
+HIGH and MEDIUM unless the owner has made a review lighter), such as a route without the token, a path that
+escapes the project, a git write, script injected into the page, a process or port left behind, a crash that
+kills the chat socket. A LOW finding is never fixed in a review, however small: it is ranked and deferred to
+its home (D-068). A finding's severity is its impact on Praxora and its owner, never the size of its fix
+(D-066): a break of the subscription rule, the launch token, the path rule or the access table is HIGH.
 
 **Components** a review can be scoped to: `app`, `tracking`, `server`, `web`, `tests`.
 

@@ -1,9 +1,10 @@
 # The delivery pipeline's configuration (specification/CONTRACTS.md §Pipeline configuration).
 #
 # Every project-specific name, branch, path, command and phase number the skills in .claude/skills/ use
-# is here, with the settings that trade a run's time against its thoroughness (`reviews`, `execute`); the
-# skills name none of them. The project's own rules for the skills (how to implement each component, what
-# the review looks for, the security invariants) are prose, in the guide this file names.
+# is here, with the settings that trade a run's time against its thoroughness (`ship_phase_steps`,
+# `execute_issues`); the skills name none of them. The project's own rules for the skills (how to implement
+# each component, what the review looks for, the security invariants) are prose, in the guide this file
+# names.
 # Paths are relative to the repository root; {placeholders} are filled in by the skills.
 
 project:
@@ -61,39 +62,42 @@ commands:
   tests_report: uv run pytest -rsx     # the test run that lists the skipped and expected-failure tests
 
 # Run time against what reaches a release. The values below are the thorough ones: a lighter value shortens
-# a ship-phase run and lets more defects through to the owner's trial and the release; a check turned on
-# again makes the run longer and catches more. ship-phase shows at the plan's confirmation what each phase
-# runs (D-070).
+# a /ship-phase run and lets more defects through to the owner's trial and the release; a step turned on
+# again makes the run longer and catches more. /ship-phase shows at the plan's confirmation which of these
+# steps each phase of the plan runs (D-071).
 #
-# The checks a phase runs besides being built and tried by the owner. `run` is true (every phase), false
-# (no phase) or a phase vA.B (that phase and every later one, so a check can be off now and on from a later
-# version). A check that is off for a phase is a `step.skipped` of its step in the run's log, naming the key.
-reviews:
-  test_plan:              # step 0b, test-plan: each DoD item mapped to a test or an owner check before the
-    run: v0.3             # issues; off, generate-issues takes each issue's tests from the DoD directly
-  test_audit:             # step 4b, test-audit: the phase's tests against the testing strategy and the
-    run: v0.3             # plan; its findings are inputs of the phase's review
-    parallel_suite: true  # its check 8: the whole suite twice at once in two worktrees, two full runs
-  plugin_checks:          # the plugins' checks before a phase's review, in the phases the guide's §Review
-    run: true             # names (the Agent SDK verifier, the security scan)
-  phase:                  # step 5, review-and-fix-issues vA.B: the phase's code review and its fixes
-    run: true
-    fix: [HIGH, MEDIUM]   # the severities it fixes; the others go to their homes. LOW never (D-068)
-  version:                # step 5b, review-and-fix-issues vA: every phase of the version so far reviewed
-    run: true             # again as one whole, in the last phase of the version in the plan
-    fix: [HIGH, MEDIUM]
+# The steps of /ship-phase that can be turned off; building the issues (steps 1-3), the owner's trial (4)
+# and the release (6) always run. Each step has `enabled` (true or false) and, optionally, `from_phase`
+# (vA.B): the first phase it runs in, so a step can stay off now and start from a later version. A step that
+# is off for a phase is a `step.skipped` of the run, naming its key.
+ship_phase_steps:
+  test_plan_before_issues:              # step 0b, /test-plan vA.B: maps each DoD item to a test or an
+    enabled: true                       # owner check before /generate-issues; off, each issue takes its
+    from_phase: v0.3                    # tests from the DoD directly
+  test_audit_after_owner_trial:         # step 4b, /test-audit vA.B: checks the phase's tests against the
+    enabled: true                       # testing strategy and the plan; its findings go into the phase's
+    from_phase: v0.3                    # code review
+    run_suite_twice_in_parallel: true   # its check 8: the whole suite twice at once, in two worktrees
+  plugin_checks_before_phase_review:    # step 5, first: the plugins' checks the guide's §Review names for
+    enabled: true                       # the phase (the Agent SDK verifier, the security scan)
+  phase_code_review_and_fixes:          # step 5, /review-and-fix-issues vA.B: reviews the phase's code and
+    enabled: true                       # fixes the findings of these severities, each with its test
+    fix_severities: [HIGH, MEDIUM]      # the others go to their homes; LOW is never fixed (D-068)
+  whole_version_code_review_and_fixes:  # step 5b, /review-and-fix-issues vA: in the last phase of each
+    enabled: true                       # version in the plan, reviews every phase of the version so far
+    fix_severities: [HIGH, MEDIUM]      # again as one whole, and fixes the findings of these severities
 
-execute:                  # how execute-issues runs a phase's issues
-  forks: 3                # at most this many forks at once, unless --parallel or --sequential: more is a
-                          # shorter wave, and more issues sent back on a merge conflict
-  attempts: 2             # the runs an issue gets: a conflict or a red gate after its pick sends it back
-                          # until it has had this many, then it fails
-  fork_tests: all         # the tests a fork runs before its commit: all (the whole suite), or touched (the
-                          # tests of the files it changed, through commands.test_one; the merged result
-                          # still runs the whole suite)
-  merge_gates: each       # each: the gates on the merged result after every pick, so a red gate names its
-                          # issue; batch: once after all the picks of a batch, and on red the batch is
-                          # picked again one at a time with the gates after each
+execute_issues:                         # step 3, /execute-issues vA.B::phase: how the issues are built
+  max_parallel_forks: 3                 # forks at once, unless --parallel or --sequential: more is a
+                                        # shorter wave, and more issues sent back on a merge conflict
+  max_attempts_per_issue: 2             # a conflict or a red gate after an issue's merge sends it back
+                                        # until it has had this many attempts; then it fails
+  tests_in_each_fork: all               # all: each fork runs the whole suite before its commit;
+                                        # changed_files: only the tests of the files it changed, through
+                                        # commands.test_one (the merged result still runs the whole suite)
+  gates_on_merged_result: after_each_issue   # after_each_issue: the gates after every merged issue, so a
+                                        # red gate names its issue; once_per_batch: once after the batch's
+                                        # merges, and on red the batch is merged again one issue at a time
 
 release:
   version_file: VERSION

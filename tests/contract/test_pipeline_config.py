@@ -33,8 +33,13 @@ KEYS = {
     },
     "gates": {"lint", "tests"},
     "commands": {"test_one", "tests_report"},
-    "reviews": {"test_plan", "test_audit", "plugin_checks", "phase", "version"},
-    "execute": {"forks", "attempts", "fork_tests", "merge_gates"},
+    "ship_phase_steps": {
+        "test_plan_before_issues", "test_audit_after_owner_trial", "plugin_checks_before_phase_review",
+        "phase_code_review_and_fixes", "whole_version_code_review_and_fixes",
+    },
+    "execute_issues": {
+        "max_parallel_forks", "max_attempts_per_issue", "tests_in_each_fork", "gates_on_merged_result",
+    },
     "release": {"version_file", "notes_file", "manifest", "lock", "installed"},
     "trial": {"project", "base_branch", "branch", "worktree", "projects_dir", "phases", "start"},
     "runs": {"dir", "emit", "run", "reconcile"},
@@ -42,23 +47,24 @@ KEYS = {
 }
 
 # Each setting that trades a run's time against its thoroughness, and the skills that read it by its key.
+STEPS = "ship_phase_steps"
 SETTING_READERS = {
-    "reviews.test_plan": {"ship-phase", "test-plan", "generate-issues", "test-audit"},
-    "reviews.test_audit": {"ship-phase", "test-audit", "review-and-fix-issues"},
-    "reviews.test_audit.parallel_suite": {"test-audit"},
-    "reviews.plugin_checks": {"ship-phase", "review-and-fix-issues"},
-    "reviews.phase": {"ship-phase", "review-and-fix-issues"},
-    "reviews.phase.fix": {"ship-phase", "review-and-fix-issues"},
-    "reviews.version": {"ship-phase", "review-and-fix-issues"},
-    "reviews.version.fix": {"ship-phase", "review-and-fix-issues"},
-    "execute.forks": {"ship-phase", "execute-issues"},
-    "execute.attempts": {"execute-issues"},
-    "execute.fork_tests": {"execute-issues"},
-    "execute.merge_gates": {"execute-issues"},
+    f"{STEPS}.test_plan_before_issues": {"ship-phase", "test-plan", "generate-issues", "test-audit"},
+    f"{STEPS}.test_audit_after_owner_trial": {"ship-phase", "test-audit", "review-and-fix-issues"},
+    f"{STEPS}.test_audit_after_owner_trial.run_suite_twice_in_parallel": {"test-audit"},
+    f"{STEPS}.plugin_checks_before_phase_review": {"ship-phase", "review-and-fix-issues"},
+    f"{STEPS}.phase_code_review_and_fixes": {"ship-phase", "review-and-fix-issues"},
+    f"{STEPS}.phase_code_review_and_fixes.fix_severities": {"review-and-fix-issues"},
+    f"{STEPS}.whole_version_code_review_and_fixes": {"ship-phase", "review-and-fix-issues"},
+    f"{STEPS}.whole_version_code_review_and_fixes.fix_severities": {"review-and-fix-issues"},
+    "execute_issues.max_parallel_forks": {"ship-phase", "execute-issues"},
+    "execute_issues.max_attempts_per_issue": {"execute-issues"},
+    "execute_issues.tests_in_each_fork": {"execute-issues"},
+    "execute_issues.gates_on_merged_result": {"execute-issues"},
 }
 
-#: A check's `run`: every phase, none, or a phase and every later one.
-RUN = re.compile(r"v\d+\.\d+")
+# The reviews whose `fix_severities` say what they fix.
+REVIEW_STEPS = ("phase_code_review_and_fixes", "whole_version_code_review_and_fixes")
 
 # The steps that may use a skill of a plugin outside the repository (`optional_skills`, optional), and the
 # skills that read each one.
@@ -94,21 +100,22 @@ def test_the_values_have_their_shapes():
     config = load()
     assert re.fullmatch(r"[A-Z][A-Z0-9]*", config["issues"]["prefix"])
     assert "ops" in config["issues"]["areas"], "the owner's steps need the ops area"
-    assert isinstance(config["execute"]["forks"], int) and config["execute"]["forks"] >= 1
-    execute = config["execute"]
-    assert isinstance(execute["attempts"], int) and not isinstance(execute["attempts"], bool)
-    assert execute["attempts"] >= 1
-    assert execute["fork_tests"] in ("all", "touched") and execute["merge_gates"] in ("each", "batch")
-    for check, setting in config["reviews"].items():
-        run = setting["run"]
-        shaped = isinstance(run, bool) or (isinstance(run, str) and RUN.fullmatch(run))
-        assert shaped, f"{check}.run is {run!r}"
-    for review in ("phase", "version"):
-        fix = config["reviews"][review]["fix"]
+    execute = config["execute_issues"]
+    for key in ("max_parallel_forks", "max_attempts_per_issue"):
+        assert isinstance(execute[key], int) and not isinstance(execute[key], bool) and execute[key] >= 1, key
+    assert execute["tests_in_each_fork"] in ("all", "changed_files"), execute["tests_in_each_fork"]
+    assert execute["gates_on_merged_result"] in ("after_each_issue", "once_per_batch")
+    for step, setting in config["ship_phase_steps"].items():
+        assert isinstance(setting["enabled"], bool), f"{step}.enabled is {setting['enabled']!r}"
+        first = setting.get("from_phase")
+        assert first is None or (isinstance(first, str) and re.fullmatch(r"v\d+\.\d+", first)), first
+    for step in REVIEW_STEPS:
+        fix = config["ship_phase_steps"][step]["fix_severities"]
         assert isinstance(fix, list) and fix and set(fix) <= {"HIGH", "MEDIUM"}, (
-            f"{review}.fix is {fix!r}: LOW is never fixed (D-068)")
+            f"{step}.fix_severities is {fix!r}: LOW is never fixed (D-068)")
         assert len(fix) == len(set(fix)), fix
-    assert isinstance(config["reviews"]["test_audit"]["parallel_suite"], bool)
+    audit = config["ship_phase_steps"]["test_audit_after_owner_trial"]
+    assert isinstance(audit["run_suite_twice_in_parallel"], bool)
     item = r"v\d+\.\d+(-v\d+\.\d+)?"
     assert re.fullmatch(rf"{item}(, {item})*", config["trial"]["phases"])
     assert "{test}" in config["commands"]["test_one"]

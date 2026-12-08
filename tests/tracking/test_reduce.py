@@ -531,8 +531,8 @@ def test_without_an_estimate_of_its_own_a_review_takes_an_hour(run_log):
 
 
 def test_a_review_the_configuration_turns_off_is_not_waited_for(run_log):
-    """The estimate gives a review the pipeline configuration's `reviews` turns off `0`: it adds no time, even
-    after another review of its kind has ended; a review that starts anyway is counted again."""
+    """The estimate gives a review the pipeline configuration's `ship_phase_steps` turns off `0`: it adds no
+    time, even after another review of its kind has ended; a review that starts anyway is counted again."""
     review_log(run_log, review_s=1800, version_review_s=0)
     assert state_of(run_log)["header"]["eta"]["reviews_s"] == 1800, "only the phase's review"
     review = {**PHASE, "step": "review-and-fix-issues"}

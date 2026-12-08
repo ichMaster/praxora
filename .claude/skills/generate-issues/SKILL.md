@@ -24,7 +24,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the bug logs | every `vA.B-bugs.md` in the folder `spec.implementation` |
 | the frozen folders | `spec.frozen`: never read as a source of truth |
 | the real code | `sources` |
-| the phases with a test plan | `reviews.test_plan.run`: `true` (every phase), `false` (none) or a phase `vA.B` (that phase and every later one) |
+| the phases with a test plan | `ship_phase_steps.test_plan_before_issues`: `enabled` (`true` or `false`) and an optional `from_phase` (`vA.B`, the first phase it runs in) |
 | the decisions | the `decision` skill, over `decisions.log` |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
@@ -62,11 +62,11 @@ regeneration runs**. Never reset them.
    principles and **non-goals**. Read the contracts document for the shapes the phase touches, and the access
    table. For any user-interface work, read the UX document and the design handoff. For the tests, read the
    testing strategy and the **Test plan** section of `{impl}vA.B-testing.md`, written by `/test-plan` (for the
-   phases `reviews.test_plan.run` turns it on for). If the plan is missing for such a phase, stop and ask for
-   `/test-plan vA.B` first. A phase it is off for has no plan: each issue's tests come from the roadmap §vA.B's
-   DoD and Tests line directly.
-   The scope fence is the phase itself, the version's out-of-scope list and the non-goals: never pull a later
-   phase's work in early, and never add what no phase asks for.
+   phases `ship_phase_steps.test_plan_before_issues` turns it on for). If the plan is missing for such a
+   phase, stop and ask for `/test-plan vA.B` first. A phase it is off for has no plan: each issue's tests come
+   from the roadmap §vA.B's DoD and Tests line directly. The scope fence is the phase itself, the version's
+   out-of-scope list and the non-goals: never pull a later phase's work in early, and never add what no phase
+   asks for.
 4. Read `CLAUDE.md` for the rules that are easy to break, and the guide's **Decompose** and **Tests**
    sections. The frozen folders are never a source of truth.
 5. **Find the next free `{prefix}-###` id. Never restart the numbering.** Check both sources and continue
