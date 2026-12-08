@@ -554,7 +554,7 @@ is logged in. There is no offline flow.
   and MEDIUM findings they still list as open, and with `--release` ships the fixes as a patch.
 - **The run monitor** (v0.4, §Event log). Each skill emits one event per transition, the hooks record every
   Bash, Write and Edit call, and the dashboard shows a run live: where it is now, the waves and their forks,
-  the ETA range, the failures and the findings.
+  the ETA range, the failures, the findings and the tokens spent.
 - **The decision log** (v0.3, §Decisions). The `decision` skill records each decision a run meets in
   `.praxora/decisions.jsonl`, and `specification/DECISIONS.md` lists them; `generate-issues` does not start a
   phase while a decision due at it is open.
@@ -637,11 +637,17 @@ The event log, the hooks, the reducer and the dashboard come from agent-arena-sa
 | Skill events | The agent, at each transition in a skill | What a step means: issue, attempt, test counts, findings, tags |
 | Hook events | The Claude Code harness, on every Bash, Write and Edit call | What was actually run or written; the agent cannot skip it |
 | Git | Commits and tags | What landed |
+| Transcripts | Claude Code, for each session and subagent | The tokens each assistant message spent: only its `model` and `usage` are read, never a prompt, a reply or a tool's output |
 
 - **Tree.** run, version `vA`, phase `vA.B`, step, issue; an issue also carries its wave and its fork
   (§Delivery pipeline). Every node has a start, an end, a status and a payload.
 - **Write rules.** One write per line, schema-validated, credential-shaped values redacted, at most 4096
   bytes.
+- **Tokens.** The dashboard reads the transcripts of the sessions a run's hook events name, under Claude
+  Code's configuration folder (`CLAUDE_CONFIG_DIR`, else `~/.claude`), and the reducer, given their usage,
+  attributes each message to the step, issue (a fork's) or review fix it was written in, priced at the API's
+  list price (`tracking/tracker/usage.py`); the runs use the subscription, so the price is an equivalent,
+  not a bill (CONTRACTS.md §Runs, `panels.tokens`).
 - **Reconcile report.** It compares skill events, hook events and git, and reports where they disagree, in
   `tracking/runs/<run-id>/reconcile.md` (`python -m tracking.tracker.reconcile`); a report, never a gate.
 - **Required for the farm.** Hook events carry the issue and the agent id, and skill events are emitted at

@@ -190,10 +190,10 @@ def test_one_run_that_cannot_be_reduced_never_breaks_the_api(dashboard_client, r
     bad = run_log("waves")
     original = Reducer.state
 
-    def faulty(self: Reducer, now: Any) -> dict[str, Any]:
+    def faulty(self: Reducer, now: Any, usage: Any = ()) -> dict[str, Any]:
         if self.run and self.run["id"] == bad:
             raise RuntimeError("a fault of the reducer")
-        return original(self, now)
+        return original(self, now, usage)
 
     monkeypatch.setattr(Reducer, "state", faulty)
     listing = dashboard_client.get("/api/runs")

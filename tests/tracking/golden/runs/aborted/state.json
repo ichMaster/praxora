@@ -37,7 +37,9 @@
     "tests_passed": 540,
     "tests_failed": 0,
     "red_runs": 0,
-    "red_test_commands": 0
+    "red_test_commands": 0,
+    "tokens": 0,
+    "tokens_cost_usd": 0.0
   },
   "tree": [
     {
@@ -137,6 +139,41 @@
       "questions": []
     },
     "tests": [],
-    "findings": []
+    "findings": [],
+    "tokens": {
+      "sessions": 0,
+      "total": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "total": 0,
+        "messages": 0,
+        "cost_usd": 0.0
+      },
+      "steps": [],
+      "reviews": [],
+      "issues": [],
+      "outside": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "total": 0,
+        "messages": 0,
+        "cost_usd": 0.0
+      },
+      "other_sessions": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "total": 0,
+        "messages": 0,
+        "cost_usd": 0.0
+      },
+      "models": [],
+      "calculator": []
+    }
   }
 }

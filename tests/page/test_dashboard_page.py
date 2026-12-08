@@ -8,14 +8,42 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
 import uvicorn
 from playwright.sync_api import ConsoleMessage, Dialog, Page, Request, WebSocket, expect
 
-from tests.tracking.conftest import golden_now, golden_state
+from tests.tracking.conftest import golden_lines, golden_now, golden_state, transcript_line, write_transcript
 from tracking.dashboard import server
 from tracking.tracker import reduce
+from tracking.tracker.tokens import Transcripts
+
+#: The session the golden run `waves` names in its tool calls.
+GOLDEN_SESSION = "golden-session-1"
+
+
+@pytest.fixture(autouse=True)
+def golden_transcripts(isolated_home: Path) -> None:
+    """The Claude Code transcripts of the golden run `waves`, in the temporary home: the session's messages in
+    the test plan, in `execute-issues`, while the review reviews and while it fixes `v0.10-1`, and a message
+    of the fork `agent-a1`."""
+    root = isolated_home / ".claude"
+    write_transcript(root, GOLDEN_SESSION, [
+        transcript_line("2026-12-02T09:03:00.000Z", "msg_plan"),
+        transcript_line("2026-12-02T09:20:00.000Z", "msg_orchestrator", write_1h=2000),
+        transcript_line("2026-12-02T10:41:30.000Z", "msg_reviewing"),
+        transcript_line("2026-12-02T10:45:00.000Z", "msg_fix", output=4000),
+    ], project="-golden")
+    write_transcript(root, GOLDEN_SESSION, [transcript_line("2026-12-02T09:18:00.000Z", "msg_fork")],
+                     agent="agent-a1", project="-golden")
+
+
+def golden_tokens() -> dict[str, Any]:
+    """The tokens panel the page shows for the golden run `waves` with its transcripts."""
+    reducer = reduce.Reducer()
+    reducer.feed("".join(golden_lines("waves")))
+    return reducer.state(golden_now("waves"), Transcripts().usage(reducer.sessions))["panels"]["tokens"]
 
 
 @pytest.fixture
@@ -98,7 +126,15 @@ def chart_rows(name: str) -> int:
         "failures": sum(len(entries) for entries in panels["failures"].values()),
         "tests": len(panels["tests"]),
         "findings": len(panels["findings"]),
-    }[name]
+    }.get(name) or token_rows()
+
+
+def token_rows() -> int:
+    """The rows of the tokens chart's Table view: each step, outside a step, other sessions, each review's
+    reviewing, fixes and rest, each issue, each model, and the run."""
+    tokens = golden_tokens()
+    return (len(tokens["steps"]) + 2 + sum(len(review["fixes"]) + 2 for review in tokens["reviews"])
+            + len(tokens["issues"]) + len(tokens["models"]) + 1)
 
 
 def test_the_dashboard_shows_a_run_with_no_error_and_no_outside_request(run_log, open_dashboard):
@@ -106,7 +142,7 @@ def test_the_dashboard_shows_a_run_with_no_error_and_no_outside_request(run_log,
     shown = open_dashboard()
     page = shown.page
     expect(page.locator("#run-sub")).to_contain_text(run_id)
-    expect(page.locator("#kpis .kpi")).to_have_count(6)
+    expect(page.locator("#kpis .kpi")).to_have_count(7)
     expect(page.locator("#eta")).to_have_text("ended")
     for card in page.locator("[data-chart]").all():
         expect(card.locator(".chart svg")).to_have_count(1)
@@ -116,6 +152,15 @@ def test_the_dashboard_shows_a_run_with_no_error_and_no_outside_request(run_log,
     for shown_text in ("wave 1", "wave 2", "fork agent-b2", "PRAX-104", "blocked by PRAX-103",
                        "v0.10-1", "v0.10-version-1"):
         assert shown_text in tree, shown_text
+    expect(page.locator("#kpis")).to_contain_text("Tokens11.4k$0.11 at API prices")
+    calculator = page.locator("#k-tokens")
+    expect(calculator).to_contain_text("claude-opus-5-5")
+    expect(calculator).to_contain_text("Cache write, kept 1 h")
+    expect(page.locator("#s-tokens")).to_contain_text("5 messages of 1 session")
+    tokens_table = page.locator("#t-tokens").inner_text()
+    for shown_text in ("v0.10 review: fixing v0.10-1 (HIGH)", "PRAX-100 (fork agent-a1)",
+                       "model claude-opus-5-5"):
+        assert shown_text in tokens_table, shown_text
     time_table = page.locator("#t-time").inner_text()
     for shown_text in ("v0.10 review: reviewing", "v0.10 review: fixing v0.10-1 (HIGH), 2 gate runs, 1 red",
                        "v0.10 version review: fixing v0.10-2 (MEDIUM)"):

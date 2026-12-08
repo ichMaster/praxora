@@ -1,9 +1,11 @@
 """The reducer: a run's events become its state (specification/CONTRACTS.md §Runs).
 
 `reduce(lines, now)` is pure: it reads no clock, no environment and no file, and `now` is a parameter, so a
-golden run reduces to the same state every time. `Reducer` does the same work as the lines arrive, for a
-reader that follows a log while it is written: fed the same bytes in any chunks, it gives the same state as
-`reduce` over the whole log, and `state` changes nothing, so it may be called at any point.
+golden run reduces to the same state every time. The tokens the run's sessions spent are a parameter too
+(`state(now, usage)`): `tracking.tracker.tokens` reads them from the sessions' transcripts, and the reducer
+only attributes them to the run's steps, issues and review fixes. `Reducer` does the same work as the lines
+arrive, for a reader that follows a log while it is written: fed the same bytes in any chunks, it gives the
+same state as `reduce` over the whole log, and `state` changes nothing, so it may be called at any point.
 
 Tolerance is part of the contract. The reader numbers the lines (`seq`). A line that is not JSON, fails the
 schema, or does not fit the run (its scope names a node that is not open, it ends a node that never started,
@@ -24,6 +26,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from tracking.tracker import schema
+from tracking.tracker.usage import KINDS as TOKEN_KINDS
+from tracking.tracker.usage import NAME as SESSION_NAME
+from tracking.tracker.usage import Usage, rates
 
 TS_FORMAT = "%Y-%m-%dT%H:%M:%S.%f%z"
 
@@ -35,7 +40,7 @@ NODE_FAMILIES = (*KINDS, "harden", "finding")
 STATUSES = ("pending", "running", "ok", "fail", "skip", "held")
 
 #: The keys of `panels`, one per chart of the dashboard.
-PANELS = ("burndown", "velocity", "time", "failures", "tests", "findings")
+PANELS = ("burndown", "velocity", "time", "failures", "tests", "findings", "tokens")
 
 #: The lists of the failure surface.
 FAILURES = ("sent_back", "red_gates", "failed", "blocked", "questions")
@@ -204,6 +209,10 @@ class Reducer:
         self.review_plans: dict[tuple[str, str | None], str] = {}  # the last finding raised before a fix
         self.review_fixes: dict[tuple[str, str | None], list[str]] = {}  # the findings each review fixed
         self.tool_tests: dict[tuple[str | None, str | None], list[int]] = {}  # test commands, red ones
+        self.fix_spans: dict[tuple[tuple[str, str | None], str], tuple[datetime, datetime]] = {}
+        self.sessions: dict[str, int] = {}  # each session the hooks saw, with its tool calls
+        self.lead_sessions: set[str] = set()  # the sessions that started or resumed the run
+        self._lead_pending = False  # the next tool call's session started or resumed the run
         self._status: str | None = None  # the status of the event being applied
         self.burndown: list[dict[str, Any]] = []
         self.completed: list[dict[str, Any]] = []
@@ -481,6 +490,7 @@ class Reducer:
         if isinstance(baseline_tests, int) and not isinstance(baseline_tests, bool):
             self.tests = (baseline_tests, 0)
         self.status = "running"
+        self._lead_pending = True
         self._pending_plan(self.run["plan"])
         self._sample(moment)
 
@@ -492,6 +502,7 @@ class Reducer:
                 self.gaps.append((moment - timedelta(seconds=gap), moment))
                 self.idle_s += float(gap)
             self.closed, self.status, self.reason, self.ended = False, "running", None, None
+            self._lead_pending = True
         elif event_type == "run.estimate":
             self.estimate = data
             self._sample(moment)
@@ -603,8 +614,16 @@ class Reducer:
                      ruff_errors=ruff.get("errors"))
 
     def _tool(self, event: dict[str, Any]) -> None:
-        """A test command the hook saw: counted for its phase and step, red when it failed."""
+        """A tool call the hook saw: its session noted (the first call after the run's start or its resume is
+        the call that started it, so its session leads the run), and a test command counted for its phase
+        and step, red when it failed."""
         data, scope = event.get("data"), event.get("scope")
+        session = data.get("session") if isinstance(data, dict) else None
+        if isinstance(session, str) and SESSION_NAME.fullmatch(session):
+            self.sessions[session] = self.sessions.get(session, 0) + 1
+            if self._lead_pending:
+                self.lead_sessions.add(session)
+                self._lead_pending = False
         if not isinstance(data, dict) or data.get("kind") != "tests" or not isinstance(scope, dict):
             return
         counts = self.tool_tests.setdefault((scope.get("phase"), scope.get("step")), [0, 0])
@@ -711,6 +730,7 @@ class Reducer:
         start = parse_ts(self.review_marks.get(place)) or self._step_start(scope)
         if start is not None:
             entry["fix_s"] = _seconds(self._span(start, moment))
+            self.fix_spans[(place, entry["id"])] = (start, moment)
         self.finding_times[entry["id"]]["ended"] = ts
         self.review_marks[place] = ts
         self.review_fixes.setdefault(place, []).append(entry["id"])
@@ -945,8 +965,10 @@ class Reducer:
 
     # ── the state ────────────────────────────────────────────────────────────────────────────────────────
 
-    def state(self, now: datetime) -> dict[str, Any]:
-        """The run's state at `now`. It changes nothing, so it may be asked for at any point."""
+    def state(self, now: datetime, usage: Iterable[Usage] = ()) -> dict[str, Any]:
+        """The run's state at `now`, with the tokens of `usage` (its sessions' messages, as
+        `tracking.tracker.tokens` reads them) attributed. It changes nothing, so it may be asked for at any
+        point."""
         run = self.run or {}
         end = (parse_ts(self.ended) if self.closed else None) or now
         start = parse_ts(run.get("started"))
@@ -955,6 +977,7 @@ class Reducer:
         planned = {issue for ids in self.decomposed.values() for issue in ids}
         planned |= {node.id for node in self.nodes.values() if node.kind == "issue"}
         active = self._active_at(end)
+        tokens = self._tokens(usage, end)
         return {
             "id": run.get("id"),
             "command": run.get("command"),
@@ -988,9 +1011,11 @@ class Reducer:
                 "tests_failed": self.tests[1],
                 "red_runs": sum(entry["red_runs"] for entry in self.tests_by_phase.values()),
                 "red_test_commands": sum(red for _, red in self.tool_tests.values()),
+                "tokens": tokens["total"]["total"],
+                "tokens_cost_usd": tokens["total"]["cost_usd"],
             },
             "tree": tree,
-            "panels": self._panels(end, active, done),
+            "panels": self._panels(end, active, done) | {"tokens": tokens},
         }
 
     def _effective(self, node: Node) -> tuple[str, str | None, str | None]:
@@ -1136,6 +1161,100 @@ class Reducer:
             "red_test_commands": red,
         }
 
+    def _tokens(self, usage: Iterable[Usage], end: datetime) -> dict[str, Any]:
+        """Where the tokens went: each message of the run's time counted once, for the run and its model; a
+        fork's for its issue and its step; a message of a session that leads the run, or of its subagents,
+        for the step running then, and in a review for its reviewing, the fix it fell in, or the rest; any
+        other session's apart. Its cost is the API's list price of the same tokens."""
+        start = parse_ts((self.run or {}).get("started"))
+        forks: dict[str, tuple[str | None, str, Node]] = {}
+        spans: list[tuple[datetime, datetime, str | None, Node]] = []
+        for above, node in self._walk():
+            phase = next((item.id for item in above if item.kind == "phase"), None)
+            step = next((item.id for item in above if item.kind == "step"), None)
+            if node.kind == "issue" and node.fork and step:
+                forks.setdefault(node.fork, (phase, step, node))
+            begun = parse_ts(node.started)
+            if node.kind == "step" and begun is not None:
+                ceiling = min([parse_ts(item.ended) or end for item in above] + [end])
+                stop = min(parse_ts(self._effective(node)[2]) or ceiling, ceiling)
+                spans.append((begun, stop, phase, node))
+        total, outside, other = _bucket(), _bucket(), _bucket()
+        steps: dict[str, dict[str, Any]] = {}
+        issues: dict[int, dict[str, Any]] = {}
+        reviews: dict[tuple[str | None, str], dict[str, Any]] = {}
+        models: dict[str, dict[str, Any]] = {}
+        calculator: dict[tuple[str, bool, str], int] = {}
+        leads = self.lead_sessions or set(self.sessions)
+        for message in sorted(usage, key=lambda item: item.ts):
+            moment = parse_ts(message.ts)
+            if moment is None or start is None or not start <= moment <= end:
+                continue
+            _add(total, message)
+            _add(models.setdefault(message.model, {"model": message.model, **_bucket()}), message)
+            for kind, amount in zip(TOKEN_KINDS, message.amounts, strict=True):
+                if amount:
+                    key = (message.model, message.fast, kind)
+                    calculator[key] = calculator.get(key, 0) + amount
+            if message.session not in leads:
+                _add(other, message)
+                continue
+            fork = forks.get(message.agent) if message.agent else None
+            if fork is not None:
+                phase, step, node = fork
+                _add(steps.setdefault(step, {"step": step, **_bucket()}), message)
+                entry = issues.setdefault(id(node), {"issue": node.id, "phase": phase, "fork": node.fork,
+                                                     **_bucket()})
+                _add(entry, message)
+                continue
+            found = [span for span in spans if span[0] <= moment <= span[1]]
+            if not found:
+                _add(outside, message)
+                continue
+            _, _, phase, node = max(found, key=lambda span: span[0])
+            _add(steps.setdefault(node.id, {"step": node.id, **_bucket()}), message)
+            if node.id in REVIEW_STEPS or self._findings_at(phase, node.id):
+                review = reviews.setdefault((phase, node.id), self._review_tokens(phase, node.id))
+                _add(review["total"], message)
+                _add(self._review_part(review, phase, node.id, moment), message)
+        order = {name: index for index, name in enumerate(schema.STEPS)}
+        return {
+            "sessions": len(self.sessions),
+            "total": _rounded(total),
+            "steps": [_rounded(entry) for entry in sorted(
+                steps.values(), key=lambda entry: (order.get(entry["step"], 99), entry["step"]))],
+            "reviews": [{**review, "total": _rounded(review["total"]),
+                         "reviewing": _rounded(review["reviewing"]),
+                         "fixes": [_rounded(fix) for fix in review["fixes"]],
+                         "other": _rounded(review["other"])} for review in reviews.values()],
+            "issues": [_rounded(entry) for entry in issues.values()],
+            "outside": _rounded(outside),
+            "other_sessions": _rounded(other),
+            "models": [_rounded(entry)
+                       for entry in sorted(models.values(), key=lambda entry: -entry["total"])],
+            "calculator": [_price_row(model, fast, kind, amount)
+                           for (model, fast, kind), amount in sorted(calculator.items())],
+        }
+
+    def _review_tokens(self, phase: str | None, step: str) -> dict[str, Any]:
+        fixes = [{"finding": key, "severity": self.findings[key]["severity"], **_bucket()}
+                 for key in self.review_fixes.get((phase, step), [])]
+        return {"phase": phase, "step": step, "total": _bucket(), "reviewing": _bucket(), "fixes": fixes,
+                "other": _bucket()}
+
+    def _review_part(self, review: dict[str, Any], phase: str | None, step: str,
+                     moment: datetime) -> dict[str, Any]:
+        """The part of a review a moment falls in, as `_review_time` splits its time."""
+        place = (phase, step)
+        for fix in review["fixes"]:
+            span = self.fix_spans.get((place, fix["finding"]))
+            if span is not None and span[0] < moment <= span[1]:
+                return fix
+        plan = parse_ts(self.review_plans.get(place))
+        if (plan is not None and moment <= plan) or (plan is None and place not in self.review_fixes):
+            return review["reviewing"]
+        return review["other"]
+
     def _tests(self) -> list[dict[str, Any]]:
         """Each phase's gate runs (an issue's or a review fix's), red ones apart, the last run's numbers, and
         the test commands the hook saw, red ones apart, in the plan's order."""
@@ -1154,6 +1273,33 @@ class Reducer:
             entry["test_commands"], entry["red_test_commands"] = commands.get(phase, [0, 0])
             entries.append(entry)
         return sorted(entries, key=lambda entry: (order.get(entry["phase"], len(order)), entry["phase"]))
+
+def _bucket() -> dict[str, Any]:
+    return {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0, "total": 0, "messages": 0,
+            "cost_usd": 0.0}
+
+
+def _add(bucket: dict[str, Any], message: Usage) -> None:
+    bucket["input"] += message.input
+    bucket["output"] += message.output
+    bucket["cache_read"] += message.cache_read
+    bucket["cache_write"] += message.cache_write
+    bucket["total"] += message.input + message.output + message.cache_read + message.cache_write
+    bucket["messages"] += 1
+    bucket["cost_usd"] += message.cost_usd or 0.0
+
+
+def _rounded(bucket: dict[str, Any]) -> dict[str, Any]:
+    return bucket | {"cost_usd": round(bucket["cost_usd"], 6)}
+
+
+def _price_row(model: str, fast: bool, kind: str, amount: int) -> dict[str, Any]:
+    """One line of the calculator: a model's tokens of one kind, their price per million, and their cost."""
+    found = rates(model, fast)
+    rate = found[TOKEN_KINDS.index(kind)] if found else None
+    return {"model": model, "fast": fast, "kind": kind, "tokens": amount, "price_per_mtok": rate,
+            "cost_usd": round(amount * rate / 1_000_000, 6) if rate is not None else None}
+
 
 def _count(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0

@@ -47,6 +47,20 @@ function at(iso) {
   });
 }
 const minutes = (seconds) => Math.round((seconds || 0) / 60);
+/* A count of tokens, short: 950, 12.3k, 4.1M, 1.2B. */
+function tok(count) {
+  const n = count || 0;
+  for (const [size, unit] of [[1e9, 'B'], [1e6, 'M'], [1e3, 'k']]) {
+    if (n >= size) return `${(n / size).toFixed(1)}${unit}`;
+  }
+  return String(n);
+}
+const whole = (count) => (count || 0).toLocaleString('en-US');
+/* US dollars at the API's list price; null when the model has no price. */
+function usd(value) {
+  if (value === null || value === undefined) return '—';
+  return value > 0 && value < 0.01 ? '<$0.01' : `$${value.toFixed(2)}`;
+}
 const percent = (rate) => (rate === null || rate === undefined ? '—' : `${Math.round(rate * 100)}%`);
 
 const WORDS = {pending: 'pending', running: 'running', ok: 'done', fail: 'failed', skip: 'skipped', held: 'waiting'};
@@ -96,7 +110,7 @@ function renderAll() {
   if (!STATE) return;
   const failed = [];
   for (const render of [renderHeader, renderKpis, renderTree, renderBurndown, renderVelocity, renderTime,
-                        renderFailures, renderTests, renderFindings]) {
+                        renderFailures, renderTests, renderFindings, renderTokens]) {
     try { render(); } catch (error) {
       failed.push(`${render.name}: ${error.message}`);
       console.error(render.name, error);
@@ -234,6 +248,7 @@ function renderKpis() {
     ['Time per issue', dur(velocity.mean_issue_s),
      velocity.issues_per_hour ? `${velocity.issues_per_hour} issues an hour` : 'no issue done yet'],
     ['Findings open', open, `of ${findings.length} raised in review`],
+    ['Tokens', tok(kpi.tokens), `${usd(kpi.tokens_cost_usd)} at API prices`],
   ];
   $('kpis').replaceChildren(...tiles.map(([label, value, note]) => h('div', {class: 'kpi'},
     h('div', {class: 'lbl'}, label), h('div', {class: 'val'}, value), h('div', {class: 'delta'}, note))));
@@ -622,3 +637,100 @@ for (const toggle of document.querySelectorAll('.tv[aria-controls]')) {
 $('run-pick').addEventListener('change', (event) => choose(event.target.value));
 connect();
 refreshRuns();
+
+/* ── where the tokens went, and the calculator ──────────────────────────── */
+
+const TOKEN_PARTS = [['output', 'f1', 'output'], ['input', 'f3', 'input'], ['cache_write', 'f5', 'cache write'],
+                     ['cache_read', 'f0', 'cache read']];
+const TOKEN_KINDS = {input: 'Input', output: 'Output', cache_read: 'Cache read',
+                     cache_write_5m: 'Cache write, kept 5 min', cache_write_1h: 'Cache write, kept 1 h'};
+
+function renderTokens() {
+  const spent = STATE.panels.tokens;
+  const counts = (count) => [whole(count.input), whole(count.output), whole(count.cache_read),
+                             whole(count.cache_write), whole(count.total), count.messages, usd(count.cost_usd)];
+  const parts = spent.reviews.flatMap((review) => {
+    const name = reviewName(review);
+    return [{label: `${name}: reviewing`, count: review.reviewing},
+            ...review.fixes.map((fix) => ({label: `${name}: fixing ${fix.finding} (${fix.severity ?? '—'})`,
+                                           count: fix})),
+            {label: `${name}: the rest (records, the document)`, count: review.other}];
+  });
+  const steps = [...spent.steps.map((step) => ({label: step.step, count: step})),
+                 {label: 'outside a step', count: spent.outside}, {label: 'other sessions', count: spent.other_sessions}];
+  const issues = spent.issues.map((issue) => ({label: `${issue.issue} (fork ${issue.fork})`, count: issue}));
+  table('t-tokens', ['Where', 'Input', 'Output', 'Cache read', 'Cache write', 'Total', 'Messages', 'Cost at API prices'],
+        [...[...steps, ...parts, ...issues].map((row) => [row.label, ...counts(row.count)]),
+         ...spent.models.map((model) => [`model ${model.model}`, ...counts(model)]),
+         ['the run', ...counts(spent.total)]]);
+  renderCalculator(spent);
+  legend('l-tokens', TOKEN_PARTS.map(([, cls, word]) => [cls, word]));
+  if (!spent.total.messages) {
+    empty('tokens', 'No tokens read: no Claude Code transcript of the run\'s sessions was found.');
+    return;
+  }
+  const shown = (rows) => rows.filter((row) => row.count.messages);
+  const sections = [
+    ['By step', shown(steps)],
+    ...spent.reviews.map((review) => [`${reviewName(review)}: reviewing, each fix, the rest`, shown([
+      {label: 'reviewing', count: review.reviewing},
+      ...review.fixes.map((fix) => ({label: `fix ${fix.finding} (${fix.severity ?? '—'})`, count: fix})),
+      {label: 'the rest', title: 'the records and the document', count: review.other}])]),
+    ['Each issue, its fork', shown(spent.issues.map((issue) => ({label: issue.issue, title: `fork ${issue.fork}`,
+                                                                  count: issue})))],
+  ].filter(([, rows]) => rows.length);
+  const pitch = 22, heights = sections.map(([, rows]) => 38 + rows.length * pitch);
+  const svg = s('svg', {viewBox: `0 0 ${W} ${heights.reduce((a, b) => a + b, 0) + T}`, role: 'img'});
+  let y0 = T;
+  sections.forEach(([title, rows], index) => {
+    tokenSection(svg, title, rows, y0);
+    y0 += heights[index];
+  });
+  $('c-tokens').replaceChildren(svg);
+}
+
+/* One section of the tokens chart: its title, its axis of tokens, and a bar per row, split by kind. */
+function tokenSection(svg, title, rows, y0) {
+  const pitch = 22, bar = 14, left = 130, top0 = y0 + 12, bottom = top0 + rows.length * pitch + 24;
+  const max = nice(Math.max(...rows.map((row) => row.count.total), 1));
+  const count = steps(max);
+  const sx = (value) => (value / max) * (W - left - R - 96);
+  svg.append(s('text', {class: 'axl', x: 0, y: y0 + 2}, title));
+  for (let i = 0; i <= count; i += 1) {
+    const value = (max * i) / count;
+    svg.append(s('line', {class: 'gridline', x1: left + sx(value), x2: left + sx(value), y1: top0, y2: bottom - 22}),
+               s('text', {class: 'ax', x: left + sx(value), y: bottom - 8, 'text-anchor': 'middle'}, tok(value)));
+  }
+  rows.forEach((row, index) => {
+    const top = top0 + index * pitch + (pitch - bar) / 2;
+    svg.append(s('text', {class: 'axl', x: left - 8, y: top + bar / 2 + 4, 'text-anchor': 'end'}, row.label));
+    let cx = left;
+    for (const [key, cls, word] of TOKEN_PARTS) {
+      const value = row.count[key];
+      if (!value) continue;
+      svg.append(s('rect', {class: `mark ${cls}`, x: cx, y: top, width: Math.max(1, sx(value) - 1), height: bar, rx: 3},
+                   s('title', {}, `${row.label}${row.title ? ` (${row.title})` : ''}: ${whole(value)} ${word} tokens`)));
+      cx += sx(value);
+    }
+    svg.append(s('text', {class: 'dlabel', x: cx + 6, y: top + bar / 2 + 4},
+                 `${tok(row.count.total)} · ${usd(row.count.cost_usd)}`));
+  });
+}
+
+/* Each model's tokens of each kind, its price per million and their cost, and the sum: what the server
+   counted, set out so the cost can be checked by hand. */
+function renderCalculator(spent) {
+  const total = spent.total;
+  $('s-tokens').textContent = `${whole(total.total)} tokens in ${plural(total.messages, 'message')} of `
+    + `${plural(spent.sessions, 'session')}: ${usd(total.cost_usd)} at API prices.`;
+  if (!spent.calculator.length) {
+    $('k-tokens').replaceChildren(h('p', {class: 'empty'}, 'Nothing to count yet.'));
+    return;
+  }
+  const rate = (price) => (price === null ? 'no price' : `$${price < 1 ? price.toFixed(3) : price.toFixed(2)}`);
+  table('k-tokens', ['Model', 'Kind', 'Tokens', 'Price per million', 'Cost'],
+        [...spent.calculator.map((row) => [row.fast ? `${row.model} (fast)` : row.model, TOKEN_KINDS[row.kind] ?? row.kind,
+                                           whole(row.tokens), rate(row.price_per_mtok), usd(row.cost_usd)]),
+         ['Total', '', whole(total.total), '', usd(total.cost_usd)]], [0, 1]);
+  $('k-tokens').querySelector('tbody tr:last-child').classList.add('sum');
+}

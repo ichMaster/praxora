@@ -2,7 +2,9 @@
 
 The dashboard (`tracking/dashboard/`) reads every run through `Runs`. Nothing here writes: there is no index
 file and no state snapshot, since every row comes again from the logs, and a log is read on from where the
-last read of it stopped. The listing has the shape of CONTRACTS.md §Runs (`GET /api/runs`).
+last read of it stopped. The tokens of a run come from the transcripts of the sessions its log names
+(`tracking.tracker.tokens`), each read on the same way. The listing has the shape of CONTRACTS.md §Runs
+(`GET /api/runs`).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from typing import Any
 
 from tracking.tracker import paths, schema
 from tracking.tracker.reduce import Reducer, empty_state
+from tracking.tracker.tokens import Transcripts
 
 #: The most of a log one read takes in memory at once.
 CHUNK = 1 << 20
@@ -74,14 +77,16 @@ class Runs:
 
     def __init__(self) -> None:
         self._tails: dict[str, Tail] = {}
+        self._transcripts = Transcripts()
         self._lock = threading.Lock()
 
     def state(self, run_id: str, now: datetime) -> dict[str, Any]:
-        """The run's reduced state at `now`."""
+        """The run's reduced state at `now`, with the tokens its sessions spent, from their transcripts."""
         with self._lock:
             tail = self._tails.setdefault(run_id, Tail(run_id))
             try:
-                return tail.read().state(now)
+                reducer = tail.read()
+                return reducer.state(now, self._transcripts.usage(reducer.sessions))
             except Exception as error:  # noqa: BLE001 - a fault in one run shows on that run, not on every run
                 del self._tails[run_id]  # read again from its start next time
                 reason = f"the run could not be reduced ({type(error).__name__})"

@@ -14,6 +14,7 @@ page, the dashboard is the only place a run is shown.
 | The hooks | `tracking/hooks/on_tool_use.py`, `on_session_end.py` | Registered in `.claude/settings.json`. During an active run, each Bash, Write and Edit call of a Claude Code session in this repository becomes one `tool.used` event: `ok` from `PostToolUse`, `fail` from `PostToolUseFailure`, since Claude Code sends a call that failed (a red test run included) only to the second. |
 | The dashboard | `tracking/dashboard/start.sh`, `tracking/dashboard/stop.sh`; or `uv run python -m tracking.dashboard` in a terminal of its own | Shows the runs on `http://127.0.0.1:8420`. It reads the runs folder and writes nothing. |
 | Reconcile | `uv run python -m tracking.tracker.reconcile` | Compares the skills' events, the hooks' events and git, and writes `reconcile.md` into the run's folder. |
+| The transcripts | `~/.claude/projects/` (or `$CLAUDE_CONFIG_DIR/projects/`) | Claude Code's own record of each session and subagent. The dashboard reads only each assistant message's model and token counts from the sessions the run's hook events name, for the tokens panel. |
 | The runs folder | `tracking/runs/` of the main working tree | Holds one folder per run (`run-YYYYMMDD-HHMMSS/events.jsonl`, later `reconcile.md`), the file `current` that names the active run, and `emit-errors.log` when an event was refused. It is gitignored: nothing here is committed. |
 
 Neither the events nor the dashboard ever stop a step: `emit` and `run` always exit 0, and each hook exits 0
@@ -65,14 +66,24 @@ The page follows the active run live, over its socket; with no active run it sho
    version's) shows a bar of its findings settled (fixed, deferred or held) out of those raised, and under it
    one row per finding: its severity, its title, its state, and its fix's gate runs, the red ones marked. A
    review the owner skipped shows as skipped, with the reason.
-3. **The six panels:** Burn-down, Velocity, Where the time went, Failure surface (what was sent back, failed,
-   blocked or asked), Tests by phase, Review findings. Each has a **Table** button that shows its data as a
-   table.
+3. **The seven panels:** Burn-down, Velocity, Where the time went, Failure surface (what was sent back, failed,
+   blocked or asked), Tests by phase, Review findings, Where the tokens went. Each has a **Table** button that
+   shows its data as a table.
    1. **Where the time went** shows each step's working and waiting time, and below it each review's working
       time split into reviewing, each fix (with its gate runs, red and green) and the rest (the records and
       the document).
    2. **Tests by phase** counts each phase's gate runs, the fixes' runs among them, and the test commands the
       hooks saw, red and green: a fix that went red before it went green shows here.
+   3. **Where the tokens went** shows the tokens of the run's sessions, each bar split by kind (output, input,
+      cache write, cache read) and labelled with its cost at the API's list price: by step, then each review
+      split like its time (reviewing, each fix, the rest), then each issue's fork. A message counts for the
+      step running when it was written; a fork's message for its issue, whenever it was written; a message
+      while no step ran shows as **outside a step**, and one of a session that neither started nor resumed
+      the run (a second session in this repository) as **other sessions**.
+   4. **The token calculator,** beside it, sets out each model's tokens of each kind, the price per million
+      and their cost, and the total, also in the **Tokens** key figure. The runs use the subscription, so the
+      cost is what the same tokens would cost on the API, not what was paid. The prices are in
+      `tracking/tracker/usage.py`; a model without one shows `no price` and adds nothing to the cost.
 4. **The estimate:** the issues' part comes from the pace of the issues done; each review still to come adds
    the mean time of the reviews already ended, else the estimate's own figure for a review, else an hour. Review
    time is never counted into the issues' pace.
@@ -151,3 +162,4 @@ commits and tag as missing from git, as it should.
 | `/ship-phase` asks to resume a run you no longer want | The run was left open, or its session ended | Choose **new**: it closes an open run as aborted and names the old run in its own start |
 | A run stays open with no session behind it | The session stopped without its `SessionEnd` hook | Resume it with the next `/ship-phase`, or close it: `uv run python -m tracking.tracker.run finish --phases 0 --issues 0 --status fail` |
 | The runs folder has grown | Each run is a folder | Delete old run folders by hand, never the one `current` names |
+| The tokens panel says no tokens were read | The run's hook events name no session (a run recorded before the hooks wrote one), or the transcripts are not under `~/.claude/projects/` (another machine, or `CLAUDE_CONFIG_DIR` set for Claude Code but not for the dashboard) | Start the dashboard with the same `CLAUDE_CONFIG_DIR` as Claude Code; a run recorded without sessions has no tokens to show |

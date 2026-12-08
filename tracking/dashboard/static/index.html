@@ -130,6 +130,27 @@
       <div class="tableview" id="t-findings" hidden></div>
     </section>
 
+    <section class="card c6" data-chart="tokens" aria-labelledby="h-tokens">
+      <div class="cardhead">
+        <div><h2 id="h-tokens">Where the tokens went</h2>
+          <p class="note">The tokens of the run's sessions, from their Claude Code transcripts: each step's, each
+            review's reviewing, fixes and the rest, and each issue's fork; each bar by kind of token.</p></div>
+        <span class="spacer"></span>
+        <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-tokens">Table</button>
+      </div>
+      <div class="chart" id="c-tokens"></div>
+      <div class="legend" id="l-tokens"></div>
+      <div class="tableview" id="t-tokens" hidden></div>
+    </section>
+
+    <section class="card c6" id="calc-card" aria-labelledby="h-calc">
+      <div class="cardhead"><div><h2 id="h-calc">Token calculator</h2>
+        <p class="note">Each model's tokens of each kind times the API's list price per million. The run uses the
+          subscription: this is what the same tokens would cost on the API, not what was paid.</p></div></div>
+      <p class="calcsum" id="s-tokens"></p>
+      <div id="k-tokens"></div>
+    </section>
+
     <section class="card c12" id="history-card" aria-labelledby="h-history">
       <div class="cardhead"><div>
         <h2 id="h-history">History: every run of the runs folder</h2>

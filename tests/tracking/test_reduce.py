@@ -180,7 +180,7 @@ def test_the_header_names_the_deepest_running_node():
 
 #: The only modules the reducer and the schema may import: none reads a clock, the environment or a file.
 PURE_IMPORTS = {"__future__", "json", "math", "re", "collections.abc", "dataclasses", "datetime", "typing",
-                "tracking.tracker"}
+                "tracking.tracker", "tracking.tracker.usage"}
 IMPURE_NAMES = {"open", "print", "input", "exec", "eval", "__import__"}
 IMPURE_ATTRIBUTES = {
     "now", "today", "utcnow", "time", "environ", "getenv", "getcwd", "read_text", "read_bytes", "astimezone",
@@ -188,7 +188,7 @@ IMPURE_ATTRIBUTES = {
 }
 
 
-@pytest.mark.parametrize("module", ["reduce.py", "schema.py"])
+@pytest.mark.parametrize("module", ["reduce.py", "schema.py", "usage.py"])
 def test_the_reducer_reads_no_clock_no_environment_and_no_file(module, monkeypatch, tmp_path):
     tree = ast.parse((ROOT / "tracking" / "tracker" / module).read_text(encoding="utf-8"))
     for node in ast.walk(tree):
@@ -243,6 +243,7 @@ def test_every_panel_has_its_data_in_the_state():
     assert state["kpi"] == {
         "phases_done": 1, "phases_planned": 1, "issues_done": 3, "issues_planned": 5, "sent_back": 1,
         "tests_passed": 538, "tests_failed": 0, "red_runs": 2, "red_test_commands": 1,
+        "tokens": 0, "tokens_cost_usd": 0.0,
     }
     panels = state["panels"]
     assert tuple(panels) == reducer.PANELS

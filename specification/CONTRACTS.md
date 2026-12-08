@@ -387,7 +387,8 @@ versions or phases: its tree is its steps.
   },
   "kpi": {
     "phases_done": 0, "phases_planned": 1, "issues_done": 3, "issues_planned": 7,
-    "sent_back": 1, "tests_passed": 212, "tests_failed": 0, "red_runs": 1, "red_test_commands": 4
+    "sent_back": 1, "tests_passed": 212, "tests_failed": 0, "red_runs": 1, "red_test_commands": 4,
+    "tokens": 48211730, "tokens_cost_usd": 19.402311
   },
   "tree": [
     {
@@ -431,7 +432,21 @@ versions or phases: its tree is its steps.
       `finding.validate.end`), the red ones and those of review fixes apart, the last run's tests, and the test
       commands the hook saw (`tool.used` of the kind `tests`), the red ones apart;
     - `findings`: each review finding with its `step`, severity, disposition, outcome, `sha` or `home`, its
-      gate runs (`runs`, `red_runs`, `last_run`) and its fix's time (`fix_s`).
+      gate runs (`runs`, `red_runs`, `last_run`) and its fix's time (`fix_s`);
+    - `tokens`: where the tokens went, from the Claude Code transcripts of the sessions the run's `tool.used`
+      events name (`tracking/tracker/tokens.py`; only each assistant message's `model` and `usage` are read,
+      each message id once). A count is `{input, output, cache_read, cache_write, total, messages, cost_usd}`,
+      `cost_usd` at the API's list price (`tracking/tracker/usage.py`; the runs use the subscription, so it is
+      what the same tokens would cost on the API). It gives `sessions`, the sessions the hooks saw; `total`;
+      `steps`, each `{step, …count}`; `issues`, each `{issue, phase, fork, …count}`, a fork's messages; `reviews`,
+      each `{phase, step, total, reviewing, fixes: [{finding, severity, …count}], other}`, a message in a fix's
+      span (from the fix or the finding before it to the fix) for that fix; `outside`, the run's messages while
+      no step ran; `other_sessions`, those of a session that neither started nor resumed the run (the first
+      `tool.used` after `run.start` or `run.resumed` names the session that did); `models`, each `{model,
+      …count}`; and `calculator`, each `{model, fast, kind, tokens, price_per_mtok, cost_usd}`, a model's tokens
+      of one kind (`input`, `output`, `cache_read`, `cache_write_5m`, `cache_write_1h`) times its price per
+      million (`null` for a model without a price). A message outside the run's time is not counted. Without a
+      transcript every count is 0. `kpi.tokens` and `kpi.tokens_cost_usd` are its total.
 - **A node** is a version, phase, step, wave, issue or finding, or the run's `harden` sweep at the top level.
   Every node has `kind`, `id`, `status`, `reason`, `started`, `ended` and `children`; the other nodes of the
   example leave `reason` out for brevity.

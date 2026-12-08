@@ -7,6 +7,9 @@
 The golden runs (`golden/runs/<name>/`) are data: a recorded `events.jsonl` and the `state.json` it reduces
 to at the run's fixed moment (`golden_now`). `uv run python -m tests.tracking.golden --write` writes the
 states again when the reducer's output is meant to change.
+
+`transcript_line` and `write_transcript` (v0.6) make a fake Claude Code transcript, for the tokens a run's
+sessions spent; a test writes it under its temporary home or a temporary configuration folder.
 """
 
 from __future__ import annotations
@@ -38,6 +41,29 @@ def golden_now(name: str) -> datetime:
     """The fixed moment a golden run is reduced at: four hours after it started."""
     run_id = json.loads(golden_lines(name)[0])["run_id"]
     return datetime.strptime(run_id, "run-%Y%m%d-%H%M%S").replace(tzinfo=UTC) + timedelta(hours=4)
+
+
+def transcript_line(ts: str, key: str, *, model: str = "claude-opus-5-5", input_tokens: int = 10,
+                    output: int = 100, cache_read: int = 1000, write_5m: int = 0, write_1h: int = 0,
+                    speed: str = "standard", text: str = "the reply") -> bytes:
+    """One assistant line of a transcript, as Claude Code writes it: the message's id, model and usage."""
+    usage = {"input_tokens": input_tokens, "output_tokens": output, "cache_read_input_tokens": cache_read,
+             "cache_creation_input_tokens": write_5m + write_1h, "speed": speed,
+             "cache_creation": {"ephemeral_5m_input_tokens": write_5m, "ephemeral_1h_input_tokens": write_1h}}
+    record = {"type": "assistant", "timestamp": ts,
+              "message": {"id": key, "model": model, "role": "assistant",
+                          "content": [{"type": "text", "text": text}], "usage": usage}}
+    return (json.dumps(record) + "\n").encode()
+
+
+def write_transcript(root: Path, session: str, lines: list[bytes], *, agent: str | None = None,
+                     project: str = "-tmp-project") -> Path:
+    """A transcript of `session` (or of its subagent `agent`) in the configuration folder `root`."""
+    folder = root / "projects" / project
+    path = folder / session / "subagents" / f"agent-{agent}.jsonl" if agent else folder / f"{session}.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"".join(lines))
+    return path
 
 
 def golden_state(name: str) -> dict[str, Any]:
