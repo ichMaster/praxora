@@ -183,7 +183,7 @@ def test_the_reduced_state_has_the_shape_of_the_runs_contract():
 
     example_issue = walk(example["tree"])[-1]["issue"]
     shown = walk(state["tree"])
-    assert {node["kind"] for node in shown} == {"version", "phase", "step", "wave", "issue", "harden"}
+    assert {node["kind"] for node in shown} == {"version", "phase", "step", "wave", "issue"}
     for node in shown:
         assert {"kind", "id", "status", "reason", "started", "ended", "children"} <= set(node), node["id"]
         assert node["status"] in reduce.STATUSES and node["kind"] in reduce.NODE_FAMILIES
@@ -278,7 +278,7 @@ SKILLS = ROOT / ".claude" / "skills"
 EMITS = {
     "ship-phase": {
         "run.estimate", "version.start", "version.end", "phase.start", "phase.end", "phase.skipped",
-        "step.start", "step.end", "step.held", "gate.blocked", "harden.skipped",
+        "step.start", "step.end", "step.held", "gate.blocked",
     },
     "generate-issues": {"phase.decomposed"},
     "upload-issues": {"issue.uploaded"},

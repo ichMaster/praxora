@@ -520,20 +520,24 @@ It is built in three steps (decided 2026-12-04, D-015), after the skills that wr
 
 ### Delivery pipeline (v1)
 
-Each roadmap phase passes through six steps in a fixed order: two of them review it, its own review and the
-hardening sweep of its version (D-063). The pipeline runs **through GitHub only** (decided 2026-12-04, D-003):
-a project has a GitHub remote and `gh` is logged in. There is no offline flow.
+Each roadmap phase passes through its steps in a fixed order. The code is reviewed and fixed at two levels, each
+review with its own report: every phase, once it is built and tried; and every version of a run's plan once,
+in its last phase of the plan, before that phase's release (D-064).
+The pipeline runs **through GitHub only** (decided 2026-12-04, D-003): a project has a GitHub remote and `gh`
+is logged in. There is no offline flow.
 
 | Step | Skill | Output |
 |---|---|---|
 | 1 | `generate-issues` | A dependency-ordered issues file with acceptance criteria per issue, reconciled against the real code before it is written |
 | 2 | `upload-issues` | GitHub issues with labels and dependencies |
 | 3 | `execute-issues` | The issues in parallel waves by the dependency table; one commit per issue, gates green on the merged result, the issue closed, an execution report |
-| 4 | `review-and-fix-issues` | A ranked review document; fix-now findings fixed with regression tests |
-| 5 | `harden-findings vA` | The deferred HIGH and MEDIUM findings of every review of the version so far fixed, with regression tests; the fixes ship in the phase's release |
+| 4 | `review-and-fix-issues vA.B` | `vA.B-code-review.md`: the phase's code reviewed, every finding ranked; every HIGH and MEDIUM finding fixed with a regression test, and a small LOW one too |
+| 5 | `review-and-fix-issues vA` | Only in the last phase of a version in the run's plan. `vA.B-version-code-review.md`: the code of every phase of the version so far reviewed again, every finding ranked, the open findings of the earlier reviews included; only the HIGH and MEDIUM findings fixed, with regression tests; the fixes ship in the phase's release |
 | 6 | `release-version` | Version bump, changelog, tag `vA.B.0` |
 
 - **One orchestrating skill**, `ship-phase`, sequences the steps.
+- **`harden-findings`** runs on its own, outside the steps: it reads the review documents and fixes the HIGH
+  and MEDIUM findings they still list as open, and with `--release` ships the fixes as a patch.
 - **The run monitor** (v0.4, §Event log). Each skill emits one event per transition, the hooks record every
   Bash, Write and Edit call, and the dashboard shows a run live: where it is now, the waves and their forks,
   the ETA range, the failures and the findings.

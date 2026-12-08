@@ -9,7 +9,7 @@
   "started": "2026-12-01T09:00:00.000Z",
   "ended": "2026-12-01T11:25:00.000Z",
   "resumes": null,
-  "seq": 59,
+  "seq": 58,
   "set_aside": 0,
   "torn": false,
   "quarantine": [],
@@ -172,24 +172,13 @@
             },
             {
               "kind": "step",
-              "id": "harden-findings",
+              "id": "review-version",
               "status": "ok",
               "reason": null,
               "started": "2026-12-01T11:21:00.000Z",
               "ended": "2026-12-01T11:21:00.000Z",
               "elapsed_s": 0.0,
-              "children": [
-                {
-                  "kind": "harden",
-                  "id": "harden",
-                  "status": "skip",
-                  "reason": "no open HIGH or MEDIUM finding in the reviews of v0",
-                  "started": "2026-12-01T11:21:00.000Z",
-                  "ended": "2026-12-01T11:21:00.000Z",
-                  "elapsed_s": 0.0,
-                  "children": []
-                }
-              ]
+              "children": []
             },
             {
               "kind": "step",
@@ -321,7 +310,7 @@
           "held_s": 0.0
         },
         {
-          "step": "harden-findings",
+          "step": "review-version",
           "active_s": 0.0,
           "held_s": 0.0
         },

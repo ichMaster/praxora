@@ -1,15 +1,22 @@
 ---
 name: ship-phase
-description: Full GitHub-backed delivery pipeline over roadmap phases. Takes one selector or a comma-separated list of phases, versions or ranges (vA.B, vA, vA.B-vA.D) as targets - missing earlier phases are added, the set is sorted into roadmap order, and released phases are skipped. Per phase - test-plan, generate-issues (with reconcile), upload-issues, execute-issues (parallel waves, each issue in a forked subagent in its own worktree), the owner tries the build (owner-trial, for the configured phases), test-audit, review-and-fix-issues, then harden-findings vA (the HARDEN sweep of every review of the phase's version, whose fixes ship in the phase's release), then release-version A.B.0; --no-harden skips the sweep. Gated; stops on failure; pauses only for the owner. Use it for requests such as "ship vA.B", "deliver vA.B end to end", "run the whole pipeline on vA". Project values come from .claude/pipeline/config.yaml.
+description: Full GitHub-backed delivery pipeline over roadmap phases. Takes one selector or a comma-separated list of phases, versions or ranges (vA.B, vA, vA.B-vA.D) as targets - missing earlier phases are added, the set is sorted into roadmap order, and released phases are skipped. Per phase - test-plan, generate-issues (with reconcile), upload-issues, execute-issues (parallel waves, each issue in a forked subagent in its own worktree), the owner tries the build (owner-trial, for the configured phases), test-audit, review-and-fix-issues vA.B (the phase's code review and fixes), in the last phase of each version in the plan also review-and-fix-issues vA (every phase of the version so far reviewed again, only HIGH and MEDIUM fixed), then release-version A.B.0. Gated; stops on failure; pauses only for the owner. Use it for requests such as "ship vA.B", "deliver vA.B end to end", "run the whole pipeline on vA". Project values come from .claude/pipeline/config.yaml.
 ---
 
 # Skill: Ship Phase — the full delivery pipeline
 
 Drive the whole loop over the roadmap's phases. **Each phase is released before the next one is
-generated**, so the next phase's issues are reconciled against the real, post-fix implementation. Each
-phase is **reviewed twice** before its release: its own review (`review-and-fix-issues vA.B`), then the
-hardening sweep of its whole version (`harden-findings vA`), whose fixes ship in the phase's release. Pass
-`--no-harden` to skip the sweep.
+generated**, so the next phase's issues are reconciled against the real, post-fix implementation. The code is
+reviewed at two levels, each review with its own report:
+- **every phase**, once it is built and the owner has tried it: `review-and-fix-issues vA.B`,
+  `vA.B-code-review.md`;
+- **every version of the plan, once**, in its last phase of the plan, after that phase's review and before its
+  release: `review-and-fix-issues vA --at vA.B`, `vA.B-version-code-review.md`, every phase of the version built
+  so far reviewed again as one whole, only its HIGH and MEDIUM findings fixed.
+
+So `/ship-phase vA.F-vA.J` reviews each of vA.F … vA.J on its own, and the whole of vA once, in vA.J; a
+plan of one phase, `/ship-phase vA.C`, has both reviews in vA.C. The fixes ship in the release of the phase
+that made them.
 
 ## Configuration
 
@@ -51,10 +58,13 @@ for each PHASE vA.B in PLAN (in order):
                                       (plus any owner step agreed at the start of step 3);
                                       owner-trial vA.B for the phases in trial.phases
    4b. test-audit vA.B              (from phases.testing_from: the tests against the strategy and the plan)
-    5. review-and-fix-issues vA.B   (review → ranked doc, the audit's findings included → fix-now fixes)
-   5b. harden-findings vA           ← HARDEN, BY DEFAULT: the deferred HIGH/MEDIUM findings of every
-                                      review of the version so far, fixed; the fixes ship in A.B.0
-                                      (--no-harden skips it)
+    5. review-and-fix-issues vA.B   ← THE PHASE'S REVIEW, every phase: vA.B-code-review.md, the audit's
+                                      findings included → every HIGH and MEDIUM fixed, and a small LOW
+   5b. review-and-fix-issues vA --at vA.B
+                                    ← THE REVIEW OF vA, only in the last phase of vA in the PLAN:
+                                      vA.1 … vA.B reviewed again as one whole, vA.B-version-code-review.md,
+                                      the earlier reviews' open findings included → only HIGH and MEDIUM
+                                      fixed; the fixes ship in A.B.0
     6. release-version A.B.0        ← RELEASE PER PHASE (tag vA.B.0); from release.installed.from the new
                                       installed release
     → REPORT the phase to chat, with {reconcile}'s report so far
@@ -65,7 +75,7 @@ This skill is a **thin orchestrator**. It sequences the sub-skills, adds the gat
 phase; each sub-skill keeps its own discipline.
 
 > **This pipeline releases.** Invoking `/ship-phase` is the explicit opt-in to the automated per-phase
-> releases (real tags and pushes) and to the HARDEN sweep. `/release-version` still never downgrades. The
+> releases (real tags and pushes) and to the two reviews' fixes. `/release-version` still never downgrades. The
 > sub-skills' routine confirmations (the upload, the wave plan, the changelog) are skipped: the plan confirmed
 > at the start covers them. The owner steps that issues depend on are agreed at the start of
 > `execute-issues`. To build without releasing, use the individual skills.
@@ -75,30 +85,31 @@ phase; each sub-skill keeps its own discipline.
 > 2. **the owner tries it** where the phase's Manual (owner) DoD and the guide's **Owner trial** section say —
 >    for the phases in `trial.phases`, on a trial branch of the trial project in a separate worktree, deleted
 >    afterwards — and confirms or waives the phase's Manual (owner) DoD;
-> 3. **code review and fixes** (`review-and-fix-issues`);
-> 4. **the version's hardening sweep** (`harden-findings vA`): the deferred HIGH and MEDIUM findings of every
->    review of the version so far, each fixed with its regression test;
+> 3. **the phase's code review and fixes** (`review-and-fix-issues vA.B`);
+> 4. **in the last phase of a version in the plan, the version's code review and fixes**
+>    (`review-and-fix-issues vA --at vA.B`): the code of every phase of the version so far reviewed again as one
+>    whole, every finding ranked, the HIGH and MEDIUM ones fixed, each with its regression test;
 > 5. **release** — the tag, which from `release.installed.from` on is the new installed release (the owner
 >    moves it with `release.installed.install`).
 >
 > A fix found in the owner's trial ships in the phase's own `A.B.0`. A failure found in daily use is a bug in
 > the bug log of the release in use and becomes an issue of a following phase; a function the owner misses
-> is an open record of the decision log. HARDEN's fixes ship in the phase's own `A.B.0`, with no review or
-> trial of their own: each is a review finding with its regression test.
+> is an open record of the decision log. The version's review's fixes ship in the phase's own `A.B.0`, with no
+> review or trial of their own: each is a review finding with its regression test.
 
 ## Usage
 
 ```
-/ship-phase <selector>[,<selector>…] [--no-harden] [--parallel N | --sequential]
+/ship-phase <selector>[,<selector>…] [--parallel N | --sequential]
 ```
 
 A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its phases), or a range
 (`vA.B-vA.D`). Pass one, or a comma-separated list of any mix; whitespace around commas is ignored.
 
 - `/ship-phase vA.D`: ship phase vA.D, plus any earlier phases that aren't released yet.
-- `/ship-phase vA`: ship every phase of version vA that isn't released yet, each with its HARDEN, then a
-  summary.
-- `/ship-phase vA.D,vA.C --no-harden`: ships vA.C → vA.D (reordered), with no HARDEN sweep in either.
+- `/ship-phase vA`: ship every phase of version vA that isn't released yet, each with its review, and the whole
+  of vA reviewed once, in its last phase; then a summary.
+- `/ship-phase vA.D,vA.C`: ships vA.C → vA.D (reordered).
 - `--parallel N` / `--sequential` pass through to `execute-issues`: at most N forks at once
   (`execute.forks` by default), or no forks at all.
 
@@ -115,7 +126,7 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
 ### Step 0: Scope, baseline and the plan
 
 1. **Parse the selector list.** Split on commas and trim. Each element is a phase (`vA.B`), a version
-   (`vA`), or a range. Record whether `--no-harden` was passed.
+   (`vA`), or a range.
 2. **Resolve against the roadmap.** The phase universe is the `### vA.B` headings of the roadmap, grouped
    under their `## vA` version headings, **in file order**. A version selector expands to all its phases; a
    range to every phase it spans.
@@ -147,7 +158,6 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
 10. **Confirm the plan once.** Show:
    - the ordered phase list, grouped by version;
    - the filled-in phases, any reordering and the skips;
-   - whether HARDEN runs;
    - how `execute-issues` runs: in waves of at most N forks, or sequentially;
    - the expected owner pauses: the trials, and the owner steps other issues depend on, which
      `execute-issues` agrees with the owner at its start;
@@ -173,7 +183,7 @@ filled    : vA.C                     ← missing below vA.D
 skipped   : … vA.A                   ← already released
 ordered   : vA.B → vA.C → vA.D     (vA.D was listed first; roadmap order is required)
 
-PLAN: vA.B → vA.C → vA.D, each reviewed, then swept with HARDEN vA before its release → summary
+PLAN: vA.B → vA.C → vA.D, each with its review; vA.D also with the review of version vA → summary
 Owner pauses: each phase's Manual (owner) DoD (on a trial branch of the trial project for the phases in
 trial.phases)
 ```
@@ -190,11 +200,12 @@ level needs. Each event is one call:
 
 - **The scope:** `version` is `vA`, `phase` is `vA.B`, and `step` is the name of the sub-skill the step runs:
   `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (step 4, on a trial branch
-  or not), `test-audit`, `review-and-fix-issues`, `harden-findings` or `release-version`.
+  or not), `test-audit`, `review-and-fix-issues` (the phase's review), `review-version` (the version's review,
+  `review-and-fix-issues vA`, in the last phase of the version in the plan) or `release-version`.
 - **An event never stops a step.** `{emit}` and `{run}` always exit 0, and with no active run they write
   nothing. Whatever they print, the step goes on; an event the command refuses is noted in the runs folder.
 - **The sub-skills write their own events** (`phase.decomposed`, `issue.*`, `wave.*`, `finding.*`,
-  `harden.*`, `release.*`), into the same run. This skill writes the frame around them:
+  `release.*`), into the same run. This skill writes the frame around them:
 
 | When | Event | Scope | Status; data |
 |---|---|---|---|
@@ -207,7 +218,6 @@ level needs. Each event is one call:
 | a phase of the plan found released when a resumed run reaches it | `phase.skipped` | `version`, `phase` | `skip`; `reason` |
 | after a phase's release | `phase.end` | `version`, `phase` | `ok`; `tag` |
 | after the last phase of a version | `version.end` | `version` | `ok` |
-| with `--no-harden`, inside each phase's `harden-findings` step | `harden.skipped` | `version`, `phase`, `step` | `skip`; `reason` |
 | at the end, before the overall summary | `{run} finish --phases N --issues N` | none | writes `run.end` `ok`, with the phases released and the issues closed, and releases the active run |
 
 - **The estimate is a prior.** For each phase, `issues_low` and `issues_high` are the count of its issues
@@ -252,13 +262,16 @@ its events (§The run's events): `phase.start` before step 0b, `step.start` and 
    - it removes the worktree and the branch.
 4b. **`test-audit vA.B`** (from `phases.testing_from`) writes the Audit section of the testing document: the
    phase's tests against the testing strategy and the plan, with ranked findings.
-5. **`review-and-fix-issues vA.B`** writes the ranked review doc, the audit's findings included, fixes only
-   the FIX NOW items (with regression tests) and records them in that same doc.
-5b. **`harden-findings vA`** (HARDEN, by default), without `--release`: it sweeps every review doc of the
-   phase's version so far, this phase's included, fixes each still-unfixed 🔴 HIGH / 🟠 MEDIUM finding
-   whose home is built, with a regression test, and records it in its doc. Its escape hatch holds a fix that can't
-   land cleanly, as an open record. Its fixes ship in this phase's `A.B.0`, never as a patch of their own.
-   With `--no-harden` the step still opens and closes, and writes only `harden.skipped`.
+5. **`review-and-fix-issues vA.B`**, the phase's review, in every phase, writes `{impl}vA.B-code-review.md`:
+   the phase's code reviewed, the audit's findings included, every finding ranked; it fixes every HIGH and
+   MEDIUM finding and a small LOW one (with regression tests) and records them in that same doc.
+5b. **`review-and-fix-issues vA --at vA.B`**, the version's review, **only in the last phase of version vA in
+   the plan**; the other phases go from step 5 to the release. It writes `{impl}vA.B-version-code-review.md`:
+   the code of every phase of the version built so far, this one included, reviewed again as one whole, with
+   the earlier reviews' open findings; every finding ranked, only the HIGH and MEDIUM ones fixed (with
+   regression tests), the LOW ones recorded with their homes. A HIGH or MEDIUM it cannot fix now is held, as
+   an open record. Its fixes ship in this phase's `A.B.0`, never as a patch of their own. Its step in the
+   run's log is `review-version`.
 6. **`release-version A.B.0`** bumps the version, updates the phase's Status in the roadmap, tags `vA.B.0`
    and pushes.
 
@@ -271,8 +284,9 @@ its events (§The run's events): `phase.start` before step 0b, `step.start` and 
   `awaiting owner`);
 - review only after the owner has tried the build (each check confirmed or waived), every issue is closed,
   the execution report is committed, and, from `phases.testing_from`, the test audit is committed;
-- HARDEN only after the review's fix-now items are committed and the gates are green;
-- release only after HARDEN's fixes are committed (or held) and the gates are green;
+- the version's review only after the phase's review is committed with its fixes and the gates are green;
+- release only after the last review of the phase, the phase's or the version's, is committed with its fixes
+  (or held) and the gates are green;
 - start the next phase only after this one is released.
 
 **Every phase boundary ends pushed and clean.** Before the next phase, check that `git status` is clean and
@@ -286,8 +300,9 @@ After each release, report:
 - the `{prefix}-###` range → GitHub numbers;
 - the execution commit range and the gate status;
 - the manual checks the owner confirmed or waived, and where they were tried;
-- the review findings (fixed now / deferred, with homes);
-- the HARDEN outcome: the findings it fixed, held, or left deferred to a phase not built yet;
+- the phase's review: its findings by severity, fixed (with commits), held or deferred (with homes);
+- in the last phase of a version in the plan, the version's review: the same, and the earlier findings it found
+  gone;
 - any "Architecture impact" notes;
 - the release tag, and whether it is the new installed release;
 - the run so far, reconciled: run `{reconcile}` (the active run) and give the report's path it prints and the
@@ -302,23 +317,24 @@ Once the last phase in the plan is released, end the run's log with `{run} finis
 the issues closed (§The run's events), reconcile the whole run with `{reconcile} <run-id>` (the run's id, since
 `{run} finish` released it), and give a short **overall summary**:
 - the phases shipped, and the phases skipped as already released;
-- each phase's HARDEN outcome; with `--no-harden`, the outstanding HIGH/MEDIUM findings and their homes;
+- each phase's review and each version's review: the findings fixed, and the HIGH/MEDIUM findings held, with
+  their records;
 - the reconcile report's path and its **Result:** line;
 - anything that stopped early and what remains, and what's next.
 
 ## Important Rules
 
-- **The order is fixed:** build → the owner's trial → review and fixes → HARDEN of the version →
-  release.
-- **Release per phase (`A.B.0`)**, after it is built, tried by the owner, reviewed, fix-now-fixed and
-  hardened.
+- **The order is fixed:** build → the owner's trial → the phase's review and fixes → (in the last phase of a
+  version in the plan) the version's review and fixes → release.
+- **Release per phase (`A.B.0`)**, after it is built, tried by the owner, reviewed and fixed.
   Never batch phases into one release; never release mid-phase.
-- **HARDEN's fixes ship in the phase's release**, with no review or trial of their own; nothing is
+- **A review's fixes ship in the release of its phase**, with no review or trial of their own; nothing is
   hand-built outside the pipeline.
 - **Next phase only after the previous one is released.** This strict order is what makes reconciliation
   meaningful. Only the issues inside a phase run in parallel, as `execute-issues` plans its waves.
-- **Two reviews per phase, by default:** `review-and-fix-issues vA.B`, then `harden-findings vA` before the
-  release. Invoking the skill is the consent; `--no-harden` is the opt-out.
+- **Every phase is reviewed, and every version of the plan once, always:** `review-and-fix-issues vA.B` in
+  every phase; `review-and-fix-issues vA --at vA.B` in the last phase of version vA in the plan, before its
+  release. Each review has its report. There is no opt-out.
 - **Every phase boundary ends pushed and clean.**
 - **Stop on failure; don't paper over it.** A failed sub-skill or a red gate halts the run. Report what
   completed and what remains. Never release a phase whose gates aren't green. The run's log stays open, for
@@ -327,11 +343,11 @@ the issues closed (§The run's events), reconcile the whole run with `{reconcile
 - **Every transition is an event, and no event stops a step** (§The run's events).
 - **Pause for the owner** only for their trial and owner-run steps: manual DoD checks are confirmed (or
   waived) by the owner, never assumed. Never touch the trial project's base branch or the installed release.
-- **Pause for real decisions:** an id or tag collision, an overwrite-or-append prompt, a held HARDEN
+- **Pause for real decisions:** an id or tag collision, an overwrite-or-append prompt, a held review
   finding, a failure. Routine confirmations run straight through. What the owner decides at a pause is a
   record, through `/decision`; an open decision due at a phase stops that phase's `generate-issues`.
 - **Delegate, never duplicate.** This skill sequences `test-plan`, `generate-issues`, `upload-issues`,
-  `execute-issues`, `owner-trial`, `test-audit`, `review-and-fix-issues`, `release-version` and
-  `harden-findings`, and adds gating; it has no logic of its own.
+  `execute-issues`, `owner-trial`, `test-audit`, `review-and-fix-issues` (per phase, and per version) and
+  `release-version`, and adds gating; it has no logic of its own.
 - **The plan is roadmap-ordered and dependency-complete, always.** De-duplicate, fill the earlier phases,
   sort into roadmap file order, then drop the released ones. Report the fill, the reordering and the skips.

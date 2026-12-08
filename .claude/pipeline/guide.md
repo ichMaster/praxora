@@ -279,8 +279,19 @@ A plugin the session does not list is named in the review document as not run; t
   - Is the same logic written twice, in two modules or two functions, where one should call the other?
   - Does each name say what the thing is: a function by what it does or returns, a value by what it holds?
 
-**Typical FIX NOW:** a route without the token, a path that escapes the project, a git write, script injected
-into the page, a process or port left behind, a crash that kills the chat socket.
+**The version's review** (`review-and-fix-issues vA`, which `ship-phase` runs once per version of its plan, in
+the version's last phase) reads every phase of the version so far as one whole, and looks first where the
+phases meet:
+- a later phase that changed a route, a message, a file format or a fixture an earlier phase's code or tests
+  rely on, without changing them;
+- the same logic written again in a later phase instead of calling the earlier one;
+- an item of this checklist or an invariant of **Security** that one phase keeps and another does not (a route
+  added later without the token, a later write the access table does not list);
+- the findings the earlier reviews of the version left open.
+
+**Typical FIX NOW:** every HIGH and MEDIUM finding; and among the small ones, a route without the token, a
+path that escapes the project, a git write, script injected into the page, a process or port left behind, a
+crash that kills the chat socket.
 
 **Components** a review can be scoped to: `app`, `tracking`, `server`, `web`, `tests`.
 
@@ -329,13 +340,14 @@ record in CONTRACTS.md §`.praxora/decisions.jsonl`).
   contract or of the order of the phases, is a record, decided by the owner (`--by owner`). A record decided
   by the agent (`--by agent`) is one the owner left to it in so many words.
 - **The records the skills write**, each through `/decision` at the step that meets it:
-  - `ship-phase`: the plan the owner confirms (the phases, HARDEN, forks or sequential);
+  - `ship-phase`: the plan the owner confirms (the phases, forks or sequential);
   - `generate-issues`: before anything else, `due vA.B`, and it does not start the phase while a record due at
     it, or before it, is open; an ambiguity of the phase the owner settles;
   - `execute-issues`: each owner step agreed at the start, the owner's answer to a fork's question, going on
     or stopping after a failure, and each waived owner check;
   - `owner-trial` and `release-version`: each waived check, with its reason;
-  - `review-and-fix-issues`: a fix-now-or-defer call the owner makes;
+  - `review-and-fix-issues`: a fix-now-or-defer call the owner makes; each held HIGH or MEDIUM finding, as an
+    open record of the decision its fix needs;
   - `harden-findings`: each held finding, as an open record of the decision its fix needs.
 - **A record from a skill:** the question as it was put to the owner, the options offered, the answer as
   `chosen`, the owner's reason as `rationale` (their words, one or two sentences), and links to the phase,

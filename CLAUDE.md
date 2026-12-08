@@ -192,8 +192,10 @@ v1 packages the skills as a plugin (ROADMAP §v1).
 - **GitHub only.** `/ship-phase <selector>` (a phase `vA.B`, a version `vA`, or a range) runs
   `/test-plan` → `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build**
   (`/owner-trial` on Stoa for the application phases) → `/test-audit` → `/review-and-fix-issues vA.B` →
-  `/harden-findings vA` → `/release-version` for each phase. So each phase is reviewed twice before its
-  release: its own review, then the HARDEN sweep of every review of its version, whose fixes ship in the
-  phase's release (D-063). There is no offline flow: the work needs `gh` logged in and the GitHub remote.
+  (in the last phase of each version in the plan) `/review-and-fix-issues vA` → `/release-version` for each
+  phase. So every phase is reviewed (`vA.B-code-review.md`), and every version of the plan once more, as one
+  whole, before its last phase's release (`vA.B-version-code-review.md`, only HIGH and MEDIUM fixed); the fixes
+  ship in that phase's release (D-064). `/harden-findings` runs only on its own. There is no offline flow: the
+  work needs `gh` logged in and the GitHub remote.
 - **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase` or
   `/harden-findings --release`.

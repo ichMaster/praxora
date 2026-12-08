@@ -9,7 +9,7 @@
   "started": "2026-12-02T09:00:00.000Z",
   "ended": "2026-12-02T10:56:30.000Z",
   "resumes": null,
-  "seq": 92,
+  "seq": 96,
   "set_aside": 0,
   "torn": false,
   "quarantine": [],
@@ -304,24 +304,13 @@
             },
             {
               "kind": "step",
-              "id": "harden-findings",
+              "id": "review-version",
               "status": "ok",
               "reason": null,
-              "started": "2026-12-02T10:53:00.000Z",
-              "ended": "2026-12-02T10:53:30.000Z",
-              "elapsed_s": 30.0,
-              "children": [
-                {
-                  "kind": "harden",
-                  "id": "harden",
-                  "status": "skip",
-                  "reason": "v0.10-2 waits for v0.11, which is not built; no other open HIGH or MEDIUM finding in v0",
-                  "started": "2026-12-02T10:53:15.000Z",
-                  "ended": "2026-12-02T10:53:15.000Z",
-                  "elapsed_s": 0.0,
-                  "children": []
-                }
-              ]
+              "started": "2026-12-02T10:53:05.000Z",
+              "ended": "2026-12-02T10:53:28.000Z",
+              "elapsed_s": 23.0,
+              "children": []
             },
             {
               "kind": "step",
@@ -489,8 +478,8 @@
           "held_s": 0.0
         },
         {
-          "step": "harden-findings",
-          "active_s": 30.0,
+          "step": "review-version",
+          "active_s": 23.0,
           "held_s": 0.0
         },
         {
@@ -575,10 +564,10 @@
         "phase": "v0.10",
         "severity": "MEDIUM",
         "title": "The wave table names a removed fork",
-        "disposition": "defer",
+        "disposition": "fix-now",
         "home": "v0.11",
-        "outcome": "deferred",
-        "sha": null,
+        "outcome": "fixed",
+        "sha": "adadada",
         "reason": null
       },
       {
@@ -590,6 +579,17 @@
         "home": null,
         "outcome": "fixed",
         "sha": "9c9c9c9",
+        "reason": null
+      },
+      {
+        "id": "v0.10-version-1",
+        "phase": "v0.10",
+        "severity": "LOW",
+        "title": "A comment names the old log path",
+        "disposition": "defer",
+        "home": "backlog",
+        "outcome": "deferred",
+        "sha": null,
         "reason": null
       }
     ]

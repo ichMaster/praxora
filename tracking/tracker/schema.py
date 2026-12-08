@@ -24,7 +24,8 @@ EMITTER = re.compile(r"^(skill|hook):[a-z0-9-]+$")
 
 STATUSES = ("ok", "fail", "skip", "held", "running")
 
-#: The steps of a phase: the skill each runs (`owner-trial` is the owner's trial, wherever it runs).
+#: The steps of a phase: the skill each runs (`owner-trial` is the owner's trial, wherever it runs;
+#: `review-version` is `review-and-fix-issues` run again on the whole version).
 STEPS = (
     "test-plan",
     "generate-issues",
@@ -33,7 +34,7 @@ STEPS = (
     "owner-trial",
     "test-audit",
     "review-and-fix-issues",
-    "harden-findings",
+    "review-version",
     "release-version",
 )
 
@@ -46,8 +47,7 @@ SCOPE = {
     "issue": re.compile(r"^[A-Z][A-Z0-9]*-\d+$"),
 }
 
-#: The scope keys each family of events needs. `issue.*` also carries `wave` when the issues run in waves;
-#: `harden.*` carries the scope of the step that runs the sweep (`harden-findings`), or none on its own.
+#: The scope keys each family of events needs. `issue.*` also carries `wave` when the issues run in waves.
 LEVELS = {
     "run": (),
     "tool": (),

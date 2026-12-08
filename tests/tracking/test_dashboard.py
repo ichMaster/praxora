@@ -80,7 +80,7 @@ def test_api_runs_and_history_list_the_runs(dashboard_client, run_log, runs_dir)
     assert not history["single_run"]
     waves = next(row for row in history["runs"] if row["id"] == ids["waves"])
     assert (waves["issues_done"], waves["sent_back"], waves["first_pass_rate"]) == (3, 1, 0.333)
-    assert (waves["findings"], waves["findings_open"], waves["status"]) == (3, 1, "ok")
+    assert (waves["findings"], waves["findings_open"], waves["status"]) == (4, 1, "ok")
     assert history["phases"]["v0.10"][ids["waves"]] == {
         "status": "ok", "elapsed_s": 6870.0, "issues": 5, "retries": 2,
     }
