@@ -77,7 +77,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
 ```
 
 - A project is a subfolder that is a git repository or a linked worktree of one (a `.git` folder or a
-  `.git` file).
+  `.git` file). A clone in progress (a hidden `.praxora-clone-*` folder) is not one.
 - `exists` is `false` when the folder is missing; `projects` is then empty.
 - `projects` is sorted by name.
 - `branch` is `null` on a detached HEAD.
@@ -87,13 +87,15 @@ that pins it, in the same commit. Each section is marked with the phase that del
 ### `POST /api/projects/clone` (v0.5)
 
 Request: `{"url": "https://github.com/owner/repo.git"}`. An SSH URL (`git@github.com:owner/repo.git`)
-works too. The folder takes the repository's name.
+works too. The folder takes the repository's name. git clones into a hidden folder of the projects folder,
+`.praxora-clone-<random>`, which the list never shows and `open` never opens; it takes the repository's name
+only when the clone has succeeded.
 
 Response `201`: `{"name": "repo", "branch": "main"}`.
 
 Errors:
 - `bad_request`: not a GitHub URL, or a URL that starts with `-`, or a body with no `url` string;
-- `exists`: the folder is already there;
+- `exists`: the folder is already there, before the clone or once it has ended;
 - a missing projects folder is created first, and is not an error;
 - `git_failed`: the clone itself failed; the message holds git's own output, and the clone leaves no
   folder behind.

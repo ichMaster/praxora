@@ -4,7 +4,9 @@
   `.git` folder or a `.git` file), by name, with its current branch (`null` on a detached HEAD).
 - `POST /api/projects/clone`: a GitHub URL, HTTPS or SSH, cloned with the owner's own git credentials into a
   new subfolder named after the repository; the projects folder is created when it is missing. The URL is
-  checked before git sees it, and passed after `--` in an argument list, never through a shell.
+  checked before git sees it, and passed after `--` in an argument list, never through a shell. git clones
+  into a hidden folder (`CLONE_PREFIX`), which the list never shows and `open` never opens, and the folder
+  takes the repository's name only when the clone has succeeded (code review v0.5 #1).
 - `POST /api/projects/open`: opens a project in this window, once (v0); `GET /api/project` then describes it.
 - `NoProject`: until a project is open, every route and socket other than `WITHOUT_PROJECT` answers
   `no_project`. It is a rule by route, so the routes of later phases inherit it without a check of their own.
@@ -18,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import secrets
 import shutil
 import subprocess
 import threading
@@ -72,6 +75,9 @@ GITHUB_URLS = (
     re.compile(rf"https://github\.com/(?P<owner>{OWNER})/(?P<repo>{REPO})(?:\.git)?/?"),
     re.compile(rf"git@github\.com:(?P<owner>{OWNER})/(?P<repo>{REPO})(?:\.git)?"),
 )
+#: The hidden folder of the projects folder a clone runs in, until it takes the repository's name.
+CLONE_PREFIX = ".praxora-clone-"
+
 NOT_GITHUB = (
     "That isn't a GitHub repository URL. Use https://github.com/owner/repository or "
     "git@github.com:owner/repository.git."
@@ -194,7 +200,11 @@ def listing(folder: Path) -> list[dict[str, str | None]]:
         names = sorted(entry.name for entry in os.scandir(folder))
     except OSError:
         return []
-    return [{"name": name, "branch": branch_of(folder / name)} for name in names if is_project(folder / name)]
+    return [
+        {"name": name, "branch": branch_of(folder / name)}
+        for name in names
+        if not name.startswith(CLONE_PREFIX) and is_project(folder / name)
+    ]
 
 
 # ── The open project ─────────────────────────────────────────────────────────────────────────────────
@@ -277,34 +287,46 @@ async def run_in_thread(function: Any, *args: Any) -> Any:
     return await run_in_threadpool(function, *args)
 
 
+def taken(target: Path) -> ApiError | None:
+    """`exists` when something is at `target` already."""
+    if target.exists() or target.is_symlink():
+        return ApiError(
+            "exists", f"{target} already exists. Move or rename that folder to clone this repository."
+        )
+    return None
+
+
 def clone(projects_dir: Path, url: str, name: str, opened: Opened, access: Access) -> dict[str, Any]:
-    """Clone `url` into `projects_dir/name`. One clone at a time; a folder that exists is `exists`; a
-    failed clone leaves no folder behind."""
+    """Clone `url` into `projects_dir/name`. One clone at a time; a folder that exists is `exists`. git
+    clones into a hidden folder of its own, which takes the name only once the clone has succeeded, so the
+    list never shows a clone in progress, and a failed clone removes only the folder it made."""
     target = projects_dir / name
     with opened.cloning:
-        if target.exists() or target.is_symlink():
-            raise ApiError(
-                "exists", f"{target} already exists. Move or rename that folder to clone this repository."
-            )
+        if (refusal := taken(target)) is not None:
+            raise refusal
         if not projects_dir.is_dir():
             access.make_dir(CLONE_ROUTE, projects_dir)
         access.check(CLONE_ROUTE, target)
+        work = access.check(CLONE_ROUTE, projects_dir / (CLONE_PREFIX + secrets.token_hex(8)))
         try:
-            done = git(clone_command(url, target), projects_dir, timeout=None)
+            done = git(clone_command(url, work), projects_dir, timeout=None)
         except (OSError, subprocess.SubprocessError) as error:
-            remove(target)
+            remove(work)
             raise ApiError("git_failed", f"git could not run: {error}") from error
         if done.returncode != 0:
-            remove(target)
+            remove(work)
             raise ApiError("git_failed", git_failure(done.stderr, done.returncode))
+        if (refusal := taken(target)) is not None:
+            remove(work)
+            raise refusal
+        os.rename(work, target)
     return {"name": name, "branch": branch_of(target)}
 
 
-def remove(target: Path) -> None:
-    """Remove what a failed clone left at `target`, a folder this clone made (the caller checked it was not
-    there before)."""
-    if target.is_dir() and not target.is_symlink():
-        shutil.rmtree(target, ignore_errors=True)
+def remove(folder: Path) -> None:
+    """Remove the hidden folder a clone made, after it failed or was stopped."""
+    if folder.is_dir() and not folder.is_symlink():
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def open_project(projects_dir: Path, name: str, opened: Opened) -> dict[str, Any]:
@@ -316,7 +338,7 @@ def open_project(projects_dir: Path, name: str, opened: Opened) -> dict[str, Any
                 "project_open", f"This window already has {opened.name} open; start Praxora again."
             )
         root = Path(os.path.abspath(projects_dir / name))
-        if not is_project(root):
+        if name.startswith(CLONE_PREFIX) or not is_project(root):
             raise ApiError(
                 "not_found", f"{name} is not a project of the projects folder; it may have been removed."
             )
