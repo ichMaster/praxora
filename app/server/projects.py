@@ -164,12 +164,17 @@ def git_env() -> dict[str, str]:
 def git(
     args: Sequence[str], cwd: Path, *, timeout: float | None = READ_TIMEOUT_S
 ) -> subprocess.CompletedProcess[str]:
-    """Run one git command in `cwd`, an argument list and no shell; never raises on git's own failure."""
+    """Run one git command in `cwd`, an argument list and no shell; never raises on git's own failure.
+
+    git runs in a session of its own, without the terminal Praxora may have been started from: ssh, which
+    asks for a passphrase or a host key on the terminal rather than on its input, then fails at once instead
+    of waiting on a question the window never shows (code review v0.5 #3)."""
     return subprocess.run(
         list(args),
         cwd=cwd,
         env=git_env(),
         stdin=subprocess.DEVNULL,
+        start_new_session=True,
         capture_output=True,
         text=True,
         errors="replace",

@@ -289,6 +289,15 @@ def test_git_receives_the_url_after_a_double_dash(server, projects_dir, monkeypa
     assert not kwargs.get("shell")
     assert kwargs["stdin"] == subprocess.DEVNULL
     assert kwargs["env"]["GIT_TERMINAL_PROMPT"] == "0"
+    assert kwargs["start_new_session"] is True
+
+
+def test_git_runs_without_the_terminal_praxora_was_started_from(tmp_path):
+    # Code review v0.5 #3: ssh asks for a passphrase or a host key on the terminal, not on its input; a git
+    # the server runs is a session leader with no terminal, so ssh fails at once instead of waiting.
+    probe = "import os; print(os.getsid(0) == os.getpid())"
+    done = projects.git([sys.executable, "-c", probe], tmp_path)
+    assert done.stdout.strip() == "True"
 
 
 def test_the_server_runs_git_without_the_location_variables(monkeypatch, tmp_path):
