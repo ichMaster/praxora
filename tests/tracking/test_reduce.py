@@ -317,6 +317,49 @@ def test_a_line_the_reducer_cannot_apply_is_set_aside_and_the_rest_is_read(run_l
     assert [node["id"] for node in nodes(state["tree"]) if node["kind"] == "step"] == ["execute-issues"]
 
 
+def test_each_phase_sweeps_the_version_in_its_own_harden_step(run_log):
+    # D-063: every phase runs `harden-findings vA` between its review and its release, so one run holds a
+    # sweep per phase; each is a node under its phase's `harden-findings` step, and none is set aside.
+    harden = "skill:harden-findings"
+    run_log.start("/ship-phase v0.9-v0.10", ("v0.9", "v0.10"))
+    run_log.emit("version.start", {"version": "v0"})
+    for phase, outcome in (("v0.9", "fixed"), ("v0.10", "skipped")):
+        scope = {"version": "v0", "phase": phase}
+        step = {**scope, "step": "harden-findings"}
+        run_log.emit("phase.start", scope)
+        run_log.emit("step.start", step)
+        if outcome == "fixed":
+            run_log.emit("harden.start", step, emitter=harden, range="v0")
+            run_log.emit(
+                "harden.finding.fixed", step, "ok", emitter=harden, finding="v0.8-2", sha="a1b2c3d"
+            )
+            run_log.emit("harden.end", step, "ok", emitter=harden, fixed=1, held=0)
+        else:
+            run_log.emit("harden.skipped", step, "skip", emitter=harden, reason="nothing open")
+        run_log.emit("step.end", step, "ok")
+        run_log.emit("phase.end", scope, "ok", tag=f"{phase}.0")
+    state = reduce(run_log.path.read_text(encoding="utf-8"), run_log.clock.moment)
+    assert (state["set_aside"], state["quarantine"]) == (0, [])
+    steps = find(state, "step", "harden-findings")
+    sweeps = [[(child["kind"], child["id"], child["status"]) for child in step["children"]] for step in steps]
+    assert sweeps == [[("harden", "v0", "ok")], [("harden", "harden", "skip")]]
+    assert not [node for node in state["tree"] if node["kind"] == "harden"], "no sweep at the top"
+    [finding] = state["panels"]["findings"]
+    assert (finding["id"], finding["outcome"], finding["sha"]) == ("v0.8-2", "hardened", "a1b2c3d")
+
+
+def test_a_harden_event_never_names_a_wave_or_an_issue(run_log):
+    run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("step.start", STEP)
+    run_log.emit("wave.start", {**STEP, "wave": "1"}, issues=["PRAX-090"])
+    run_log.emit("harden.start", {**STEP, "wave": "1"}, emitter="skill:harden-findings", range="v0")
+    state = reduce(run_log.path.read_text(encoding="utf-8"), run_log.clock.moment)
+    assert state["set_aside"] == 1 and "scope.wave" in state["quarantine"][0]["reason"]
+    assert not find(state, "harden", "v0")
+
+
 def test_a_release_of_an_ended_phase_is_read(run_log):
     run_log.start()
     run_log.emit("version.start", {"version": "v0"})

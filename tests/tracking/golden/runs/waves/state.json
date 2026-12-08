@@ -9,7 +9,7 @@
   "started": "2026-12-02T09:00:00.000Z",
   "ended": "2026-12-02T10:56:30.000Z",
   "resumes": null,
-  "seq": 89,
+  "seq": 92,
   "set_aside": 0,
   "torn": false,
   "quarantine": [],
@@ -304,6 +304,27 @@
             },
             {
               "kind": "step",
+              "id": "harden-findings",
+              "status": "ok",
+              "reason": null,
+              "started": "2026-12-02T10:53:00.000Z",
+              "ended": "2026-12-02T10:53:30.000Z",
+              "elapsed_s": 30.0,
+              "children": [
+                {
+                  "kind": "harden",
+                  "id": "harden",
+                  "status": "skip",
+                  "reason": "v0.10-2 waits for v0.11, which is not built; no other open HIGH or MEDIUM finding in v0",
+                  "started": "2026-12-02T10:53:15.000Z",
+                  "ended": "2026-12-02T10:53:15.000Z",
+                  "elapsed_s": 0.0,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "kind": "step",
               "id": "release-version",
               "status": "ok",
               "reason": null,
@@ -465,6 +486,11 @@
         {
           "step": "review-and-fix-issues",
           "active_s": 750.0,
+          "held_s": 0.0
+        },
+        {
+          "step": "harden-findings",
+          "active_s": 30.0,
           "held_s": 0.0
         },
         {

@@ -27,7 +27,8 @@ from tracking.tracker import schema
 
 TS_FORMAT = "%Y-%m-%dT%H:%M:%S.%f%z"
 
-#: The tree's levels, outermost first, as the scope names them; `harden` is a node at the top.
+#: The tree's levels, outermost first, as the scope names them; a `harden` sweep is a node under the step its
+#: scope names (`harden-findings` of a phase), or at the top when it runs on its own.
 KINDS = ("version", "phase", "step", "wave", "issue")
 NODE_FAMILIES = (*KINDS, "harden")
 
@@ -54,8 +55,9 @@ DONE = frozenset({"ok", "held"})
 
 #: The kinds a `*.start` opens again after their end: a step run again after a stop and a resume, the waves of
 #: an `execute-issues` run again, numbered from 1 again, and an issue run again with the same scope (an
-#: answered question). A phase or a version that has ended is never started again.
-REOPENED = frozenset({"step", "wave", "issue"})
+#: answered question), and a sweep run again with its step. A phase or a version that has ended is never
+#: started again.
+REOPENED = frozenset({"step", "wave", "issue", "harden"})
 
 PHASE_ID = re.compile(r"^(v\d+)\.\d+$")
 
@@ -283,7 +285,10 @@ class Reducer:
     def _where(self, family: str, scope: dict[str, str]) -> tuple[Path | None, list[Path], str]:
         """The event's own node, the nodes its scope names above it, and a problem with them."""
         if family == "harden":
-            return (("harden", "harden"),), [], ""
+            if "wave" in scope or "issue" in scope:
+                return None, [], f"a harden event names scope.{'wave' if 'wave' in scope else 'issue'}"
+            above: Path = tuple((kind, scope[kind]) for kind in KINDS if kind in scope)
+            return (*above, ("harden", "harden")), [above[:depth] for depth in range(1, len(above) + 1)], ""
         if family == "release":
             return None, [], ""  # a tag is a record: a patch release names a phase that has ended
         path: Path = tuple((kind, scope[kind]) for kind in KINDS if kind in scope)

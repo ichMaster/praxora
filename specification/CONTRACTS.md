@@ -421,9 +421,9 @@ versions or phases: its tree is its steps.
     - `failures`: `sent_back`, `red_gates`, `failed`, `blocked` and `questions`;
     - `tests`: the tests by phase, from `issue.validate.end`;
     - `findings`: each review finding with its severity, disposition and outcome.
-- **A node** is a version, phase, step, wave or issue, or the run's `harden` sweep at the top level. Every
-  node has `kind`, `id`, `status`, `reason`, `started`, `ended` and `children`; the other nodes of the
-  example leave `reason` out for brevity.
+- **A node** is a version, phase, step, wave or issue, or a `harden` sweep: under its `harden-findings` step,
+  or at the top level when it runs on its own. Every node has `kind`, `id`, `status`, `reason`, `started`,
+  `ended` and `children`; the other nodes of the example leave `reason` out for brevity.
 - **`status`** of a node: `pending`, `running`, `ok`, `fail`, `skip` or `held`. `reason` is the reason of
   a held step (`step.held`), a red gate (`gate.blocked`), a skipped phase, a blocked issue or a question,
   or `null`.
@@ -882,13 +882,15 @@ again, and such a start is set aside.
 **The scope each level needs.**
 - `run.*` and `tool.*`: no keys.
 - `version.*`: `version`.
-- `harden.*`: no keys; it covers the run's phase range.
+- `harden.*`: the scope of the step that runs the sweep, `version`, `phase` and `step` (`harden-findings`),
+  under `ship-phase`; no keys when the sweep runs on its own. Its `range` names the reports it sweeps.
 - `phase.*`, `finding.*` and `release.*`: `version` and `phase`. A `release.*` event is read whether or not
   its phase is open: a patch release (`harden-findings --release`) names a phase that has ended.
 - `issue.closed` written in the owner's trial (`step` `owner-trial`) has no `wave`: no wave is open there.
 - `step.*` and `gate.*`: `version`, `phase` and `step`. `step` is the name of the skill the step runs:
   `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (the owner's trial),
-  `test-audit`, `review-and-fix-issues` or `release-version`.
+  `test-audit`, `review-and-fix-issues`, `harden-findings` (the sweep of the version's reviews) or
+  `release-version`.
 - **The values:** `version` is `vA`, `phase` is `vA.B`, `wave` a number from 1, `issue` an issue id
   (`PRAX-012`). A line whose scope has another key or value fails the schema.
 - **A specification skill's run** (`design-options`, `spec-from-concept` from v0.19; `onboard-project` from

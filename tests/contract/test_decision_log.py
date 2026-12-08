@@ -134,9 +134,12 @@ def test_every_id_the_specification_names_is_a_record():
 
 
 def test_every_document_a_record_links_names_its_id():
+    # Only the records that stand: a superseded record's places name its successor instead (the decision
+    # skill, Step 3), and the successor carries the links that stand.
     missing = [
         f"{link['ref']} does not name {record['id']}"
         for record in repository_state().records
+        if record["status"] != "superseded"
         for link in record["links"]
         if link["kind"] == "document" and record["id"] not in (ROOT / link["ref"]).read_text(encoding="utf-8")
     ]

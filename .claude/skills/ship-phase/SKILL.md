@@ -1,14 +1,15 @@
 ---
 name: ship-phase
-description: Full GitHub-backed delivery pipeline over roadmap phases. Takes one selector or a comma-separated list of phases, versions or ranges (vA.B, vA, vA.B-vA.D) as targets - missing earlier phases are added, the set is sorted into roadmap order, and released phases are skipped. Per phase - test-plan, generate-issues (with reconcile), upload-issues, execute-issues (parallel waves, each issue in a forked subagent in its own worktree), the owner tries the build (owner-trial, for the configured phases), test-audit, review-and-fix-issues, then release-version A.B.0. A HARDEN sweep runs at the end of the run by default (--no-harden skips it). Gated; stops on failure; pauses only for the owner. Use it for requests such as "ship vA.B", "deliver vA.B end to end", "run the whole pipeline on vA". Project values come from .claude/pipeline/config.yaml.
+description: Full GitHub-backed delivery pipeline over roadmap phases. Takes one selector or a comma-separated list of phases, versions or ranges (vA.B, vA, vA.B-vA.D) as targets - missing earlier phases are added, the set is sorted into roadmap order, and released phases are skipped. Per phase - test-plan, generate-issues (with reconcile), upload-issues, execute-issues (parallel waves, each issue in a forked subagent in its own worktree), the owner tries the build (owner-trial, for the configured phases), test-audit, review-and-fix-issues, then harden-findings vA (the HARDEN sweep of every review of the phase's version, whose fixes ship in the phase's release), then release-version A.B.0; --no-harden skips the sweep. Gated; stops on failure; pauses only for the owner. Use it for requests such as "ship vA.B", "deliver vA.B end to end", "run the whole pipeline on vA". Project values come from .claude/pipeline/config.yaml.
 ---
 
 # Skill: Ship Phase — the full delivery pipeline
 
 Drive the whole loop over the roadmap's phases. **Each phase is released before the next one is
-generated**, so the next phase's issues are reconciled against the real, post-fix implementation. The
-hardening sweep of deferred findings runs **by default once at the end of the run**; pass `--no-harden` to
-skip it.
+generated**, so the next phase's issues are reconciled against the real, post-fix implementation. Each
+phase is **reviewed twice** before its release: its own review (`review-and-fix-issues vA.B`), then the
+hardening sweep of its whole version (`harden-findings vA`), whose fixes ship in the phase's release. Pass
+`--no-harden` to skip the sweep.
 
 ## Configuration
 
@@ -51,15 +52,17 @@ for each PHASE vA.B in PLAN (in order):
                                       owner-trial vA.B for the phases in trial.phases
    4b. test-audit vA.B              (from phases.testing_from: the tests against the strategy and the plan)
     5. review-and-fix-issues vA.B   (review → ranked doc, the audit's findings included → fix-now fixes)
+   5b. harden-findings vA           ← HARDEN, BY DEFAULT: the deferred HIGH/MEDIUM findings of every
+                                      review of the version so far, fixed; the fixes ship in A.B.0
+                                      (--no-harden skips it)
     6. release-version A.B.0        ← RELEASE PER PHASE (tag vA.B.0); from release.installed.from the new
                                       installed release
     → REPORT the phase to chat, with {reconcile}'s report so far
-→ END OF RUN: HARDEN (harden-findings <plan scope> --release) — BY DEFAULT, skipped with --no-harden
-→ {run} finish, {reconcile} <run-id> → overall summary to chat
+→ END OF RUN: {run} finish, {reconcile} <run-id> → overall summary to chat
 ```
 
-This skill is a **thin orchestrator**. It sequences the sub-skills, adds the gating and the end-of-run
-hardening, and releases per phase; each sub-skill keeps its own discipline.
+This skill is a **thin orchestrator**. It sequences the sub-skills, adds the gating, and releases per
+phase; each sub-skill keeps its own discipline.
 
 > **This pipeline releases.** Invoking `/ship-phase` is the explicit opt-in to the automated per-phase
 > releases (real tags and pushes) and to the HARDEN sweep. `/release-version` still never downgrades. The
@@ -73,14 +76,15 @@ hardening, and releases per phase; each sub-skill keeps its own discipline.
 >    for the phases in `trial.phases`, on a trial branch of the trial project in a separate worktree, deleted
 >    afterwards — and confirms or waives the phase's Manual (owner) DoD;
 > 3. **code review and fixes** (`review-and-fix-issues`);
-> 4. **release** — the tag, which from `release.installed.from` on is the new installed release (the owner
+> 4. **the version's hardening sweep** (`harden-findings vA`): the deferred HIGH and MEDIUM findings of every
+>    review of the version so far, each fixed with its regression test;
+> 5. **release** — the tag, which from `release.installed.from` on is the new installed release (the owner
 >    moves it with `release.installed.install`).
 >
 > A fix found in the owner's trial ships in the phase's own `A.B.0`. A failure found in daily use is a bug in
 > the bug log of the release in use and becomes an issue of a following phase; a function the owner misses
-> is an open record of the decision log. HARDEN's fixes ship as one patch on the
-> latest release, with no review or trial of their own: each is a review finding with its regression test,
-> and moving the installed release to the patch stays the owner's step.
+> is an open record of the decision log. HARDEN's fixes ship in the phase's own `A.B.0`, with no review or
+> trial of their own: each is a review finding with its regression test.
 
 ## Usage
 
@@ -92,8 +96,9 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
 (`vA.B-vA.D`). Pass one, or a comma-separated list of any mix; whitespace around commas is ignored.
 
 - `/ship-phase vA.D`: ship phase vA.D, plus any earlier phases that aren't released yet.
-- `/ship-phase vA`: ship every phase of version vA that isn't released yet, then HARDEN, then a summary.
-- `/ship-phase vA.D,vA.C --no-harden`: ships vA.C → vA.D (reordered), with no HARDEN sweep.
+- `/ship-phase vA`: ship every phase of version vA that isn't released yet, each with its HARDEN, then a
+  summary.
+- `/ship-phase vA.D,vA.C --no-harden`: ships vA.C → vA.D (reordered), with no HARDEN sweep in either.
 - `--parallel N` / `--sequential` pass through to `execute-issues`: at most N forks at once
   (`execute.forks` by default), or no forks at all.
 
@@ -168,7 +173,7 @@ filled    : vA.C                     ← missing below vA.D
 skipped   : … vA.A                   ← already released
 ordered   : vA.B → vA.C → vA.D     (vA.D was listed first; roadmap order is required)
 
-PLAN: vA.B, vA.C, vA.D → HARDEN vA.B-vA.D → summary
+PLAN: vA.B → vA.C → vA.D, each reviewed, then swept with HARDEN vA before its release → summary
 Owner pauses: each phase's Manual (owner) DoD (on a trial branch of the trial project for the phases in
 trial.phases)
 ```
@@ -185,7 +190,7 @@ level needs. Each event is one call:
 
 - **The scope:** `version` is `vA`, `phase` is `vA.B`, and `step` is the name of the sub-skill the step runs:
   `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (step 4, on a trial branch
-  or not), `test-audit`, `review-and-fix-issues` or `release-version`.
+  or not), `test-audit`, `review-and-fix-issues`, `harden-findings` or `release-version`.
 - **An event never stops a step.** `{emit}` and `{run}` always exit 0, and with no active run they write
   nothing. Whatever they print, the step goes on; an event the command refuses is noted in the runs folder.
 - **The sub-skills write their own events** (`phase.decomposed`, `issue.*`, `wave.*`, `finding.*`,
@@ -202,7 +207,7 @@ level needs. Each event is one call:
 | a phase of the plan found released when a resumed run reaches it | `phase.skipped` | `version`, `phase` | `skip`; `reason` |
 | after a phase's release | `phase.end` | `version`, `phase` | `ok`; `tag` |
 | after the last phase of a version | `version.end` | `version` | `ok` |
-| with `--no-harden` | `harden.skipped` | none | `skip`; `reason` |
+| with `--no-harden`, inside each phase's `harden-findings` step | `harden.skipped` | `version`, `phase`, `step` | `skip`; `reason` |
 | at the end, before the overall summary | `{run} finish --phases N --issues N` | none | writes `run.end` `ok`, with the phases released and the issues closed, and releases the active run |
 
 - **The estimate is a prior.** For each phase, `issues_low` and `issues_high` are the count of its issues
@@ -249,6 +254,11 @@ its events (§The run's events): `phase.start` before step 0b, `step.start` and 
    phase's tests against the testing strategy and the plan, with ranked findings.
 5. **`review-and-fix-issues vA.B`** writes the ranked review doc, the audit's findings included, fixes only
    the FIX NOW items (with regression tests) and records them in that same doc.
+5b. **`harden-findings vA`** (HARDEN, by default), without `--release`: it sweeps every review doc of the
+   phase's version so far, this phase's included, fixes each still-unfixed 🔴 HIGH / 🟠 MEDIUM finding
+   whose home is built, with a regression test, and records it in its doc. Its escape hatch holds a fix that can't
+   land cleanly, as an open record. Its fixes ship in this phase's `A.B.0`, never as a patch of their own.
+   With `--no-harden` the step still opens and closes, and writes only `harden.skipped`.
 6. **`release-version A.B.0`** bumps the version, updates the phase's Status in the roadmap, tags `vA.B.0`
    and pushes.
 
@@ -261,7 +271,8 @@ its events (§The run's events): `phase.start` before step 0b, `step.start` and 
   `awaiting owner`);
 - review only after the owner has tried the build (each check confirmed or waived), every issue is closed,
   the execution report is committed, and, from `phases.testing_from`, the test audit is committed;
-- release only after the review's fix-now items are committed and the gates are green;
+- HARDEN only after the review's fix-now items are committed and the gates are green;
+- release only after HARDEN's fixes are committed (or held) and the gates are green;
 - start the next phase only after this one is released.
 
 **Every phase boundary ends pushed and clean.** Before the next phase, check that `git status` is clean and
@@ -276,6 +287,7 @@ After each release, report:
 - the execution commit range and the gate status;
 - the manual checks the owner confirmed or waived, and where they were tried;
 - the review findings (fixed now / deferred, with homes);
+- the HARDEN outcome: the findings it fixed, held, or left deferred to a phase not built yet;
 - any "Architecture impact" notes;
 - the release tag, and whether it is the new installed release;
 - the run so far, reconciled: run `{reconcile}` (the active run) and give the report's path it prints and the
@@ -284,36 +296,29 @@ After each release, report:
 
 Then continue with the next phase.
 
-### Step 3: END OF RUN — HARDEN (default; `--no-harden` skips it)
+### Step 3: END OF RUN
 
-Once the last phase in the plan is released, invoke **`harden-findings <first>-<last> --release`** through
-the Skill tool, with the run's phase range.
-
-- **What it does:** fixes every still-unfixed 🔴 HIGH / 🟠 MEDIUM finding from the run's review docs, each
-  with a regression test, updates the docs in place, and ships a patch release on the latest phase (e.g.
-  `vA.D.1`).
-- **Held findings:** its escape hatch applies, so a fix that can't land cleanly is held with a reason, not
-  forced.
-- **With `--no-harden`:** skip it, write `harden.skipped`, and list the outstanding HIGH/MEDIUM findings and
-  their homes in the summary.
-
-Then end the run's log with `{run} finish`, the phases released and the issues closed (§The run's events),
-reconcile the whole run with `{reconcile} <run-id>` (the run's id, since `{run} finish` released it), and
-give a short **overall summary**: phases shipped, phases skipped as already released, the HARDEN
-outcome, the reconcile report's path and its **Result:** line, anything that stopped early and what remains,
-and what's next.
+Once the last phase in the plan is released, end the run's log with `{run} finish`, the phases released and
+the issues closed (§The run's events), reconcile the whole run with `{reconcile} <run-id>` (the run's id, since
+`{run} finish` released it), and give a short **overall summary**:
+- the phases shipped, and the phases skipped as already released;
+- each phase's HARDEN outcome; with `--no-harden`, the outstanding HIGH/MEDIUM findings and their homes;
+- the reconcile report's path and its **Result:** line;
+- anything that stopped early and what remains, and what's next.
 
 ## Important Rules
 
-- **The order is fixed:** build → the owner's trial → review and fixes → release.
-- **Release per phase (`A.B.0`)**, after it is built, tried by the owner, reviewed and fix-now-fixed.
+- **The order is fixed:** build → the owner's trial → review and fixes → HARDEN of the version →
+  release.
+- **Release per phase (`A.B.0`)**, after it is built, tried by the owner, reviewed, fix-now-fixed and
+  hardened.
   Never batch phases into one release; never release mid-phase.
-- **HARDEN's fixes are one patch** on the latest release, with no review or trial of their own; nothing is
+- **HARDEN's fixes ship in the phase's release**, with no review or trial of their own; nothing is
   hand-built outside the pipeline.
 - **Next phase only after the previous one is released.** This strict order is what makes reconciliation
   meaningful. Only the issues inside a phase run in parallel, as `execute-issues` plans its waves.
-- **HARDEN runs once at the end of the run, by default.** Invoking the skill is the consent; `--no-harden`
-  is the opt-out.
+- **Two reviews per phase, by default:** `review-and-fix-issues vA.B`, then `harden-findings vA` before the
+  release. Invoking the skill is the consent; `--no-harden` is the opt-out.
 - **Every phase boundary ends pushed and clean.**
 - **Stop on failure; don't paper over it.** A failed sub-skill or a red gate halts the run. Report what
   completed and what remains. Never release a phase whose gates aren't green. The run's log stays open, for

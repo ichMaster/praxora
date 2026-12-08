@@ -395,7 +395,8 @@ before Praxora can show them; Praxora shows them as an open queue and a history 
 - **From daily use (v0.7).** A function the owner misses is a gap, and a gap is an open record: whether to add
   it, and in which phase. A failure is a bug in the bug log instead (§Testing and CI).
 - **From the specification (v0.3).** A decision the specification states is one record, and each document
-  that states it names its id (`D-###`); VISION §Open questions links to the open records.
+  that states it names its id (`D-###`), or its successor's once it is superseded; VISION §Open questions
+  links to the open records.
 - **Commits.** A delivery skill commits the two files with the step that made the decision. Praxora never
   commits them: they show as uncommitted changes and are committed with the work, by the owner or by the
   agent through the chat.
@@ -519,9 +520,9 @@ It is built in three steps (decided 2026-12-04, D-015), after the skills that wr
 
 ### Delivery pipeline (v1)
 
-Each roadmap phase passes through five steps in a fixed order, and a hardening sweep closes the run. The
-pipeline runs **through GitHub only** (decided 2026-12-04, D-003): a project has a GitHub remote and `gh` is
-logged in. There is no offline flow.
+Each roadmap phase passes through six steps in a fixed order: two of them review it, its own review and the
+hardening sweep of its version (D-063). The pipeline runs **through GitHub only** (decided 2026-12-04, D-003):
+a project has a GitHub remote and `gh` is logged in. There is no offline flow.
 
 | Step | Skill | Output |
 |---|---|---|
@@ -529,8 +530,8 @@ logged in. There is no offline flow.
 | 2 | `upload-issues` | GitHub issues with labels and dependencies |
 | 3 | `execute-issues` | The issues in parallel waves by the dependency table; one commit per issue, gates green on the merged result, the issue closed, an execution report |
 | 4 | `review-and-fix-issues` | A ranked review document; fix-now findings fixed with regression tests |
-| 5 | `release-version` | Version bump, changelog, tag `vA.B.0` |
-| End of run | `harden-findings` | Deferred HIGH and MEDIUM findings fixed, a patch release with `--release` |
+| 5 | `harden-findings vA` | The deferred HIGH and MEDIUM findings of every review of the version so far fixed, with regression tests; the fixes ship in the phase's release |
+| 6 | `release-version` | Version bump, changelog, tag `vA.B.0` |
 
 - **One orchestrating skill**, `ship-phase`, sequences the steps.
 - **The run monitor** (v0.4, §Event log). Each skill emits one event per transition, the hooks record every

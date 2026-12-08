@@ -12,8 +12,9 @@ record the results in the same reports, and optionally cut a patch release so th
 The **invocation of whatever ran this skill** carries the consent:
 
 - **Called directly:** invoking it is the consent.
-- **Called from `/ship-phase`:** the orchestrator's own invocation is the consent. It sweeps once at the
-  end of the run by default, and `--no-harden` opts out.
+- **Called from `/ship-phase`:** the orchestrator's own invocation is the consent. By default every phase
+  runs it as a step, `harden-findings vA` over the phase's whole version, after the phase's review and before
+  its release, so the fixes ship in that release; `--no-harden` opts out.
 
 ## Configuration
 
@@ -96,16 +97,19 @@ commit of Step 2. Write its `harden.finding.held`.
    finding was held, and push if a remote exists. Write `harden.end`: `ok` when the gates are green, else
    `fail`.
 3. **Release:** if `--release` was passed, or the user confirms when asked, invoke `/release-version` for
-   the patch bump on the latest release. Otherwise recommend the command and stop.
+   the patch bump on the latest release. Otherwise recommend the command and stop. Under `/ship-phase`, as a
+   step before the phase's release, there is no patch to ask about or recommend: the next step tags the
+   phase's `A.B.0` with the fixes in it.
 
 ### Events
 
-While a run is active (`ship-phase` starts it), the sweep is one node of the run monitor's log, with no scope:
-it covers the run's phase range (the contracts document, `spec.contracts`, §The event log). Each event is one
-call:
+While a run is active (`ship-phase` starts it), the sweep is one node of the run monitor's log (the contracts
+document, `spec.contracts`, §The event log). Under `ship-phase` it runs as the phase's `harden-findings` step,
+and each event carries that step's scope, `version=vA,phase=vA.B,step=harden-findings`; run on its own, its
+events carry no scope. Each event is one call:
 
 ```
-{emit} <type> --emitter skill:harden-findings [--status S] --data '<JSON object>'
+{emit} <type> --emitter skill:harden-findings [--scope <the step's scope>] [--status S] --data '<JSON object>'
 ```
 
 | When | Event | Status; data |
@@ -129,7 +133,8 @@ Summarize:
 - the findings still deferred because their phase isn't built;
 - the LOW findings left untouched;
 - the final gate status;
-- the patch tag, or the recommended `/release-version` command.
+- the patch tag, or the recommended `/release-version` command; under `/ship-phase`, that the fixes ship in
+  the phase's release.
 
 ## Important Rules
 

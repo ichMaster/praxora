@@ -33,6 +33,7 @@ STEPS = (
     "owner-trial",
     "test-audit",
     "review-and-fix-issues",
+    "harden-findings",
     "release-version",
 )
 
@@ -45,7 +46,8 @@ SCOPE = {
     "issue": re.compile(r"^[A-Z][A-Z0-9]*-\d+$"),
 }
 
-#: The scope keys each family of events needs. `issue.*` also carries `wave` when the issues run in waves.
+#: The scope keys each family of events needs. `issue.*` also carries `wave` when the issues run in waves;
+#: `harden.*` carries the scope of the step that runs the sweep (`harden-findings`), or none on its own.
 LEVELS = {
     "run": (),
     "tool": (),
