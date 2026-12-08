@@ -97,6 +97,22 @@ def test_open_shows_the_project_window(open_page, page, live_server, projects_di
     other.context.close()
 
 
+def test_the_window_of_a_project_shows_no_update_notice(open_page, page, live_server, projects_dir, browser):
+    # Code review v0.5 #1: the window of a real project showed the sample page's "Project changed 5 files ·
+    # 2 commits", which no server sends before change detection (v0.8).
+    projects_dir(repos=("stoa",))
+    open_page()
+    page.get_by_role("button", name="Open stoa").click()
+    expect(page.locator(".px-header-name")).to_have_text("stoa")
+    expect(page.locator(".px-update-pill")).to_have_count(0)
+    # Nor does a tab opened later on the open project.
+    other = browser.new_context().new_page()
+    other.goto(live_server.link)
+    expect(other.locator(".px-header-name")).to_have_text("stoa")
+    expect(other.locator(".px-update-pill")).to_have_count(0)
+    other.context.close()
+
+
 def test_an_empty_projects_folder_offers_add_from_github(open_page, page, live_server, projects_dir):
     projects_dir(repos=())
     open_page()

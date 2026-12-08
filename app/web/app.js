@@ -967,11 +967,13 @@
 
   // Open the window on `project` (the object of GET /api/project or POST /api/projects/open): the header
   // shows its name and branch, and Chat, Files, Commits and Terminal open on their empty state, except a
-  // view the query chose. `show`: the project list gives way to the window, with Chat shown; otherwise the
-  // screen stays (one the query chose).
+  // view the query chose. `show`: the project list gives way to the window, with Chat shown, and without the
+  // sample page's update notice, which no server sends before change detection (v0.8); otherwise the screen
+  // stays (one the query chose), with the notice the sample shows.
   function openProject(project, show) {
     S.project = { name: project.name, root: project.root, branch: project.branch, head: project.head };
     for (const id of OPEN_EMPTY) if (!sampled.has(id)) S.views[id] = 'empty';
+    if (show && !forced.has('update')) S.update = 'none';
     if (show) S.screen = 'chat';
     render(true);
   }
