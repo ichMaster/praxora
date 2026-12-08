@@ -51,7 +51,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `not_trial` | 409 | Dev's pipeline install into a branch that is not a trial branch (v0.18) |
   | `git_failed` | 502 | git exited with an error; `message` carries its output |
   | `sdk_failed` | 502 | the Agent SDK failed |
-  | `not_subscription` | 503 | `system/init` reported an `apiKeySource` other than `none`, or a settings file the session loads sets an `apiKeyHelper` or an `ANTHROPIC_*` or `CLAUDE_CODE_USE_*` variable in its `env` (the prompt is refused before any CLI starts) |
+  | `not_subscription` | 503 | `system/init` reported an `apiKeySource` other than `none`, or a settings file the session loads sets an `apiKeyHelper` or an `ANTHROPIC_*` or `CLAUDE_CODE_USE_*` variable in its `env`, or is not a JSON object the server can read (the prompt is refused before any CLI starts) |
   | `internal` | 500 | anything else |
 
 - **The size limit** (v0.6; code review v0.5 #9). A JSON request body or a socket message over 1 MiB

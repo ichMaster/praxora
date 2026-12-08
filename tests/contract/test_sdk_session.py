@@ -155,11 +155,41 @@ def test_a_settings_file_that_leaves_the_subscription_stops_the_prompt(
     assert fake_sdk.queries == ["Again"]
 
 
-@pytest.mark.parametrize(
-    "text", ["", "not json", "[1, 2]", '{"env": ["ANTHROPIC_API_KEY"]}', '{"apiKeyHelper": ""}']
-)
+@pytest.mark.parametrize("text", ["", "  \n", "{}", '{"env": ["ANTHROPIC_API_KEY"]}', '{"apiKeyHelper": ""}'])
 def test_a_settings_file_without_a_credential_is_not_refused(tmp_path, text):
     path = tmp_path / "settings.json"
     path.write_text(text, encoding="utf-8")
-    files = [("settings.json", path), ("missing.json", tmp_path / "missing.json")]
+    (tmp_path / "folder.json").mkdir()
+    files = [
+        ("settings.json", path),
+        ("missing.json", tmp_path / "missing.json"),
+        ("folder", tmp_path / "folder.json"),
+    ]
     assert chat.settings_refusal(files) is None
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        b'{"env": {"ANTHROPIC_BASE_URL": "x"}, // a comment\n}',
+        b'{"env": {"ANTHROPIC_BASE_URL": "x"},}',
+        b"[1, 2]",
+        b'"text"',
+        b'{"env": {"ANTHROPIC_BASE_URL": "\xff"}}',
+    ],
+)
+def test_a_settings_file_the_server_cannot_read_as_json_is_refused(tmp_path, raw):
+    """Code review v0.6 #2, after the commit security review: the check fails closed. A file the CLI's own
+    parser might still apply (comments, a trailing comma) is refused, never skipped."""
+    path = tmp_path / "settings.json"
+    path.write_bytes(raw)
+    refusal = chat.settings_refusal([("settings.json", path)])
+    assert refusal is not None and refusal.startswith("settings.json is not a JSON object")
+    assert "subscription" in refusal and "ANTHROPIC_BASE_URL" not in refusal
+
+
+def test_a_settings_file_with_a_byte_order_mark_is_read(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_bytes(b"\xef\xbb\xbf" + json.dumps({"env": {"ANTHROPIC_API_KEY": "not-a-real-key"}}).encode())
+    refusal = chat.settings_refusal([("settings.json", path)])
+    assert refusal is not None and "sets ANTHROPIC_API_KEY" in refusal and "not-a-real-key" not in refusal

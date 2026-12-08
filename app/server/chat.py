@@ -127,14 +127,26 @@ def settings_refusal(files: Iterable[tuple[str, Path]]) -> str | None:
     """The `not_subscription` message for the first settings file that sets an `apiKeyHelper`, or an
     `ANTHROPIC_*` or `CLAUDE_CODE_USE_*` variable in its `env` (the CLI applies a settings file's `env`
     itself, after the server cleared its own environment), naming the file and the keys, never a value; None
-    when none does. A missing or unreadable file is skipped: the CLI reports a broken one itself."""
+    when none does. It fails closed: a file that is there and not empty but is not a JSON object the server
+    can read (comments, a trailing comma, bytes that are not UTF-8) is refused too, since the CLI's own
+    parser may still apply it. A missing or empty file, or one the server's user cannot open, which the CLI,
+    run as the same user, cannot open either, is skipped; a byte order mark is allowed."""
     for shown, path in files:
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+            raw = path.read_bytes()
+        except OSError:
             continue
+        try:
+            text = raw.decode("utf-8-sig")
+            data = json.loads(text) if text.strip() else {}
+        except ValueError:
+            data = None
         if not isinstance(data, dict):
-            continue
+            return (
+                f"{shown} is not a JSON object Praxora can read, so it cannot check that the file keeps this "
+                "session on your Claude subscription, and did not send the message. Fix that file and send "
+                "the message again."
+            )
         keys = ["apiKeyHelper"] if data.get("apiKeyHelper") else []
         env = data.get("env")
         if isinstance(env, dict):

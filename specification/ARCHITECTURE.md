@@ -856,9 +856,10 @@ in [CONTRACTS.md](CONTRACTS.md):
     after the server cleared its own, or an `apiKeyHelper`. So before each turn the server reads the
     settings files of the loaded sources (the project's `.claude/settings.json`, and the owner's in
     `CLAUDE_CONFIG_DIR`, else `~/.claude/settings.json`) and refuses the prompt with `not_subscription`
-    before any CLI starts while one of them sets an `apiKeyHelper` or one of those variables. The message
-    names the file and the keys, never a value; once the file no longer sets them, the next prompt runs
-    (v0.6, code review #2);
+    before any CLI starts while one of them sets an `apiKeyHelper` or one of those variables, or is there,
+    not empty and not a JSON object the server can read (the check fails closed, since the CLI's parser may
+    still apply such a file). The message names the file and the keys, never a value; once the file no
+    longer sets them, the next prompt runs (v0.6, code review #2);
   - the session stops with an error unless the CLI's `system/init` reports `apiKeySource == "none"`. This
     also catches an `apiKeyHelper` in the project's or the user's settings, which Praxora loads. The CLI
     sends `system/init` at the start of each turn, so the first prompt has reached it when the check runs:
