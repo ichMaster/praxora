@@ -75,6 +75,91 @@ def test_the_colour_check_allows_tokens_and_words(text):
     assert not colour_literals(text)
 
 
+#: Code in two languages, rendered with PX.markdown, and the token each highlight.js class takes its colour
+#: from (style.css). A class not listed takes its listed prefix's (`hljs-title class_ inherited__`), or else
+#: the colour around it.
+CODE = (
+    '```python\n@app.get("/x")\ndef greet(name: str) -> int:\n    # a comment\n'
+    "    return len(name) + 42\n```\n\n"
+    '```javascript\nconst f = (a) => { return a ? "y" : null; };\nclass Box extends Map {}\n```\n\n'
+    "```sql\nSELECT a + 1 FROM t WHERE b = 'x';\n```\n\n"
+    '```json\n{"a": [1, true, null]}\n```\n'
+)
+HL_TOKENS = {
+    "hljs-keyword": "--hl-keyword",
+    "hljs-meta": "--hl-keyword",
+    "hljs-string": "--hl-string",
+    "hljs-number": "--hl-number",
+    "hljs-literal": "--hl-number",
+    "hljs-comment": "--hl-comment",
+    "hljs-title function_": "--hl-function",
+    "hljs-built_in": "--hl-type",
+    "hljs-title class_": "--hl-type",
+    "hljs-attr": "--hl-type",
+    "hljs-punctuation": "--hl-punct",
+    "hljs-operator": "--hl-punct",
+}
+
+# For each theme: each highlighted span's class, its colour, and the colour of each token and of the code.
+HL_COLOURS = """
+({ code, tokens, theme }) => {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.getElementById('hl-test')?.remove();
+  const box = document.createElement('div');
+  box.id = 'hl-test';
+  box.append(PX.markdown(code));
+  document.body.append(box);
+  const probe = (value) => {
+    const s = document.createElement('span');
+    s.style.color = value;
+    box.append(s);
+    const c = getComputedStyle(s).color;
+    s.remove();
+    return c;
+  };
+  const want = Object.fromEntries(tokens.map((t) => [t, probe(`var(${t})`)]));
+  const colour = (el) => getComputedStyle(el).color;
+  const spans = [...box.querySelectorAll('.px-md-code span')]
+    .map((s) => [s.className, colour(s), colour(s.parentElement)]);
+  return { want, spans };
+}
+"""
+
+
+def hl_token(cls: str) -> str | None:
+    """The token a highlight.js class takes its colour from: its own, or its longest listed prefix's."""
+    keys = [k for k in HL_TOKENS if cls == k or cls.startswith(k + " ")]
+    return HL_TOKENS[max(keys, key=len)] if keys else None
+
+
+def test_highlighted_code_takes_its_colours_from_the_tokens(open_page):
+    """Plan row #53: highlight.js's spans are coloured by the --hl-* tokens in both themes; no highlight.js
+    theme sheet is vendored or loaded, and markdown.js writes no colour (the check above covers style.css)."""
+    vendored = WEB / "vendor" / "highlight"
+    assert (vendored / "highlight.min.js").is_file() and not list(vendored.rglob("*.css"))
+    links = re.findall(r'<link [^>]*href="([^"]+)"', (WEB / "index.html").read_text())
+    assert not [href for href in links if "highlight" in href]
+    assert not colour_literals((WEB / "markdown.js").read_text())
+
+    loaded = open_page()
+    sheets = loaded.page.evaluate("() => [...document.styleSheets].map((s) => s.href || '')")
+    assert not [s for s in sheets if "highlight" in s]
+    tokens = sorted(set(HL_TOKENS.values()))
+    seen = set()
+    for theme in ("dark", "light"):
+        got = loaded.page.evaluate(HL_COLOURS, {"code": CODE, "tokens": tokens, "theme": theme})
+        assert len(set(got["want"].values())) == len(tokens), f"{theme}: two --hl-* tokens share a colour"
+        for cls, colour, around in got["spans"]:
+            token = hl_token(cls)
+            expected = got["want"][token] if token else around
+            source = token or "the code around it"
+            assert colour == expected, f"{theme}: .{cls} is {colour}, {source} is {expected}"
+            seen.add(cls)
+    # The sample makes every class the mapping names, so each mapping was checked in both themes.
+    assert set(HL_TOKENS) <= seen, set(HL_TOKENS) - seen
+    assert not loaded.errors and not loaded.outside_requests
+
+
 def test_the_page_declares_only_the_handoffs_fonts():
     faces = re.findall(r'font-family:\s*"([^"]+)"', (WEB / "vendor" / "fonts" / "fonts.css").read_text())
     assert set(faces) == set(FONTS)
