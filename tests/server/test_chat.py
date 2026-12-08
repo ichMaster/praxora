@@ -73,6 +73,7 @@ def test_session_is_the_first_message_on_connect(server, stoa, fake_sdk):
             "turn_running": False,
             "trusted": True,
             "project_settings": None,
+            "settings_digest": None,
         }
     with server.chat() as socket:
         turn(socket)

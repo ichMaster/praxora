@@ -166,7 +166,11 @@ The chat reproduces the Claude Code extension for VS Code, driven by the Claude 
   (hooks, MCP servers, allow rules, `env`, plugins, commands the CLI runs, skills, agents, slash commands with
   what their frontmatter grants, scripts and other files) loads its own setting source only once the owner
   trusts it: until then the session loads the user source alone, and the Chat panel names what trusting would
-  load. The owner's Trust is kept per project, by its root, in
+  load. The list fails closed: a frontmatter is read as YAML and every key but `name` and `description` is
+  named; a link in `.claude/` is named with its target and never followed; a FIFO, a device or a settings file
+  over 1 MiB is never read and must be trusted. The page sends Trust with the digest of the list it showed, and
+  a list that changed since is refused (`stale_settings`) and shown again, so the owner trusts only what was
+  shown (the commit security review of the trust step). The owner's Trust is kept per project, by its root, in
   `~/.praxora/settings.json`; the next turn connects a client with the project's source and resumes the
   session. A project with only its `CLAUDE.md` loads its source at once: there is nothing to trust. Trust is
   per folder, as in Claude Code: a later change of a trusted

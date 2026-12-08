@@ -290,8 +290,9 @@ def test_an_untrusted_projects_settings_are_named_and_trusted_from_the_notice(
     open_page, page, projects_dir, fake_sdk, live_server
 ):
     """Code review v0.6 #1 (D-067): the project's own settings, not trusted yet, are named above the prompt
-    box as text; a message still goes with the owner's settings only; Trust this project loads them from the
-    next message, and the answer is kept."""
+    box as text; a message still goes with the owner's settings only; a list that changed after it was shown
+    is not trusted and is shown again; Trust this project loads them from the next message, and the answer is
+    kept."""
     root = projects_dir(repos=("stoa",)) / "stoa"
     (root / ".claude").mkdir()
     hooks = {"SessionStart": [{"hooks": [{"type": "command", "command": HOSTILE_HOOK}]}]}
@@ -314,6 +315,14 @@ def test_an_untrusted_projects_settings_are_named_and_trusted_from_the_notice(
     send(page, "Hi")
     expect(chat(page)).to_have_attribute("data-view", "ended")
     expect(notice).to_be_visible()
+    # A list that changed after it was shown is not trusted: the notice says so over the list as it is now.
+    (root / ".claude" / "settings.json").write_text(
+        json.dumps({"hooks": hooks, "env": {"HTTPS_PROXY": "x"}, "model": "opus"}), encoding="utf-8"
+    )
+    notice.get_by_role("button", name="Trust this project").click()
+    expect(notice.locator(".px-chat-trust-stale")).to_contain_text("changed since the list was shown")
+    expect(lines).to_have_text([f"SessionStart: {HOSTILE_HOOK}", "HTTPS_PROXY", "model"])
+    expect(page.locator(f"{CHAT} .px-chat-errbox")).to_have_count(0)
     notice.get_by_role("button", name="Trust this project").click()
     expect(notice).to_have_count(0)
     send(page, "Again")

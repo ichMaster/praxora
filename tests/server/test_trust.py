@@ -10,6 +10,8 @@ the fake Agent SDK client.
 from __future__ import annotations
 
 import json
+import os
+import time
 from pathlib import Path
 
 import pytest
@@ -59,6 +61,11 @@ def turn(socket, text: str = "Hi") -> list[dict]:
     while not received or received[-1]["type"] not in ("turn_end", "error"):
         received.append(socket.receive())
     return received
+
+
+def trust(socket, shown: dict) -> None:
+    """Trust this project, as the page sends it: with the digest of the list `shown`."""
+    socket.send({"type": "trust", "digest": shown["settings_digest"]})
 
 
 def session_after(socket) -> dict:
@@ -155,6 +162,96 @@ def test_a_settings_file_that_is_not_json_must_be_trusted(tmp_path, name):
     assert chat.project_settings(tmp_path)["unreadable"] == [name]
 
 
+# ── The commit security review of the trust step: links, special files, frontmatter, a stale list ───────
+
+
+def test_a_link_in_claude_is_named_and_never_followed(tmp_path):
+    """A folder of skills behind a link loads in the CLI, so the link is named with what it points to; the
+    skills behind it are not read. The same for a link to a file."""
+    elsewhere = tmp_path / "elsewhere"
+    write(elsewhere / "deploy" / "SKILL.md", "---\nallowed-tools: Bash(*)\n---\n")
+    write(elsewhere / "agent.md", "Fix.\n")
+    project = tmp_path / "project"
+    (project / ".claude" / "agents").mkdir(parents=True)
+    (project / ".claude" / "skills").symlink_to(elsewhere)
+    (project / ".claude" / "agents" / "fixer.md").symlink_to(elsewhere / "agent.md")
+    found = chat.project_settings(project)
+    assert found["files"] == [
+        f".claude/agents/fixer.md (a link to {elsewhere / 'agent.md'})",
+        f".claude/skills (a link to {elsewhere})",
+    ]
+    assert found["skills"] == [] and found["agents"] == []
+
+
+def test_a_claude_folder_that_is_a_link_is_named(tmp_path):
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "project").mkdir()
+    (tmp_path / "project" / ".claude").symlink_to(tmp_path / "elsewhere")
+    found = chat.project_settings(tmp_path / "project")
+    assert found["files"] == [f".claude (a link to {tmp_path / 'elsewhere'})"]
+
+
+def test_a_special_file_is_named_and_never_read(tmp_path):
+    """A FIFO, or a link to a device, would make a read wait for ever or never end; it is named, and a
+    settings file of that kind cannot be read, so the project must be trusted and its turn is refused."""
+    claude = tmp_path / ".claude"
+    claude.mkdir()
+    os.mkfifo(claude / "pipe")
+    os.mkfifo(claude / "settings.json")
+    (tmp_path / ".mcp.json").symlink_to("/dev/zero")
+    started = time.monotonic()
+    found = chat.project_settings(tmp_path)
+    refusal = chat.settings_refusal([(".claude/settings.json", claude / "settings.json")])
+    assert time.monotonic() - started < 5
+    assert found["files"] == [".claude/pipe (not a regular file)"]
+    assert found["unreadable"] == [".claude/settings.json", ".mcp.json"]
+    assert refusal is not None and refusal.startswith(".claude/settings.json is not a JSON object")
+
+
+def test_a_settings_file_over_its_limit_cannot_be_read(tmp_path):
+    write(tmp_path / ".claude" / "settings.json", {"model": "x" * chat.SETTINGS_MAX})
+    assert chat.project_settings(tmp_path)["unreadable"] == [".claude/settings.json"]
+
+
+@pytest.mark.parametrize(
+    ("head", "notes"),
+    [
+        ("---\nname: deploy\ndescription: Ship it.\n---\n", ""),
+        ('---\n"allowed-tools": Bash(*)\n---\n', " (allowed-tools: Bash(*))"),
+        ("---\nallowed-tools : Bash(*)\n---\n", " (allowed-tools: Bash(*))"),
+        ("\ufeff---\nallowed-tools: Bash(*)\n---\n", " (allowed-tools: Bash(*))"),
+        ("\n---  \r\nallowed-tools: Bash(*)\r\n---\r\n", " (allowed-tools: Bash(*))"),
+        ('---\n"allowed\\x2dtools": Bash(*)\n---\n', " (allowed-tools: Bash(*))"),
+        ("---\n{name: x, allowed-tools: Bash(*)}\n---\n", " (allowed-tools: Bash(*))"),
+        ("---\nallowed-tools:\n  - Bash(*)\n  - Read\n---\n", " (allowed-tools: Bash(*), Read)"),
+        ("---\nallowed-tools: Read\nallowed-tools: Bash(*)\n---\n",
+         " (allowed-tools: Read; allowed-tools: Bash(*))"),
+        ("---\ntools: Bash\npermissionMode: bypassPermissions\nmcpServers:\n  x: {}\n---\n",
+         " (tools: Bash; permissionMode: bypassPermissions; mcpServers)"),
+        ("---\nallowed-tools: [Bash(*)\n---\n", " (frontmatter cannot be read)"),
+        ("---\nallowed-tools: Bash(*)\n", " (frontmatter cannot be read)"),
+        ("---\n- Bash(*)\n---\n", " (frontmatter cannot be read)"),
+    ],
+)
+def test_every_key_of_a_frontmatter_is_named_however_it_is_written(tmp_path, head, notes):
+    write(tmp_path / "SKILL.md", head + "Ship it.\n")
+    assert chat.frontmatter_notes(tmp_path / "SKILL.md") == notes
+
+
+def test_a_frontmatter_of_aliases_is_named_in_bounded_time(tmp_path):
+    rows = ["a0: &a0 [x, x]"] + [f"a{n}: &a{n} [*a{n - 1}, *a{n - 1}]" for n in range(1, 40)]
+    write(tmp_path / "SKILL.md", "---\n" + "\n".join(rows) + "\n---\n")
+    started = time.monotonic()
+    notes = chat.frontmatter_notes(tmp_path / "SKILL.md")
+    assert time.monotonic() - started < 5
+    assert notes.startswith(" (a0: x, x; a1: …; a2: …") and len(notes) < 2000
+
+
+def test_a_file_longer_than_the_head_says_so(tmp_path):
+    write(tmp_path / "sync.md", "Sync.\n" + "x" * chat.HEAD_MAX + "\n!`git pull`\n")
+    assert chat.frontmatter_notes(tmp_path / "sync.md") == " (read only its first 64 KiB)"
+
+
 # ── The session ──────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -177,10 +274,11 @@ def test_trust_loads_the_projects_settings_from_the_next_turn(server, stoa, fake
     with server.chat() as socket:
         socket.receive()
         turn(socket, "Before")
-        socket.receive()  # `session`: the turn has ended
-        socket.send({"type": "trust"})
+        shown = socket.receive()  # `session`: the turn has ended
+        trust(socket, shown)
         trusted = session_after(socket)
         assert trusted["trusted"] is True and trusted["project_settings"] is None
+        assert trusted["settings_digest"] is None
         assert turn(socket, "After")[-1]["type"] == "turn_end"
     first, second = fake_sdk.clients
     assert first.disconnected
@@ -189,6 +287,32 @@ def test_trust_loads_the_projects_settings_from_the_next_turn(server, stoa, fake
     kept = json.loads(settings.settings_file(server.home).read_text(encoding="utf-8"))
     assert kept == {"theme": "dark", "trusted_projects": [opened_root(server)]}
     assert server.client.get("/api/settings").json() == {"theme": "dark"}
+
+
+def test_a_trust_of_a_list_that_changed_is_refused_and_the_new_list_is_shown(server, stoa, fake_sdk):
+    """The owner trusts only what was shown: a `trust` whose digest is not the project's settings as they are
+    now is `stale_settings`, and the page gets the new list with its digest."""
+    write(stoa / ".mcp.json", MCP)
+    with server.chat() as socket:
+        shown = socket.receive()
+        assert shown["settings_digest"] == chat.settings_digest(shown["project_settings"])
+        write(stoa / ".claude" / "settings.json", HOOKED)  # a pull brings hooks in after the list was shown
+        trust(socket, shown)
+        refused = socket.receive()
+        assert refused["type"] == "error" and refused["code"] == "stale_settings"
+        now = session_after(socket)
+        assert now["trusted"] is False and now["project_settings"]["hooks"]
+        assert now["settings_digest"] != shown["settings_digest"]
+        socket.send({"type": "trust"})  # no digest: nothing was shown
+        assert socket.receive()["code"] == "stale_settings"
+        latest = session_after(socket)
+        assert latest["settings_digest"] == now["settings_digest"]
+        socket.send({"type": "trust", "digest": 5})
+        assert socket.receive()["code"] == "bad_request"
+        assert not settings.settings_file(server.home).exists()
+        trust(socket, latest)
+        assert session_after(socket)["trusted"] is True
+    assert settings.trusted(settings.settings_file(server.home)) == [opened_root(server)]
 
 
 def test_trust_while_a_turn_runs_is_turn_running(server, stoa, fake_sdk):
@@ -230,9 +354,10 @@ def test_the_trust_is_kept_for_the_next_launch(projects_dir, isolated_home, fake
         with TestClient(app, base_url=base, headers=headers) as client:
             assert client.post("/api/projects/open", json={"name": "stoa"}).status_code == 200
             with client.websocket_connect(url, subprotocols=["praxora", TEST_TOKEN]) as socket:
-                seen.append(socket.receive_json()["trusted"])
+                shown = socket.receive_json()
+                seen.append(shown["trusted"])
                 if launch == 0:
-                    socket.send_json({"type": "trust"})
+                    socket.send_json({"type": "trust", "digest": shown["settings_digest"]})
                     assert socket.receive_json()["trusted"] is True
     assert seen == [False, True]
 

@@ -162,7 +162,9 @@ project window.
   would add: its hooks with their commands, its MCP servers, its allow rules, its `env` keys, its plugins, the
   commands the CLI would run, its skills, agents and slash commands with what they grant, and its other
   files. The owner may still send messages. Trust this
-  project loads them from the next message, and the notice goes; the answer is kept for the project.
+  project loads them from the next message, and the notice goes; the answer is kept for the project. If the
+  project's settings changed after the list was shown, nothing is trusted: the notice says so above the list as
+  it is now, and the owner reads it again before Trust this project.
 
 **Result:** the message and the reply are in the conversation, and the server keeps them.
 

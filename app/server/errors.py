@@ -23,6 +23,7 @@ STATUS = {
     "exists": 409,
     "stale_plan": 409,
     "not_trial": 409,
+    "stale_settings": 409,
     "git_failed": 502,
     "sdk_failed": 502,
     "not_subscription": 503,

@@ -13,6 +13,9 @@ dependencies = [
     # The window (app/main.py, v0.5): imported only by the real window starter, never by a test.
     "pywebview>=5",
     "claude-agent-sdk>=0.2.190",
+    # The chat's trust step (app/server/chat.py, v0.6): the frontmatter of a project's skills, agents and
+    # commands; the tests read the pipeline's YAML files with it too.
+    "pyyaml>=6.0",
 ]
 
 [project.scripts]
@@ -32,7 +35,6 @@ dev = [
     "httpx2>=2.18",
     "pytest>=8.3",
     "pytest-playwright>=0.6",
-    "pyyaml>=6.0",
     "ruff>=0.8",
 ]
 

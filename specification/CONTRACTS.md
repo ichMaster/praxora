@@ -49,6 +49,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `exists` | 409 | a clone into a folder that exists |
   | `stale_plan` | 409 | a pipeline install whose plan no longer matches the project (v0.18) |
   | `not_trial` | 409 | Dev's pipeline install into a branch that is not a trial branch (v0.18) |
+  | `stale_settings` | 409 | a chat `trust` whose list of the project's settings changed after the page showed it (v0.6) |
   | `git_failed` | 502 | git exited with an error; `message` carries its output |
   | `sdk_failed` | 502 | the Agent SDK failed |
   | `not_subscription` | 503 | `system/init` reported an `apiKeySource` other than `none`, or a settings file the session loads sets an `apiKeyHelper` or an `ANTHROPIC_*` or `CLAUDE_CODE_USE_*` variable in its `env`, or is not a JSON object the server can read (the prompt is refused before any CLI starts) |
@@ -506,7 +507,7 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
 | Type | Fields | From |
 |---|---|---|
 | `prompt` | `text`; `mentions`: project paths picked with `@` (v0.11); `attachments`: ids from `POST /api/attachments` (v0.13) | v0.6 |
-| `trust` | — : the owner trusts the open project's own settings (`session.project_settings`) | v0.6 |
+| `trust` | `digest`: the `settings_digest` of the `session` whose `project_settings` the page showed: the owner trusts the open project's own settings as listed there | v0.6 |
 | `permission_response` | `request_id`; `decision`: `allow`, `allow_rule` or `deny`; `rule`: one of the request's `suggestions[].rule`, unchanged, with `allow_rule`; `note`: with `deny`, optional | v0.7 |
 | `set_mode` | `mode`: `default`, `acceptEdits`, `plan` or `bypassPermissions`; `confirmed: true`, required for `bypassPermissions` | v0.7 |
 | `interrupt` | — | v0.11 |
@@ -517,7 +518,10 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
 A `prompt`, a `trust` or a `resume` while a turn runs is `turn_running`; a `trust` adds the project's root to
 `trusted_projects` of `~/.praxora/settings.json` (§Files), and the server answers it with `session`, now
 `trusted: true`; the next turn connects a client that loads the project's setting source, resuming the
-session. A `trust` for a project already trusted, or with nothing to trust, only sends `session` again; a `resume` with an unknown `session_id` is
+session. A `trust` whose `digest` is missing or is not the project's `settings_digest` as it is now (its
+settings changed after the list was shown) is `stale_settings`: nothing is trusted, and the server sends
+`session` with the list as it is now. A `trust` for a project already trusted, or with nothing to trust, only
+sends `session` again; a `digest` that is not a string or `null` is `bad_request`; a `resume` with an unknown `session_id` is
 `not_found`. After a `resume` the server sends `session` with the new `session_id`, then the resumed session's
 earlier messages, read with the SDK's `get_session_messages`; a `session` with a different `session_id` tells
 the page to clear the conversation. A `permission_response` whose `request_id` is not pending, or whose `rule`
@@ -530,7 +534,7 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
 
 | Type | Fields | From |
 |---|---|---|
-| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `trusted`: whether the session loads the project's own setting source; `project_settings`: while `trusted` is `false`, what trusting would load (below), else `null`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.12) | v0.6 |
+| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `trusted`: whether the session loads the project's own setting source; `project_settings`: while `trusted` is `false`, what trusting would load (below), else `null`; `settings_digest`: while `trusted` is `false`, the SHA-256 hex digest of `project_settings` as JSON with sorted keys and no spaces, which the page sends back with `trust`, else `null`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.12) | v0.6 |
 | `user_prompt` | `text`; `ts`; `attachments`: `[{"id", "name", "kind"}]` (v0.13) | v0.6 |
 | `text_delta` | `message_id`; `text`; `parent_tool_use_id` | v0.6 |
 | `tool_use` | `id`; `name`; `input`; `summary`: a short form of the input; `parent_tool_use_id` | v0.7 |
@@ -552,10 +556,14 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
   "agents": ["<name> (<notes>)"], "slash_commands": ["/<name> (<notes>)"], "files": [".claude/<path>"],
   "other": ["<key>"], "unreadable": ["<file>"]}`. `env` names keys, never a value; `commands` are the keys of
   `.claude/settings.json` whose value the CLI runs (`apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`,
-  `otelHeadersHelper`, `statusLine`); a skill's, an agent's or a command's notes are the `allowed-tools` and
-  `hooks` of its frontmatter and `runs ! commands`; `files` every other file of `.claude/` but
-  `settings.local.json` (the `local` source, never loaded), at most 200, then one line with how many more;
-  `other` the other keys; `unreadable` a file that is there but is not a JSON object. A project with nothing
+  `otelHeadersHelper`, `statusLine`); a skill's, an agent's or a command's notes are every key of its
+  frontmatter, read as YAML, but `name` and `description` (`<key>: <value>`, the scalars of a list joined
+  with `, `, a mapping by its key alone), `frontmatter cannot be read`, `runs ! commands` and `read only its
+  first 64 KiB`; `files` every other entry of `.claude/` but `settings.local.json` (the `local` source, never
+  loaded), at most 200, then one line with how many more: a link as `.claude/<path> (a link to <target>)`,
+  never followed (`.claude (a link to <target>)` when the folder itself is one), and an entry that is not a
+  regular file or a folder as `.claude/<path> (not a regular file)`, never read; `other` the other keys;
+  `unreadable` a file that is there but is not a JSON object, is not a regular file or is over 1 MiB. A project with nothing
   to name (only its `CLAUDE.md`) has nothing to trust: it is `trusted: true`, and its source loads at once.
 - **When `context` is sent** (v0.12): on connect, after a resume and after each turn.
 - **When `commands` is sent** (v0.13): on connect, and after a resume or a new session.

@@ -686,9 +686,10 @@
     root: null,  // the open project's root, once the chat is the server's
     socket: null,
     fresh: true,  // no `session` yet on this socket
-    session: null,  // the last `session`: {session_id, mode, turn_running, trusted, settings}
+    session: null,  // the last `session`: {session_id, mode, turn_running, trusted, settings, digest}
     items: [],  // {kind: 'user', text, ts, notSent} | {kind: 'reply', id, text} | {kind: 'error', code, message, restored}
     fatal: null,  // why the page has no chat: another page took it, or the server refused the socket
+    trustNote: null,  // why the last Trust this project was refused: the list changed since it was shown
     notice: null,  // the server's refusal of this page's last prompt (an error it does not keep)
     draft: '',  // the prompt box's text
     pending: null,  // the text this page sent, until its `user_prompt` or the refusal comes back
@@ -730,7 +731,7 @@
       LIVE.socket = null;
       ws.close();
     }
-    Object.assign(LIVE, { root: project.root, session: null, items: [], fatal: null, notice: null, pending: null, sent: null, attempts: 0 });
+    Object.assign(LIVE, { root: project.root, session: null, items: [], fatal: null, notice: null, trustNote: null, pending: null, sent: null, attempts: 0 });
     PX.state.views.chat = liveView();
     connect();
   }
@@ -787,8 +788,10 @@
         mode: String(m.mode || 'default'),
         turn_running: m.turn_running === true,
         trusted: m.trusted !== false,
-        settings: m.project_settings && typeof m.project_settings === 'object' ? m.project_settings : null
+        settings: m.project_settings && typeof m.project_settings === 'object' ? m.project_settings : null,
+        digest: typeof m.settings_digest === 'string' ? m.settings_digest : null
       };
+      if (LIVE.session.trusted) LIVE.trustNote = null;
       full();
     } else if (m.type === 'user_prompt') {
       LIVE.items.push({ kind: 'user', text: String(m.text == null ? '' : m.text), ts: m.ts, notSent: false });
@@ -809,6 +812,7 @@
       const code = String(m.code || 'internal');
       const message = String(m.message || '');
       if (LIVE.fresh) LIVE.fatal = message;  // before `session`: the server refused the socket
+      else if (code === 'stale_settings') LIVE.trustNote = message;  // the notice shows it, over the new list
       else if (LIVE.pending !== null) {
         // The server refused this page's prompt and keeps nothing of it: its answer shows under the box, and
         // the text goes back into it.
@@ -877,10 +881,11 @@
     LIVE.socket.send(JSON.stringify({ type: 'prompt', text }));
     return true;
   }
-  // Trust this project: the server keeps it, and its own settings load from the next message.
+  // Trust this project: the server keeps it, and its own settings load from the next message. The digest names
+  // the list shown; a list that changed since is refused (`stale_settings`), and the new one is shown.
   function trustProject() {
     if (!canSend()) return;
-    LIVE.socket.send(JSON.stringify({ type: 'trust' }));
+    LIVE.socket.send(JSON.stringify({ type: 'trust', digest: LIVE.session.digest }));
   }
   const canSend = () => socketOpen() && !!LIVE.session && !LIVE.session.turn_running && LIVE.pending === null;
   // Send the prompt box's text as it is written; text of spaces alone is not sent.
@@ -992,6 +997,7 @@
       h('div', { class: 'px-chat-trust-head' }, icon('shield-warning', { size: 16, color: 'var(--px-warning)' }),
         h('span', { class: 'px-chat-trust-title' }, "This project's own settings are not loaded")),
       h('div', { class: 'px-chat-trust-body' }, 'Claude works here with your own settings only. Trusting the project also loads what its .claude/ folder and .mcp.json hold; trust it only if you know who wrote them.'),
+      LIVE.trustNote ? h('div', { class: 'px-chat-trust-stale', role: 'alert' }, LIVE.trustNote) : null,
       items.length ? h('ul', { class: 'px-chat-trust-list px-scroll' }, items) : null,
       h('div', { class: 'px-chat-trust-foot' },
         h('button', { class: 'btn btn-secondary px-chat-trust-btn', 'aria-disabled': ready ? null : 'true', title: ready ? null : 'Available when the turn ends', onClick: trustProject },

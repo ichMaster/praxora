@@ -37,14 +37,17 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import os
+import stat
 from collections.abc import Callable, Iterable, Mapping, MutableMapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+import yaml
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
@@ -93,6 +96,12 @@ FILES_MAX = 200
 
 #: The most of a skill's, an agent's or a command's file `project_settings` reads for its frontmatter.
 HEAD_MAX = 64 * 1024
+
+#: The largest settings file the server reads; a larger one cannot be read (`json_file`), and fails closed.
+SETTINGS_MAX = 1 << 20
+
+#: The frontmatter keys `frontmatter_notes` does not show: they grant and run nothing.
+PLAIN_KEYS = ("name", "description")
 
 #: The longest line `project_settings` shows of a command, in characters.
 SHOWN_MAX = 200
@@ -159,14 +168,36 @@ def settings_files(
     return [*files, (shown, user)]
 
 
+class NotRegular(Exception):
+    """A path that is not a regular file: a folder, a FIFO, a socket, a device. It is never read, since a read
+    may never end (a FIFO, `/dev/zero` behind a link)."""
+
+
+def read_regular(path: Path, limit: int) -> tuple[bytes, bool]:
+    """The first `limit` bytes of the regular file at `path`, following a link, and whether it holds more.
+    `OSError` when it cannot be opened; `NotRegular` when it is not a regular file, which is opened without
+    blocking and never read."""
+    descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0))
+    with open(descriptor, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise NotRegular(str(path))
+        data = stream.read(limit + 1)
+    return data[:limit], len(data) > limit
+
+
 def json_file(path: Path) -> tuple[bool, Any]:
     """Whether the file at `path` holds anything, and its JSON (None when it cannot be read as JSON). A
     missing or empty file, or one the server's user cannot open, which the CLI, run as the same user, cannot
-    open either, holds nothing; a byte order mark is allowed."""
+    open either, holds nothing; a byte order mark is allowed. A path that is not a regular file, or a file
+    over `SETTINGS_MAX`, holds something that cannot be read: it fails closed."""
     try:
-        raw = path.read_bytes()
+        raw, more = read_regular(path, SETTINGS_MAX)
+    except NotRegular:
+        return True, None
     except OSError:
         return False, None
+    if more:
+        return True, None
     try:
         text = raw.decode("utf-8-sig")
     except ValueError:
@@ -280,61 +311,135 @@ def project_settings(root: Path) -> dict[str, list[str]] | None:
 
 
 def frontmatter_notes(path: Path) -> str:
-    """What a skill's, an agent's or a command's file grants or runs, as the page shows it after its name: the
-    `allowed-tools` and `hooks` of its frontmatter, and the `!` command lines a command runs in bash."""
+    """What a skill's, an agent's or a command's file grants or runs, as the page shows it after its name:
+    every key of its frontmatter but `PLAIN_KEYS` (`allowed-tools: Bash(*)`, `tools: Read`, `model: opus`;
+    a mapping such as `hooks` by its key alone), each key as often as it is written, and the `!` command lines
+    a command runs in bash. The frontmatter is read as YAML, so no quoting or spacing of a key hides it; one
+    that cannot be read, a file not read to its end and a path that is not a regular file are named too, so
+    the notice fails closed (code review v0.6 #1, its commit security review)."""
     try:
-        with path.open("rb") as stream:
-            text = stream.read(HEAD_MAX).decode("utf-8", "replace")
+        raw, more = read_regular(path, HEAD_MAX)
+    except NotRegular:
+        return " (not a regular file)"
     except OSError:
         return " (cannot be read)"
-    lines = text.splitlines()
-    head = []
-    if lines and lines[0].strip() == "---":
-        for line in lines[1:]:
-            if line.strip() == "---":
-                break
-            head.append(line)
+    text = raw.decode("utf-8", "replace").removeprefix("\ufeff")
+    lines = text.lstrip("\r\n").splitlines()
     notes = []
-    for line in head:
-        key, _, value = line.partition(":")
-        if key == "allowed-tools" and value.strip():
-            notes.append(f"allowed-tools: {value.strip()}")
-        elif key == "hooks":
-            notes.append("hooks")
+    if lines and lines[0].strip() == "---":
+        close = next((index for index, line in enumerate(lines[1:], 1) if line.strip() == "---"), None)
+        try:
+            if close is None:
+                raise yaml.YAMLError("the frontmatter is not closed")
+            node = yaml.compose("\n".join(lines[1:close]), Loader=yaml.SafeLoader)
+        except yaml.YAMLError:
+            notes.append("frontmatter cannot be read")
+        else:
+            if isinstance(node, yaml.MappingNode):
+                notes += [note for key, value in node.value if (note := key_note(key, value))]
+            elif node is not None:
+                notes.append("frontmatter cannot be read")
     if "!`" in text:
         notes.append("runs ! commands")
+    if more:
+        notes.append(f"read only its first {HEAD_MAX // 1024} KiB")
     return f" ({'; '.join(notes)})" if notes else ""
 
 
+def key_note(key: yaml.Node, value: yaml.Node) -> str | None:
+    """One key of a frontmatter, as `frontmatter_notes` shows it; None for a key of `PLAIN_KEYS`. Only the key
+    and the scalars of its value are read, never a nested node, so an alias cannot make it grow."""
+    name = key.value if isinstance(key, yaml.ScalarNode) else "a key that is not text"
+    if name in PLAIN_KEYS:
+        return None
+    if isinstance(value, yaml.ScalarNode):
+        return f"{name}: {value.value}" if str(value.value).strip() else str(name)
+    if isinstance(value, yaml.SequenceNode):
+        items = [item.value for item in value.value if isinstance(item, yaml.ScalarNode)]
+        rest = ["…"] if len(items) < len(value.value) else []
+        return f"{name}: {', '.join([*items, *rest])}" if items or rest else str(name)
+    return str(name)
+
+
 def claude_files(folder: Path, found: dict[str, list[str]]) -> None:
-    """Every file of the project's `.claude/` the project source may load, into `found`: each skill, agent
+    """Every entry of the project's `.claude/` the project source may load, into `found`: each skill, agent
     and slash command by name, with what its frontmatter grants or runs, and any other file by its path (a
-    script a hook or a command may run). `settings.json` is named by its keys; `settings.local.json` is the
-    `local` source, which the session does not load."""
+    script a hook or a command may run). A link is named with what it points to and never followed, and an
+    entry that is not a regular file or a folder is named too, so nothing the CLI may load goes unnamed
+    (code review v0.6 #1, its commit security review). `settings.json` is named by its keys;
+    `settings.local.json` is the `local` source, which the session does not load."""
+    if folder.is_symlink():
+        found["files"].append(short(f".claude (a link to {link_target(folder)})"))
+        return
     if not folder.is_dir():
         return
     seen = 0
-    for path in sorted(folder.rglob("*")):
-        if not path.is_file():
-            continue
-        relative = path.relative_to(folder)
-        if relative.as_posix() in ("settings.json", "settings.local.json"):
+    for relative, kind in sorted(claude_entries(folder)):
+        if relative in ("settings.json", "settings.local.json"):
             continue
         seen += 1
         if seen > FILES_MAX:
             continue
-        parts = relative.parts
-        if parts[0] == "skills" and len(parts) == 3 and parts[2] == "SKILL.md":
+        path = folder / relative
+        parts = Path(relative).parts
+        if kind == "link":
+            found["files"].append(short(f".claude/{relative} (a link to {link_target(path)})"))
+        elif kind == "other":
+            found["files"].append(short(f".claude/{relative} (not a regular file)"))
+        elif parts[0] == "skills" and len(parts) == 3 and parts[2] == "SKILL.md":
             found["skills"].append(short(parts[1] + frontmatter_notes(path)))
         elif parts[0] == "agents" and len(parts) == 2 and path.suffix == ".md":
             found["agents"].append(short(path.stem + frontmatter_notes(path)))
         elif parts[0] == "commands" and path.suffix == ".md":
-            name = "/" + ":".join(relative.relative_to("commands").with_suffix("").parts)
+            name = "/" + ":".join(Path(*parts[1:]).with_suffix("").parts)
             found["slash_commands"].append(short(name + frontmatter_notes(path)))
         else:
-            found["files"].append(short(".claude/" + relative.as_posix()))
+            found["files"].append(short(".claude/" + relative))
     if seen > FILES_MAX:
         found["files"].append(f"and {seen - FILES_MAX} more files in .claude/")
+
+
+def claude_entries(folder: Path) -> list[tuple[str, str]]:
+    """Every entry under `folder` but its folders, as its path relative to `folder` and its kind: `file` (a
+    regular file), `link` (a link, to anything, never followed) or `other`. Only real folders are entered."""
+    entries: list[tuple[str, str]] = []
+    pending = [(folder, "")]
+    while pending:
+        current, prefix = pending.pop()
+        try:
+            with os.scandir(current) as listing:
+                children = list(listing)
+        except OSError:
+            entries.append((prefix.rstrip("/") or ".", "other"))
+            continue
+        for entry in children:
+            relative = prefix + entry.name
+            if entry.is_symlink():
+                entries.append((relative, "link"))
+            elif entry.is_dir(follow_symlinks=False):
+                pending.append((Path(entry.path), relative + "/"))
+            elif entry.is_file(follow_symlinks=False):
+                entries.append((relative, "file"))
+            else:
+                entries.append((relative, "other"))
+    return entries
+
+
+def link_target(path: Path) -> str:
+    try:
+        return os.readlink(path)
+    except OSError:
+        return "a place that cannot be read"
+
+
+def settings_digest(summary: dict[str, list[str]] | None) -> str | None:
+    """The digest of `project_settings` as the page shows it: the page sends it back with `trust`, and a trust
+    whose digest is no longer the project's is refused (`stale_settings`), so the owner trusts only what was
+    shown (code review v0.6 #1, its commit security review)."""
+    if summary is None:
+        return None
+    canonical = json.dumps(summary, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def session_options(root: Path, *, resume: str | None = None, trusted: bool = True) -> ClaudeAgentOptions:
@@ -459,6 +564,8 @@ def parse_frame(text: str | bytes | None) -> dict[str, Any]:
     prompt = frame.get("text")
     if kind == "prompt" and (not isinstance(prompt, str) or not prompt.strip()):
         raise ApiError("bad_request", "A prompt needs its text.")
+    if kind == "trust" and not isinstance(frame.get("digest"), (str, type(None))):
+        raise ApiError("bad_request", "A trust names the settings_digest of the list it was shown.")
     return frame
 
 
@@ -542,6 +649,7 @@ class Chat:
             "turn_running": self.turn is not None,
             "trusted": trusted,
             "project_settings": None if trusted else summary,
+            "settings_digest": None if trusted else settings_digest(summary),
         }
 
     def trust_state(self) -> tuple[bool, dict[str, list[str]] | None]:
@@ -585,18 +693,26 @@ class Chat:
             connection.put(error_message(refusal.code, refusal.message))
             return
         if frame["type"] == "trust":
-            await self.trust(connection)
+            await self.trust(connection, frame.get("digest"))
             return
         self.prompt(connection, frame["text"])
 
-    async def trust(self, connection: Connection) -> None:
+    async def trust(self, connection: Connection, digest: str | None) -> None:
         """The owner trusts the project's own settings: kept in `~/.praxora/settings.json`, and the next turn
-        connects a client that loads them, resuming the session. Only between turns."""
+        connects a client that loads them, resuming the session. Only between turns, and only for the list the
+        page showed: a `digest` that is no longer the project's `settings_digest` is `stale_settings`, and the
+        page gets the list as it is now."""
         if self.turn is not None:
             connection.put(error_message("turn_running", "Claude is still replying; wait for it to end."))
             return
-        trusted, _ = self.trust_state()
-        if not trusted:
+        trusted, summary = self.trust_state()
+        if not trusted and digest != settings_digest(summary):
+            connection.put(error_message(
+                "stale_settings",
+                "This project's settings changed since the list was shown, so it is not trusted. Read the "
+                "list again before you trust it.",
+            ))
+        elif not trusted:
             if self.writer is None:
                 raise RuntimeError("the chat has no access table to write the trust with")
             settings.trust(self.writer, ROUTE, self.settings_path, str(self.root))
