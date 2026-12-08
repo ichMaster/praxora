@@ -1,12 +1,16 @@
 /* Praxora — the page's shell: the window frame (header, rail, docks, overlays) and the panel host.
  *
- * v0.1 is the static page made from the design handoff (specification/design/): every screen and state,
- * on sample data written into the page, with no server and no request. A switcher (the "States" button,
- * or the query string) picks the screen, the state and the window-level switches. v0.4 connects the page
- * to the server; each later phase replaces the sample data of its panel.
+ * v0.1 made the page from the design handoff (specification/design/): every screen and state on sample
+ * data. From v0.5 the server serves it (app/server/app.py) at `/#<token>`: the shell takes the launch token
+ * from the URL fragment, talks to the server through `PX.api` alone, keeps the theme in the server's
+ * settings, and shows when the server stops answering. Each phase replaces the sample data of its panel;
+ * until then the query string (`?screen=chat&view=running&conn=lost…`) still picks a panel's sample state,
+ * for the tests and the design checks.
  *
  * Rules: plain JavaScript, no framework, no build step, no CDN. Content goes into the page as text nodes
- * (PX.h), never as HTML.
+ * (PX.h), never as HTML; `h` refuses what would run script (code review v0.1, finding 2), and the server's
+ * Content-Security-Policy refuses any inline script (finding 3). The window is built once and patched part
+ * by part (finding 1).
  */
 'use strict';
 
@@ -15,22 +19,45 @@
 
   /* ── DOM helpers ───────────────────────────────────────────────────────────────────────────────── */
 
+  // The schemes a link or a source may use; a relative URL or a `#` fragment has none.
+  const SAFE_SCHEMES = /^(https?|vscode|mailto):/i;
+  const ANY_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+  const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'poster']);
+  // Whether `value` is a URL `h` may put in a link or a source. Browsers drop spaces and control characters
+  // inside a URL's scheme (`java\tscript:`), so the check drops them too before it reads the scheme.
+  function safeUrl(value) {
+    const s = String(value).replace(/[\u0000- \u007f-\u009f]/g, '');
+    return !ANY_SCHEME.test(s) || SAFE_SCHEMES.test(s);
+  }
+  PX.safeUrl = safeUrl;
+
   // h(tag, props, ...children): children are nodes, strings (added as text), arrays, or null/false.
   // props: class (string or array), style (string, or object; "--x" keys allowed), on: {event: fn},
   // onClick-style keys, dataset, and any attribute (true → empty attribute, false/null → none).
+  // Refused, with an Error: an `on…` key whose value is not a function (it would become an inline handler),
+  // a URL in `href` or `src` with a scheme other than http, https, vscode or mailto, and `srcdoc`.
   function h(tag, props, ...kids) {
     const el = document.createElement(tag);
     if (props) {
       for (const k of Object.keys(props)) {
         const v = props[k];
         if (v == null || v === false) continue;
+        const name = k.toLowerCase();
         if (k === 'class') el.className = Array.isArray(v) ? v.filter(Boolean).join(' ') : v;
         else if (k === 'style') {
           if (typeof v === 'string') el.style.cssText = v;
           else for (const p of Object.keys(v)) if (v[p] != null) el.style.setProperty(p.startsWith('--') ? p : kebab(p), v[p]);
-        } else if (k === 'on') for (const ev of Object.keys(v)) el.addEventListener(ev, v[ev]);
-        else if (k.length > 2 && k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
-        else if (k === 'dataset') Object.assign(el.dataset, v);
+        } else if (k === 'on') {
+          for (const ev of Object.keys(v)) {
+            if (typeof v[ev] !== 'function') throw new TypeError('h(): the handler of "' + ev + '" is not a function');
+            el.addEventListener(ev, v[ev]);
+          }
+        } else if (name.startsWith('on')) {
+          if (typeof v !== 'function') throw new TypeError('h(): "' + k + '" takes a function, never a string');
+          el.addEventListener(name.slice(2), v);
+        } else if (k === 'dataset') Object.assign(el.dataset, v);
+        else if (name === 'srcdoc') throw new TypeError('h(): srcdoc is never set');
+        else if (URL_ATTRS.has(name) && v !== true && !safeUrl(v)) throw new TypeError('h(): "' + k + '" refuses the URL ' + JSON.stringify(String(v)));
         else if (v === true) el.setAttribute(k, '');
         else el.setAttribute(k, String(v));
       }
@@ -208,35 +235,51 @@
     { key: 'head', label: 'HEAD', opts: [['main', 'main'], ['trial', 'trial/v0.7'], ['v018', 'trial/v0.18'], ['detached', 'Detached']] }
   ];
 
+  // `project` is the open project ({name, branch}) once the server names one (PRAX-020): set it and call
+  // PX.rerender(), and the header shows it; until then the header shows the sample project.
   const S = {
     screen: 'chat', theme: 'system', conn: 'ok', mode: 'default', update: 'shown', head: 'main',
     views: Object.assign({}, DEFAULT_VIEWS), docks: Object.assign({}, NO_DOCKS),
     sizes: { left: 300, right: 460, bottom: 250 }, layout: 'one', menu: null, dragging: null, dropHover: null,
-    themeMenu: false, index: false
+    themeMenu: false, project: null
   };
   PX.state = S;
+  const SIZE_LIMITS = { left: [260, 720], right: [260, 720], bottom: [140, 560] };
+  PX.SIZE_LIMITS = SIZE_LIMITS;
 
-  // The query string sets the state directly: ?screen=chat&view=permission&theme=light&conn=lost&mode=bypass
-  // &update=open&head=detached&layout=full&index=1 (used for screenshots).
+  // The query string sets the state directly, for the tests and the design checks: ?screen=chat
+  // &view=permission&theme=light&conn=lost&mode=bypass&update=open&head=detached&layout=full&thememenu=1.
+  // A window-level key it sets (`forced`) stays as the query says: the server's theme does not replace a
+  // theme the query chose, and a forced `conn` is not the connection's. `PX.query` keeps the query's keys,
+  // so a panel connected to the server can tell a sample state the query asked for (`view`) from its own.
+  const forced = new Set();
+  PX.query = Object.freeze({});
   function readQuery() {
     const q = new URLSearchParams(location.search);
+    PX.query = Object.freeze(Object.fromEntries(q));
     if (q.get('layout')) pickLayout(q.get('layout'), true);
     if (q.get('screen')) S.screen = q.get('screen');
     if (q.get('view')) { S.views[S.screen] = q.get('view'); syncChat(S.screen, q.get('view')); }
-    for (const g of GLOBALS) if (q.get(g.key)) S[g.key] = q.get(g.key);
-    if (q.get('index') === '1') S.index = true;
+    for (const g of GLOBALS) if (q.get(g.key)) { S[g.key] = q.get(g.key); forced.add(g.key); }
     if (q.get('thememenu') === '1') S.themeMenu = true;
   }
 
   function whereIs(id) {
     return Object.keys(S.docks).find((k) => S.docks[k] === id) || (S.screen === id ? 'main' : null);
   }
+  // The part that shows panel `id`: `main`, or the dock it is in (`dock-left` …).
+  function partOf(id) {
+    const where = whereIs(id);
+    return where && where !== 'main' ? 'dock-' + where : 'main';
+  }
+  // Show panel `screen` (in its dock when it is docked), in `view`. The panel is painted again even when its
+  // view is the same: a panel may keep state of its own that the click changed.
   function go(screen, view) {
     if (view) S.views[screen] = view;
     const docked = Object.values(S.docks).includes(screen);
     if (!docked) S.screen = screen;
     S.menu = null;
-    render();
+    render(partOf(screen));
   }
   function dock(id, where) {
     if (!id) return;
@@ -263,27 +306,243 @@
   PX.dock = dock;
   PX.pickMode = pickMode;
 
+  /* ── The server: the token, the one request function and the connection ────────────────────────── */
+
+  // The launch token reaches the page in the URL fragment (`/#<token>`), which no request carries. The page
+  // keeps it in the tab's sessionStorage, so a reload of the tab still has it, clears the fragment from the
+  // address bar, and sends it only in the Authorization header of `api`, never in a URL.
+  const TOKEN_KEY = 'praxora-token';
+  let token = '';
+  function takeToken() {
+    let fromUrl = location.hash.slice(1);
+    try { fromUrl = decodeURIComponent(fromUrl); } catch (_) { /* kept as it is */ }
+    if (fromUrl) {
+      token = fromUrl;
+      try { sessionStorage.setItem(TOKEN_KEY, token); } catch (_) { /* storage refused: the token stays in memory */ }
+      history.replaceState(history.state, '', location.pathname + location.search);
+    } else {
+      try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (_) { token = ''; }
+    }
+  }
+
+  class ApiError extends Error {
+    constructor(status, code, message) {
+      super(message);
+      this.status = status;
+      this.code = code;
+    }
+  }
+  PX.ApiError = ApiError;
+
+  // The one request function: `await PX.api('GET', '/api/settings')` gives the answer's JSON (null when the
+  // answer has no body), or throws an ApiError with the error body's code and message (CONTRACTS.md
+  // §Conventions); `unreachable` when no answer came. It takes the server's own `/api/` paths only, so the
+  // token goes nowhere else.
+  async function api(method, path, body) {
+    if (!/^\/api\//.test(path)) throw new TypeError('PX.api(): ' + JSON.stringify(path) + ' is not a path of the server\'s /api/');
+    const init = { method, headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' };
+    if (body !== undefined) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+    let res, text;
+    try {
+      res = await fetch(path, init);
+      text = await res.text();
+    } catch (_) {
+      unreachable();
+      throw new ApiError(0, 'unreachable', 'Praxora did not answer.');
+    }
+    reached(res.status);
+    let data = null;
+    if (text) { try { data = JSON.parse(text); } catch (_) { data = null; } }
+    if (!res.ok) {
+      const e = (data && data.error) || {};
+      throw new ApiError(res.status, e.code || 'internal', e.message || 'Praxora answered ' + res.status + '.');
+    }
+    return data;
+  }
+  PX.api = api;
+
+  // The connection (UX.md §States). Without a socket in v0.5, a request is how the page learns that the
+  // server stopped answering: one that cannot reach it shows Connection lost, keeps the last state on
+  // screen, and retries GET /api/settings with a backoff (PX.RETRY_MS); an answer recovers the page by
+  // itself, and a theme chosen meanwhile is sent then. When the retries have failed for PX.GONE_AFTER_MS, the
+  // page shows Server gone; so does a 401, a server that no longer knows this tab's token (a new launch).
+  // While the page is visible and connected, GET /api/settings every PX.HEARTBEAT_MS notices a stopped
+  // server without a click. A `conn` the query forces stays as the query says (`conn.live` is false).
+  // A test may shorten them, before the page loads (an init script that sets `window.PX`) or after.
+  const timing = (name, value) => { if (PX[name] === undefined) PX[name] = value; };
+  timing('GONE_AFTER_MS', 10000);
+  timing('RETRY_MS', [500, 1000, 2000, 4000]);
+  timing('HEARTBEAT_MS', 5000);
+  const conn = { live: false, lostAt: 0, attempts: 0, timer: 0, beat: 0, lastAnswer: null, goneWhy: null, unsent: null };
+  PX.conn = conn;
+
+  function reached(status) {
+    if (status === 401) { gone('token'); return; }
+    if (S.conn === 'gone' && conn.live) return;
+    if (S.conn === 'lost' && conn.live) {
+      clearTimeout(conn.timer);
+      conn.timer = 0;
+      conn.attempts = 0;
+      S.conn = 'ok';
+      conn.lastAnswer = new Date();
+      render();
+      if (conn.unsent) {
+        const id = conn.unsent;
+        conn.unsent = null;
+        api('PUT', '/api/settings', { theme: id }).catch((e) => { if (e.code === 'unreachable') conn.unsent = conn.unsent || id; });
+      }
+      heartbeat();
+      return;
+    }
+    conn.lastAnswer = new Date();
+  }
+  function unreachable() {
+    if (!conn.live || S.conn === 'gone') return;
+    if (S.conn !== 'lost') {
+      S.conn = 'lost';
+      conn.lostAt = Date.now();
+      conn.attempts = 0;
+      clearTimeout(conn.beat);
+      render();
+    }
+    if (!conn.timer) retry();
+  }
+  function retry() {
+    const left = conn.lostAt + PX.GONE_AFTER_MS - Date.now();
+    if (left <= 0) { gone('stopped'); return; }
+    const wait = Math.min(left, PX.RETRY_MS[Math.min(conn.attempts, PX.RETRY_MS.length - 1)]);
+    conn.timer = setTimeout(() => {
+      conn.timer = 0;
+      if (S.conn !== 'lost') return;
+      conn.attempts += 1;
+      render();
+      api('GET', '/api/settings').catch(() => { /* unreachable() scheduled the next attempt */ });
+    }, wait);
+  }
+  function gone(why) {
+    if (!conn.live) return;
+    clearTimeout(conn.timer);
+    clearTimeout(conn.beat);
+    conn.timer = 0;
+    conn.goneWhy = why;
+    if (S.conn === 'gone') return;
+    S.conn = 'gone';
+    render();
+  }
+  function heartbeat() {
+    clearTimeout(conn.beat);
+    conn.beat = setTimeout(() => {
+      if (S.conn !== 'ok') return;
+      if (document.visibilityState !== 'visible') { heartbeat(); return; }
+      api('GET', '/api/settings').then(heartbeat, (e) => { if (e.code !== 'unreachable') heartbeat(); });
+    }, PX.HEARTBEAT_MS);
+  }
+
+  // The kept theme: the page starts in the theme GET /api/settings gives, unless the query chose one. An
+  // answer that takes longer than a moment does not hold up the first paint: the page starts in System and
+  // switches when the answer comes.
+  async function loadSettings() {
+    try {
+      const got = await api('GET', '/api/settings');
+      if (got && THEMES.some((t) => t[0] === got.theme) && !forced.has('theme') && !themeChosen) {
+        S.theme = got.theme;
+        render();
+      }
+    } catch (_) { /* Connection lost shows it, or the page keeps its default theme */ }
+  }
+  let themeChosen = false;
+
   /* ── Rendering ─────────────────────────────────────────────────────────────────────────────────── */
 
-  let root;
+  // The window is built once for its frame (the project list, or a project's window) and then patched: each
+  // part — the header, the banner, the rail, a dock, the main panel, a menu or an overlay — is built again
+  // only when the data it shows (its key) changed, and replaces its old node in place. Nothing else moves, so
+  // the text typed in a field, the focus and every scroll position outside the part stay as they were; inside
+  // a part built again for the same panel and view, they are carried over (code review v0.1, finding 1). A
+  // part that shows nothing is a comment node, which keeps its place.
+  let root = null;
+  let frameKind = null;
+  let parts = {};
+
   function applyTheme() {
     const sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', S.theme === 'system' ? sys : S.theme);
   }
 
-  function render() {
+  // render(): patch the parts whose data changed. render('main') or render(['main', 'dock-right']) also
+  // builds those parts again; render(true) builds every part again.
+  function render(force) {
+    if (!root) return;
     applyTheme();
-    const isProjects = S.screen === 'projects';
-    const frame = h('div', { class: 'px-window' },
-      isProjects ? projectsFrame() : projectFrame(),
-      S.themeMenu ? themeMenu() : null,
-      S.conn === 'gone' ? serverGone() : null);
-    root.replaceChildren(frame, mockSwitcher());
+    const again = force === true ? true : new Set(force ? [].concat(force) : []);
+    const kind = S.screen === 'projects' ? 'projects' : 'project';
+    if (kind !== frameKind) {
+      parts = {};
+      frameKind = kind;
+      root.replaceChildren((kind === 'projects' ? projectsFrame : projectFrame)(again, true));
+    } else (kind === 'projects' ? projectsFrame : projectFrame)(again, false);
   }
   PX.rerender = render;
 
+  // One part: built when it is new, built again and put in place of the old node when its key changed or
+  // the render asks for it. `identity` says when the new part shows the same thing (a panel in the same
+  // view), so the typed text, the focus and the scroll positions are carried over.
+  function part(name, key, build, again, identity) {
+    const k = JSON.stringify(key);
+    const old = parts[name];
+    if (old && old.key === k && !(again === true || again.has(name))) return old.node;
+    const node = build() || document.createComment(name);
+    const id = JSON.stringify(identity === undefined ? name : identity);
+    if (old) swap(old.node, node, old.id === id);
+    parts[name] = { key: k, node, id };
+    return node;
+  }
+  PX.partNode = (name) => (parts[name] ? parts[name].node : null);
+
+  const FIELDS = 'textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])';
+  // Every element of a part, each with a name that finds the same element in the part built again: its
+  // `data-keep`, or its tag and first class with its place among the elements of the same tag and class.
+  function named(top) {
+    const out = [];
+    if (!(top instanceof Element)) return out;
+    const seen = {};
+    for (const el of [top, ...top.querySelectorAll('*')]) {
+      const sig = el.dataset && el.dataset.keep ? 'keep:' + el.dataset.keep : el.tagName + '.' + (el.classList[0] || '');
+      seen[sig] = (seen[sig] || 0) + 1;
+      out.push([sig + '#' + seen[sig], el]);
+    }
+    return out;
+  }
+  function swap(old, node, same) {
+    const kept = { values: {}, scroll: {}, focus: null };
+    if (same) {
+      const active = document.activeElement;
+      for (const [id, el] of named(old)) {
+        if (el.matches(FIELDS)) kept.values[id] = [el.value, el.selectionStart, el.selectionEnd];
+        if (el.scrollTop || el.scrollLeft) kept.scroll[id] = [el.scrollTop, el.scrollLeft];
+        if (el === active) kept.focus = id;
+      }
+    }
+    old.replaceWith(node);
+    if (!same) return;
+    for (const [id, el] of named(node)) {
+      const v = kept.values[id];
+      if (v && el.matches(FIELDS) && el.value !== v[0]) {
+        el.value = v[0];
+        try { el.setSelectionRange(v[1], v[2]); } catch (_) { /* a field without a selection */ }
+      }
+      const s = kept.scroll[id];
+      if (s) { el.scrollTop = s[0]; el.scrollLeft = s[1]; }
+      if (kept.focus === id && typeof el.focus === 'function') el.focus({ preventScroll: true });
+    }
+  }
+
   function ctxFor(id, where, compact) {
-    return { compact, where, mode: S.mode, go, pickMode, rerender: render, dock, app: S, chatBusy: CHAT_BUSY.includes(S.views.chat) };
+    const own = where === 'main' ? 'main' : 'dock-' + where;
+    return { compact, where, mode: S.mode, go, pickMode, rerender: () => render(own), dock, app: S, chatBusy: CHAT_BUSY.includes(S.views.chat) };
   }
 
   function panelHost(id, view, compact, where) {
@@ -296,35 +555,62 @@
     return h('div', { class: 'px-panel-host' + (compact ? ' px-compact' : ''), dataset: { panel: id, view } }, body);
   }
 
+  // The banner's words: the connection's own attempt and the time of the server's last answer, or, when the
+  // query forces the state, the handoff's sample.
+  function bannerWords() {
+    if (!conn.live) return ['3', '14:06:12'];
+    const t = conn.lastAnswer;
+    const two = (n) => String(n).padStart(2, '0');
+    return [String(Math.max(1, conn.attempts)), t ? two(t.getHours()) + ':' + two(t.getMinutes()) + ':' + two(t.getSeconds()) : '—'];
+  }
   function reconnectBanner(withReply) {
-    return h('div', { class: 'px-banner' },
+    const [attempt, at] = bannerWords();
+    return h('div', { class: 'px-banner', role: 'status' },
       icon('arrows-clockwise', { cls: 'px-spin' }),
-      h('span', { class: 'px-text' }, 'Connection to Praxora lost — reconnecting (attempt 3).'),
-      h('span', { class: 'px-muted' }, "You're seeing the last state it sent, at 14:06:12." + (withReply ? ' A running reply resumes where it left off.' : '')));
+      h('span', { class: 'px-text' }, 'Connection to Praxora lost — reconnecting (attempt ' + attempt + ').'),
+      h('span', { class: 'px-muted' }, "You're seeing the last state it sent, at " + at + '.' + (withReply ? ' A running reply resumes where it left off.' : '')));
   }
 
-  function projectsFrame() {
+  function projectsHeader() {
+    return h('div', { class: 'px-header' },
+      h('span', { class: 'px-header-name' }, 'Praxora'),
+      h('span', { class: 'px-faint' }, '/'),
+      h('span', { class: 'px-muted' }, 'Projects'),
+      h('span', { style: 'flex:1' }),
+      S.conn === 'lost' ? h('span', { class: 'px-conn' }, icon('wifi-slash'), 'Reconnecting') : null,
+      themeButton());
+  }
+
+  function projectsFrame(again, building) {
+    const P = (name, key, build, identity) => part(name, key, build, again, identity);
     const view = S.views.projects;
+    const hdr = P('header', ['projects', S.conn === 'lost', S.theme, S.themeMenu], projectsHeader);
+    const banner = P('banner', [S.conn === 'lost', bannerWords()], () => (S.conn === 'lost' ? reconnectBanner(false) : null));
+    const main = P('main', ['projects', view], () => panelHost('projects', view, false, 'main'), ['main', 'projects', view]);
+    const overlays = windowOverlays(P);
+    if (!building) return null;
+    return h('div', { class: 'px-window' }, hdr, banner, h('div', { class: 'px-body-projects' }, main), overlays);
+  }
+
+  // The theme menu and the Server gone card, over either frame.
+  function windowOverlays(P) {
     return [
-      h('div', { class: 'px-header' },
-        h('span', { class: 'px-header-name' }, 'Praxora'),
-        h('span', { class: 'px-faint' }, '/'),
-        h('span', { class: 'px-muted' }, 'Projects'),
-        h('span', { style: 'flex:1' }),
-        S.conn === 'lost' ? h('span', { class: 'px-conn' }, icon('wifi-slash'), 'Reconnecting') : null,
-        themeButton()),
-      S.conn === 'lost' ? reconnectBanner(false) : null,
-      h('div', { class: 'px-body-projects' }, panelHost('projects', view, false, 'main'))
+      P('theme-menu', [S.themeMenu, S.theme], () => (S.themeMenu ? themeMenu() : null)),
+      P('gone', [S.conn === 'gone', conn.goneWhy, projectName()], () => (S.conn === 'gone' ? serverGone() : null))
     ];
   }
 
+  // The open project's name: the server's (PRAX-020), or the sample project's.
+  const projectName = () => (S.project && S.project.name) || 'stoa';
+
   function header() {
-    const head = { main: ['git-branch', 'main'], trial: ['git-branch', 'trial/v0.7'], v018: ['git-branch', 'trial/v0.18'], detached: ['git-commit', 'detached at 4f2a9c1'] }[S.head] || ['git-branch', 'main'];
+    const sample = { main: ['git-branch', 'main'], trial: ['git-branch', 'trial/v0.7'], v018: ['git-branch', 'trial/v0.18'], detached: ['git-commit', 'detached at 4f2a9c1'] }[S.head] || ['git-branch', 'main'];
+    const head = S.project && S.project.branch && !forced.has('head') ? ['git-branch', S.project.branch] : sample;
     const m = MODES[S.mode] || MODES.default;
     const openModeMenu = () => go('chat', 'mode');
     return h('div', { class: 'px-header' },
       h('div', { class: 'px-header-left' },
-        h('span', { class: 'px-header-name' }, 'stoa'),
+        h('span', { class: 'px-header-name' }, projectName()),
         h('span', { class: 'px-header-branch' }, icon(head[0], { size: 14 }), head[1])),
       h('span', { class: 'px-vdiv' }),
       S.mode === 'bypass'
@@ -342,29 +628,42 @@
       themeButton());
   }
 
-  // The theme button (UC-35): System follows the system's appearance; Light and Dark override it. The server
-  // keeps the choice (PUT /api/settings, from v0.4); the static page keeps it until the page reloads.
+  // The theme button (UC-35): System follows the system's appearance; Light and Dark override it. A choice
+  // applies at once and the server keeps it (PUT /api/settings) for the next launch; the page starts in the
+  // theme GET /api/settings gives.
   const THEMES = [['system', 'circle-half', 'System', 'Follows the system'], ['light', 'sun', 'Light', ''], ['dark', 'moon', 'Dark', '']];
   function themeButton() {
     const t = THEMES.find((x) => x[0] === S.theme) || THEMES[0];
     return h('button', { class: ['px-theme-btn', S.themeMenu && 'is-open'], title: 'Theme: ' + t[2],
+      'aria-label': 'Theme: ' + t[2], 'aria-haspopup': 'menu', 'aria-expanded': S.themeMenu ? 'true' : 'false',
       onClick: () => { S.themeMenu = !S.themeMenu; if (S.update === 'open') S.update = 'shown'; render(); } },
       icon(t[1], { size: 16 }));
   }
   function themeMenu() {
     const close = (e) => { if (e) e.preventDefault(); S.themeMenu = false; render(); };
-    return [
+    return h('div', { style: 'display:contents' },
       h('div', { class: 'px-menu-catcher', onClick: close, onContextmenu: close }),
-      h('div', { class: 'px-dock-menu px-theme-menu' },
+      h('div', { class: 'px-dock-menu px-theme-menu', role: 'menu', 'aria-label': 'Theme' },
         h('div', { class: 'px-dock-menu-head' }, 'Theme'),
         THEMES.map(([id, ic, label, sub]) => h('button', { class: ['px-dock-menu-item', S.theme === id && 'is-here'],
-          onClick: () => { S.theme = id; S.themeMenu = false; render(); } },
+          role: 'menuitemradio', 'aria-checked': S.theme === id ? 'true' : 'false', dataset: { theme: id },
+          onClick: () => setTheme(id) },
           icon(ic, { size: 15, style: 'justify-self:center' }),
           h('span', { class: 'px-theme-label' }, h('span', null, label), sub ? h('span', { class: 'px-theme-sub' }, sub) : null),
           S.theme === id ? icon('check', { size: 13, color: 'var(--px-accent-text)' }) : h('span'))),
-        h('div', { class: 'px-dock-menu-foot' }, 'Praxora keeps the choice for the next launch.'))
-    ];
+        h('div', { class: 'px-dock-menu-foot' }, 'Praxora keeps the choice for the next launch.')));
   }
+  // Choose a theme: it applies at once, and is sent to the server; a choice the server could not take while
+  // it did not answer is sent again when it answers.
+  function setTheme(id) {
+    S.theme = id;
+    S.themeMenu = false;
+    themeChosen = true;
+    render();
+    conn.unsent = null;
+    api('PUT', '/api/settings', { theme: id }).catch((e) => { if (e.code === 'unreachable') conn.unsent = id; });
+  }
+  PX.setTheme = setTheme;
 
   function railItem(x) {
     const where = Object.keys(S.docks).find((k) => S.docks[k] === x.id);
@@ -395,6 +694,9 @@
       dot ? h('span', { class: 'px-rail-dot px-pulse' }) : null);
   }
 
+  // The panels whose view the rail shows (a count or a running dot): the rail is built again only when one
+  // of them changes.
+  const RAIL_VIEWS = ['chat', 'spec', 'decisions', 'run', 'pipeline'];
   function rail() {
     return h('div', { class: 'px-rail' },
       RAIL.map(railItem),
@@ -404,17 +706,39 @@
       h('div', { class: 'px-rail-future', title: 'Project switcher — later version' }, icon('squares-four', { size: 20 }), h('span', { class: 'px-rail-label' }, 'Projects')));
   }
 
+  // A dock: its header (the panel's name, Move to each place, Open in the main area, Close), the panel, and
+  // the boundary that resizes it, by dragging or by the arrow keys, within SIZE_LIMITS. A side dock is
+  // narrower than 760 px at every size it may take, so it always shows the compact layout. The bottom dock
+  // keeps the full layout, as the handoff draws it under a narrow main area (10-docked-03).
   function dockPane(side) {
     const id = S.docks[side];
     const p = RAIL.find((x) => x.id === id);
     const moves = ['left', 'right', 'bottom'].map((w) => h('button', {
       class: ['px-dock-btn', w === side && 'is-here'],
       title: w === side ? 'Open ' + SIDES[w] + ' — here now' : 'Move ' + SIDES[w],
+      'aria-label': w === side ? p.label + ' is open ' + SIDES[w] : 'Move ' + p.label + ' ' + SIDES[w],
+      'aria-pressed': w === side ? 'true' : 'false',
       onClick: () => { if (w !== side) dock(id, w); }
     }, boxGlyph(w, 14, 12, 1.5, 3)));
     const compact = side !== 'bottom';
     const size = S.sizes[side];
-    const pane = h('div', { class: 'px-dock px-dock-' + side, style: side === 'bottom' ? 'height:' + size + 'px' : 'width:' + size + 'px' },
+    const [min, max] = SIZE_LIMITS[side];
+    const resizeKey = (e) => {
+      const grow = { left: 'ArrowRight', right: 'ArrowLeft', bottom: 'ArrowUp' }[side];
+      const shrink = { left: 'ArrowLeft', right: 'ArrowRight', bottom: 'ArrowDown' }[side];
+      const step = e.shiftKey ? 40 : 10;
+      let v = null;
+      if (e.key === grow) v = S.sizes[side] + step;
+      else if (e.key === shrink) v = S.sizes[side] - step;
+      else if (e.key === 'Home') v = min;
+      else if (e.key === 'End') v = max;
+      if (v === null) return;
+      e.preventDefault();
+      setSize(side, v);
+      e.currentTarget.setAttribute('aria-valuenow', String(S.sizes[side]));
+      render();
+    };
+    const pane = h('div', { class: 'px-dock px-dock-' + side, dataset: { side }, style: side === 'bottom' ? 'height:' + size + 'px' : 'width:' + size + 'px' },
       h('div', { class: 'px-dock-inner' },
         h('div', { class: 'px-dock-head' },
           icon(p.icon, { size: 14, color: 'var(--px-text-muted)' }),
@@ -422,23 +746,39 @@
           h('span', { style: 'flex:1' }),
           moves,
           h('span', { class: 'px-dock-div' }),
-          h('button', { class: 'px-dock-btn', title: 'Open in the main area', onClick: () => dock(id, 'main') }, icon('arrows-out-simple', { size: 13 })),
-          h('button', { class: 'px-dock-btn', title: 'Close this panel', onClick: () => dock(id, null) }, icon('x', { size: 13 }))),
+          h('button', { class: 'px-dock-btn', title: 'Open in the main area', 'aria-label': 'Open ' + p.label + ' in the main area', onClick: () => dock(id, 'main') }, icon('arrows-out-simple', { size: 13 })),
+          h('button', { class: 'px-dock-btn', title: 'Close this panel', 'aria-label': 'Close ' + p.label, onClick: () => dock(id, null) }, icon('x', { size: 13 }))),
         h('div', { class: 'px-dock-body' }, panelHost(id, S.views[id], compact, side))),
-      h('div', { class: 'px-resize px-resize-' + side, title: 'Drag to resize', onMousedown: (e) => startResize(e, side, pane) }));
+      h('div', {
+        class: 'px-resize px-resize-' + side, title: 'Drag to resize', role: 'separator', tabindex: '0',
+        'aria-label': 'Resize the ' + p.label + ' panel', 'aria-orientation': side === 'bottom' ? 'horizontal' : 'vertical',
+        'aria-valuemin': String(min), 'aria-valuemax': String(max), 'aria-valuenow': String(size),
+        onMousedown: (e) => startResize(e, side), onKeydown: resizeKey
+      }));
     return pane;
   }
 
-  function startResize(e, side, pane) {
+  // A dock's size, kept within its limits. It changes the dock's own style and nothing else: no part is built
+  // again, so the panels keep their state; the main panel's layout follows at the end of a drag (render()).
+  function setSize(side, v) {
+    const [min, max] = SIZE_LIMITS[side];
+    S.sizes[side] = Math.max(min, Math.min(max, Math.round(v)));
+    sizeDock(side);
+  }
+  function sizeDock(side) {
+    const node = parts['dock-' + side] && parts['dock-' + side].node;
+    if (!(node instanceof Element)) return;
+    if (side === 'bottom') node.style.height = S.sizes[side] + 'px'; else node.style.width = S.sizes[side] + 'px';
+  }
+  PX.setSize = setSize;
+
+  function startResize(e, side) {
     e.preventDefault();
     const start = side === 'bottom' ? e.clientY : e.clientX;
     const orig = S.sizes[side];
-    const [min, max] = side === 'bottom' ? [140, 560] : [260, 720];
     const move = (ev) => {
       const d = (side === 'bottom' ? ev.clientY : ev.clientX) - start;
-      const v = Math.max(min, Math.min(max, side === 'left' ? orig + d : orig - d));
-      S.sizes[side] = v;
-      if (side === 'bottom') pane.style.height = v + 'px'; else pane.style.width = v + 'px';
+      setSize(side, side === 'left' ? orig + d : orig - d);
     };
     const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); render(); };
     window.addEventListener('mousemove', move);
@@ -455,7 +795,7 @@
     const label = labelOf(S.dragging);
     return h('div', { class: 'px-drop', onClick: () => { S.dragging = null; S.dropHover = null; render(); } },
       ZONES.map(([w, pos]) => h('div', {
-        class: ['px-drop-zone', S.dropHover === w && 'is-hot'], style: pos,
+        class: ['px-drop-zone', S.dropHover === w && 'is-hot'], style: pos, dataset: { place: w },
         onDragover: (e) => { e.preventDefault(); if (S.dropHover !== w) { S.dropHover = w; for (const z of e.currentTarget.parentNode.children) z.classList.toggle('is-hot', z === e.currentTarget); } },
         onDrop: (e) => { e.preventDefault(); dock(S.dragging, w); }
       }, boxGlyph(w, 26, 21, 1.5, 3), h('span', null, w === 'main' ? 'Open ' + label + ' in the main area' : 'Open ' + label + ' ' + SIDES[w]))));
@@ -466,21 +806,20 @@
     const where = whereIs(p.id);
     const top = 6 + Math.max(0, RAIL.findIndex((x) => x.id === p.id)) * 52;
     const close = (e) => { if (e) e.preventDefault(); S.menu = null; render(); };
-    return [
+    return h('div', { style: 'display:contents' },
       h('div', { class: 'px-menu-catcher', onClick: close, onContextmenu: close }),
-      h('div', { class: 'px-dock-menu', style: 'left:74px;top:' + top + 'px' },
+      h('div', { class: 'px-dock-menu', role: 'menu', 'aria-label': 'Open ' + p.label, style: 'left:74px;top:' + top + 'px' },
         h('div', { class: 'px-dock-menu-head' }, icon(p.icon, { size: 14 }), p.label),
-        ['main', 'left', 'right', 'bottom'].map((w) => h('button', { class: ['px-dock-menu-item', where === w && 'is-here'], onClick: () => dock(p.id, w) },
+        ['main', 'left', 'right', 'bottom'].map((w) => h('button', { class: ['px-dock-menu-item', where === w && 'is-here'], role: 'menuitem', dataset: { place: w }, onClick: () => dock(p.id, w) },
           h('span', { class: 'px-dock-menu-glyph' }, boxGlyph(w, 15, 13, 1.5, 3)),
           h('span', { class: 'px-nowrap' }, w === 'main' ? 'Open in the main area' : 'Open ' + SIDES[w]),
           where === w ? icon('check', { size: 13, color: 'var(--px-accent-text)' }) : h('span'))),
         where && where !== 'main' ? [
           h('div', { class: 'px-dock-menu-sep' }),
-          h('button', { class: 'px-dock-menu-item px-dock-menu-close', onClick: () => dock(p.id, null) },
+          h('button', { class: 'px-dock-menu-item px-dock-menu-close', role: 'menuitem', dataset: { place: 'close' }, onClick: () => dock(p.id, null) },
             icon('x', { size: 14, color: 'var(--px-text-muted)', style: 'justify-self:center' }), h('span', null, 'Close this panel'))
         ] : null,
-        h('div', { class: 'px-dock-menu-foot' }, 'Or drag the icon onto an edge of the window.'))
-    ];
+        h('div', { class: 'px-dock-menu-foot' }, 'Or drag the icon onto an edge of the window.')));
   }
 
   const UP_FILES = [
@@ -532,83 +871,96 @@
           h('button', { class: 'btn px-btn-danger', style: 'font-size:13px;white-space:nowrap', onClick: () => { S.mode = 'bypass'; go('chat', 'running'); } }, 'Bypass permissions'))));
   }
 
+  // Server gone: the server stopped answering (`stopped`), or answered that it no longer knows this tab's
+  // token (`token`, a new launch). The query's `conn=gone` shows the handoff's sample.
   function serverGone() {
+    const name = S.screen === 'projects' ? null : projectName();
+    const body = conn.goneWhy === 'token'
+      ? ['Praxora was started again since this tab was opened, so this tab can no longer reach it. Open the project from the new Praxora window; this tab can be closed.']
+      : name
+        ? ['This tab was opened from the Praxora window for ', h('span', { class: 'px-mono12 px-text' }, name),
+            ', which has since been closed, so nothing is left to answer it. Start Praxora and open the project to carry on; this tab can be closed.']
+        : ['This tab was opened from the Praxora window, which has since been closed, so nothing is left to answer it. Start Praxora to carry on; this tab can be closed.'];
     return h('div', { class: 'px-gone' },
-      h('div', { class: 'px-gone-card' },
+      h('div', { class: 'px-gone-card', role: 'alert' },
         icon('plugs', { size: 26, color: 'var(--px-text-muted)' }),
         h('div', { class: 'px-gone-title' }, 'Praxora is no longer running'),
-        h('div', { class: 'px-gone-body' }, 'This tab was opened from the Praxora window for ',
-          h('span', { class: 'px-mono12 px-text' }, 'stoa'),
-          ', which has since been closed, so nothing is left to answer it. Start Praxora and open the project to carry on; this tab can be closed.')));
+        h('div', { class: 'px-gone-body' }, body)));
   }
 
-  function projectFrame() {
-    const railW = 68;
-    const winW = window.innerWidth;
-    const mainW = winW - railW - (S.docks.left ? S.sizes.left : 0) - (S.docks.right ? S.sizes.right : 0);
+  // The main area is narrower than 760 px (the rail is 68 px): its panel shows the compact layout.
+  function mainCompact() {
+    return window.innerWidth - 68 - (S.docks.left ? S.sizes.left : 0) - (S.docks.right ? S.sizes.right : 0) < 760;
+  }
+
+  // The project's window: the header, the bypass line, the banner, the rail, the three docks, the main panel,
+  // the drop places, the dock menu, the update notice, the bypass dialog and the window's overlays, each a
+  // part.
+  // What a panel shows besides its own view: the permission mode (the chat's prompt box) and whether the chat
+  // runs a turn (the Spec and Pipeline panels' Start); a panel is built again when one it reads changes.
+  const READS = { chat: ['mode'], spec: ['busy'], pipeline: ['busy'] };
+  function panelKey(id, busy) {
+    const reads = READS[id] || [];
+    return [id, S.views[id], reads.includes('mode') && S.mode, reads.includes('busy') && busy];
+  }
+  function projectFrame(again, building) {
+    const P = (name, key, build, identity) => part(name, key, build, again, identity);
     const view = S.views[S.screen];
-    return [
-      header(),
-      S.mode === 'bypass' ? h('div', { class: 'px-bypass-line' }) : null,
-      S.conn === 'lost' ? reconnectBanner(true) : null,
+    const busy = CHAT_BUSY.includes(S.views.chat);
+    const compact = mainCompact();
+    const hdr = P('header', ['project', S.project, S.head, S.mode, S.update, S.conn === 'lost', S.theme, S.themeMenu], header);
+    const line = P('bypass-line', [S.mode === 'bypass'], () => (S.mode === 'bypass' ? h('div', { class: 'px-bypass-line' }) : null));
+    const banner = P('banner', [S.conn === 'lost', bannerWords()], () => (S.conn === 'lost' ? reconnectBanner(true) : null));
+    const railNode = P('rail', [S.screen, S.docks, RAIL_VIEWS.map((id) => S.views[id])], rail);
+    const docks = {};
+    for (const side of ['left', 'right', 'bottom']) {
+      const id = S.docks[side];
+      docks[side] = P('dock-' + side, id ? panelKey(id, busy) : null,
+        () => (id ? dockPane(side) : null), [side, id, id && S.views[id]]);
+      sizeDock(side);
+    }
+    const main = P('main', [...panelKey(S.screen, busy), compact], () => panelHost(S.screen, view, compact, 'main'), ['main', S.screen, view]);
+    const drop = P('drop', [S.dragging, S.dropHover], () => (S.dragging ? dropOverlay() : null));
+    const menu = P('dock-menu', [S.menu, S.docks, S.screen], () => (S.menu ? dockMenu() : null));
+    const update = P('update', [S.update === 'open'], () => (S.update === 'open' ? updatePopover() : null));
+    const bypass = P('bypass', [S.views.chat === 'bypass'], () => (S.views.chat === 'bypass' ? bypassDialog() : null));
+    const overlays = windowOverlays(P);
+    if (!building) return null;
+    return h('div', { class: 'px-window' }, hdr, line, banner,
       h('div', { class: 'px-body' },
-        rail(),
+        railNode,
         h('div', { class: 'px-area' },
-          S.docks.left ? dockPane('left') : null,
-          h('div', { class: 'px-center' },
-            h('div', { class: 'px-main' }, panelHost(S.screen, view, mainW < 760, 'main')),
-            S.docks.bottom ? dockPane('bottom') : null),
-          S.docks.right ? dockPane('right') : null,
-          S.dragging ? dropOverlay() : null),
-        S.menu ? dockMenu() : null),
-      S.update === 'open' ? updatePopover() : null,
-      S.views.chat === 'bypass' ? bypassDialog() : null
-    ];
-  }
-
-  /* ── The static page's state switcher (v0.1 only; v0.5 drops it) ───────────────────────────────── */
-
-  function mockSwitcher() {
-    const btn = h('button', { class: 'px-mock-toggle', title: 'Screens and states of the static page (`)', onClick: () => { S.index = !S.index; render(); } },
-      icon(S.index ? 'x' : 'list-checks', { size: 15 }), S.index ? 'Close' : 'States');
-    if (!S.index) return btn;
-    const screens = [{ id: 'projects', name: 'Projects' }].concat(RAIL.map((r) => ({ id: r.id, name: r.label })));
-    return h('div', { class: 'px-mock' },
-      btn,
-      h('div', { class: 'px-mock-panel px-scroll' },
-        h('div', { class: 'px-mock-title' }, 'Praxora v0 — static page'),
-        h('div', { class: 'px-mock-sub' }, 'Every screen and state, on sample data. The rail, the header chips and the links work too.'),
-        GLOBALS.map((g) => h('div', { class: 'px-mock-group' },
-          h('div', { class: 'px-mock-glabel' }, g.label),
-          h('div', { class: 'seg', style: 'display:flex' }, g.opts.map(([v, l]) => h('label', { class: 'seg-opt px-mock-opt' },
-            h('input', { type: 'radio', name: 'mock-' + g.key, checked: S[g.key] === v, onChange: () => { S[g.key] = v; render(); } }), l))))),
-        screens.map((sc) => {
-          const def = PX.panels[sc.id];
-          const states = def ? def.states : [];
-          return h('div', { class: 'px-mock-sec' },
-            h('div', { class: 'px-mock-seclabel' }, sc.name),
-            states.map(([v, l]) => h('button', {
-              class: ['px-mock-state', S.screen === sc.id && S.views[sc.id] === v && !Object.values(S.docks).includes(sc.id) && 'is-on'],
-              onClick: () => { for (const k of Object.keys(S.docks)) if (S.docks[k] === sc.id) S.docks[k] = null; syncChat(sc.id, v); go(sc.id, v); }
-            }, l)));
-        }),
-        h('div', { class: 'px-mock-sec' },
-          h('div', { class: 'px-mock-seclabel' }, 'Docked panels'),
-          LAYOUTS.map(([id, l]) => h('button', { class: ['px-mock-state', S.layout === id && 'is-on'], onClick: () => pickLayout(id) }, l)))));
+          docks.left,
+          h('div', { class: 'px-center' }, h('div', { class: 'px-main' }, main), docks.bottom),
+          docks.right,
+          drop),
+        menu),
+      update, bypass, overlays);
   }
 
   /* ── Start ─────────────────────────────────────────────────────────────────────────────────────── */
 
-  PX.start = function () {
+  // Runs once the page's scripts have loaded (no inline script: the CSP refuses one): take the token, read
+  // the query, start in the kept theme (waiting PX.SETTINGS_WAIT_MS for it at most), paint, and watch the
+  // connection.
+  timing('SETTINGS_WAIT_MS', 1500);
+  PX.start = async function () {
+    if (root) return;
     root = document.getElementById('app');
+    takeToken();
     readQuery();
+    conn.live = !forced.has('conn');
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (S.theme === 'system') applyTheme(); });
     window.addEventListener('keydown', (e) => {
-      if (e.key === '`' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { S.index = !S.index; render(); }
       if (e.key === 'Escape' && (S.menu || S.themeMenu)) { S.menu = null; S.themeMenu = false; render(); }
     });
-    let t;
-    window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(render, 120); });
+    // A resize lays the window out again without building it again: only a part whose data changed (the main
+    // panel's compact layout) is built again.
+    let frame = 0;
+    window.addEventListener('resize', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => render()); });
+    await Promise.race([loadSettings(), new Promise((r) => setTimeout(r, PX.SETTINGS_WAIT_MS))]);
     render();
+    heartbeat();
   };
+  document.addEventListener('DOMContentLoaded', () => PX.start());
 })();

@@ -144,6 +144,10 @@ a:hover { color: var(--color-accent-200); }
 .px-resize-bottom { left: 0; right: 0; top: -4px; height: 7px; cursor: row-resize; }
 .px-resize-left:hover, .px-resize-right:hover { background: linear-gradient(to right, transparent 3px, var(--px-accent) 3px, var(--px-accent) 5px, transparent 5px); }
 .px-resize-bottom:hover { background: linear-gradient(to bottom, transparent 3px, var(--px-accent) 3px, var(--px-accent) 5px, transparent 5px); }
+/* A boundary reached with the keyboard (Tab) shows the same line; the arrow keys resize the dock. */
+.px-resize:focus-visible { outline: none; }
+.px-resize-left:focus-visible, .px-resize-right:focus-visible { background: linear-gradient(to right, transparent 3px, var(--px-accent) 3px, var(--px-accent) 5px, transparent 5px); }
+.px-resize-bottom:focus-visible { background: linear-gradient(to bottom, transparent 3px, var(--px-accent) 3px, var(--px-accent) 5px, transparent 5px); }
 
 .px-drop { position: absolute; inset: 0; z-index: 15; background: color-mix(in srgb, var(--px-chrome) 88%, transparent); }
 .px-drop-zone {
@@ -254,29 +258,3 @@ a:hover { color: var(--color-accent-200); }
 .px-steps-act { display: flex; justify-content: flex-end; min-width: 0; }
 .px-steps-run { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
 .px-steps-reason { padding: 0 8px 8px 52px; font-size: 12.5px; line-height: 1.5; color: var(--px-text); max-width: 760px; text-wrap: pretty; }
-
-/* ── the static page's state switcher (v0.1) ────────────────────────────────────────────────────── */
-.px-mock-toggle {
-  position: fixed; right: 8px; bottom: 8px; z-index: 100; display: inline-flex; align-items: center; gap: 6px;
-  height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--px-border); cursor: pointer;
-  background: var(--px-surface-raised); color: var(--px-text-muted); font-size: 12px; box-shadow: var(--shadow-sm); opacity: 0.6;
-}
-.px-mock-toggle:hover { opacity: 1; color: var(--px-text); }
-.px-mock-panel {
-  position: fixed; right: 8px; bottom: 42px; top: 8px; z-index: 99; width: 290px; overflow: auto; padding: 16px 14px;
-  display: flex; flex-direction: column; gap: 14px; border-radius: 12px;
-  background: var(--px-surface-raised); box-shadow: var(--shadow-lg);
-}
-.px-mock-title { font-size: 15px; font-weight: 500; }
-.px-mock-sub { color: var(--px-text-muted); font-size: 12px; text-wrap: pretty; margin-top: -10px; }
-.px-mock-group { display: flex; flex-direction: column; gap: 5px; }
-.px-mock-glabel { font-size: 11px; color: var(--px-text-muted); }
-.px-mock-opt { flex: 1; justify-content: center; padding: 5px 4px; font-size: 11.5px; white-space: nowrap; }
-.px-mock-sec { display: flex; flex-direction: column; gap: 1px; }
-.px-mock-seclabel { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--px-text-muted); padding: 0 8px 4px; }
-.px-mock-state {
-  text-align: left; border: 0; cursor: pointer; padding: 4px 8px; border-radius: 6px; font-size: 12.5px;
-  background: transparent; color: var(--px-text);
-}
-.px-mock-state:hover { background: var(--px-hover); }
-.px-mock-state.is-on { background: var(--px-selected); color: var(--px-accent-text); }

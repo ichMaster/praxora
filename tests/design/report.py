@@ -7,7 +7,8 @@
     uv run python -m tests.design.report --record      # add each new screen's baseline, drop old ones
     uv run python -m tests.design.report --only KEY --raise D-041   # raise, by the owner's decision
 
-The report is written to a new temporary folder (or `--out`), and its path is printed. A baseline is never
+The page is served as the tests serve it, by a server of its own on `127.0.0.1` with a temporary home. The
+report is written to a new temporary folder (or `--out`), and its path is printed. A baseline is never
 raised without `--raise` and the id of the owner's decision in the decision log, which is kept in `drift.json`
 (TESTING.md §The design checks).
 """
@@ -20,6 +21,8 @@ import json
 import re
 import sys
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
@@ -27,16 +30,36 @@ from playwright.sync_api import Page, sync_playwright
 
 from tests.design.drift import BASELINES, TITLE_BAR, VIEWPORT, load_baselines, measure
 from tests.design.screens import SCREENS, THEMES, Screen
-from tests.page.conftest import WEB, chrome_installed
+from tests.page.conftest import InFlight, chrome_installed, visit
 
 THRESHOLD = 40  # a channel difference above this counts; written into drift.json by --record
 TOLERANCE = 0.5  # percentage points either side of a baseline; written into drift.json by --record
 
 
-def goto(page: Page, query: str) -> None:
-    page.goto((WEB / "index.html").as_uri() + ("?" + query if query else ""))
-    page.wait_for_selector(".px-window")
-    page.wait_for_load_state("load")
+@contextmanager
+def served() -> Iterator[tuple[str, str]]:
+    """The page served as the tests serve it (`live_server`): a launch on `127.0.0.1` at a port the system
+    chose, with a home and a projects folder of its own in a temporary folder; stopped at the end. Gives the
+    server's address and its token."""
+    from app import main
+    from app.server import auth
+    from app.server.app import create_app
+
+    with tempfile.TemporaryDirectory(prefix="praxora-design-home-") as tmp:
+        home = Path(tmp)
+        token = auth.new_token()
+        sock = main.bind()
+        port = sock.getsockname()[1]
+        app = create_app(token=token, port=port, home=home, projects_dir=home / "projects")
+        serving = main.Serving(app, sock).start()
+        try:
+            yield f"http://127.0.0.1:{port}", token
+        finally:
+            serving.stop()
+
+
+def goto(page: Page, inflight: InFlight, url: str, token: str, query: str) -> None:
+    visit(page, url, token, query, inflight)
 
 
 def write_baselines(data: dict) -> None:
@@ -138,13 +161,22 @@ def main(argv: list[str] | None = None) -> int:
         if (not args.theme or t == args.theme) and args.only in s.key(t)
     ]
     rows = []
-    with sync_playwright() as p:
+    with served() as (url, token), sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome" if chrome_installed() else None)
         page = browser.new_page()
+        inflight = InFlight(page)
         blank = browser.new_page()
         for i, (screen, theme) in enumerate(chosen):
             key = screen.key(theme)
-            m = measure(page, blank, screen, theme, lambda q: goto(page, q), data["threshold"], heatmap=True)
+            m = measure(
+                page,
+                blank,
+                screen,
+                theme,
+                lambda q: goto(page, inflight, url, token, q),
+                data["threshold"],
+                heatmap=True,
+            )
             name = key.replace("/", "-")
             (out / f"{name}-page.png").write_bytes(m.page_png)
             (out / f"{name}-diff.png").write_bytes(m.heatmap_png)

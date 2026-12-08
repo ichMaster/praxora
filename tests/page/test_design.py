@@ -100,7 +100,9 @@ def test_every_state_uses_the_handoffs_fonts_and_icons(open_page, panel):
     assert not failures, failures
 
 
-@pytest.mark.parametrize("query", ["layout=menu", "layout=full", "thememenu=1", "index=1", "conn=gone"])
+@pytest.mark.parametrize(
+    "query", ["layout=menu", "layout=full", "thememenu=1", "screen=projects", "conn=gone"]
+)
 def test_the_window_uses_the_handoffs_fonts_and_icons(open_page, query):
     assert not rendered_problems(open_page(query).page)
 

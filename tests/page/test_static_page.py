@@ -1,7 +1,9 @@
-"""The static page of v0.1 renders every screen and state without an error, and loads nothing remote.
+"""The page renders every screen and state without an error, and loads nothing but its server's own files.
 
 The panels come from index.html's script tags and each panel's states from the page itself
-(`PX.panels[id].states`), so a state added to a panel is tested without changing this file.
+(`PX.panels[id].states`), so a state added to a panel is tested without changing this file. From v0.5 the
+server serves the page (`open_page`), and the query still picks the sample states of the panels not yet
+connected.
 """
 
 from __future__ import annotations
@@ -43,12 +45,11 @@ WINDOW = [
     "head=v018",
     "head=detached",
     "thememenu=1",
-    "index=1",
 ]
 
 
 def problems(loaded) -> list[str]:
-    return loaded.errors + [f"request outside app/web/: {u}" for u in loaded.outside_requests]
+    return loaded.errors + [f"request outside the server: {u}" for u in loaded.outside_requests]
 
 
 def test_index_lists_every_panel():
@@ -112,9 +113,49 @@ def test_the_error_check_catches_a_thrown_error(open_page, page):
     assert any("planted" in e for e in loaded.errors)
 
 
+@pytest.mark.browser_context_args(bypass_csp=True)
 def test_the_request_check_catches_a_websocket(open_page, page):
-    """The harness itself: a socket the page opens is reported like any request (code review v0.2 #2)."""
+    """The harness itself: a socket the page opens is reported like any request (code review v0.2 #2). The
+    CSP would refuse the socket before it opens, so this test's browser does not apply it."""
     page.add_init_script("window.addEventListener('load', () => { new WebSocket('ws://127.0.0.1:9/'); });")
     with page.expect_websocket():
         loaded = open_page("screen=chat&view=running")
     assert "ws://127.0.0.1:9/" in loaded.outside_requests
+
+
+def test_an_error_after_load_is_collected(open_page, page):
+    """The harness itself: `open_page` returns once the page has settled, so an error thrown when a request
+    of the page is answered after the load is collected too (code review v0.2 #5)."""
+    page.add_init_script(
+        "window.addEventListener('load', () => { fetch('/app.js', { cache: 'no-store' })"
+        ".then((r) => r.text()).then(() => { throw new Error('late, after its answer'); }); });"
+    )
+    loaded = open_page("screen=chat&view=running")
+    assert any("late, after its answer" in e for e in loaded.errors), loaded.errors
+
+
+@pytest.mark.browser_context_args(bypass_csp=True)
+def test_only_the_servers_own_requests_and_sockets_are_inside(open_page, page, live_server):
+    """The page's own files, its requests to the server and a socket to the server are inside; a request or
+    a socket to any other origin, another port of the same host included, is outside (v0.2 Architecture
+    impact). The CSP would refuse the outside ones before they leave, so this test's browser does not apply
+    it."""
+    own_ws = f"ws://127.0.0.1:{live_server.port}/ws/none"
+    sockets: list[str] = []
+    page.on("websocket", lambda ws: sockets.append(ws.url))
+    page.add_init_script(
+        "window.addEventListener('load', () => {"
+        f" new WebSocket({own_ws!r}); new WebSocket('ws://127.0.0.1:9/');"
+        " fetch('http://localhost:9/elsewhere').catch(() => {}); });"
+    )
+    seen: list[str] = []
+    page.on("request", lambda req: seen.append(req.url))
+    loaded = open_page("screen=chat&view=running")
+    for _ in range(50):
+        if len(sockets) >= 2:
+            break
+        page.wait_for_timeout(100)
+    assert sorted(loaded.outside_requests) == ["http://localhost:9/elsewhere", "ws://127.0.0.1:9/"]
+    assert own_ws in sockets
+    own = [u for u in seen if u.startswith(live_server.url)]
+    assert any(u.endswith("/app.js") for u in own) and any(u.endswith("/api/settings") for u in own)
