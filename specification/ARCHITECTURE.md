@@ -779,9 +779,11 @@ in [CONTRACTS.md](CONTRACTS.md):
   Pinned by a test that checks that ACCESS.md, `access.toml` and the real routes match, and that calls
   every route against a temporary repository and finds only the changes the table lists.
 - **The Agent SDK session options:** the working directory is the project root, the setting sources are
-  project and user, partial messages are on, tool approval goes through the callback (v0.7; in v0.6 there
-  is none, and the CLI refuses a tool that needs approval), and the session runs on the subscription (the
-  cleared environment and the `apiKeySource` check, below). The permission modes
+  project and user, partial messages are on, the permission mode is passed to the CLI (in v0.6 always
+  `default`, which overrides a `defaultMode` the loaded settings set, so the session runs in the mode the
+  page shows), tool approval goes through the callback (v0.7; in v0.6 there is none, and the CLI refuses a
+  tool that needs approval), and the session runs on the subscription (the cleared environment, the
+  settings check and the `apiKeySource` check, below). The permission modes
   are the extension's four, bypass permissions included, and a rule the owner picks goes back to the SDK
   unchanged. From v0.15 the session also gets the two decision tools and one line appended to its system
   prompt that tells the agent to use them. Pinned with the fake SDK client.

@@ -43,8 +43,10 @@ def test_the_session_options_are_the_contracts(server, stoa, fake_sdk):
     wanted = "the working directory is the project root, the setting sources are project and user"
     assert wanted in contract
     assert "partial messages are on" in contract
+    assert "the permission mode is passed to the CLI (in v0.6 always `default`" in contract
     one_turn(server)
     (options,) = fake_sdk.options
+    assert options.permission_mode == "default" == chat.MODE  # over a settings `defaultMode` (code review #3)
     assert options.cwd == str(stoa) and Path(options.cwd).is_absolute()
     assert options.setting_sources == ["project", "user"]
     assert options.include_partial_messages is True

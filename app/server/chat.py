@@ -149,12 +149,15 @@ def settings_refusal(files: Iterable[tuple[str, Path]]) -> str | None:
 
 
 def session_options(root: Path, *, resume: str | None = None) -> ClaudeAgentOptions:
-    """The session's options: the project root, the project and user setting sources, partial messages, no
-    credential in `env`; `resume` continues a session after its client was replaced."""
+    """The session's options: the project root, the project and user setting sources, partial messages, the
+    `default` permission mode, no credential in `env`; `resume` continues a session after its client was
+    replaced. The mode is passed to the CLI as `--permission-mode`, which overrides a `defaultMode` of the
+    loaded settings, so the session runs in the mode `session` reports."""
     return ClaudeAgentOptions(
         cwd=str(root),
         setting_sources=list(SETTING_SOURCES),
         include_partial_messages=True,
+        permission_mode=MODE,
         env={},
         resume=resume,
     )
