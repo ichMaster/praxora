@@ -123,7 +123,7 @@ def create_app(
     entries = access.load(table)
     opened = projects.Opened()
     writer = access.Access(entries, places, project=lambda: opened.root)
-    chats = chat.Chats(sdk_client or chat.real_client, init_wait=init_wait)
+    chats = chat.Chats(sdk_client or chat.real_client, init_wait=init_wait, home=home)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:

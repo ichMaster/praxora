@@ -9,6 +9,7 @@ any reply text is forwarded. Plan rows 11, 12 and 13 of specification/implementa
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -96,3 +97,67 @@ def one_turn_refused(server) -> dict:
             pass
         socket.prompt("Billed?")
         return socket.receive()
+
+
+SETTINGS = {
+    "env ANTHROPIC_BASE_URL": (
+        {"env": {"ANTHROPIC_BASE_URL": "http://127.0.0.1:9/elsewhere"}},
+        "ANTHROPIC_BASE_URL",
+    ),
+    "env CLAUDE_CODE_USE_BEDROCK": (
+        {"env": {"CLAUDE_CODE_USE_BEDROCK": "1", "KEPT": "x"}},
+        "CLAUDE_CODE_USE_BEDROCK",
+    ),
+    "apiKeyHelper": ({"apiKeyHelper": "/bin/echo not-a-real-key"}, "apiKeyHelper"),
+}
+
+
+@pytest.mark.parametrize("where", ["project", "user", "CLAUDE_CONFIG_DIR"])
+@pytest.mark.parametrize("settings", list(SETTINGS))
+def test_a_settings_file_that_leaves_the_subscription_stops_the_prompt(
+    server, stoa, fake_sdk, monkeypatch, tmp_path, where, settings
+):
+    """Code review v0.6 #2: a settings file of the loaded sources may set a credential in its `env`, which the
+    CLI applies after the server cleared its own environment, or an `apiKeyHelper`; `system/init` would still
+    say `none` for some of them. The prompt is refused before any CLI starts, naming the file and the key,
+    never the value; once the file no longer sets it, the next prompt runs."""
+    contract = " ".join(ARCHITECTURE.read_text(encoding="utf-8").split())
+    assert "before each turn the server reads the settings files of the loaded sources" in contract
+    if where == "project":
+        folder, shown = stoa / ".claude", ".claude/settings.json"
+    elif where == "user":
+        folder, shown = server.home / ".claude", "~/.claude/settings.json"
+    else:
+        folder = tmp_path / "claude-config"
+        monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(folder))
+        shown = str(folder / "settings.json")
+    folder.mkdir(parents=True, exist_ok=True)
+    data, key = SETTINGS[settings]
+    (folder / "settings.json").write_text(json.dumps(data), encoding="utf-8")
+    messages = one_turn(server)
+    shown_types = [message["type"] for message in messages if message["type"] != "session"]
+    assert shown_types == ["user_prompt", "error"]
+    error = messages[-1]
+    assert error["code"] == "not_subscription"
+    assert shown in error["message"] and key in error["message"]
+    assert "KEPT" not in error["message"]
+    for value in ("127.0.0.1:9", "not-a-real-key", '"1"'):
+        assert value not in error["message"]
+    assert fake_sdk.clients == [] and fake_sdk.queries == []
+    (folder / "settings.json").write_text(json.dumps({"env": {"KEPT": "x"}}), encoding="utf-8")
+    with server.chat() as socket:
+        socket.receive()
+        socket.receive_until("error")  # the replay of the refused prompt
+        socket.prompt("Again")
+        assert socket.receive_until("turn_end")[0]["type"] == "user_prompt"
+    assert fake_sdk.queries == ["Again"]
+
+
+@pytest.mark.parametrize(
+    "text", ["", "not json", "[1, 2]", '{"env": ["ANTHROPIC_API_KEY"]}', '{"apiKeyHelper": ""}']
+)
+def test_a_settings_file_without_a_credential_is_not_refused(tmp_path, text):
+    path = tmp_path / "settings.json"
+    path.write_text(text, encoding="utf-8")
+    files = [("settings.json", path), ("missing.json", tmp_path / "missing.json")]
+    assert chat.settings_refusal(files) is None

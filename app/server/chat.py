@@ -12,10 +12,12 @@ CONTRACTS.md §The chat socket, v0.6).
 - **The subscription, never an API key.** The CLI inherits Praxora's own environment, to which the SDK can
   only add (`ClaudeAgentOptions.env`), so `clear_credentials` removes every `ANTHROPIC_*` and
   `CLAUDE_CODE_USE_*` variable from Praxora's process before each client is made; Praxora itself never
-  reads them. The CLI sends `system/init` at the start of a turn: the server reads it before it forwards any
-  text of that turn, and an `apiKeySource` other than `none` stops the session (`not_subscription`) for
-  good. The first `system/init` of each connected client must come within `init_wait` seconds of the
-  prompt.
+  reads them. A settings file of the loaded sources may still set them in its `env`, which the CLI applies
+  itself, or an `apiKeyHelper`: before each turn `settings_refusal` reads those files and refuses the prompt
+  (`not_subscription`) before any CLI starts. The CLI sends `system/init` at the start of a turn: the server
+  reads it before it forwards any text of that turn, and an `apiKeySource` other than `none` stops the
+  session (`not_subscription`) for good. The first `system/init` of each connected client must come within
+  `init_wait` seconds of the prompt.
 - **Tool calls** are not forwarded in v0.6, and the session has no tool-approval callback yet (v0.7): the CLI
   runs in its `default` permission mode, where a tool that needs approval is refused.
 
@@ -29,7 +31,7 @@ import asyncio
 import contextlib
 import json
 import os
-from collections.abc import Callable, MutableMapping
+from collections.abc import Callable, Iterable, Mapping, MutableMapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -110,6 +112,40 @@ def clear_credentials(environ: MutableMapping[str, str]) -> list[str]:
     for name in names:
         environ.pop(name, None)
     return names
+
+
+def settings_files(root: Path, home: Path, environ: Mapping[str, str]) -> list[tuple[str, Path]]:
+    """The settings files of the loaded sources, each with the name the owner knows it by: the project's
+    `.claude/settings.json`, and the owner's own in `CLAUDE_CONFIG_DIR`, else `~/.claude`."""
+    configured = environ.get("CLAUDE_CONFIG_DIR")
+    user = Path(configured) / "settings.json" if configured else home / ".claude" / "settings.json"
+    shown = str(user) if configured else "~/.claude/settings.json"
+    return [(".claude/settings.json", root / ".claude" / "settings.json"), (shown, user)]
+
+
+def settings_refusal(files: Iterable[tuple[str, Path]]) -> str | None:
+    """The `not_subscription` message for the first settings file that sets an `apiKeyHelper`, or an
+    `ANTHROPIC_*` or `CLAUDE_CODE_USE_*` variable in its `env` (the CLI applies a settings file's `env`
+    itself, after the server cleared its own environment), naming the file and the keys, never a value; None
+    when none does. A missing or unreadable file is skipped: the CLI reports a broken one itself."""
+    for shown, path in files:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        keys = ["apiKeyHelper"] if data.get("apiKeyHelper") else []
+        env = data.get("env")
+        if isinstance(env, dict):
+            keys += sorted(name for name in env if isinstance(name, str) and is_credential(name))
+        if keys:
+            return (
+                f"{shown} sets {', '.join(keys)}, which would take this session off your Claude "
+                "subscription, so Praxora did not send the message. Remove it from that file and send the "
+                "message again."
+            )
+    return None
 
 
 def session_options(root: Path, *, resume: str | None = None) -> ClaudeAgentOptions:
@@ -282,11 +318,13 @@ class Chat:
         factory: ClientFactory,
         *,
         init_wait: float = INIT_WAIT_S,
+        home: Path | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.root = root
         self.factory = factory
         self.init_wait = init_wait
+        self.home = home if home is not None else Path.home()
         self.now = now
         self.loop = asyncio.get_running_loop()
         self.messages: list[dict[str, Any]] = []
@@ -358,6 +396,9 @@ class Chat:
 
     async def run_turn(self, text: str) -> None:
         try:
+            refusal = settings_refusal(settings_files(self.root, self.home, os.environ))
+            if refusal is not None:
+                raise Stop(error_message("not_subscription", refusal))
             client = await self.connected()
             await client.query(text)
             await self.stream(client)
@@ -517,14 +558,17 @@ class Turn:
 class Chats:
     """The chat of the open project: made at its first socket, closed when the server stops."""
 
-    def __init__(self, factory: ClientFactory, *, init_wait: float = INIT_WAIT_S) -> None:
+    def __init__(
+        self, factory: ClientFactory, *, init_wait: float = INIT_WAIT_S, home: Path | None = None
+    ) -> None:
         self.factory = factory
         self.init_wait = init_wait
+        self.home = home
         self.chat: Chat | None = None
 
     def get(self, root: Path) -> Chat:
         if self.chat is None or self.chat.root != root:
-            self.chat = Chat(root, self.factory, init_wait=self.init_wait)
+            self.chat = Chat(root, self.factory, init_wait=self.init_wait, home=self.home)
         return self.chat
 
     async def close(self) -> None:

@@ -845,11 +845,18 @@ in [CONTRACTS.md](CONTRACTS.md):
   session uses the machine's Claude Code login (a claude.ai account), or `CLAUDE_CODE_OAUTH_TOKEN` from
   `claude setup-token`; from v6.1 the login made once in the environment's container and kept in its
   home volume. Praxora never reads, stores or logs any of them. The guard against being billed to an
-  API key has two layers, as in matrix-agora:
+  API key has three layers, the first and the last as in matrix-agora:
   - the environment the SDK's CLI inherits is cleared of `ANTHROPIC_*` and `CLAUDE_CODE_USE_*`. The SDK
     gives the CLI Praxora's own environment with `ClaudeAgentOptions.env` over it, so `env` can only add or
     override: the server removes the variables from its own process before it makes each client (v0.6),
     and Praxora itself never reads them;
+  - a settings file the CLI loads may set the same variables in its `env`, which the CLI applies itself
+    after the server cleared its own, or an `apiKeyHelper`. So before each turn the server reads the
+    settings files of the loaded sources (the project's `.claude/settings.json`, and the owner's in
+    `CLAUDE_CONFIG_DIR`, else `~/.claude/settings.json`) and refuses the prompt with `not_subscription`
+    before any CLI starts while one of them sets an `apiKeyHelper` or one of those variables. The message
+    names the file and the keys, never a value; once the file no longer sets them, the next prompt runs
+    (v0.6, code review #2);
   - the session stops with an error unless the CLI's `system/init` reports `apiKeySource == "none"`. This
     also catches an `apiKeyHelper` in the project's or the user's settings, which Praxora loads. The CLI
     sends `system/init` at the start of each turn, so the first prompt has reached it when the check runs:
