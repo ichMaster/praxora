@@ -7,6 +7,7 @@ Plan rows 4, 6, 10, 22, 61 and 66 of specification/implementation/v0.5-testing.m
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import socket
@@ -110,6 +111,39 @@ def test_closing_the_window_stops_the_server(fake_window):
         again.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         again.bind(("127.0.0.1", fake_window.port))
         again.listen()
+
+
+def test_closing_the_window_stops_a_clone_in_progress(fake_window, slow_clone, tmp_path):
+    # Code review v0.5 #2: the window closed, the process exited, and `git clone` went on with parent PID 1,
+    # writing the projects folder.
+    folder = tmp_path / "projects"
+    answers: list[int] = []
+
+    def clone(window: FakeWindow) -> None:
+        body = json.dumps({"url": "https://github.com/o/r.git"}).encode()
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{window.port}/api/projects/clone",
+            data=body,
+            method="POST",
+            headers={"Authorization": f"Bearer {window.token}", "Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310 - 127.0.0.1 only
+                answers.append(response.status)
+        except (urllib.error.URLError, OSError):
+            answers.append(0)  # the server stopped before it answered
+
+    seen: dict[str, int] = {}
+
+    def during(window: FakeWindow) -> None:
+        threading.Thread(target=clone, args=(window,), daemon=True).start()
+        seen["pid"] = slow_clone.wait()
+
+    fake_window.during = during
+    assert main.run(window=fake_window, clipboard=fake_window.clipboard, projects_dir=folder) == 0
+    with pytest.raises(ProcessLookupError):
+        os.kill(seen["pid"], 0)
+    assert list(folder.iterdir()) == []
 
 
 def test_the_server_stops_even_when_the_window_fails(fake_window):

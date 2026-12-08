@@ -6,11 +6,10 @@ repository of `github_remote`; git and the file system are real, in temporary fo
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import threading
-import time
-from pathlib import Path
 
 import pytest
 
@@ -183,44 +182,10 @@ def test_a_failed_clone_leaves_no_folder_and_says_what_git_said(server, projects
     assert list(root.iterdir()) == []
 
 
-# A `git clone` that makes its folder and `.git`, says so in `started`, waits until `release` exists, then
-# fails as git would: the test acts while the clone runs.
-SLOW_CLONE = """
-import pathlib, sys, time
-target, started, release = map(pathlib.Path, sys.argv[1:4])
-(target / ".git").mkdir(parents=True)
-started.write_text("")
-deadline = time.monotonic() + 30
-while not release.exists() and time.monotonic() < deadline:
-    time.sleep(0.02)
-sys.stderr.write("fatal: the test stopped the clone")
-sys.exit(128)
-"""
-
-
-def slow_clone(monkeypatch, tmp_path: Path) -> tuple[Path, Path]:
-    """Make the clone run SLOW_CLONE; returns its `started` and `release` files."""
-    started, release = tmp_path / "started", tmp_path / "release"
-    monkeypatch.setattr(
-        projects,
-        "clone_command",
-        lambda url, target: [sys.executable, "-c", SLOW_CLONE, str(target), str(started), str(release)],
-    )
-    return started, release
-
-
-def wait_for(path: Path) -> None:
-    deadline = time.monotonic() + 10
-    while not path.exists():
-        assert time.monotonic() < deadline, f"{path} never appeared"
-        time.sleep(0.02)
-
-
-def test_a_clone_in_progress_is_neither_listed_nor_opened(server, projects_dir, monkeypatch, tmp_path):
+def test_a_clone_in_progress_is_neither_listed_nor_opened(server, projects_dir, slow_clone):
     # Code review v0.5 #1: git made `r/.git` at once, so a clone in progress was listed and could be opened,
     # and its failure then deleted the open project's folder.
     root = projects_dir(repos=("stoa",))
-    started, release = slow_clone(monkeypatch, tmp_path)
     launch = server.app.state.launch
     errors: list[ApiError] = []
 
@@ -232,7 +197,7 @@ def test_a_clone_in_progress_is_neither_listed_nor_opened(server, projects_dir, 
 
     worker = threading.Thread(target=run)
     worker.start()
-    wait_for(started)
+    slow_clone.wait()
     try:
         assert [project["name"] for project in projects.listing(root)] == ["stoa"]
         assert not (root / "r").exists()
@@ -241,11 +206,36 @@ def test_a_clone_in_progress_is_neither_listed_nor_opened(server, projects_dir, 
             projects.open_project(root, hidden.name, launch.opened)
         assert refused.value.code == "not_found"
     finally:
-        release.write_text("")
+        slow_clone.release()
         worker.join(10)
     assert [error.code for error in errors] == ["git_failed"]
     assert sorted(entry.name for entry in root.iterdir()) == ["stoa"]
     assert launch.opened.root is None
+
+
+def test_stopping_a_clone_ends_its_git_and_removes_its_folder(server, projects_dir, slow_clone):
+    # Code review v0.5 #2: a clone outlived the window that started it, writing the projects folder.
+    root = projects_dir(repos=())
+    launch = server.app.state.launch
+    errors: list[ApiError] = []
+
+    def run() -> None:
+        try:
+            projects.clone(root, "https://github.com/o/r.git", "r", launch.opened, launch.access)
+        except ApiError as error:
+            errors.append(error)
+
+    worker = threading.Thread(target=run)
+    worker.start()
+    pid = slow_clone.wait()
+    projects.stop_clone(launch.opened)
+    worker.join(10)
+    assert not worker.is_alive()
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)
+    assert [error.code for error in errors] == ["git_failed"]
+    assert list(root.iterdir()) == []
+    projects.stop_clone(launch.opened)  # nothing running: nothing to do
 
 
 def test_a_folder_made_during_a_clone_is_kept_and_refused(server, projects_dir, github_remote, monkeypatch):
@@ -273,12 +263,18 @@ def test_git_receives_the_url_after_a_double_dash(server, projects_dir, monkeypa
 
     calls: list[tuple[list[str], dict]] = []
 
-    def recorded(args, **kwargs):
-        calls.append((args, kwargs))
-        return subprocess.CompletedProcess(args, 128, "", "fatal: stopped by the test")
+    class Recorded:
+        """The clone's `Popen`: records its arguments and fails as git would."""
+
+        def __init__(self, args, **kwargs):
+            calls.append((args, kwargs))
+            self.args, self.pid, self.returncode = args, 0, 128
+
+        def communicate(self):
+            return "", "fatal: stopped by the test"
 
     projects_dir(repos=())
-    monkeypatch.setattr(projects.subprocess, "run", recorded)
+    monkeypatch.setattr(projects.subprocess, "Popen", Recorded)
     answer = server.client.post("/api/projects/clone", json={"url": url})
     assert answer.json()["error"] == {"code": "git_failed", "message": "fatal: stopped by the test"}
     (args, kwargs), *_ = calls

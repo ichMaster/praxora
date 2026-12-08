@@ -17,11 +17,13 @@ The decisions are pure functions over plain data (`repository_name`, `project_na
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
 import secrets
 import shutil
+import signal
 import subprocess
 import threading
 from collections.abc import Sequence
@@ -218,12 +220,16 @@ def listing(folder: Path) -> list[dict[str, str | None]]:
 @dataclass
 class Opened:
     """The project this window has open: none until `POST /api/projects/open`, then the same one for the
-    window's whole life (v0). `lock` keeps two opens, or two clones, from running at once."""
+    window's whole life (v0). `lock` keeps two opens, or two clones, from running at once. While a clone
+    runs, `clone_process` is its git and `clone_folder` the hidden folder it clones into, so `stop_clone`
+    can stop it when the window closes."""
 
     name: str | None = None
     root: Path | None = None
     lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     cloning: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    clone_process: subprocess.Popen[str] | None = field(default=None, repr=False)
+    clone_folder: Path | None = field(default=None, repr=False)
 
 
 def describe(opened: Opened) -> dict[str, Any]:
@@ -313,19 +319,62 @@ def clone(projects_dir: Path, url: str, name: str, opened: Opened, access: Acces
             access.make_dir(CLONE_ROUTE, projects_dir)
         access.check(CLONE_ROUTE, target)
         work = access.check(CLONE_ROUTE, projects_dir / (CLONE_PREFIX + secrets.token_hex(8)))
+        opened.clone_folder = work
         try:
-            done = git(clone_command(url, work), projects_dir, timeout=None)
-        except (OSError, subprocess.SubprocessError) as error:
-            remove(work)
-            raise ApiError("git_failed", f"git could not run: {error}") from error
-        if done.returncode != 0:
-            remove(work)
-            raise ApiError("git_failed", git_failure(done.stderr, done.returncode))
-        if (refusal := taken(target)) is not None:
-            remove(work)
-            raise refusal
-        os.rename(work, target)
+            try:
+                done = clone_in(clone_command(url, work), projects_dir, opened)
+            except (OSError, subprocess.SubprocessError) as error:
+                remove(work)
+                raise ApiError("git_failed", f"git could not run: {error}") from error
+            if done.returncode != 0:
+                remove(work)
+                raise ApiError("git_failed", git_failure(done.stderr, done.returncode))
+            if (refusal := taken(target)) is not None:
+                remove(work)
+                raise refusal
+            os.rename(work, target)
+        finally:
+            opened.clone_folder = None
     return {"name": name, "branch": branch_of(target)}
+
+
+def clone_in(command: Sequence[str], cwd: Path, opened: Opened) -> subprocess.CompletedProcess[str]:
+    """Run the clone's git as `git` runs any (an argument list, no shell, a session of its own), kept on
+    `opened` while it runs, so `stop_clone` can stop it and every process it started."""
+    process = subprocess.Popen(
+        list(command),
+        cwd=cwd,
+        env=git_env(),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        start_new_session=True,
+    )
+    opened.clone_process = process
+    try:
+        stdout, stderr = process.communicate()
+    finally:
+        opened.clone_process = None
+    return subprocess.CompletedProcess(process.args, process.returncode, stdout, stderr)
+
+
+def stop_clone(opened: Opened, timeout: float = 5.0) -> None:
+    """Stop the clone that is running, if any, when the window closes: its git and the processes git started
+    (ssh, the transport helpers), then the hidden folder it cloned into (code review v0.5 #2)."""
+    process, folder = opened.clone_process, opened.clone_folder
+    if process is not None:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGTERM)
+        try:
+            process.wait(timeout)
+        except subprocess.TimeoutExpired:
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+    if folder is not None:
+        remove(folder)
 
 
 def remove(folder: Path) -> None:

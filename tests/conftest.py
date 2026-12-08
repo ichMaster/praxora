@@ -12,6 +12,8 @@
   mapping `https://github.com/` and `git@github.com:` to its folder, so no clone reaches the network.
 - `hostile_repo` (v0.5): a repository in the projects folder whose names, content and history hold the
   hostile strings of `tests/hostile.py`.
+- `slow_clone` (v0.5): the server's clone runs a stand-in for `git clone` that makes its folder and `.git`,
+  says so, and waits until the test lets it fail: the test acts while a clone runs.
 - `runs_dir` (v0.4): the run monitor's temporary runs folder, which `isolated_home` set for the test.
 - `run_log` (v0.4): a run in that folder (`tests.tracking.conftest.RunLog`), for the tracking and the page
   tests.
@@ -30,7 +32,9 @@ import asyncio
 import json
 import os
 import subprocess
+import sys
 import threading
+import time
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -266,6 +270,53 @@ def hostile_repo(projects_dir: Callable[..., Path]) -> HostileRepo:
     run_git(path, "switch", "--quiet", "--create", hostile.BRANCH)
     run_git(path, "tag", "--annotate", hostile.TAG, "--message", hostile.COMMIT)
     return HostileRepo(path, root, hostile.NAME, hostile.BRANCH, hostile.TAG, hostile.COMMIT, hostile.AUTHOR)
+
+
+# A `git clone` that makes its folder and `.git`, writes its PID into `started`, waits until `release` exists
+# (30 s at most), then fails as git would.
+SLOW_CLONE = """
+import os, pathlib, sys, time
+target, started, release = map(pathlib.Path, sys.argv[1:4])
+(target / ".git").mkdir(parents=True)
+started.write_text(str(os.getpid()))
+deadline = time.monotonic() + 30
+while not release.exists() and time.monotonic() < deadline:
+    time.sleep(0.02)
+sys.stderr.write("fatal: the test stopped the clone")
+sys.exit(128)
+"""
+
+
+@dataclass
+class SlowClone:
+    """The stand-in clone: `wait()` until it has started and get its PID, `release()` to let it fail."""
+
+    started: Path
+    released: Path
+
+    def wait(self) -> int:
+        deadline = time.monotonic() + 10
+        while not (self.started.exists() and self.started.read_text()):
+            assert time.monotonic() < deadline, "the clone never started"
+            time.sleep(0.02)
+        return int(self.started.read_text())
+
+    def release(self) -> None:
+        self.released.write_text("")
+
+
+@pytest.fixture
+def slow_clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[SlowClone]:
+    """Every clone of the server's projects routes runs SLOW_CLONE instead of `git clone`."""
+    from app.server import projects
+
+    clone = SlowClone(tmp_path / "clone-started", tmp_path / "clone-released")
+    files = [str(clone.started), str(clone.released)]
+    monkeypatch.setattr(
+        projects, "clone_command", lambda url, target: [sys.executable, "-c", SLOW_CLONE, str(target), *files]
+    )
+    yield clone
+    clone.release()
 
 
 @pytest.fixture

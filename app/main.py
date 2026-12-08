@@ -7,7 +7,8 @@
 `run` binds a socket on `127.0.0.1` at port 0, so the system picks a free port and no other process can take
 it between the choice and the bind; generates the launch token; serves the application on that socket in a
 thread; and opens the window at `http://127.0.0.1:<port>/#<token>`. The token is in the fragment, which no
-request carries. When the window closes, the server stops and the port is free again.
+request carries. When the window closes, the server stops and the port is free again, and a clone still
+running is stopped, its folder removed.
 
 The window's menu has **Copy browser link**, which puts the same address on the clipboard when the owner
 chooses it, so the page opens in an ordinary browser too. The window starter and the clipboard are parameters:
@@ -31,7 +32,7 @@ from typing import Any, Protocol
 
 import uvicorn
 
-from app.server import auth
+from app.server import auth, projects
 from app.server.access import AccessError
 from app.server.app import create_app
 
@@ -147,6 +148,7 @@ def run(
         window(link, title=TITLE, menu=window_menu(link, clipboard))
     finally:
         serving.stop()
+        projects.stop_clone(app.state.launch.opened)
     return 0
 
 
