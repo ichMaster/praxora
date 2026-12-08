@@ -56,7 +56,8 @@ The full version (§Target design):
 ## Processes, ports and protocols
 
 The prototype is **one process**: `app/main.py` starts the server on a free port, then opens the window
-on it; closing the window stops the server, the agent session and the terminals. From v6.1 the server runs
+on it; closing the window stops the server, a clone in progress (its git and its folder), the agent session
+and the terminals. From v6.1 the server runs
 in a Docker container on the Linux box and the window is an application on the Mac
 ([DEPLOYMENT.md](DEPLOYMENT.md) §v6.1).
 
