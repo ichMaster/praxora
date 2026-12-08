@@ -227,7 +227,7 @@ def test_the_eta_is_a_range_and_absent_before_the_estimate():
         if count <= estimate:
             assert eta is None, f"an ETA before run.estimate, at line {count}"
             continue
-        assert set(eta) == {"low_s", "high_s"} and 0 <= eta["low_s"] <= eta["high_s"]
+        assert set(eta) == {"low_s", "high_s", "reviews_s"} and 0 <= eta["low_s"] <= eta["high_s"]
         assert all(isinstance(value, int) for value in eta.values())
         event = events[count - 1]
         if event["type"] == "issue.end" and event["status"] == "ok":
@@ -235,14 +235,14 @@ def test_the_eta_is_a_range_and_absent_before_the_estimate():
     assert len(widths) == 3 and widths == sorted(widths, reverse=True) and len(set(widths)) == 3
     assert at(lines, estimate + 1)["header"]["eta"]["high_s"] - at(lines, estimate + 1)["header"]["eta"][
         "low_s"] > widths[0], "the range narrows from the estimate on"
-    assert golden_state("waves")["header"]["eta"] == {"low_s": 0, "high_s": 0}
+    assert golden_state("waves")["header"]["eta"] == {"low_s": 0, "high_s": 0, "reviews_s": 0}
 
 
 def test_every_panel_has_its_data_in_the_state():
     state = golden_state("waves")
     assert state["kpi"] == {
         "phases_done": 1, "phases_planned": 1, "issues_done": 3, "issues_planned": 5, "sent_back": 1,
-        "tests_passed": 534, "tests_failed": 0,
+        "tests_passed": 538, "tests_failed": 0, "red_runs": 2, "red_test_commands": 1,
     }
     panels = state["panels"]
     assert tuple(panels) == reducer.PANELS
@@ -262,8 +262,11 @@ def test_every_panel_has_its_data_in_the_state():
     failures = panels["failures"]
     assert tuple(failures) == reducer.FAILURES and all(failures.values())
     assert failures["red_gates"][0]["gate"] == "lint" and failures["blocked"][0]["blocked_by"] == "PRAX-103"
+    # Nine gate runs: five of the issues (one red), four of the review fixes (one red); the last is the
+    # version review's fix, so its tests are the phase's.
     assert panels["tests"] == [
-        {"phase": "v0.10", "runs": 5, "passed": 534, "failed": 0, "duration_s": 82.0, "ruff_errors": 0}
+        {"phase": "v0.10", "runs": 9, "red_runs": 2, "review_runs": 4, "review_red_runs": 1, "passed": 538,
+         "failed": 0, "duration_s": 80.0, "ruff_errors": 0, "test_commands": 5, "red_test_commands": 1}
     ]
     assert [(entry["id"], entry["severity"], entry["outcome"]) for entry in panels["findings"]] == [
         ("v0.10-1", "HIGH", "fixed"), ("v0.10-2", "MEDIUM", "fixed"), ("v0.10-3", "LOW", "fixed"),
@@ -420,3 +423,148 @@ def test_an_unfinished_line_is_dropped_once_it_passes_the_limit(run_log):
     assert (state["seq"], state["set_aside"], state["torn"]) == (3, 1, False)
     assert state["quarantine"] == [{"line": 2, "reason": reducer.TOO_LONG}]
     assert [node["id"] for node in state["tree"]] == ["v0"]
+
+
+# ── The reviews: their findings in the tree, their time, the ETA (the owner's asks at v0.6) ───────────────
+
+
+def test_a_review_shows_its_findings_and_its_progress_in_the_tree():
+    state = golden_state("waves")
+    [review] = find(state, "step", "review-and-fix-issues")
+    [version] = find(state, "step", "review-version")
+    assert [child["id"] for child in review["children"]] == ["v0.10-1", "v0.10-2", "v0.10-3"]
+    assert [child["id"] for child in version["children"]] == ["v0.10-2", "v0.10-version-1"]
+    assert all(child["kind"] == "finding" for child in review["children"] + version["children"])
+    # v0.10-2 was deferred by the phase's review and fixed by the version's, so it is fixed under both.
+    assert {child["id"]: child["status"] for child in version["children"]} == {
+        "v0.10-2": "ok", "v0.10-version-1": "skip",
+    }
+    assert review["review"] == {
+        "findings": 3, "high": 1, "medium": 1, "low": 1, "fixed": 3, "deferred": 0, "held": 0, "open": 0,
+        "runs": 4, "red_runs": 1, "test_commands": 0, "red_test_commands": 0,
+    }
+    [fixed] = [child for child in review["children"] if child["id"] == "v0.10-1"]
+    assert fixed["elapsed_s"] == 420.0 and fixed["finding"]["runs"] == 2 and fixed["finding"]["red_runs"] == 1
+    [deferred] = [child for child in version["children"] if child["id"] == "v0.10-version-1"]
+    assert deferred["reason"].startswith("→ ") and deferred["elapsed_s"] == 0.0
+    assert [step["id"] for step in find(state, "phase", "v0.10")[0]["children"] if "review" in step] == [
+        "review-and-fix-issues", "review-version",
+    ]
+
+
+def test_where_a_reviews_time_went():
+    reviews = golden_state("waves")["panels"]["time"]["reviews"]
+    [review, version] = reviews
+    assert (review["step"], review["findings"]) == ("review-and-fix-issues", 3)
+    fixes = [(fix["finding"], fix["fix_s"]) for fix in review["fixes"]]
+    assert fixes == [("v0.10-1", 420.0), ("v0.10-3", 120.0)]
+    assert review["reviewing_s"] + review["fixing_s"] + review["other_s"] == review["active_s"]
+    assert (review["reviewing_s"], review["fixing_s"]) == (150.0, 540.0)
+    assert version["step"] == "review-version" and [fix["finding"] for fix in version["fixes"]] == ["v0.10-2"]
+
+
+def review_log(run_log, **estimate: Any) -> None:
+    """A run of one phase, the last of its version in the plan: its issue done, its review about to start."""
+    issue = {**STEP, "issue": "PRAX-090"}
+    run_log.start()
+    run_log.emit("run.estimate", None, source="roadmap", total={},
+                 phases=[{"id": "v0.9", "issues_low": 1, "issues_high": 1, "duration_s": 3600, **estimate}])
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("step.start", STEP)
+    run_log.emit("issue.start", issue, size="M", area="tracking", fork=None)
+    run_log.emit("issue.end", issue, "ok", attempts=1)
+    run_log.emit("step.end", STEP, "ok")
+
+
+def state_of(run_log) -> dict[str, Any]:
+    return reduce(run_log.path.read_text(encoding="utf-8"), run_log.clock.moment)
+
+
+def test_the_eta_counts_the_reviews_still_to_come(run_log):
+    review_log(run_log, review_s=1800, version_review_s=900)
+    eta = state_of(run_log)["header"]["eta"]
+    assert eta["reviews_s"] == 2700, "the phase's review and the version's, from the estimate"
+    review = {**PHASE, "step": "review-and-fix-issues"}
+    run_log.emit("step.start", review)
+    for number in (1, 2, 3):
+        run_log.emit("finding.raised", review, emitter="skill:review-and-fix-issues",
+                     finding=f"v0.9-{number}", severity="HIGH", title="x")
+        run_log.emit("finding.classified", review, emitter="skill:review-and-fix-issues",
+                     finding=f"v0.9-{number}", disposition="fix-now")
+    run_log.emit("finding.fixed", review, "ok", emitter="skill:review-and-fix-issues", finding="v0.9-1",
+                 sha="a1")
+    # The fix took 60 s on the log's clock (two events after the last finding raised), so the two fixes left
+    # take 120 s, and the version's review its 900 s.
+    assert state_of(run_log)["header"]["eta"]["reviews_s"] == 2 * 60 + 900
+    run_log.emit("step.end", review, "ok")
+    skipped = {**PHASE, "step": "review-version"}
+    run_log.emit("step.skipped", skipped, "skip", reason="the owner skipped it (D-069)")
+    state = state_of(run_log)
+    assert state["header"]["eta"]["reviews_s"] == 0, "a skipped review is not waited for"
+    [node] = find(state, "step", "review-version")
+    assert (node["status"], node["reason"]) == ("skip", "the owner skipped it (D-069)")
+    assert node["review"]["findings"] == 0 and state["set_aside"] == 0
+
+
+def test_without_an_estimate_of_its_own_a_review_takes_an_hour(run_log):
+    review_log(run_log)
+    assert state_of(run_log)["header"]["eta"]["reviews_s"] == 2 * int(reducer.REVIEW_PRIOR_S)
+
+
+def test_a_fix_gate_runs_are_counted_red_or_green(run_log):
+    review_log(run_log)
+    review = {**PHASE, "step": "review-and-fix-issues"}
+    run_log.emit("step.start", review)
+    run_log.emit("finding.raised", review, emitter="skill:review-and-fix-issues", finding="v0.9-1",
+                 severity="MEDIUM", title="x")
+    for status, failed in (("fail", 2), ("ok", 0)):
+        run_log.emit("finding.validate.end", review, status, emitter="skill:review-and-fix-issues",
+                     finding="v0.9-1", attempt=1, pytest={"passed": 10, "failed": failed, "duration_s": 3.0},
+                     ruff={"errors": 0})
+    state = state_of(run_log)
+    [finding] = find(state, "finding", "v0.9-1")
+    assert finding["status"] == "running"
+    assert (finding["finding"]["runs"], finding["finding"]["red_runs"]) == (2, 1)
+    [tests] = state["panels"]["tests"]
+    assert (tests["runs"], tests["red_runs"], tests["review_runs"], tests["review_red_runs"]) == (2, 1, 2, 1)
+    assert state["kpi"]["red_runs"] == 1 and state["kpi"]["tests_failed"] == 0
+    run_log.emit("step.end", review, "ok")
+    [finding] = find(state_of(run_log), "finding", "v0.9-1")
+    assert (finding["status"], finding["reason"]) == ("fail", "not fixed when its review ended")
+
+
+def test_a_red_test_command_the_hook_saw_is_counted(run_log):
+    review_log(run_log)
+    review = {**PHASE, "step": "review-and-fix-issues"}
+    run_log.emit("step.start", review)
+    hook = "hook:on-tool-use"
+    run_log.emit("tool.used", review, "fail", emitter=hook, tool="Bash", kind="tests")
+    run_log.emit("tool.used", review, "ok", emitter=hook, tool="Bash", kind="tests")
+    run_log.emit("tool.used", review, "ok", emitter=hook, tool="Bash", kind="other")
+    state = state_of(run_log)
+    assert (state["kpi"]["red_test_commands"], state["panels"]["tests"][0]["test_commands"]) == (1, 2)
+    [step] = find(state, "step", "review-and-fix-issues")
+    assert (step["review"]["test_commands"], step["review"]["red_test_commands"]) == (2, 1)
+
+
+def test_an_issue_closed_after_its_step_ended_is_done(run_log):
+    """The owner's trial confirms an issue that waited for the owner's checks; its GitHub issue may be closed
+    once the trial's step has ended, and the record is still read."""
+    issue = {**STEP, "issue": "PRAX-090"}
+    run_log.start()
+    run_log.emit("version.start", {"version": "v0"})
+    run_log.emit("phase.start", PHASE)
+    run_log.emit("step.start", STEP)
+    run_log.emit("issue.start", issue, size="M", area="tracking", fork=None)
+    run_log.emit("issue.end", issue, "held", attempts=1)
+    run_log.emit("step.end", STEP, "ok")
+    trial = {**PHASE, "step": "owner-trial"}
+    run_log.emit("step.start", trial)
+    run_log.emit("step.end", trial, "ok")
+    run_log.emit("issue.closed", {**trial, "issue": "PRAX-090"}, "ok", emitter="skill:execute-issues",
+                 gh_number=90)
+    state = state_of(run_log)
+    assert state["set_aside"] == 0, state["quarantine"]
+    [node] = find(state, "issue", "PRAX-090")
+    assert (node["status"], node["reason"]) == ("ok", None)

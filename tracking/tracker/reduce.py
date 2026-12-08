@@ -29,7 +29,7 @@ TS_FORMAT = "%Y-%m-%dT%H:%M:%S.%f%z"
 
 #: The tree's levels, outermost first, as the scope names them; `harden` is a node at the top.
 KINDS = ("version", "phase", "step", "wave", "issue")
-NODE_FAMILIES = (*KINDS, "harden")
+NODE_FAMILIES = (*KINDS, "harden", "finding")
 
 #: A node's status (CONTRACTS.md §Runs).
 STATUSES = ("pending", "running", "ok", "fail", "skip", "held")
@@ -49,6 +49,9 @@ REASON_CHARS = 300
 #: Events about the GitHub issue, emitted from a step where the issue has no open node.
 ABOUT_THE_GITHUB_ISSUE = frozenset({"issue.uploaded", "issue.closed"})
 
+#: The levels above an issue that a record about its GitHub issue may name after they ended.
+LATE_LEVELS = ("step", "wave")
+
 #: The issue ends that count it done: merged, or merged and awaiting the owner's checks.
 DONE = frozenset({"ok", "held"})
 
@@ -58,6 +61,24 @@ DONE = frozenset({"ok", "held"})
 REOPENED = frozenset({"step", "wave", "issue"})
 
 PHASE_ID = re.compile(r"^(v\d+)\.\d+$")
+
+#: The steps that review the code: the tree shows a review's findings under it, with its progress, and the
+#: ETA counts the reviews still to come (CONTRACTS.md §The event log).
+REVIEW_STEPS = ("review-and-fix-issues", "review-version")
+
+#: A review's time, its fixes included, before the run has a review of its own or an estimate to go by.
+REVIEW_PRIOR_S = 3600.0
+
+#: The estimate's key for each review step's time (`run.estimate`, `phases[]`).
+REVIEW_ESTIMATE = {"review-and-fix-issues": "review_s", "review-version": "version_review_s"}
+
+#: Where a finding stands, as its review's progress counts it.
+SETTLED = ("fixed", "deferred", "held", "open")
+
+#: What a finding's node in the tree carries of it.
+FINDING_FIELDS = (
+    "severity", "title", "disposition", "home", "outcome", "sha", "runs", "red_runs", "last_run",
+)
 
 Path = tuple[tuple[str, str], ...]
 
@@ -177,6 +198,13 @@ class Reducer:
         self.sent_back = 0
         self.failures: dict[str, list[dict[str, Any]]] = {name: [] for name in FAILURES}
         self.findings: dict[str, dict[str, Any]] = {}
+        self.finding_places: dict[str, list[tuple[str, str | None]]] = {}  # each (phase, step) that names it
+        self.finding_times: dict[str, dict[str, str | None]] = {}  # raised, ended
+        self.review_marks: dict[tuple[str, str | None], str] = {}  # where the next fix's time starts
+        self.review_plans: dict[tuple[str, str | None], str] = {}  # the last finding raised before a fix
+        self.review_fixes: dict[tuple[str, str | None], list[str]] = {}  # the findings each review fixed
+        self.tool_tests: dict[tuple[str | None, str | None], list[int]] = {}  # test commands, red ones
+        self._status: str | None = None  # the status of the event being applied
         self.burndown: list[dict[str, Any]] = []
         self.completed: list[dict[str, Any]] = []
         self.tools = 0
@@ -260,6 +288,7 @@ class Reducer:
             return None
         if family == "tool":
             self.tools += 1
+            self._tool(event)
             return None
         scope: dict[str, str] = event["scope"]
         version, phase = scope.get("version"), scope.get("phase")
@@ -270,6 +299,8 @@ class Reducer:
             return problem
         for prefix in ancestors:
             node = self.nodes.get(prefix)
+            if node is not None and event_type in ABOUT_THE_GITHUB_ISSUE and prefix[-1][0] in LATE_LEVELS:
+                continue  # a GitHub issue is closed when it is: its step may have ended (the owner's trial)
             if node is None or not node.open:
                 kind, name = prefix[-1]
                 return f"names {kind} {name}, which is not open"
@@ -339,6 +370,7 @@ class Reducer:
             self._close(self._ensure(own), event_type, ts, moment, status, data)
 
         handler = getattr(self, "_on_" + event_type.replace(".", "_"), None)
+        self._status = status
         if handler is not None:
             handler(scope, data, ts, moment, self.nodes.get(own) if own else None)
 
@@ -544,6 +576,22 @@ class Reducer:
     def _on_issue_validate_end(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
                                node: Node | None) -> None:
         self._attempt(scope["issue"], data.get("attempt"))
+        self._gate_run(scope["phase"], data, review=False)
+
+    def _gate_run(self, phase: str, data: dict[str, Any], *, review: bool) -> None:
+        """One run of the gates, an issue's or a review fix's: counted for its phase, red when it failed; the
+        last run's numbers are the phase's."""
+        entry = self.tests_by_phase.setdefault(
+            phase,
+            {"phase": phase, "runs": 0, "red_runs": 0, "review_runs": 0, "review_red_runs": 0, "passed": 0,
+             "failed": 0, "duration_s": None, "ruff_errors": None},
+        )
+        red = int(self._status == "fail")
+        entry["runs"] += 1
+        entry["red_runs"] += red
+        if review:
+            entry["review_runs"] += 1
+            entry["review_red_runs"] += red
         pytest = data.get("pytest") if isinstance(data.get("pytest"), dict) else {}
         passed, failed = pytest.get("passed"), pytest.get("failed", 0)
         if not isinstance(passed, int) or isinstance(passed, bool):
@@ -551,10 +599,17 @@ class Reducer:
         failed = failed if isinstance(failed, int) and not isinstance(failed, bool) else 0
         self.tests = (passed, failed)
         ruff = data.get("ruff") if isinstance(data.get("ruff"), dict) else {}
-        entry = self.tests_by_phase.setdefault(scope["phase"], {"phase": scope["phase"], "runs": 0})
         entry.update(passed=passed, failed=failed, duration_s=pytest.get("duration_s"),
                      ruff_errors=ruff.get("errors"))
-        entry["runs"] += 1
+
+    def _tool(self, event: dict[str, Any]) -> None:
+        """A test command the hook saw: counted for its phase and step, red when it failed."""
+        data, scope = event.get("data"), event.get("scope")
+        if not isinstance(data, dict) or data.get("kind") != "tests" or not isinstance(scope, dict):
+            return
+        counts = self.tool_tests.setdefault((scope.get("phase"), scope.get("step")), [0, 0])
+        counts[0] += 1
+        counts[1] += int(event.get("status") == "fail")
 
     def _on_issue_merged(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
                          node: Node | None) -> None:
@@ -613,39 +668,215 @@ class Reducer:
             )
         self._sample(moment)
 
-    def _finding(self, finding: Any, phase: str | None, **fields: Any) -> None:
+    def _finding(self, finding: Any, scope: dict[str, str], ts: str, **fields: Any) -> dict[str, Any]:
+        """The finding's entry, made at its first event, with `fields` set; the review that names it (its
+        phase and step) noted, so the tree shows it under each review that took it up."""
         key = _short(finding)
+        phase = scope.get("phase")
         entry = self.findings.setdefault(
             key,
-            {"id": key, "phase": phase, "severity": None, "title": None, "disposition": None, "home": None,
-             "outcome": "open", "sha": None, "reason": None},
+            {"id": key, "phase": phase, "step": scope.get("step"), "severity": None, "title": None,
+             "disposition": None, "home": None, "outcome": "open", "sha": None, "reason": None, "runs": 0,
+             "red_runs": 0, "last_run": None, "fix_s": None},
         )
         entry.update({name: value for name, value in fields.items() if value is not None})
+        self.finding_times.setdefault(key, {"raised": ts, "ended": None})
+        if phase is not None:
+            places = self.finding_places.setdefault(key, [])
+            if (phase, scope.get("step")) not in places:
+                places.append((phase, scope.get("step")))
+        return entry
 
     def _on_finding_raised(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
                            node: Node | None) -> None:
-        self._finding(data["finding"], scope["phase"], severity=data["severity"], title=_short(data["title"]))
+        self._finding(data["finding"], scope, ts, severity=data["severity"], title=_short(data["title"]))
+        place = (scope["phase"], scope.get("step"))
+        self.review_marks[place] = ts
+        if place not in self.review_fixes:
+            self.review_plans[place] = ts
 
     def _on_finding_classified(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
                                node: Node | None) -> None:
+        entry = self._finding(data["finding"], scope, ts)
+        if data["disposition"] == "fix-now" and entry["outcome"] == "deferred":
+            entry["outcome"], entry["home"] = "open", None  # a later review takes up a deferred finding
+            self.finding_times[entry["id"]]["ended"] = None
         home = _short(data["home"]) if data.get("home") else None
-        self._finding(data["finding"], scope["phase"], disposition=data["disposition"], home=home)
+        self._finding(data["finding"], scope, ts, disposition=data["disposition"], home=home)
 
     def _on_finding_fixed(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
                           node: Node | None) -> None:
-        self._finding(data["finding"], scope["phase"], outcome="fixed", sha=_short(data["sha"]))
+        place = (scope["phase"], scope.get("step"))
+        entry = self._finding(data["finding"], scope, ts, outcome="fixed", sha=_short(data["sha"]))
+        start = parse_ts(self.review_marks.get(place)) or self._step_start(scope)
+        if start is not None:
+            entry["fix_s"] = _seconds(self._span(start, moment))
+        self.finding_times[entry["id"]]["ended"] = ts
+        self.review_marks[place] = ts
+        self.review_fixes.setdefault(place, []).append(entry["id"])
 
     def _on_finding_deferred(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
                              node: Node | None) -> None:
-        self._finding(data["finding"], scope["phase"], outcome="deferred", home=_short(data["home"]))
+        entry = self._finding(data["finding"], scope, ts, outcome="deferred", home=_short(data["home"]))
+        self.finding_times[entry["id"]]["ended"] = ts
+
+    def _on_finding_validate_end(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
+                                 node: Node | None) -> None:
+        entry = self._finding(data["finding"], scope, ts)
+        entry["runs"] += 1
+        entry["red_runs"] += int(self._status == "fail")
+        entry["last_run"] = self._status
+        self._gate_run(scope["phase"], data, review=True)
 
     def _on_harden_finding_fixed(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
                                  node: Node | None) -> None:
-        self._finding(data["finding"], None, outcome="hardened", sha=_short(data["sha"]))
+        entry = self._finding(data["finding"], {}, ts, outcome="hardened", sha=_short(data["sha"]))
+        self.finding_times[entry["id"]]["ended"] = ts
 
     def _on_harden_finding_held(self, scope: dict[str, str], data: dict[str, Any], ts: str, moment: datetime,
                                 node: Node | None) -> None:
-        self._finding(data["finding"], None, outcome="held", reason=_short(data["reason"]))
+        entry = self._finding(data["finding"], {}, ts, outcome="held", reason=_short(data["reason"]))
+        self.finding_times[entry["id"]]["ended"] = ts
+
+    def _step_start(self, scope: dict[str, str]) -> datetime | None:
+        path = tuple((kind, scope[kind]) for kind in ("version", "phase", "step") if kind in scope)
+        node = self.nodes.get(path) if len(path) == 3 else None
+        return parse_ts(node.started) if node else None
+
+    # ── the reviews ──────────────────────────────────────────────────────────────────────────────────────
+
+    def _findings_at(self, phase: str | None, step: str) -> list[str]:
+        """The findings a review names: raised, taken up or ended in its step; a finding whose events name
+        no step belongs to its phase's review."""
+        wanted = {(phase, step)} | ({(phase, None)} if step == "review-and-fix-issues" else set())
+        return [key for key, places in self.finding_places.items() if wanted & set(places)]
+
+    @staticmethod
+    def _settled(entry: dict[str, Any]) -> str:
+        """Where a finding stands: `fixed` (now or hardened later), `deferred` (or classified to be),
+        `held`, or `open`."""
+        if entry["outcome"] in ("fixed", "hardened"):
+            return "fixed"
+        if entry["outcome"] in ("deferred", "held"):
+            return entry["outcome"]
+        return "deferred" if entry["disposition"] == "defer" else "open"
+
+    def _review(self, phase: str | None, step: str, keys: list[str]) -> dict[str, Any]:
+        """A review's progress: its findings by severity and by where they stand, their gate runs, and the
+        test commands the hook saw in it."""
+        summary: dict[str, Any] = {"findings": len(keys), "high": 0, "medium": 0, "low": 0}
+        summary.update({name: 0 for name in SETTLED})
+        summary.update(runs=0, red_runs=0)
+        for key in keys:
+            entry = self.findings[key]
+            severity = str(entry["severity"] or "").lower()
+            if severity in ("high", "medium", "low"):
+                summary[severity] += 1
+            summary[self._settled(entry)] += 1
+            summary["runs"] += entry["runs"]
+            summary["red_runs"] += entry["red_runs"]
+        commands, red = self.tool_tests.get((phase, step), [0, 0])
+        summary.update(test_commands=commands, red_test_commands=red)
+        return summary
+
+    def _finding_node(self, key: str, phase: str | None, step: Node, ceiling: datetime) -> dict[str, Any]:
+        entry, times = self.findings[key], self.finding_times.get(key, {})
+        settled = self._settled(entry)
+        mark = parse_ts(self.review_marks.get((phase, step.id))) or parse_ts(step.started)
+        elapsed = 0.0
+        if settled == "fixed":
+            status, reason, elapsed = "ok", None, entry["fix_s"] or 0.0
+        elif settled == "deferred":
+            status, reason = "skip", f"→ {entry['home']}" if entry["home"] else None
+        elif settled == "held":
+            status, reason = "held", entry["reason"]
+        elif self._effective(step)[2] is not None:
+            status, reason = "fail", "not fixed when its review ended"
+        elif entry["runs"]:
+            status, reason = "running", None
+            elapsed = self._span(mark, ceiling) if mark else 0.0
+        else:
+            status, reason = "pending", None
+        return {
+            "kind": "finding",
+            "id": key,
+            "status": status,
+            "reason": reason,
+            "started": times.get("raised"),
+            "ended": times.get("ended") if settled != "open" else None,
+            "elapsed_s": _seconds(elapsed),
+            "finding": {name: entry[name] for name in FINDING_FIELDS},
+            "children": [],
+        }
+
+    def _active_of(self, node: Node, end: datetime) -> float:
+        """A node's working time up to `end`: its span less its time waiting for the owner."""
+        start = parse_ts(node.started)
+        if start is None:
+            return 0.0
+        stop = min(parse_ts(self._effective(node)[2]) or end, end)
+        held = node.held_s
+        waiting = parse_ts(node.held_from)
+        if waiting is not None and not node.ended:
+            held += self._span(waiting, stop)
+        return max(0.0, self._span(start, stop) - held)
+
+    def _review_active(self, end: datetime) -> float:
+        return sum(self._active_of(node, end) for node in self.nodes.values()
+                   if node.kind == "step" and node.id in REVIEW_STEPS)
+
+    def _review_prior(self, phase: str, step: str, end: datetime) -> float:
+        """A review's time before it starts: the mean of the run's own reviews of its kind that ended, else
+        the estimate's, else `REVIEW_PRIOR_S`."""
+        done = [self._active_of(node, end) for node in self.nodes.values()
+                if node.kind == "step" and node.id == step and node.ended and node.status == "ok"]
+        if done:
+            return sum(done) / len(done)
+        for entry in (self.estimate or {}).get("phases") or []:
+            estimated = _number(entry.get(REVIEW_ESTIMATE[step])) if isinstance(entry, dict) else 0.0
+            if estimated and str(entry.get("id")) == phase:
+                return estimated
+        return REVIEW_PRIOR_S
+
+    def _review_left(self, phase: str, step: str, end: datetime) -> float:
+        """The time a review still needs: none once it has ended; while it runs, its open fixes at its own
+        time per fix, or what is left of its prior before its first fix; its prior before it starts."""
+        found = PHASE_ID.match(phase)
+        path = (("version", found.group(1)), ("phase", phase), ("step", step)) if found else None
+        node = self.nodes.get(path) if path else None
+        if node is not None and node.ended:
+            return 0.0
+        prior = self._review_prior(phase, step, end)
+        if node is None or not node.open:
+            return prior
+        fixed = self.review_fixes.get((phase, step), [])
+        fixing = sum(self.findings[key]["fix_s"] or 0.0 for key in fixed)
+        if fixed and fixing > 0:
+            left = sum(
+                1 for key in self._findings_at(phase, step)
+                if self._settled(self.findings[key]) == "open"
+                and (self.findings[key]["disposition"] == "fix-now"
+                     or (self.findings[key]["disposition"] is None
+                         and self.findings[key]["severity"] in ("HIGH", "MEDIUM")))
+            )
+            return left * fixing / len(fixed)
+        return max(0.0, prior - self._active_of(node, end))
+
+    def _reviews_left(self, end: datetime) -> float:
+        """The reviews the plan still holds: each phase's review, and the version's review in the last phase
+        of each version in the plan, for the phases that have not ended."""
+        plan = [str(phase) for phase in (self.run or {}).get("plan", []) if PHASE_ID.match(str(phase))]
+        last = {PHASE_ID.match(phase).group(1): phase for phase in plan}
+        total = 0.0
+        for phase in plan:
+            node = self._phase_node(phase)
+            if node is not None and node.ended and node.status in ("ok", "skip"):
+                continue
+            steps = ["review-and-fix-issues"]
+            if last[PHASE_ID.match(phase).group(1)] == phase:
+                steps.append("review-version")
+            total += sum(self._review_left(phase, step, end) for step in steps)
+        return total
 
     # ── the remaining work ───────────────────────────────────────────────────────────────────────────────
 
@@ -684,28 +915,32 @@ class Reducer:
         )
 
     def _eta(self, now: datetime) -> dict[str, int] | None:
-        """The time left as a range; None before `run.estimate`, nothing left once the run has ended."""
+        """The time left as a range: the issues left at the run's time per issue, its reviews' time left
+        apart, plus the reviews still to come (`reviews_s`); None before `run.estimate`, nothing left once the
+        run has ended."""
         if self.estimate is None:
             return None
         if self.closed:
-            return {"low_s": 0, "high_s": 0}
+            return {"low_s": 0, "high_s": 0, "reviews_s": 0}
         low, high, _ = self._remaining()
         done = len(self._done())
+        reviews = self._reviews_left(now)
         if done:
-            rate = self._active_at(now) / done
+            rate = max(0.0, self._active_at(now) - self._review_active(now)) / done
         else:
             phases = [entry for entry in self.estimate.get("phases") or [] if isinstance(entry, dict)]
             seconds = sum(_number(entry.get("duration_s")) for entry in phases)
             issues = sum(
                 (_count(entry.get("issues_low")) + _count(entry.get("issues_high"))) / 2 for entry in phases
             )
-            if seconds <= 0 or issues <= 0:
+            if (seconds <= 0 or issues <= 0) and (low or high):
                 return None
-            rate = seconds / issues
+            rate = seconds / issues if seconds > 0 and issues > 0 else 0.0
         spread = 0.5 / math.sqrt(done + 1)
         return {
-            "low_s": int(round(low * rate * (1 - spread))),
-            "high_s": int(round(high * rate * (1 + spread))),
+            "low_s": int(round((low * rate + reviews) * (1 - spread))),
+            "high_s": int(round((high * rate + reviews) * (1 + spread))),
+            "reviews_s": int(round(reviews)),
         }
 
     # ── the state ────────────────────────────────────────────────────────────────────────────────────────
@@ -751,6 +986,8 @@ class Reducer:
                 "sent_back": self.sent_back,
                 "tests_passed": self.tests[0],
                 "tests_failed": self.tests[1],
+                "red_runs": sum(entry["red_runs"] for entry in self.tests_by_phase.values()),
+                "red_test_commands": sum(red for _, red in self.tool_tests.values()),
             },
             "tree": tree,
             "panels": self._panels(end, active, done),
@@ -762,7 +999,10 @@ class Reducer:
             return "fail", self.reason or "not ended when the run ended", self.ended
         return node.status, node.reason, node.ended
 
-    def _node(self, node: Node, ceiling: datetime) -> dict[str, Any]:
+    def _node(self, node: Node, ceiling: datetime, phase: str | None = None) -> dict[str, Any]:
+        """A node of the tree, its children below it; a step that reviews the code, or whose events name
+        findings, carries its `review` progress, and its findings follow its other children."""
+        phase = node.id if node.kind == "phase" else phase
         status, reason, ended = self._effective(node)
         start = parse_ts(node.started)
         stop = min(parse_ts(ended) or ceiling, ceiling)
@@ -777,7 +1017,11 @@ class Reducer:
         }
         if node.kind == "issue":
             out["issue"] = (self.issues.get(node.id) or Issue(id=node.id)).as_dict(node.fork)
-        out["children"] = [self._node(child, stop) for child in node.children]
+        findings = self._findings_at(phase, node.id) if node.kind == "step" else []
+        if node.kind == "step" and (findings or node.id in REVIEW_STEPS):
+            out["review"] = self._review(phase, node.id, findings)
+        out["children"] = [self._node(child, stop, phase) for child in node.children]
+        out["children"] += [self._finding_node(key, phase, node, stop) for key in findings]
         return out
 
     def _walk(self) -> Iterable[tuple[list[Node], Node]]:
@@ -828,6 +1072,7 @@ class Reducer:
         """Where the time went: each step's working and waiting seconds, each phase's, and the run's."""
         steps: dict[str, dict[str, float]] = {}
         phases: list[dict[str, Any]] = []
+        reviews: list[dict[str, Any]] = []
         for above, node in self._walk():
             start = parse_ts(node.started)
             if start is None:
@@ -845,6 +1090,9 @@ class Reducer:
                 entry = steps.setdefault(node.id, {"active_s": 0.0, "held_s": 0.0})
                 entry["active_s"] += max(0.0, elapsed - held)
                 entry["held_s"] += held
+                phase = next((item.id for item in above if item.kind == "phase"), None)
+                if node.id in REVIEW_STEPS or self._findings_at(phase, node.id):
+                    reviews.append(self._review_time(phase, node, start, stop, max(0.0, elapsed - held)))
         order = {name: index for index, name in enumerate(schema.STEPS)}
         return {
             "active_s": _seconds(active),
@@ -855,17 +1103,57 @@ class Reducer:
                 for name, values in sorted(steps.items(), key=lambda item: (order.get(item[0], 99), item[0]))
             ],
             "phases": phases,
+            "reviews": reviews,
+        }
+
+    def _review_time(self, phase: str | None, node: Node, start: datetime, stop: datetime,
+                     active: float) -> dict[str, Any]:
+        """Where a review's time went: reviewing (to the last finding it raised before its first fix), each
+        fix (from the fix or the finding before it), and the rest (the records, the document)."""
+        place = (phase, node.id)
+        plan = parse_ts(self.review_plans.get(place))
+        if plan:
+            reviewing = self._span(start, min(plan, stop))
+        else:
+            reviewing = 0.0 if place in self.review_fixes else active
+        fixes = []
+        for key in self.review_fixes.get(place, []):
+            entry = self.findings[key]
+            fixes.append({"finding": key, "severity": entry["severity"], "fix_s": entry["fix_s"] or 0.0,
+                          "runs": entry["runs"], "red_runs": entry["red_runs"]})
+        fixing = sum(fix["fix_s"] for fix in fixes)
+        commands, red = self.tool_tests.get(place, [0, 0])
+        return {
+            "phase": phase,
+            "step": node.id,
+            "active_s": _seconds(active),
+            "reviewing_s": _seconds(min(reviewing, active)),
+            "fixing_s": _seconds(fixing),
+            "other_s": _seconds(max(0.0, active - min(reviewing, active) - fixing)),
+            "findings": len(self._findings_at(phase, node.id)),
+            "fixes": fixes,
+            "test_commands": commands,
+            "red_test_commands": red,
         }
 
     def _tests(self) -> list[dict[str, Any]]:
+        """Each phase's gate runs (an issue's or a review fix's), red ones apart, the last run's numbers, and
+        the test commands the hook saw, red ones apart, in the plan's order."""
         plan = [str(phase) for phase in (self.run or {}).get("plan", [])]
         order = {phase: index for index, phase in enumerate(plan)}
-        def place(entry: dict[str, Any]) -> tuple[int, str]:
-            return order.get(entry["phase"], len(order)), entry["phase"]
-
-        ordered = sorted(self.tests_by_phase.values(), key=place)
-        return [dict(entry) for entry in ordered]
-
+        commands: dict[str, list[int]] = {}
+        for (phase, _), (runs, red) in self.tool_tests.items():
+            if phase is not None:
+                counts = commands.setdefault(phase, [0, 0])
+                counts[0], counts[1] = counts[0] + runs, counts[1] + red
+        entries = []
+        for phase in [*self.tests_by_phase, *(name for name in commands if name not in self.tests_by_phase)]:
+            entry = dict(self.tests_by_phase.get(phase) or {
+                "phase": phase, "runs": 0, "red_runs": 0, "review_runs": 0, "review_red_runs": 0, "passed": 0,
+                "failed": 0, "duration_s": None, "ruff_errors": None})
+            entry["test_commands"], entry["red_test_commands"] = commands.get(phase, [0, 0])
+            entries.append(entry)
+        return sorted(entries, key=lambda entry: (order.get(entry["phase"], len(order)), entry["phase"]))
 
 def _count(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0

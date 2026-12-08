@@ -9,7 +9,7 @@
   "started": "2026-12-02T09:00:00.000Z",
   "ended": "2026-12-02T10:56:30.000Z",
   "resumes": null,
-  "seq": 96,
+  "seq": 100,
   "set_aside": 0,
   "torn": false,
   "quarantine": [],
@@ -28,7 +28,8 @@
     "held": null,
     "eta": {
       "low_s": 0,
-      "high_s": 0
+      "high_s": 0,
+      "reviews_s": 0
     }
   },
   "kpi": {
@@ -37,8 +38,10 @@
     "issues_done": 3,
     "issues_planned": 5,
     "sent_back": 1,
-    "tests_passed": 534,
-    "tests_failed": 0
+    "tests_passed": 538,
+    "tests_failed": 0,
+    "red_runs": 2,
+    "red_test_commands": 1
   },
   "tree": [
     {
@@ -300,7 +303,85 @@
               "started": "2026-12-02T10:40:30.000Z",
               "ended": "2026-12-02T10:53:00.000Z",
               "elapsed_s": 750.0,
-              "children": []
+              "review": {
+                "findings": 3,
+                "high": 1,
+                "medium": 1,
+                "low": 1,
+                "fixed": 3,
+                "deferred": 0,
+                "held": 0,
+                "open": 0,
+                "runs": 4,
+                "red_runs": 1,
+                "test_commands": 0,
+                "red_test_commands": 0
+              },
+              "children": [
+                {
+                  "kind": "finding",
+                  "id": "v0.10-1",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-02T10:41:00.000Z",
+                  "ended": "2026-12-02T10:50:00.000Z",
+                  "elapsed_s": 420.0,
+                  "finding": {
+                    "severity": "HIGH",
+                    "title": "The store drops a row on a conflict",
+                    "disposition": "fix-now",
+                    "home": null,
+                    "outcome": "fixed",
+                    "sha": "8b8b8b8",
+                    "runs": 2,
+                    "red_runs": 1,
+                    "last_run": "ok"
+                  },
+                  "children": []
+                },
+                {
+                  "kind": "finding",
+                  "id": "v0.10-2",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-02T10:42:00.000Z",
+                  "ended": "2026-12-02T10:53:20.000Z",
+                  "elapsed_s": 6.0,
+                  "finding": {
+                    "severity": "MEDIUM",
+                    "title": "The wave table names a removed fork",
+                    "disposition": "fix-now",
+                    "home": null,
+                    "outcome": "fixed",
+                    "sha": "adadada",
+                    "runs": 1,
+                    "red_runs": 0,
+                    "last_run": "ok"
+                  },
+                  "children": []
+                },
+                {
+                  "kind": "finding",
+                  "id": "v0.10-3",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-02T10:43:00.000Z",
+                  "ended": "2026-12-02T10:52:00.000Z",
+                  "elapsed_s": 120.0,
+                  "finding": {
+                    "severity": "LOW",
+                    "title": "A test name says store, not log",
+                    "disposition": "fix-now",
+                    "home": null,
+                    "outcome": "fixed",
+                    "sha": "9c9c9c9",
+                    "runs": 1,
+                    "red_runs": 0,
+                    "last_run": "ok"
+                  },
+                  "children": []
+                }
+              ]
             },
             {
               "kind": "step",
@@ -310,7 +391,64 @@
               "started": "2026-12-02T10:53:05.000Z",
               "ended": "2026-12-02T10:53:28.000Z",
               "elapsed_s": 23.0,
-              "children": []
+              "review": {
+                "findings": 2,
+                "high": 0,
+                "medium": 1,
+                "low": 1,
+                "fixed": 1,
+                "deferred": 1,
+                "held": 0,
+                "open": 0,
+                "runs": 1,
+                "red_runs": 0,
+                "test_commands": 0,
+                "red_test_commands": 0
+              },
+              "children": [
+                {
+                  "kind": "finding",
+                  "id": "v0.10-2",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-02T10:42:00.000Z",
+                  "ended": "2026-12-02T10:53:20.000Z",
+                  "elapsed_s": 6.0,
+                  "finding": {
+                    "severity": "MEDIUM",
+                    "title": "The wave table names a removed fork",
+                    "disposition": "fix-now",
+                    "home": null,
+                    "outcome": "fixed",
+                    "sha": "adadada",
+                    "runs": 1,
+                    "red_runs": 0,
+                    "last_run": "ok"
+                  },
+                  "children": []
+                },
+                {
+                  "kind": "finding",
+                  "id": "v0.10-version-1",
+                  "status": "skip",
+                  "reason": "→ backlog",
+                  "started": "2026-12-02T10:53:14.000Z",
+                  "ended": "2026-12-02T10:53:24.000Z",
+                  "elapsed_s": 0.0,
+                  "finding": {
+                    "severity": "LOW",
+                    "title": "A comment names the old log path",
+                    "disposition": "defer",
+                    "home": "backlog",
+                    "outcome": "deferred",
+                    "sha": null,
+                    "runs": 0,
+                    "red_runs": 0,
+                    "last_run": null
+                  },
+                  "children": []
+                }
+              ]
             },
             {
               "kind": "step",
@@ -493,6 +631,55 @@
           "phase": "v0.10",
           "elapsed_s": 6870.0
         }
+      ],
+      "reviews": [
+        {
+          "phase": "v0.10",
+          "step": "review-and-fix-issues",
+          "active_s": 750.0,
+          "reviewing_s": 150.0,
+          "fixing_s": 540.0,
+          "other_s": 60.0,
+          "findings": 3,
+          "fixes": [
+            {
+              "finding": "v0.10-1",
+              "severity": "HIGH",
+              "fix_s": 420.0,
+              "runs": 2,
+              "red_runs": 1
+            },
+            {
+              "finding": "v0.10-3",
+              "severity": "LOW",
+              "fix_s": 120.0,
+              "runs": 1,
+              "red_runs": 0
+            }
+          ],
+          "test_commands": 0,
+          "red_test_commands": 0
+        },
+        {
+          "phase": "v0.10",
+          "step": "review-version",
+          "active_s": 23.0,
+          "reviewing_s": 9.0,
+          "fixing_s": 6.0,
+          "other_s": 8.0,
+          "findings": 2,
+          "fixes": [
+            {
+              "finding": "v0.10-2",
+              "severity": "MEDIUM",
+              "fix_s": 6.0,
+              "runs": 1,
+              "red_runs": 0
+            }
+          ],
+          "test_commands": 0,
+          "red_test_commands": 0
+        }
       ]
     },
     "failures": {
@@ -540,57 +727,82 @@
     "tests": [
       {
         "phase": "v0.10",
-        "runs": 5,
-        "passed": 534,
+        "runs": 9,
+        "red_runs": 2,
+        "review_runs": 4,
+        "review_red_runs": 1,
+        "passed": 538,
         "failed": 0,
-        "duration_s": 82.0,
-        "ruff_errors": 0
+        "duration_s": 80.0,
+        "ruff_errors": 0,
+        "test_commands": 5,
+        "red_test_commands": 1
       }
     ],
     "findings": [
       {
         "id": "v0.10-1",
         "phase": "v0.10",
+        "step": "review-and-fix-issues",
         "severity": "HIGH",
         "title": "The store drops a row on a conflict",
         "disposition": "fix-now",
         "home": null,
         "outcome": "fixed",
         "sha": "8b8b8b8",
-        "reason": null
+        "reason": null,
+        "runs": 2,
+        "red_runs": 1,
+        "last_run": "ok",
+        "fix_s": 420.0
       },
       {
         "id": "v0.10-2",
         "phase": "v0.10",
+        "step": "review-and-fix-issues",
         "severity": "MEDIUM",
         "title": "The wave table names a removed fork",
         "disposition": "fix-now",
-        "home": "v0.11",
+        "home": null,
         "outcome": "fixed",
         "sha": "adadada",
-        "reason": null
+        "reason": null,
+        "runs": 1,
+        "red_runs": 0,
+        "last_run": "ok",
+        "fix_s": 6.0
       },
       {
         "id": "v0.10-3",
         "phase": "v0.10",
+        "step": "review-and-fix-issues",
         "severity": "LOW",
         "title": "A test name says store, not log",
         "disposition": "fix-now",
         "home": null,
         "outcome": "fixed",
         "sha": "9c9c9c9",
-        "reason": null
+        "reason": null,
+        "runs": 1,
+        "red_runs": 0,
+        "last_run": "ok",
+        "fix_s": 120.0
       },
       {
         "id": "v0.10-version-1",
         "phase": "v0.10",
+        "step": "review-version",
         "severity": "LOW",
         "title": "A comment names the old log path",
         "disposition": "defer",
         "home": "backlog",
         "outcome": "deferred",
         "sha": null,
-        "reason": null
+        "reason": null,
+        "runs": 0,
+        "red_runs": 0,
+        "last_run": null,
+        "fix_s": null
       }
     ]
   }

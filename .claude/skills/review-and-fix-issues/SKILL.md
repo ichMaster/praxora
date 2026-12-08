@@ -175,7 +175,8 @@ For each **FIX NOW** finding, in criticality order:
 1. Implement the fix following `CLAUDE.md`, the architecture and the guide. Keep it minimal.
 2. **Add a regression test that would have caught the bug**, with what the testing strategy fakes faked. For a
    race, drive the interleaving explicitly.
-3. **Validate:** the gates green. Commit only passing code.
+3. **Validate:** the gates green. Commit only passing code. After each run of the gates on the fix, green or
+   red, write its `finding.validate.end`.
 4. **Commit** one focused change per finding: `fix(<area>): … (code review #N)`, or `(version review #N)` in a
    version's review, with the running model's `Co-Authored-By` trailer. **Then push.** Never leave a landed fix
    unpushed. Write its `finding.fixed`.
@@ -226,6 +227,7 @@ is the one `ship-phase` ships.
 |---|---|---|
 | the plan is committed (Step 2) | `finding.raised` | `finding`, `severity` (`HIGH`, `MEDIUM` or `LOW`), `title` |
 | right after it | `finding.classified` | `finding`, `disposition` (`fix-now` or `defer`), `home` when deferred |
+| each run of the gates on a fix (Step 3) | `finding.validate.end` | `ok` or `fail`; `finding`, `attempt` (1, 2, … for that finding), `pytest` `{passed, failed, duration_s}` (the tests gate), `ruff` `{errors}` (the lint gate) |
 | a fix is committed and pushed (Step 3) | `finding.fixed` | `ok`; `finding`, `sha` |
 | the results are committed (Step 4) | `finding.deferred` | `skip`; `finding`, `home` |
 
@@ -235,6 +237,9 @@ is the one `ship-phase` ships.
   `finding.classified` and its end (`finding.fixed` or `finding.deferred`), never a second `finding.raised`.
 - **Only a phase's or a version's review** writes them; a review of a component or of the branch has no phase
   to write them under.
+- **A finding found after the plan** (a commit's security review of a fix, a fix that shows another defect)
+  takes the next row of the ranked table and its events as above. When its review step has already ended,
+  `ship-phase` starts it again (`step.start`) for them and ends it after.
 - The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
   goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 

@@ -28,7 +28,8 @@
     "held": null,
     "eta": {
       "low_s": 0,
-      "high_s": 0
+      "high_s": 0,
+      "reviews_s": 0
     }
   },
   "kpi": {
@@ -38,7 +39,9 @@
     "issues_planned": 5,
     "sent_back": 1,
     "tests_passed": 534,
-    "tests_failed": 0
+    "tests_failed": 0,
+    "red_runs": 1,
+    "red_test_commands": 1
   },
   "tree": [
     {
@@ -300,7 +303,85 @@
               "started": "2026-12-06T10:40:30.000Z",
               "ended": "2026-12-06T10:53:00.000Z",
               "elapsed_s": 750.0,
-              "children": []
+              "review": {
+                "findings": 3,
+                "high": 1,
+                "medium": 1,
+                "low": 1,
+                "fixed": 2,
+                "deferred": 1,
+                "held": 0,
+                "open": 0,
+                "runs": 0,
+                "red_runs": 0,
+                "test_commands": 0,
+                "red_test_commands": 0
+              },
+              "children": [
+                {
+                  "kind": "finding",
+                  "id": "v0.10-1",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-06T10:41:00.000Z",
+                  "ended": "2026-12-06T10:50:00.000Z",
+                  "elapsed_s": 420.0,
+                  "finding": {
+                    "severity": "HIGH",
+                    "title": "<b id=pwned-finding>The store drops a row</b> on a conflict",
+                    "disposition": "fix-now",
+                    "home": null,
+                    "outcome": "fixed",
+                    "sha": "8b8b8b8",
+                    "runs": 0,
+                    "red_runs": 0,
+                    "last_run": null
+                  },
+                  "children": []
+                },
+                {
+                  "kind": "finding",
+                  "id": "v0.10-2",
+                  "status": "skip",
+                  "reason": "→ v0.11",
+                  "started": "2026-12-06T10:42:00.000Z",
+                  "ended": "2026-12-06T10:52:30.000Z",
+                  "elapsed_s": 0.0,
+                  "finding": {
+                    "severity": "MEDIUM",
+                    "title": "The wave table names a removed fork",
+                    "disposition": "defer",
+                    "home": "v0.11",
+                    "outcome": "deferred",
+                    "sha": null,
+                    "runs": 0,
+                    "red_runs": 0,
+                    "last_run": null
+                  },
+                  "children": []
+                },
+                {
+                  "kind": "finding",
+                  "id": "v0.10-3",
+                  "status": "ok",
+                  "reason": null,
+                  "started": "2026-12-06T10:43:00.000Z",
+                  "ended": "2026-12-06T10:52:00.000Z",
+                  "elapsed_s": 120.0,
+                  "finding": {
+                    "severity": "LOW",
+                    "title": "A test name says store, not log",
+                    "disposition": "fix-now",
+                    "home": null,
+                    "outcome": "fixed",
+                    "sha": "9c9c9c9",
+                    "runs": 0,
+                    "red_runs": 0,
+                    "last_run": null
+                  },
+                  "children": []
+                }
+              ]
             },
             {
               "kind": "step",
@@ -478,6 +559,35 @@
           "phase": "v0.10",
           "elapsed_s": 6870.0
         }
+      ],
+      "reviews": [
+        {
+          "phase": "v0.10",
+          "step": "review-and-fix-issues",
+          "active_s": 750.0,
+          "reviewing_s": 150.0,
+          "fixing_s": 540.0,
+          "other_s": 60.0,
+          "findings": 3,
+          "fixes": [
+            {
+              "finding": "v0.10-1",
+              "severity": "HIGH",
+              "fix_s": 420.0,
+              "runs": 0,
+              "red_runs": 0
+            },
+            {
+              "finding": "v0.10-3",
+              "severity": "LOW",
+              "fix_s": 120.0,
+              "runs": 0,
+              "red_runs": 0
+            }
+          ],
+          "test_commands": 0,
+          "red_test_commands": 0
+        }
       ]
     },
     "failures": {
@@ -526,45 +636,65 @@
       {
         "phase": "v0.10",
         "runs": 5,
+        "red_runs": 1,
+        "review_runs": 0,
+        "review_red_runs": 0,
         "passed": 534,
         "failed": 0,
         "duration_s": 82.0,
-        "ruff_errors": 0
+        "ruff_errors": 0,
+        "test_commands": 5,
+        "red_test_commands": 1
       }
     ],
     "findings": [
       {
         "id": "v0.10-1",
         "phase": "v0.10",
+        "step": "review-and-fix-issues",
         "severity": "HIGH",
         "title": "<b id=pwned-finding>The store drops a row</b> on a conflict",
         "disposition": "fix-now",
         "home": null,
         "outcome": "fixed",
         "sha": "8b8b8b8",
-        "reason": null
+        "reason": null,
+        "runs": 0,
+        "red_runs": 0,
+        "last_run": null,
+        "fix_s": 420.0
       },
       {
         "id": "v0.10-2",
         "phase": "v0.10",
+        "step": "review-and-fix-issues",
         "severity": "MEDIUM",
         "title": "The wave table names a removed fork",
         "disposition": "defer",
         "home": "v0.11",
         "outcome": "deferred",
         "sha": null,
-        "reason": null
+        "reason": null,
+        "runs": 0,
+        "red_runs": 0,
+        "last_run": null,
+        "fix_s": null
       },
       {
         "id": "v0.10-3",
         "phase": "v0.10",
+        "step": "review-and-fix-issues",
         "severity": "LOW",
         "title": "A test name says store, not log",
         "disposition": "fix-now",
         "home": null,
         "outcome": "fixed",
         "sha": "9c9c9c9",
-        "reason": null
+        "reason": null,
+        "runs": 0,
+        "red_runs": 0,
+        "last_run": null,
+        "fix_s": 120.0
       }
     ]
   }

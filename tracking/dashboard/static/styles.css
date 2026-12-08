@@ -93,6 +93,8 @@ select,.btn{font:inherit;font-size:12.5px;color:var(--text-primary);background:v
 .tnode.now{background:var(--plane)}
 .tnode.now .tname{font-weight:700}
 .tag{font-size:10.5px;color:var(--text-muted);border:1px solid var(--border);border-radius:5px;padding:0 5px;white-space:nowrap}
+.tag.red{color:var(--series-2);border-color:var(--series-2)}
+.tprog{flex:none;vertical-align:middle}
 .treason{font-size:11.5px;color:var(--text-muted);padding:0 0 3px;overflow-wrap:anywhere}
 .d1{padding-left:14px}.d2{padding-left:28px}.d3{padding-left:42px}.d4{padding-left:56px}.d5{padding-left:70px}
 .treason.d0{padding-left:17px}.treason.d1{padding-left:31px}.treason.d2{padding-left:45px}

@@ -89,10 +89,12 @@ def open_dashboard(page: Page, dashboard_server: str) -> Callable[[], Shown]:
 def chart_rows(name: str) -> int:
     """The rows a chart's Table view holds for the golden run `waves`."""
     panels = golden_state("waves")["panels"]
+    reviews = panels["time"]["reviews"]
     return {
         "burndown": len(panels["burndown"]),
         "velocity": len(panels["velocity"]["issues"]),
-        "time": len(panels["time"]["steps"]) + 1,
+        # each step, each review's reviewing, fixes and rest, and the run
+        "time": len(panels["time"]["steps"]) + sum(len(review["fixes"]) + 2 for review in reviews) + 1,
         "failures": sum(len(entries) for entries in panels["failures"].values()),
         "tests": len(panels["tests"]),
         "findings": len(panels["findings"]),
@@ -111,8 +113,13 @@ def test_the_dashboard_shows_a_run_with_no_error_and_no_outside_request(run_log,
         card.locator("button.tv").click()
         expect(card.locator(".tableview table")).to_be_visible()
     tree = page.locator("#tree").inner_text()
-    for shown_text in ("wave 1", "wave 2", "fork agent-b2", "PRAX-104", "blocked by PRAX-103"):
+    for shown_text in ("wave 1", "wave 2", "fork agent-b2", "PRAX-104", "blocked by PRAX-103",
+                       "v0.10-1", "v0.10-version-1"):
         assert shown_text in tree, shown_text
+    time_table = page.locator("#t-time").inner_text()
+    for shown_text in ("v0.10 review: reviewing", "v0.10 review: fixing v0.10-1 (HIGH), 2 gate runs, 1 red",
+                       "v0.10 version review: fixing v0.10-2 (MEDIUM)"):
+        assert shown_text in time_table, shown_text
     expect(page.locator("#history tbody tr")).to_have_count(1)
     expect(page.locator("#panel-errors")).to_have_text("")
     assert shown.errors == [] and shown.outside_requests == [] and shown.dialogs == []

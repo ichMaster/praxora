@@ -11,7 +11,7 @@ page, the dashboard is the only place a run is shown.
 |---|---|---|
 | The run context | `uv run python -m tracking.tracker.run` | `/ship-phase` starts, resumes and ends the run with it. You only use it to close a run by hand (below). |
 | The skills' events | `uv run python -m tracking.tracker.emit` | Each delivery skill appends its events to the active run. |
-| The hooks | `tracking/hooks/on_tool_use.py`, `on_session_end.py` | Registered in `.claude/settings.json`. During an active run, each Bash, Write and Edit call of a Claude Code session in this repository becomes one `tool.used` event. |
+| The hooks | `tracking/hooks/on_tool_use.py`, `on_session_end.py` | Registered in `.claude/settings.json`. During an active run, each Bash, Write and Edit call of a Claude Code session in this repository becomes one `tool.used` event: `ok` from `PostToolUse`, `fail` from `PostToolUseFailure`, since Claude Code sends a call that failed (a red test run included) only to the second. |
 | The dashboard | `tracking/dashboard/start.sh`, `tracking/dashboard/stop.sh`; or `uv run python -m tracking.dashboard` in a terminal of its own | Shows the runs on `http://127.0.0.1:8420`. It reads the runs folder and writes nothing. |
 | Reconcile | `uv run python -m tracking.tracker.reconcile` | Compares the skills' events, the hooks' events and git, and writes `reconcile.md` into the run's folder. |
 | The runs folder | `tracking/runs/` of the main working tree | Holds one folder per run (`run-YYYYMMDD-HHMMSS/events.jsonl`, later `reconcile.md`), the file `current` that names the active run, and `emit-errors.log` when an event was refused. It is gitignored: nothing here is committed. |
@@ -57,14 +57,26 @@ The page follows the active run live, over its socket; with no active run it sho
 
 1. **The header:** the elapsed time, **Now** (the deepest running node, e.g.
    `v0 › v0.5 › execute-issues › wave 1 › PRAX-017`), **Estimated to finish** (a range, from the estimate
-   `/ship-phase` writes at the start and the run's pace so far), and the run's health: what waits for you, and
-   any line of the log set aside or torn. Time between sessions is shown apart and not counted.
+   `/ship-phase` writes at the start and the run's pace so far, with the reviews still to come), and the run's
+   health: what waits for you, and any line of the log set aside or torn. Time between sessions is shown apart
+   and not counted.
 2. **The key figures** and the **Run tree:** the version, the phase, each step, each wave and issue with its
-   fork, and their durations; the node that runs now is bold.
+   fork, and their durations; the node that runs now is bold. A review step (the phase's review and the
+   version's) shows a bar of its findings settled (fixed, deferred or held) out of those raised, and under it
+   one row per finding: its severity, its title, its state, and its fix's gate runs, the red ones marked. A
+   review the owner skipped shows as skipped, with the reason.
 3. **The six panels:** Burn-down, Velocity, Where the time went, Failure surface (what was sent back, failed,
    blocked or asked), Tests by phase, Review findings. Each has a **Table** button that shows its data as a
    table.
-4. **History** lists every run of the runs folder; the **Run** menu at the top shows an earlier run.
+   1. **Where the time went** shows each step's working and waiting time, and below it each review's working
+      time split into reviewing, each fix (with its gate runs, red and green) and the rest (the records and
+      the document).
+   2. **Tests by phase** counts each phase's gate runs, the fixes' runs among them, and the test commands the
+      hooks saw, red and green: a fix that went red before it went green shows here.
+4. **The estimate:** the issues' part comes from the pace of the issues done; each review still to come adds
+   the mean time of the reviews already ended, else the estimate's own figure for a review, else an hour. Review
+   time is never counted into the issues' pace.
+5. **History** lists every run of the runs folder; the **Run** menu at the top shows an earlier run.
 
 Things to know while a run is active:
 

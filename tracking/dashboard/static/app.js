@@ -206,7 +206,8 @@ function renderHeader() {
     $('eta-note').textContent = state.id ? 'no estimate yet: the run has not sent one' : '';
   } else {
     $('eta').textContent = `~${minutes(eta.low_s)}–${minutes(eta.high_s)} min`;
-    $('eta-note').textContent = `a range, from ${state.kpi.issues_done} issues done of ${state.kpi.issues_planned} known`;
+    $('eta-note').textContent = `a range, from ${state.kpi.issues_done} issues done of ${state.kpi.issues_planned} known`
+      + (eta.reviews_s ? `; the reviews still to come ~${minutes(eta.reviews_s)} min of it` : '');
   }
 
   const health = [];
@@ -228,7 +229,8 @@ function renderKpis() {
     ['Phases done', kpi.phases_done, `of ${kpi.phases_planned} planned`],
     ['Issues done', kpi.issues_done, `of ${kpi.issues_planned} known`],
     ['Sent back', kpi.sent_back, 'issues run again after a conflict or a red gate'],
-    ['Tests passed', kpi.tests_passed, `${kpi.tests_failed} failed, at the last validation`],
+    ['Tests passed', kpi.tests_passed, `${kpi.tests_failed} failed at the last gate run; ${kpi.red_runs} red gate runs, `
+     + `${kpi.red_test_commands} red test commands`],
     ['Time per issue', dur(velocity.mean_issue_s),
      velocity.issues_per_hour ? `${velocity.issues_per_hour} issues an hour` : 'no issue done yet'],
     ['Findings open', open, `of ${findings.length} raised in review`],
@@ -237,7 +239,37 @@ function renderKpis() {
     h('div', {class: 'lbl'}, label), h('div', {class: 'val'}, value), h('div', {class: 'delta'}, note))));
 }
 
-const KINDS = {version: 'version', phase: 'phase', step: 'step', wave: 'wave', issue: 'issue', harden: 'harden'};
+const KINDS = {version: 'version', phase: 'phase', step: 'step', wave: 'wave', issue: 'issue', harden: 'harden',
+               finding: 'finding'};
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/* A review's progress in the tree: a bar of its findings fixed, deferred and held, and its figures. */
+function reviewBits(review) {
+  const total = review.findings, width = 72;
+  const bar = s('svg', {class: 'tprog', viewBox: `0 0 ${width} 8`, width, height: 8, role: 'img'},
+    s('rect', {class: 'f0', x: 0, y: 0, width, height: 8, rx: 2}));
+  let x = 0;
+  for (const [key, cls] of [['fixed', 'f3'], ['deferred', 'f4'], ['held', 'f2']]) {
+    const part = total ? (review[key] / total) * width : 0;
+    if (part) bar.append(s('rect', {class: cls, x, y: 0, width: part, height: 8, rx: 2}));
+    x += part;
+  }
+  bar.append(s('title', {}, `${review.fixed} fixed, ${review.deferred} deferred, ${review.held} held, `
+                             + `${review.open} open, of ${plural(total, 'finding')}`));
+  const bits = [bar, h('span', {class: 'tag'}, total ? `${review.fixed + review.deferred}/${total} settled` : 'no findings')];
+  if (total) {
+    bits.push(h('span', {class: 'tag'}, `${review.fixed} fixed · ${review.deferred} deferred`
+                                       + (review.held ? ` · ${review.held} held` : '') + (review.open ? ` · ${review.open} open` : '')));
+    bits.push(h('span', {class: 'tag'}, ['high', 'medium', 'low'].filter((k) => review[k])
+      .map((k) => `${review[k]} ${k.toUpperCase()}`).join(' · ')));
+  }
+  if (review.runs) bits.push(h('span', {class: review.red_runs ? 'tag red' : 'tag'}, `${plural(review.runs, 'gate run')}, ${review.red_runs} red`));
+  if (review.test_commands) {
+    bits.push(h('span', {class: review.red_test_commands ? 'tag red' : 'tag'},
+                `${plural(review.test_commands, 'test command')}, ${review.red_test_commands} red`));
+  }
+  return bits;
+}
 
 function renderTree() {
   if (!STATE.tree.length) {
@@ -253,11 +285,21 @@ function renderTree() {
     const bits = [chip(node.status), h('span', {class: 'kind'}, KINDS[node.kind] ?? node.kind),
                   h('span', {class: 'tname'}, label)];
     const issue = node.kind === 'issue' ? node.issue : null;
-    bits.push(h('span', {class: issue && issue.title ? 'ttitle' : 'fill'}, issue && issue.title ? issue.title : ''));
+    const finding = node.kind === 'finding' ? node.finding : null;
+    const title = (issue && issue.title) || (finding && finding.title) || '';
+    if (node.review) bits.push(...reviewBits(node.review));
+    bits.push(h('span', {class: title ? 'ttitle' : 'fill'}, title));
     if (issue) {
       const facts = [issue.size, issue.area, issue.fork ? `fork ${issue.fork}` : null,
                      issue.attempts > 1 ? `${issue.attempts} attempts` : null, issue.sha ? `merged ${issue.sha}` : null];
       for (const fact of facts.filter(Boolean)) bits.push(h('span', {class: 'tag'}, fact));
+    }
+    if (finding) {
+      if (finding.severity) bits.push(h('span', {class: 'tag'}, finding.severity));
+      if (finding.sha) bits.push(h('span', {class: 'tag'}, `fixed ${finding.sha}`));
+      if (finding.runs) {
+        bits.push(h('span', {class: finding.red_runs ? 'tag red' : 'tag'}, `${plural(finding.runs, 'gate run')}, ${finding.red_runs} red`));
+      }
     }
     bits.push(h('span', {class: 'tdur'}, node.status === 'pending' ? '—' : dur(node.elapsed_s)));
     rows.push(h('div', {class: `tnode ${level}${path.join('\u0000') === here ? ' now' : ''}`}, bits));
@@ -381,22 +423,38 @@ function renderVelocity() {
   $('c-velocity').replaceChildren(svg);
 }
 
+const reviewName = (review) => [review.phase, review.step === 'review-version' ? 'version review'
+  : review.step === 'review-and-fix-issues' ? 'review' : review.step].filter(Boolean).join(' ');
+
 function renderTime() {
-  const time = STATE.panels.time, rows = time.steps;
-  legend('l-time', [['f1', 'Working'], ['f4', 'Waiting for the owner']]);
+  const time = STATE.panels.time, rows = time.steps, reviews = time.reviews || [];
+  legend('l-time', [['f1', 'Working'], ['f4', 'Waiting for the owner'],
+                    ...(reviews.length ? [['f5', 'Reviewing'], ['f3', 'Fixing a finding'], ['f0', 'The rest of a review']] : [])]);
+  const reviewRows = [];
+  for (const review of reviews) {
+    const name = reviewName(review);
+    reviewRows.push([`${name}: reviewing`, dur(review.reviewing_s), '—', dur(review.reviewing_s)]);
+    for (const fix of review.fixes) {
+      const runs = fix.runs ? `, ${plural(fix.runs, 'gate run')}, ${fix.red_runs} red` : '';
+      reviewRows.push([`${name}: fixing ${fix.finding} (${fix.severity ?? '—'})${runs}`, dur(fix.fix_s), '—', dur(fix.fix_s)]);
+    }
+    reviewRows.push([`${name}: the rest (records, the document)`, dur(review.other_s), '—', dur(review.other_s)]);
+  }
   table('t-time', ['Step', 'Working', 'Waiting', 'Total'],
         [...rows.map((step) => [step.step, dur(step.active_s), dur(step.held_s), dur(step.active_s + step.held_s)]),
+         ...reviewRows,
          ['the run', dur(time.active_s), dur(time.held_s), `${dur(time.active_s + time.held_s)} (idle ${dur(time.idle_s)})`]]);
   if (!rows.length) { empty('time', 'No step has started yet.'); return; }
-  const pitch = 24, bar = 15, left = 150, height = T + 24 + rows.length * pitch;
+  const pitch = 24, bar = 15, left = 150, stepsHeight = T + 24 + rows.length * pitch;
+  const reviewsTop = stepsHeight + 14, reviewsHeight = reviews.length ? 38 + reviews.length * pitch : 0;
+  const svg = s('svg', {viewBox: `0 0 ${W} ${stepsHeight + reviewsHeight}`, role: 'img'});
   const axis = durationAxis(Math.max(...rows.map((step) => step.active_s + step.held_s)));
   const max = axis.max;
   const sx = (value) => (value / max) * (W - left - R - 50);
-  const svg = s('svg', {viewBox: `0 0 ${W} ${height}`, role: 'img'});
   for (let i = 0; i <= axis.steps; i += 1) {
     const value = (max * i) / axis.steps;
-    svg.append(s('line', {class: 'gridline', x1: left + sx(value), x2: left + sx(value), y1: T, y2: height - 22}),
-               s('text', {class: 'ax', x: left + sx(value), y: height - 8, 'text-anchor': 'middle'}, axis.label(value)));
+    svg.append(s('line', {class: 'gridline', x1: left + sx(value), x2: left + sx(value), y1: T, y2: stepsHeight - 22}),
+               s('text', {class: 'ax', x: left + sx(value), y: stepsHeight - 8, 'text-anchor': 'middle'}, axis.label(value)));
   }
   rows.forEach((step, index) => {
     const top = T + index * pitch + (pitch - bar) / 2;
@@ -410,7 +468,39 @@ function renderTime() {
     }
     svg.append(s('text', {class: 'dlabel', x: cx + 6, y: top + bar / 2 + 4}, dur(step.active_s + step.held_s)));
   });
+  if (reviews.length) reviewChart(svg, reviews, reviewsTop);
   $('c-time').replaceChildren(svg);
+}
+
+/* Each review's working time, under the steps in the same chart: reviewing, then each fix in its order, then
+   the rest. */
+function reviewChart(svg, reviews, y0) {
+  const pitch = 24, bar = 15, left = 150, top0 = y0 + 14, bottom = top0 + reviews.length * pitch + 24;
+  const axis = durationAxis(Math.max(...reviews.map((review) => review.active_s)));
+  const sx = (value) => (value / axis.max) * (W - left - R - 120);
+  svg.append(s('text', {class: 'axl', x: 0, y: y0 + 2}, 'Each review'));
+  for (let i = 0; i <= axis.steps; i += 1) {
+    const value = (axis.max * i) / axis.steps;
+    svg.append(s('line', {class: 'gridline', x1: left + sx(value), x2: left + sx(value), y1: top0, y2: bottom - 22}),
+               s('text', {class: 'ax', x: left + sx(value), y: bottom - 8, 'text-anchor': 'middle'}, axis.label(value)));
+  }
+  reviews.forEach((review, index) => {
+    const top = top0 + index * pitch + (pitch - bar) / 2, name = reviewName(review);
+    svg.append(s('text', {class: 'axl', x: left - 8, y: top + bar / 2 + 4, 'text-anchor': 'end'}, name));
+    const parts = [[review.reviewing_s, 'f5', 'reviewing'],
+                   ...review.fixes.map((fix) => [fix.fix_s, 'f3', `fixing ${fix.finding} (${fix.severity ?? '—'})`
+                     + (fix.runs ? `, ${plural(fix.runs, 'gate run')}, ${fix.red_runs} red` : '')]),
+                   [review.other_s, 'f0', 'the rest: the records and the document']];
+    let cx = left;
+    for (const [value, cls, word] of parts) {
+      if (!value) continue;
+      svg.append(s('rect', {class: `mark ${cls}`, x: cx, y: top, width: Math.max(1, sx(value) - 1), height: bar, rx: 3},
+                   s('title', {}, `${name}: ${dur(value)} ${word}`)));
+      cx += sx(value);
+    }
+    svg.append(s('text', {class: 'dlabel', x: cx + 6, y: top + bar / 2 + 4},
+                 `${dur(review.active_s)} · ${review.fixes.length}/${plural(review.findings, 'finding')} fixed`));
+  });
 }
 
 const FAILURES = [['sent_back', 'Sent back', 'f2'], ['red_gates', 'Red gates', 'f5'], ['failed', 'Failed', 'f2'],
@@ -446,21 +536,26 @@ function renderFailures() {
   $('c-failures').replaceChildren(svg);
 }
 
+const RUNS = [['ok_runs', 'Green gate runs', 'f3'], ['red_runs', 'Red gate runs', 'f2'],
+              ['ok_commands', 'Green test commands', 'f1'], ['red_test_commands', 'Red test commands', 'f5']];
+
 function renderTests() {
-  const phases = STATE.panels.tests;
-  legend('l-tests', [['f3', 'Passed'], ['f2', 'Failed']]);
-  table('t-tests', ['Phase', 'Validations', 'Passed', 'Failed', 'Suite time', 'Lint errors'],
-        phases.map((p) => [p.phase, p.runs, p.passed, p.failed, dur(p.duration_s), p.ruff_errors ?? '—']));
-  if (!phases.length) { empty('tests', 'No issue has been validated yet.'); return; }
-  const max = nice(Math.max(...phases.map((p) => Math.max(p.passed, p.failed))) * 1.1, 10);
+  const phases = STATE.panels.tests.map((p) => ({...p, ok_runs: p.runs - p.red_runs, ok_commands: p.test_commands - p.red_test_commands}));
+  legend('l-tests', RUNS.map(([, label, cls]) => [cls, label]));
+  table('t-tests', ['Phase', 'Gate runs', 'Red', 'In review', 'Red in review', 'Passed', 'Failed', 'Suite time',
+                    'Lint errors', 'Test commands', 'Red commands'],
+        phases.map((p) => [p.phase, p.runs, p.red_runs, p.review_runs, p.review_red_runs, p.passed, p.failed,
+                           dur(p.duration_s), p.ruff_errors ?? '—', p.test_commands, p.red_test_commands]));
+  if (!phases.length) { empty('tests', 'No gate has run yet.'); return; }
+  const max = nice(Math.max(...phases.flatMap((p) => RUNS.map(([key]) => p[key]))) * 1.1, 5);
   const {svg, y} = frame(H, max, (v) => String(Math.round(v)), countSteps(max));
-  const slot = (W - L - R) / phases.length, width = Math.max(4, Math.min(28, slot / 2 - 8));
+  const slot = (W - L - R) / phases.length, width = Math.max(4, Math.min(22, slot / 4 - 6));
   phases.forEach((phase, index) => {
     const cx = L + (index + 0.5) * slot;
-    [[phase.passed, 'f3', -1, 'passed'], [phase.failed, 'f2', 1, 'failed']].forEach(([value, cls, side, word]) => {
-      const x = side < 0 ? cx - width - 1 : cx + 1;
+    RUNS.forEach(([key, label, cls], i) => {
+      const x = cx + (i - 2) * (width + 2), value = phase[key];
       svg.append(s('rect', {class: `mark ${cls}`, x, y: y(value), width, height: Math.max(0, y(0) - y(value)), rx: 3},
-                   s('title', {}, `${phase.phase}: ${value} ${word}`)),
+                   s('title', {}, `${phase.phase}: ${value} ${label.toLowerCase()}`)),
                  s('text', {class: 'dlabel', x: x + width / 2, y: y(value) - 5, 'text-anchor': 'middle'}, value));
     });
     svg.append(xLabel(phase.phase, cx, slot));
@@ -475,10 +570,13 @@ const OUTCOMES = [['fixed', 'Fixed now', 'f3'], ['hardened', 'Hardened later', '
 function renderFindings() {
   const findings = STATE.panels.findings;
   legend('l-findings', OUTCOMES.map(([, label, cls]) => [cls, label]));
-  table('t-findings', ['Finding', 'Phase', 'Severity', 'Disposition', 'Outcome', 'Where', 'Title'],
-        findings.map((f) => [f.id, f.phase ?? '—', f.severity ?? '—', f.disposition ?? '—', f.outcome ?? '—',
-                             f.sha ? `commit ${f.sha}` : f.home ? `→ ${f.home}` : f.reason ?? '—', f.title ?? '—']),
-        [0, 1, 2, 3, 4, 5, 6]);
+  table('t-findings', ['Finding', 'Phase', 'Review', 'Severity', 'Disposition', 'Outcome', 'Where', 'Gate runs',
+                       'Fix time', 'Title'],
+        findings.map((f) => [f.id, f.phase ?? '—', f.step ?? '—', f.severity ?? '—', f.disposition ?? '—', f.outcome ?? '—',
+                             f.sha ? `commit ${f.sha}` : f.home ? `→ ${f.home}` : f.reason ?? '—',
+                             f.runs ? `${f.runs}, ${f.red_runs} red` : '—', f.fix_s === null || f.fix_s === undefined ? '—' : dur(f.fix_s),
+                             f.title ?? '—']),
+        [0, 1, 2, 3, 4, 5, 6, 9]);
   if (!findings.length) { empty('findings', 'No review has raised a finding yet.'); return; }
   const rows = SEVERITIES.filter((sev) => findings.some((f) => f.severity === sev));
   const other = findings.filter((f) => !SEVERITIES.includes(f.severity));

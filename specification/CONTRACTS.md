@@ -383,11 +383,11 @@ versions or phases: its tree is its steps.
   "reason": null, "started": "2026-12-04T14:22:31.482Z", "ended": null, "seq": 418, "set_aside": 0,
   "header": {
     "running": ["v0", "v0.8", "execute-issues", "wave 2", "PRAX-012"],
-    "eta": {"low_s": 1800, "high_s": 3600}
+    "eta": {"low_s": 1800, "high_s": 3600, "reviews_s": 3600}
   },
   "kpi": {
     "phases_done": 0, "phases_planned": 1, "issues_done": 3, "issues_planned": 7,
-    "sent_back": 1, "tests_passed": 212, "tests_failed": 0
+    "sent_back": 1, "tests_passed": 212, "tests_failed": 0, "red_runs": 1, "red_test_commands": 4
   },
   "tree": [
     {
@@ -421,21 +421,40 @@ versions or phases: its tree is its steps.
       of the work left;
     - `velocity`: each issue done with its duration, `mean_issue_s` and `issues_per_hour`;
     - `time`: where the time went: each step's working and waiting seconds, each phase's, and the run's
-      `active_s`, `held_s` and `idle_s`;
+      `active_s`, `held_s` and `idle_s`; and `reviews`, each review step's time: `{phase, step, active_s,
+      reviewing_s` (to the last finding it raised before its first fix)`, fixing_s, other_s` (the records and
+      the document)`, findings, fixes: [{finding, severity, fix_s, runs, red_runs}], test_commands,
+      red_test_commands}`, a fix's time running from the fix or the finding before it;
     - `failures`: `sent_back`, `red_gates`, `failed`, `blocked` and `questions`;
-    - `tests`: the tests by phase, from `issue.validate.end`;
-    - `findings`: each review finding with its severity, disposition and outcome.
-- **A node** is a version, phase, step, wave or issue, or the run's `harden` sweep at the top level. Every
-  node has `kind`, `id`, `status`, `reason`, `started`, `ended` and `children`; the other nodes of the
+    - `tests`: by phase, `{phase, runs, red_runs, review_runs, review_red_runs, passed, failed, duration_s,
+      ruff_errors, test_commands, red_test_commands}`: the gate runs (`issue.validate.end` and
+      `finding.validate.end`), the red ones and those of review fixes apart, the last run's tests, and the test
+      commands the hook saw (`tool.used` of the kind `tests`), the red ones apart;
+    - `findings`: each review finding with its `step`, severity, disposition, outcome, `sha` or `home`, its
+      gate runs (`runs`, `red_runs`, `last_run`) and its fix's time (`fix_s`).
+- **A node** is a version, phase, step, wave, issue or finding, or the run's `harden` sweep at the top level.
+  Every node has `kind`, `id`, `status`, `reason`, `started`, `ended` and `children`; the other nodes of the
   example leave `reason` out for brevity.
+- **A review in the tree.** A step that reviews the code (`review-and-fix-issues`, `review-version`), or whose
+  events name findings, has `review`: `{findings, high, medium, low, fixed, deferred, held, open, runs,
+  red_runs, test_commands, red_test_commands}`, its progress; its findings follow its other children, each a
+  node of the kind `finding` with `finding`: `{severity, title, disposition, home, outcome, sha, runs,
+  red_runs, last_run}`. A finding is `ok` once fixed (now or hardened), `skip` once deferred or classified to
+  be (`reason` its home), `held` when held, `running` while its fix has gate runs, `fail` when its review
+  ended with it open, else `pending`; its `elapsed_s` is its fix's time. A finding is under each review that
+  names it: the one that raised it, and a later one that takes it up.
 - **`status`** of a node: `pending`, `running`, `ok`, `fail`, `skip` or `held`. `reason` is the reason of
   a held step (`step.held`), a red gate (`gate.blocked`), a skipped phase, a blocked issue or a question,
   or `null`.
 - **`header.running`:** the path to the deepest running node; empty when nothing runs.
 - **`eta`:** `null` before `run.estimate`; then the issues left (counted where a phase is decomposed, the
-  estimate's range where it is not) times the seconds per issue (the run's working seconds per issue done, the
-  estimate's before any is done), widened by half over the square root of the issues done plus one; `{0, 0}`
-  once the run has ended.
+  estimate's range where it is not) times the seconds per issue (the run's working seconds per issue done, its
+  reviews' seconds apart, the estimate's before any is done), plus the reviews left (`reviews_s`), widened by
+  half over the square root of the issues done plus one; `{0, 0, 0}` once the run has ended. The reviews left
+  are each planned phase's review and, in the last phase of each version in the plan, the version's review,
+  until it ends or is skipped: before it starts, the mean of the run's reviews of its kind that ended, else
+  the estimate's `review_s` or `version_review_s`, else an hour; while it runs, its open fix-now findings
+  times its own time per fix, or what is left of that prior before its first fix.
 - **`seq`:** the number of lines read. **`set_aside`:** the lines set aside, which change nothing: they fail
   the schema, or do not fit the run (the scope names a node that is not open, the line ends a node that is
   not open, follows the run's end or belongs to another run), or could not be applied.
@@ -897,7 +916,7 @@ again, and such a start is set aside.
 |---|---|---|
 | `run.start` | — | `command`, `plan` (ordered phase ids), `baseline` `{tests}`, `git` `{branch, head_sha, remote}`, `resumes?` |
 | `run.resumed` | — | `gap_s` |
-| `run.estimate` | — | `source`, `phases` `[{id, issues_low, issues_high, duration_s}]`, `total` |
+| `run.estimate` | — | `source`, `phases` `[{id, issues_low, issues_high, duration_s, review_s?, version_review_s?}]`, `total`; `duration_s` without the reviews, `review_s` the phase's review and its fixes, `version_review_s` the version's review, on the last phase of a version in the plan |
 | `run.end` | ok / fail | `phases_done`, `issues_done` |
 | `run.aborted` | fail | `reason` |
 | `version.start`, `version.end` | — / ok | — |
@@ -906,6 +925,7 @@ again, and such a start is set aside.
 | `phase.decomposed` | ok | `issues` `[{id, size, wave}]` |
 | `step.start`, `step.end` | — / ok, fail | — |
 | `step.held` | held | `reason`; the step waits for the owner, and its next event resumes it |
+| `step.skipped` | skip | `reason`; the owner skipped the step (a decision, which the reason names) |
 | `gate.blocked` | fail | `gate`, `reason` |
 | `issue.uploaded` | ok | `issue`, `gh_number`, `url` |
 | `wave.start`, `wave.end` | — / ok | `issues` on the start; `merged`, `sent_back` on the end |
@@ -923,6 +943,7 @@ again, and such a start is set aside.
 | `finding.raised` | — | `finding`, `severity`, `title` |
 | `finding.classified` | — | `finding`, `disposition` (`fix-now` or `defer`), `home?` |
 | `finding.fixed`, `finding.deferred` | ok / skip | `finding`, then `sha` or `home` |
+| `finding.validate.end` | ok / fail | `finding`, `attempt`, `pytest` `{passed, failed, duration_s}`, `ruff` `{errors}`: each run of the gates on a fix |
 | `harden.start`, `harden.end`, `harden.skipped` | — / ok, fail / skip | `range` on the start; `fixed` and `held` on the end; `reason` on the skip |
 | `harden.finding.fixed`, `harden.finding.held` | ok / held | `finding`, then `sha` or `reason` |
 | `tool.used` | ok / fail | `tool`, `kind?` (`tests`, `lint`, `commit`, `push` or `other`); written by a hook with the call's shape (**The hooks**, below), its scope best-effort |
@@ -936,6 +957,8 @@ again, and such a start is set aside.
 - `phase.*`, `finding.*` and `release.*`: `version` and `phase`. A `release.*` event is read whether or not
   its phase is open: a patch release (`harden-findings --release`) names a phase that has ended.
 - `issue.closed` written in the owner's trial (`step` `owner-trial`) has no `wave`: no wave is open there.
+  `issue.uploaded` and `issue.closed` are records of the GitHub issue: they are read whether or not their
+  step or wave is still open, as long as it started.
 - `step.*` and `gate.*`: `version`, `phase` and `step`. `step` is the name of the skill the step runs:
   `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (the owner's trial),
   `test-audit`, `review-and-fix-issues` (the review of the phase), `review-version` (`review-and-fix-issues`
@@ -957,8 +980,10 @@ the command `python3 -I "$CLAUDE_PROJECT_DIR/<script>"`, never a relative path, 
 seconds. A hook runs inside the session it watches: it prints nothing and exits 0 on any input, so it never
 blocks a call, and with no active run it writes nothing. The `python3` the harness finds is 3.11 or newer, as
 the tracker needs; with an older one a hook writes nothing, and `reconcile` says the hooks recorded nothing.
-- `PostToolUse`, with the matcher `Bash|Write|Edit`, runs `tracking/hooks/on_tool_use.py`: one `tool.used`
-  per call, `fail` when the call failed or exited non-zero, else `ok`.
+- `PostToolUse` and `PostToolUseFailure`, each with the matcher `Bash|Write|Edit`, run
+  `tracking/hooks/on_tool_use.py`: one `tool.used` per call, `fail` when the call failed or exited non-zero,
+  else `ok`. The harness sends a call that failed to `PostToolUseFailure` alone, so a red test run is recorded
+  only through it.
   - Its `kind`: `tests` when a command of the line runs pytest as its program (directly, or through `uv run`,
     `python -m` or a wrapper such as `env` or `timeout`; `grep pytest …` and `uv add pytest` do not), `lint`
     the same for ruff, `commit` and `push` for git's; a line with a test run and a commit is `tests`, which

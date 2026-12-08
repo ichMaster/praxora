@@ -46,7 +46,9 @@
       <div class="cardhead"><div>
         <h2 id="h-tree">Run tree</h2>
         <p class="note">version → phase → step → wave → issue, each with its status and time; an issue with its
-          title, its fork and its attempts. The row in bold is where the run is now.</p>
+          title, its fork and its attempts. A review step shows its progress (findings fixed, deferred and open)
+          and its findings below it, each with its fix and its gate runs. The row in bold is where the run is
+          now.</p>
       </div></div>
       <div class="tree" id="tree"></div>
     </section>
@@ -79,7 +81,8 @@
     <section class="card c6" data-chart="time" aria-labelledby="h-time">
       <div class="cardhead">
         <div><h2 id="h-time">Where the time went</h2>
-          <p class="note">Each step's working time and its time waiting for the owner.</p></div>
+          <p class="note">Each step's working time and its time waiting for the owner; below, each review's time:
+            reviewing, each fix, and the rest.</p></div>
         <span class="spacer"></span>
         <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-time">Table</button>
       </div>
@@ -104,7 +107,8 @@
     <section class="card c6" data-chart="tests" aria-labelledby="h-tests">
       <div class="cardhead">
         <div><h2 id="h-tests">Tests by phase</h2>
-          <p class="note">The last validation of each phase's issues: tests passed and failed.</p></div>
+          <p class="note">Each phase's gate runs (an issue's validation or a review fix's) and the test commands
+            the session ran, green and red; the table has the last run's tests passed and failed.</p></div>
         <span class="spacer"></span>
         <button class="btn tv" type="button" aria-pressed="false" aria-controls="t-tests">Table</button>
       </div>

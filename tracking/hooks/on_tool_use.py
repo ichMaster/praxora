@@ -1,4 +1,7 @@
-"""`PostToolUse` hook: each Bash, Write and Edit call becomes one `tool.used` event of the active run.
+"""`PostToolUse` and `PostToolUseFailure` hook: each Bash, Write and Edit call becomes one `tool.used` event
+of the active run, `fail` when it failed. The harness sends a call that failed (a command that exited
+non-zero) to `PostToolUseFailure` alone, so the hook is registered on both, or a red test run would never be
+recorded.
 
     python3 -I "$CLAUDE_PROJECT_DIR/tracking/hooks/on_tool_use.py"    # the hook's JSON on stdin
 
@@ -156,15 +159,16 @@ def shape(payload: dict[str, Any]) -> tuple[dict[str, Any], str] | None:
         target = tool_input.get("file_path") or tool_input.get("notebook_path")
         if isinstance(target, str) and target:
             data["file"] = PurePath(target).name
+    failure = payload.get("hook_event_name") == "PostToolUseFailure"
     for key in ("exit_code", "duration_ms"):
-        value = response.get(key)
+        value = response.get(key, payload.get(key) if failure else None)
         if isinstance(value, int) and not isinstance(value, bool):
             data[key] = value
     session = payload.get("session_id")
     if isinstance(session, str) and session:
         data["session"] = session
     failed = bool(response.get("is_error") or response.get("error") or response.get("interrupted"))
-    failed = failed or bool(data.get("exit_code"))
+    failed = failure or failed or bool(data.get("exit_code"))
     return data, "fail" if failed else "ok"
 
 

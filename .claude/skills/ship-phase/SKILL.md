@@ -209,11 +209,12 @@ level needs. Each event is one call:
 
 | When | Event | Scope | Status; data |
 |---|---|---|---|
-| a new run, once `{run}` has started it | `run.estimate` | none | `source` `roadmap`; `phases`, one `{id, issues_low, issues_high, duration_s}` per phase of the plan; `total`, their sums |
+| a new run, once `{run}` has started it | `run.estimate` | none | `source` `roadmap`; `phases`, one `{id, issues_low, issues_high, duration_s, review_s}` per phase of the plan, with `version_review_s` on the last phase of each version in the plan; `total`, their sums |
 | before the first phase of a version | `version.start` | `version` | — |
 | before a phase's first step | `phase.start` | `version`, `phase` | — |
 | around each step of Step 1 | `step.start`, then `step.end` | `version`, `phase`, `step` | `ok`, or `fail` when the step failed |
 | while the step waits for the owner: the trial, an owner step, a question | `step.held` | the step's | `held`; `reason`, one line. The step's next event resumes it |
+| a step the owner skips (a decision record) | `step.skipped` | `version`, `phase`, `step` | `skip`; `reason`, naming the decision |
 | a gate red at a hand-off or in a step | `gate.blocked` | the step's | `fail`; `gate` (its name in `gates`), `reason` |
 | a phase of the plan found released when a resumed run reaches it | `phase.skipped` | `version`, `phase` | `skip`; `reason` |
 | after a phase's release | `phase.end` | `version`, `phase` | `ok`; `tag` |
@@ -222,8 +223,10 @@ level needs. Each event is one call:
 
 - **The estimate is a prior.** For each phase, `issues_low` and `issues_high` are the count of its issues
   file when it exists (both the same), else 2 and 5, the usual decomposition (`generate-issues`);
-  `duration_s` is an hour per issue of `issues_high`. The monitor replaces it with the run's own time per
-  issue as issues are done, and each phase's `phase.decomposed` narrows the count.
+  `duration_s` is an hour per issue of `issues_high`, without the reviews; `review_s` is an hour, the phase's
+  review and its fixes, and `version_review_s`, on the last phase of each version in the plan, an hour, the
+  version's review. The monitor replaces them with the run's own time per issue as issues are done and with
+  its own reviews as they end, and each phase's `phase.decomposed` narrows the count.
 - **A resumed run:** a node that `{run} pending` listed as open is not started again. Its next event continues
   it, and its end closes it.
 - **A stop** (Important Rules): the failed step ends `fail`, after a `gate.blocked` when a gate is red. The run
@@ -272,7 +275,8 @@ its events (§The run's events): `phase.start` before step 0b, `step.start` and 
    the earlier reviews' open findings; every finding ranked, only the HIGH and MEDIUM ones fixed (with
    regression tests), the LOW ones recorded with their homes. A HIGH or MEDIUM it cannot fix now is held, as
    an open record. Its fixes ship in this phase's `A.B.0`, never as a patch of their own. Its step in the
-   run's log is `review-version`.
+   run's log is `review-version`. When the owner skips it, the skip is a decision record, and the step is
+   `step.skipped` with the decision in its reason.
 6. **`release-version A.B.0`** bumps the version, updates the phase's Status in the roadmap, tags `vA.B.0`
    and pushes.
 

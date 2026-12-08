@@ -106,6 +106,21 @@ def test_a_tool_call_becomes_one_tool_used_event(run_log):
     assert recorded(run_log, read) == [], "a tool that changes nothing is not recorded"
 
 
+def test_a_call_that_failed_is_recorded_as_failed(run_log):
+    """The harness sends a call that failed (a test run that exited non-zero) to `PostToolUseFailure` alone,
+    with its error and its duration beside the call: it is `fail`, and a red test run reaches the log."""
+    open_issue(run_log)
+    failed = {"session_id": "s-1", "hook_event_name": "PostToolUseFailure", "tool_name": "Bash",
+              "tool_input": {"command": "uv run pytest -q"}, "tool_use_id": "t-1",
+              "error": "Exit code 1\n1 failed, 3 passed", "is_interrupt": False, "duration_ms": 4200}
+    [event] = recorded(run_log, failed)
+    assert schema.validate(event) == [] and event["status"] == "fail"
+    assert event["data"] == {
+        "tool": "Bash", "kind": "tests", "program": "uv", "duration_ms": 4200, "session": "s-1"
+    }
+    assert "1 failed" not in json.dumps(event), "the error's text is never recorded"
+
+
 def test_the_scope_is_the_issue_its_fork_runs(run_log):
     run_log.start()
     run_log.emit("version.start", {"version": "v0"})

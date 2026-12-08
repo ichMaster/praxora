@@ -969,7 +969,7 @@ praxora/
       vendor/               # v0.1: fonts, Phosphor icons, Nocturne; later xterm.js, highlight.js, markdown-it, diff2html
   tracking/                 # v0.3: the decision log; v0.4: the run monitor (from agent-arena-sandbox's codegen/)
     tracker/                # the event schema, emit, redaction, the reducer, reconcile (standard library only)
-    hooks/                  # the PostToolUse and SessionEnd hooks (standard library only)
+    hooks/                  # the PostToolUse(Failure) and SessionEnd hooks (standard library only)
     decisions/              # v0.3: the decision log, DECISIONS.md and the command (standard library only)
     dashboard/              # FastAPI on 127.0.0.1:8420 and a page without a build step; start.sh and stop.sh
     runs/                   # one folder per run with its events.jsonl (gitignored)

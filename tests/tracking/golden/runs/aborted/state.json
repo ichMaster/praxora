@@ -35,7 +35,9 @@
     "issues_planned": 0,
     "sent_back": 0,
     "tests_passed": 540,
-    "tests_failed": 0
+    "tests_failed": 0,
+    "red_runs": 0,
+    "red_test_commands": 0
   },
   "tree": [
     {
@@ -124,7 +126,8 @@
           "phase": "v0.11",
           "elapsed_s": 522.0
         }
-      ]
+      ],
+      "reviews": []
     },
     "failures": {
       "sent_back": [],

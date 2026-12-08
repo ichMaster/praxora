@@ -41,6 +41,7 @@ EXAMPLES: dict[str, tuple[str | None, dict[str, Any]]] = {
     "step.start": (None, {}),
     "step.end": ("ok", {}),
     "step.held": ("held", {"reason": "the owner tries the build"}),
+    "step.skipped": ("skip", {"reason": "the owner skipped the version's review (D-069)"}),
     "gate.blocked": ("fail", {"gate": "tests", "reason": "2 failed"}),
     "issue.uploaded": ("ok", {"issue": "PRAX-012", "gh_number": 12, "url": "https://github.com/o/r/issues/12"}),
     "wave.start": (None, {"issues": ["PRAX-013", "PRAX-014"]}),
@@ -61,6 +62,10 @@ EXAMPLES: dict[str, tuple[str | None, dict[str, Any]]] = {
     "finding.classified": (None, {"finding": 1, "disposition": "defer", "home": "v0.15"}),
     "finding.fixed": ("ok", {"finding": 1, "sha": "21c1fc1"}),
     "finding.deferred": ("skip", {"finding": 3, "home": "v0.15"}),
+    "finding.validate.end": (
+        "fail", {"finding": "v0.6-1", "attempt": 1, "ruff": {"errors": 0},
+                 "pytest": {"passed": 900, "failed": 2, "duration_s": 250.0}},
+    ),
     "harden.start": (None, {"range": "v0.4-v0.5"}),
     "harden.end": ("ok", {"fixed": 2, "held": 0}),
     "harden.skipped": ("skip", {"reason": "--no-harden"}),

@@ -175,7 +175,8 @@ def test_the_reduced_state_has_the_shape_of_the_runs_contract():
     assert set(state["kpi"]) == set(example["kpi"])
     assert isinstance(state["seq"], int) and isinstance(state["set_aside"], int)
     eta = state["header"]["eta"]
-    assert set(eta) == {"low_s", "high_s"} and all(isinstance(value, int) for value in eta.values())
+    assert set(eta) == {"low_s", "high_s", "reviews_s"}
+    assert all(isinstance(value, int) for value in eta.values())
     assert state["status"] in ("running", "ok", "fail")
 
     def walk(tree: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -183,12 +184,16 @@ def test_the_reduced_state_has_the_shape_of_the_runs_contract():
 
     example_issue = walk(example["tree"])[-1]["issue"]
     shown = walk(state["tree"])
-    assert {node["kind"] for node in shown} == {"version", "phase", "step", "wave", "issue"}
+    assert {node["kind"] for node in shown} == {"version", "phase", "step", "wave", "issue", "finding"}
     for node in shown:
         assert {"kind", "id", "status", "reason", "started", "ended", "children"} <= set(node), node["id"]
         assert node["status"] in reduce.STATUSES and node["kind"] in reduce.NODE_FAMILIES
         if node["kind"] == "issue":
             assert set(example_issue) <= set(node["issue"]), node["id"]
+        if node["kind"] == "finding":
+            assert set(node["finding"]) == set(reduce.FINDING_FIELDS) and not node["children"], node["id"]
+        if node["kind"] == "step" and node["id"] in reduce.REVIEW_STEPS:
+            assert {"findings", "fixed", "deferred", "open", "runs", "red_runs"} <= set(node["review"])
     section = CONTRACTS.read_text(encoding="utf-8").split("### Runs (v0.17)", 1)[1].split("\n### ", 1)[0]
     for panel in ("panels", *reduce.PANELS):
         assert f"`{panel}`" in section, f"CONTRACTS.md §Runs does not name {panel}"
@@ -200,6 +205,7 @@ SETTINGS = ROOT / ".claude" / "settings.json"
 #: The monitor's hooks: the event, its matcher (None: the event takes none) and its script.
 MONITOR_HOOKS = (
     ("PostToolUse", "Bash|Write|Edit", "tracking/hooks/on_tool_use.py"),
+    ("PostToolUseFailure", "Bash|Write|Edit", "tracking/hooks/on_tool_use.py"),
     ("SessionEnd", None, "tracking/hooks/on_session_end.py"),
 )
 
@@ -278,7 +284,7 @@ SKILLS = ROOT / ".claude" / "skills"
 EMITS = {
     "ship-phase": {
         "run.estimate", "version.start", "version.end", "phase.start", "phase.end", "phase.skipped",
-        "step.start", "step.end", "step.held", "gate.blocked",
+        "step.start", "step.end", "step.held", "step.skipped", "gate.blocked",
     },
     "generate-issues": {"phase.decomposed"},
     "upload-issues": {"issue.uploaded"},
@@ -287,7 +293,9 @@ EMITS = {
         "issue.merged", "issue.sent_back", "issue.failed", "issue.question", "issue.blocked", "issue.closed",
         "issue.end",
     },
-    "review-and-fix-issues": {"finding.raised", "finding.classified", "finding.fixed", "finding.deferred"},
+    "review-and-fix-issues": {
+        "finding.raised", "finding.classified", "finding.validate.end", "finding.fixed", "finding.deferred",
+    },
     "harden-findings": {
         "harden.start", "harden.end", "harden.skipped", "harden.finding.fixed", "harden.finding.held",
     },
