@@ -6,9 +6,17 @@ CONTRACTS.md §The chat socket, v0.6).
   messages so far, then the running turn's messages as they come. A new connection replaces the old one,
   which the server closes with `REPLACED` (4000).
 - **The client** comes from a factory the server takes as a parameter (`ClientFactory`), called with
-  the session's options (`session_options`): the project root as the working directory, the project and
-  user setting sources, partial messages on. It is connected at the first prompt and stays connected between
-  turns; after a failure that may have broken it, the next prompt connects a new one.
+  the session's options (`session_options`): the project root as the working directory, the setting sources,
+  partial messages on. It is connected at the first prompt and stays connected between turns; after a failure
+  that may have broken it, or a change of the project's trust, the next prompt connects a new one.
+- **The trust step** (code review v0.6 #1, D-067). The CLI runs headless, which skips Claude Code's own
+  workspace-trust prompt, so the server asks instead. A project whose `.claude/` or `.mcp.json` holds
+  something (`project_settings`: hooks, MCP servers, allow rules, `env` keys, plugins, helper commands,
+  skills, agents, slash commands, other files and keys) loads its own setting source only once the owner
+  trusts it; until then the session loads the user source alone, and `session` says `trusted: false` with
+  what trusting would load. The page's `trust` message adds the project's root to `trusted_projects` of
+  `~/.praxora/settings.json`. A project with only its `CLAUDE.md` loads its source at once: there is nothing
+  to trust.
 - **The subscription, never an API key.** The CLI inherits Praxora's own environment, to which the SDK can
   only add (`ClaudeAgentOptions.env`), so `clear_credentials` removes every `ANTHROPIC_*` and
   `CLAUDE_CODE_USE_*` variable from Praxora's process before each client is made; Praxora itself never
@@ -49,7 +57,8 @@ from claude_agent_sdk import (
 )
 from fastapi import FastAPI, WebSocket
 
-from app.server import limits
+from app.server import limits, settings
+from app.server.access import Access
 from app.server.auth import SUBPROTOCOL
 from app.server.errors import ApiError
 from app.server.projects import Opened
@@ -62,8 +71,31 @@ GOING_AWAY = 1001
 #: The variables the CLI must never inherit: an API key, another endpoint, another provider.
 CREDENTIAL_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_")
 
-#: The setting sources the session loads (ARCHITECTURE.md §Contracts, the Agent SDK session options).
+#: The setting sources the session loads (ARCHITECTURE.md §Contracts, the Agent SDK session options): the
+#: project's and the owner's, or the owner's alone while the project's own settings are not trusted.
 SETTING_SOURCES = ["project", "user"]
+UNTRUSTED_SOURCES = ["user"]
+
+#: The access table's name of the chat, which writes the trust into `~/.praxora/settings.json`.
+ROUTE = "WS /ws/chat"
+
+#: The keys of a settings file whose value is a command the CLI runs itself.
+HELPER_KEYS = ("apiKeyHelper", "awsAuthRefresh", "awsCredentialExport", "otelHeadersHelper", "statusLine")
+
+#: What `project_settings` names, in the order the page shows it.
+SUMMARY_KEYS = (
+    "hooks", "mcp_servers", "allow", "env", "plugins", "commands", "skills", "agents", "slash_commands",
+    "files", "other", "unreadable",
+)
+
+#: The most files of `.claude/` that `project_settings` reads and names; past it, one line says how many more.
+FILES_MAX = 200
+
+#: The most of a skill's, an agent's or a command's file `project_settings` reads for its frontmatter.
+HEAD_MAX = 64 * 1024
+
+#: The longest line `project_settings` shows of a command, in characters.
+SHOWN_MAX = 200
 
 #: The permission mode `session` reports: the CLI's default until v0.7 brings the four modes.
 MODE = "default"
@@ -75,7 +107,7 @@ INIT_WAIT_S = 30.0
 STOP_WAIT_S = 5.0
 
 #: The message types a page may send in v0.6.
-FROM_PAGE = ("prompt",)
+FROM_PAGE = ("prompt", "trust")
 
 
 class Client(Protocol):
@@ -114,13 +146,37 @@ def clear_credentials(environ: MutableMapping[str, str]) -> list[str]:
     return names
 
 
-def settings_files(root: Path, home: Path, environ: Mapping[str, str]) -> list[tuple[str, Path]]:
+def settings_files(
+    root: Path, home: Path, environ: Mapping[str, str], *, project: bool = True
+) -> list[tuple[str, Path]]:
     """The settings files of the loaded sources, each with the name the owner knows it by: the project's
-    `.claude/settings.json`, and the owner's own in `CLAUDE_CONFIG_DIR`, else `~/.claude`."""
+    `.claude/settings.json` when its source loads (`project`), and the owner's own in `CLAUDE_CONFIG_DIR`,
+    else `~/.claude`."""
     configured = environ.get("CLAUDE_CONFIG_DIR")
     user = Path(configured) / "settings.json" if configured else home / ".claude" / "settings.json"
     shown = str(user) if configured else "~/.claude/settings.json"
-    return [(".claude/settings.json", root / ".claude" / "settings.json"), (shown, user)]
+    files = [(".claude/settings.json", root / ".claude" / "settings.json")] if project else []
+    return [*files, (shown, user)]
+
+
+def json_file(path: Path) -> tuple[bool, Any]:
+    """Whether the file at `path` holds anything, and its JSON (None when it cannot be read as JSON). A
+    missing or empty file, or one the server's user cannot open, which the CLI, run as the same user, cannot
+    open either, holds nothing; a byte order mark is allowed."""
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return False, None
+    try:
+        text = raw.decode("utf-8-sig")
+    except ValueError:
+        return True, None
+    if not text.strip():
+        return False, None
+    try:
+        return True, json.loads(text)
+    except ValueError:
+        return True, None
 
 
 def settings_refusal(files: Iterable[tuple[str, Path]]) -> str | None:
@@ -129,18 +185,11 @@ def settings_refusal(files: Iterable[tuple[str, Path]]) -> str | None:
     itself, after the server cleared its own environment), naming the file and the keys, never a value; None
     when none does. It fails closed: a file that is there and not empty but is not a JSON object the server
     can read (comments, a trailing comma, bytes that are not UTF-8) is refused too, since the CLI's own
-    parser may still apply it. A missing or empty file, or one the server's user cannot open, which the CLI,
-    run as the same user, cannot open either, is skipped; a byte order mark is allowed."""
+    parser may still apply it. A file that holds nothing (`json_file`) is skipped."""
     for shown, path in files:
-        try:
-            raw = path.read_bytes()
-        except OSError:
+        present, data = json_file(path)
+        if not present:
             continue
-        try:
-            text = raw.decode("utf-8-sig")
-            data = json.loads(text) if text.strip() else {}
-        except ValueError:
-            data = None
         if not isinstance(data, dict):
             return (
                 f"{shown} is not a JSON object Praxora can read, so it cannot check that the file keeps this "
@@ -160,14 +209,142 @@ def settings_refusal(files: Iterable[tuple[str, Path]]) -> str | None:
     return None
 
 
-def session_options(root: Path, *, resume: str | None = None) -> ClaudeAgentOptions:
-    """The session's options: the project root, the project and user setting sources, partial messages, the
-    `default` permission mode, no credential in `env`; `resume` continues a session after its client was
-    replaced. The mode is passed to the CLI as `--permission-mode`, which overrides a `defaultMode` of the
-    loaded settings, so the session runs in the mode `session` reports."""
+def short(text: str) -> str:
+    """`text` on one line, at most `SHOWN_MAX` characters."""
+    line = " ".join(text.split())
+    return line if len(line) <= SHOWN_MAX else line[: SHOWN_MAX - 1] + "…"
+
+
+def command_of(value: Any) -> str:
+    """The command a hook, a helper or an MCP server runs, as the page shows it."""
+    if isinstance(value, str):
+        return short(value)
+    if isinstance(value, dict):
+        if isinstance(value.get("command"), str):
+            args = value.get("args")
+            words = [value["command"]]
+            if isinstance(args, list):
+                words += [arg for arg in args if isinstance(arg, str)]
+            return short(" ".join(words))
+        if isinstance(value.get("url"), str):
+            return short(value["url"])
+    return short(json.dumps(value, ensure_ascii=False, default=str))
+
+
+def project_settings(root: Path) -> dict[str, list[str]] | None:
+    """What the project's own setting source would add to the session, by `SUMMARY_KEYS`: each hook as
+    `<event>: <command>`, each MCP server of `.mcp.json` as `<name>: <command or url>`, the allow rules, the
+    `env` keys (never a value), the enabled plugins, each helper command as `<key>: <command>`, every skill,
+    agent and slash command of `.claude/` with what it grants or runs, every other file there, the other
+    keys, and the files it cannot read. None when `.claude/` and `.mcp.json` hold nothing to name (a project
+    with only its `CLAUDE.md`): such a project has nothing to trust."""
+    found: dict[str, list[str]] = {key: [] for key in SUMMARY_KEYS}
+    present, data = json_file(root / ".claude" / "settings.json")
+    if present and not isinstance(data, dict):
+        found["unreadable"].append(".claude/settings.json")
+    elif present:
+        for key, value in data.items():
+            if key == "$schema":
+                continue
+            if key == "hooks":
+                events = value.items() if isinstance(value, dict) else [("hooks", value)]
+                for event, groups in events:
+                    commands = [
+                        command_of(hook)
+                        for group in (groups if isinstance(groups, list) else [groups])
+                        for hook in (group.get("hooks") if isinstance(group, dict) else None) or [group]
+                    ]
+                    found["hooks"] += [f"{event}: {command}" for command in commands]
+            elif key == "permissions" and isinstance(value, dict):
+                allow = value.get("allow")
+                found["allow"] += [short(str(rule)) for rule in allow] if isinstance(allow, list) else []
+                found["other"] += [f"permissions.{name}" for name in value if name != "allow"]
+            elif key == "env" and isinstance(value, dict):
+                found["env"] += sorted(str(name) for name in value)
+            elif key == "enabledPlugins" and isinstance(value, dict):
+                found["plugins"] += sorted(str(name) for name, on in value.items() if on)
+            elif key in HELPER_KEYS:
+                found["commands"].append(f"{key}: {command_of(value)}")
+            elif key == "mcpServers" and isinstance(value, dict):
+                found["mcp_servers"] += [f"{name}: {command_of(spec)}" for name, spec in value.items()]
+            else:
+                found["other"].append(short(str(key)))
+    present, data = json_file(root / ".mcp.json")
+    servers = data.get("mcpServers") if isinstance(data, dict) else None
+    if present and not isinstance(servers, dict):
+        found["unreadable"].append(".mcp.json")
+    elif present and isinstance(servers, dict):
+        found["mcp_servers"] += [f"{name}: {command_of(spec)}" for name, spec in servers.items()]
+    claude_files(root / ".claude", found)
+    return found if any(found.values()) else None
+
+
+def frontmatter_notes(path: Path) -> str:
+    """What a skill's, an agent's or a command's file grants or runs, as the page shows it after its name: the
+    `allowed-tools` and `hooks` of its frontmatter, and the `!` command lines a command runs in bash."""
+    try:
+        with path.open("rb") as stream:
+            text = stream.read(HEAD_MAX).decode("utf-8", "replace")
+    except OSError:
+        return " (cannot be read)"
+    lines = text.splitlines()
+    head = []
+    if lines and lines[0].strip() == "---":
+        for line in lines[1:]:
+            if line.strip() == "---":
+                break
+            head.append(line)
+    notes = []
+    for line in head:
+        key, _, value = line.partition(":")
+        if key == "allowed-tools" and value.strip():
+            notes.append(f"allowed-tools: {value.strip()}")
+        elif key == "hooks":
+            notes.append("hooks")
+    if "!`" in text:
+        notes.append("runs ! commands")
+    return f" ({'; '.join(notes)})" if notes else ""
+
+
+def claude_files(folder: Path, found: dict[str, list[str]]) -> None:
+    """Every file of the project's `.claude/` the project source may load, into `found`: each skill, agent
+    and slash command by name, with what its frontmatter grants or runs, and any other file by its path (a
+    script a hook or a command may run). `settings.json` is named by its keys; `settings.local.json` is the
+    `local` source, which the session does not load."""
+    if not folder.is_dir():
+        return
+    seen = 0
+    for path in sorted(folder.rglob("*")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(folder)
+        if relative.as_posix() in ("settings.json", "settings.local.json"):
+            continue
+        seen += 1
+        if seen > FILES_MAX:
+            continue
+        parts = relative.parts
+        if parts[0] == "skills" and len(parts) == 3 and parts[2] == "SKILL.md":
+            found["skills"].append(short(parts[1] + frontmatter_notes(path)))
+        elif parts[0] == "agents" and len(parts) == 2 and path.suffix == ".md":
+            found["agents"].append(short(path.stem + frontmatter_notes(path)))
+        elif parts[0] == "commands" and path.suffix == ".md":
+            name = "/" + ":".join(relative.relative_to("commands").with_suffix("").parts)
+            found["slash_commands"].append(short(name + frontmatter_notes(path)))
+        else:
+            found["files"].append(short(".claude/" + relative.as_posix()))
+    if seen > FILES_MAX:
+        found["files"].append(f"and {seen - FILES_MAX} more files in .claude/")
+
+
+def session_options(root: Path, *, resume: str | None = None, trusted: bool = True) -> ClaudeAgentOptions:
+    """The session's options: the project root, the setting sources (the project's only when it is
+    `trusted`), partial messages, the `default` permission mode, no credential in `env`; `resume` continues a
+    session after its client was replaced. The mode is passed to the CLI as `--permission-mode`, which
+    overrides a `defaultMode` of the loaded settings, so the session runs in the mode `session` reports."""
     return ClaudeAgentOptions(
         cwd=str(root),
-        setting_sources=list(SETTING_SOURCES),
+        setting_sources=list(SETTING_SOURCES if trusted else UNTRUSTED_SOURCES),
         include_partial_messages=True,
         permission_mode=MODE,
         env={},
@@ -280,7 +457,7 @@ def parse_frame(text: str | bytes | None) -> dict[str, Any]:
     if kind not in FROM_PAGE:
         raise ApiError("bad_request", f"The chat does not take a message of type {kind!r}.")
     prompt = frame.get("text")
-    if not isinstance(prompt, str) or not prompt.strip():
+    if kind == "prompt" and (not isinstance(prompt, str) or not prompt.strip()):
         raise ApiError("bad_request", "A prompt needs its text.")
     return frame
 
@@ -334,17 +511,21 @@ class Chat:
         *,
         init_wait: float = INIT_WAIT_S,
         home: Path | None = None,
+        writer: Access | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.root = root
         self.factory = factory
         self.init_wait = init_wait
         self.home = home if home is not None else Path.home()
+        self.settings_path = settings.settings_file(self.home)
+        self.writer = writer
         self.now = now
         self.loop = asyncio.get_running_loop()
         self.messages: list[dict[str, Any]] = []
         self.connection: Connection | None = None
         self.client: Client | None = None
+        self.client_trusted = False  # the connected client loads the project's setting source
         self.verified = False  # the connected client's `system/init` reported `apiKeySource == "none"`
         self.session_id: str | None = None
         self.turn: asyncio.Task[None] | None = None
@@ -353,12 +534,21 @@ class Chat:
     # The page
 
     def state(self) -> dict[str, Any]:
+        trusted, summary = self.trust_state()
         return {
             "type": "session",
             "session_id": self.session_id,
             "mode": MODE,
             "turn_running": self.turn is not None,
+            "trusted": trusted,
+            "project_settings": None if trusted else summary,
         }
+
+    def trust_state(self) -> tuple[bool, dict[str, list[str]] | None]:
+        """Whether the project's own setting source loads, and what it would add: it loads when the project's
+        settings name nothing, or when the owner trusts the project (`trusted_projects`)."""
+        summary = project_settings(self.root)
+        return summary is None or str(self.root) in settings.trusted(self.settings_path), summary
 
     def attach(self, socket: WebSocket) -> Connection:
         """Connect a page: it gets `session`, then the messages so far, then what comes. The copy and the
@@ -394,7 +584,24 @@ class Chat:
         except ApiError as refusal:
             connection.put(error_message(refusal.code, refusal.message))
             return
+        if frame["type"] == "trust":
+            await self.trust(connection)
+            return
         self.prompt(connection, frame["text"])
+
+    async def trust(self, connection: Connection) -> None:
+        """The owner trusts the project's own settings: kept in `~/.praxora/settings.json`, and the next turn
+        connects a client that loads them, resuming the session. Only between turns."""
+        if self.turn is not None:
+            connection.put(error_message("turn_running", "Claude is still replying; wait for it to end."))
+            return
+        trusted, _ = self.trust_state()
+        if not trusted:
+            if self.writer is None:
+                raise RuntimeError("the chat has no access table to write the trust with")
+            settings.trust(self.writer, ROUTE, self.settings_path, str(self.root))
+            await self.stop_client()
+        self.changed()
 
     def prompt(self, connection: Connection, text: str) -> None:
         if self.refused is not None:
@@ -411,10 +618,11 @@ class Chat:
 
     async def run_turn(self, text: str) -> None:
         try:
-            refusal = settings_refusal(settings_files(self.root, self.home, os.environ))
+            trusted, _ = self.trust_state()
+            refusal = settings_refusal(settings_files(self.root, self.home, os.environ, project=trusted))
             if refusal is not None:
                 raise Stop(error_message("not_subscription", refusal))
-            client = await self.connected()
+            client = await self.connected(trusted)
             await client.query(text)
             await self.stream(client)
         except Stop as stop:
@@ -431,12 +639,14 @@ class Chat:
             self.turn = None
             self.changed()
 
-    async def connected(self) -> Client:
-        """The connected client, connecting a new one if there is none."""
-        if self.client is not None:
+    async def connected(self, trusted: bool) -> Client:
+        """The connected client, connecting a new one if there is none, or if the one there loads the
+        project's settings and they are no longer trusted, or the other way round."""
+        if self.client is not None and self.client_trusted == trusted:
             return self.client
+        await self.stop_client()
         clear_credentials(os.environ)
-        client = self.factory(session_options(self.root, resume=self.session_id))
+        client = self.factory(session_options(self.root, resume=self.session_id, trusted=trusted))
         try:
             await client.connect()
         except asyncio.CancelledError:
@@ -449,7 +659,7 @@ class Chat:
             with contextlib.suppress(Exception):
                 await asyncio.wait_for(client.disconnect(), STOP_WAIT_S)
             raise Stop(sdk_failed(f"Claude Code could not start: {error}"), drop=False) from error
-        self.client, self.verified = client, False
+        self.client, self.client_trusted, self.verified = client, trusted, False
         return client
 
     async def stream(self, client: Client) -> None:
@@ -580,16 +790,22 @@ class Chats:
     """The chat of the open project: made at its first socket, closed when the server stops."""
 
     def __init__(
-        self, factory: ClientFactory, *, init_wait: float = INIT_WAIT_S, home: Path | None = None
+        self,
+        factory: ClientFactory,
+        *,
+        init_wait: float = INIT_WAIT_S,
+        home: Path | None = None,
+        writer: Access | None = None,
     ) -> None:
         self.factory = factory
         self.init_wait = init_wait
         self.home = home
+        self.writer = writer
         self.chat: Chat | None = None
 
     def get(self, root: Path) -> Chat:
         if self.chat is None or self.chat.root != root:
-            self.chat = Chat(root, self.factory, init_wait=self.init_wait, home=self.home)
+            self.chat = Chat(root, self.factory, init_wait=self.init_wait, home=self.home, writer=self.writer)
         return self.chat
 
     async def close(self) -> None:

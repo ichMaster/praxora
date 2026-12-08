@@ -161,6 +161,16 @@ The chat reproduces the Claude Code extension for VS Code, driven by the Claude 
 - **Streaming (v0.6).** Partial messages are enabled, so text appears as it is generated.
 - **Project settings (v0.6).** The session loads the **project and user setting sources**, so skills,
   `CLAUDE.md`, hooks and slash commands work as in VS Code. Without that option the SDK loads none of them.
+- **The trust step (v0.6; code review v0.6 #1, D-067).** The CLI runs headless, which skips Claude Code's own
+  workspace-trust prompt, so Praxora asks instead. A project whose `.claude/` or `.mcp.json` holds something
+  (hooks, MCP servers, allow rules, `env`, plugins, commands the CLI runs, skills, agents, slash commands with
+  what their frontmatter grants, scripts and other files) loads its own setting source only once the owner
+  trusts it: until then the session loads the user source alone, and the Chat panel names what trusting would
+  load. The owner's Trust is kept per project, by its root, in
+  `~/.praxora/settings.json`; the next turn connects a client with the project's source and resumes the
+  session. A project with only its `CLAUDE.md` loads its source at once: there is nothing to trust. Trust is
+  per folder, as in Claude Code: a later change of a trusted
+  project's settings is not asked about again.
 - **One chat per window** (decided 2026-12-04, D-009). The window holds one chat session at a time.
 - **Subagents (v0.7).** The agent may start as many subagents as it decides, through Claude Code's own
   Agent tool, inside the one session. Their tool calls and permission prompts appear nested under the card
@@ -779,7 +789,8 @@ in [CONTRACTS.md](CONTRACTS.md):
   Pinned by a test that checks that ACCESS.md, `access.toml` and the real routes match, and that calls
   every route against a temporary repository and finds only the changes the table lists.
 - **The Agent SDK session options:** the working directory is the project root, the setting sources are
-  project and user, partial messages are on, the permission mode is passed to the CLI (in v0.6 always
+  project and user, the project's only once the owner trusts its settings or when it has none (the trust
+  step, §Chat), partial messages are on, the permission mode is passed to the CLI (in v0.6 always
   `default`, which overrides a `defaultMode` the loaded settings set, so the session runs in the mode the
   page shows), tool approval goes through the callback (v0.7; in v0.6 there is none, and the CLI refuses a
   tool that needs approval), and the session runs on the subscription (the cleared environment, the
@@ -888,7 +899,8 @@ in [CONTRACTS.md](CONTRACTS.md):
 | A clone URL or a project name injects a git option or escapes the projects folder | Only a GitHub URL is accepted, and it is passed to git after `--`; a clone runs in a hidden folder of the projects folder and takes its new direct subfolder only when it has succeeded; a project name is a direct subfolder name |
 | A route writes a file or changes git state it should not | The access table ([ACCESS.md](ACCESS.md), loaded from `app/server/access.toml`): the server refuses a write the table does not list, and a test checks every route against a temporary repository. Git changes to a project happen only through the chat or the terminal |
 | The agent edits or runs something unapproved | The SDK's tool-approval callback with the VS Code extension's permission model: Allow, Allow with a rule the SDK suggests, or Deny, with the diff shown for Edit and Write. Bypass permissions is the owner's confirmed choice, and the page shows it while it is on |
-| The session is silently billed to an API key | `ANTHROPIC_*` and `CLAUDE_CODE_USE_*` cleared from the CLI's environment; the session stops unless `system/init` reports `apiKeySource == "none"` |
+| The session is silently billed to an API key | `ANTHROPIC_*` and `CLAUDE_CODE_USE_*` cleared from the CLI's environment; a prompt refused while a loaded settings file sets them or an `apiKeyHelper`; the session stops unless `system/init` reports `apiKeySource == "none"` |
+| A project written by someone else runs its hooks, MCP servers or `env` at the first prompt | The trust step (§Chat): a project's own settings load only once the owner trusts them, after the Chat panel names what they hold |
 | Agent replies, files or diffs inject script into the page | They are rendered as text, highlighted code or Markdown without raw HTML |
 | The terminals | Real shells with the user's rights, reached only over the token-guarded socket, with no SSH. From v6.1 they run in the environment's container on the Linux box, and other users get a container each |
 | Tests spend money | No test calls a paid API; the chat runs against a fake SDK client |

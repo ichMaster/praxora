@@ -157,6 +157,12 @@ project window.
 - The SDK fails: the conversation shows the error, and the turn ends.
 - The session would be billed to an API key instead of the owner's Claude subscription: the session stops
   before the first reply, and the conversation says why.
+- The project has its own settings the owner has not trusted yet (`.claude/`, `.mcp.json`): above the prompt
+  box the panel says that the session runs with the owner's own settings only, and lists what the project's
+  would add: its hooks with their commands, its MCP servers, its allow rules, its `env` keys, its plugins, the
+  commands the CLI would run, its skills, agents and slash commands with what they grant, and its other
+  files. The owner may still send messages. Trust this
+  project loads them from the next message, and the notice goes; the answer is kept for the project.
 
 **Result:** the message and the reply are in the conversation, and the server keeps them.
 

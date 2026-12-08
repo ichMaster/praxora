@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from app.server import chat
+from app.server import chat, settings
 
 ROOT = Path(__file__).resolve().parents[2]
 ARCHITECTURE = ROOT / "specification" / "ARCHITECTURE.md"
@@ -26,6 +26,14 @@ def stoa(server, projects_dir) -> Path:
     root = projects_dir(repos=("stoa",)) / "stoa"
     assert server.open("stoa").status_code == 200
     return root
+
+
+def trust(server) -> None:
+    """The owner trusts the open project's own settings, as the chat's `trust` message records it."""
+    path = settings.settings_file(server.home)
+    root = str(server.app.state.launch.opened.root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(settings.file_text("system", [root]), encoding="utf-8")
 
 
 def one_turn(server, text: str = "Hi") -> list[dict]:
@@ -127,6 +135,7 @@ def test_a_settings_file_that_leaves_the_subscription_stops_the_prompt(
     assert "before each turn the server reads the settings files of the loaded sources" in contract
     if where == "project":
         folder, shown = stoa / ".claude", ".claude/settings.json"
+        trust(server)  # an untrusted project's settings do not load, so they cannot refuse (code review #1)
     elif where == "user":
         folder, shown = server.home / ".claude", "~/.claude/settings.json"
     else:

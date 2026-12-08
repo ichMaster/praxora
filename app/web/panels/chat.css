@@ -401,6 +401,25 @@
 .px-chat-thumb-bar { position: absolute; height: 2px; border-radius: 1px; background: var(--px-surface); }
 .px-chat-thumb-bar.is-on { background: var(--px-accent); }
 .px-chat-box-err { margin-top: 6px; font-size: 12px; color: var(--px-danger); }
+/* The project's own settings, not trusted yet (code review v0.6 #1) */
+.px-chat-trust {
+  display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid var(--px-warning-line); background: var(--px-warning-tint);
+}
+.px-chat-trust-head { display: flex; align-items: center; gap: 7px; }
+.px-chat-trust-title { font-weight: 500; }
+.px-chat-trust-body { font-size: 12.5px; line-height: 1.6; color: var(--px-text-muted); text-wrap: pretty; }
+.px-chat-trust-list {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 160px;
+  overflow: auto;
+}
+.px-chat-trust-item { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.px-chat-trust-kind { flex: none; width: 76px; font-size: 12px; color: var(--px-text-muted); }
+.px-chat-trust-code {
+  min-width: 0; font-family: var(--px-font-mono); font-size: 12px; overflow-wrap: anywhere; color: var(--px-text);
+}
+.px-chat-trust-foot { display: flex; justify-content: flex-end; }
+.px-chat-trust-btn { font-size: 12.5px; padding: 4px 12px; }
 
 /* dropping files over the conversation and the prompt box */
 .px-chat-drop { position: absolute; inset: 0; z-index: 20; background: color-mix(in srgb, var(--px-chrome) 88%, transparent); }

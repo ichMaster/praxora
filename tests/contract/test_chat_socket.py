@@ -22,7 +22,7 @@ CONTRACTS = ROOT / "specification" / "CONTRACTS.md"
 
 #: The fields of each message the server sends in v0.6, `type` included.
 V06_FIELDS = {
-    "session": {"type", "session_id", "mode", "turn_running"},
+    "session": {"type", "session_id", "mode", "turn_running", "trusted", "project_settings"},
     "user_prompt": {"type", "text", "ts"},
     "text_delta": {"type", "message_id", "text", "parent_tool_use_id"},
     "turn_end": {"type", "session_id"},
@@ -71,7 +71,14 @@ def test_the_chat_messages_match_their_contract(server, stoa, fake_sdk):
     for message in seen:
         assert set(message) == V06_FIELDS[message["type"]], message
     first = seen[0]
-    assert first == {"type": "session", "session_id": None, "mode": "default", "turn_running": False}
+    assert first == {
+            "type": "session",
+            "session_id": None,
+            "mode": "default",
+            "turn_running": False,
+            "trusted": True,
+            "project_settings": None,
+        }
     assert all(m["parent_tool_use_id"] is None for m in seen if m["type"] == "text_delta")
     assert all(isinstance(m["session_id"], str) and m["session_id"] for m in seen if m["type"] == "turn_end")
     codes = set(contract_codes())

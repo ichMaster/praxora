@@ -56,7 +56,7 @@ What each route and socket of the server may write, and which git operations it 
 | `GET /api/pipeline`, `POST /api/pipeline/plan` | v0.18 | nothing | read | the status and the plan; the current branch for Dev's trial rule |
 | `POST /api/pipeline/install` | v0.18 | `.claude/skills/<a pipeline skill>/**`, `.claude/pipeline/installed.json`; `.claude/pipeline/config.yaml` and `.claude/pipeline/guide.md` only when absent | read | only the files of the confirmed plan; never a skill of the project's own; Praxora never commits them |
 | `POST /api/decisions/groups/{group}/answer` | v0.20 | `.praxora/decisions.jsonl` (append only), `specification/DECISIONS.md` (regenerated) | none | a decision table answered at once |
-| `WS /ws/chat` | v0.6 | anything | any | the agent's tools and its subagents', after the owner's approval or under the chosen permission mode, bypass permissions included; a rule the owner keeps for the project lands in `.claude/settings.local.json`, written by the CLI; from v0.15 also the decision tools, which write the two decision files |
+| `WS /ws/chat` | v0.6 | anything | any | the agent's tools and its subagents', after the owner's approval or under the chosen permission mode, bypass permissions included; a rule the owner keeps for the project lands in `.claude/settings.local.json`, written by the CLI; the `trust` message writes `~/.praxora/settings.json` (v0.6); from v0.15 also the decision tools, which write the two decision files |
 | `WS /ws/term/{id}` | v0.10 | anything | any | a real shell with the user's rights (from v6.1 in the environment's container on the Linux box) |
 
 ## `access.toml`

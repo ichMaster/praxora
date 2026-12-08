@@ -5,6 +5,10 @@ The settings hold the theme: `system` (follow the system's appearance), `light` 
 missing key or a value Praxora does not know reads as `system`; `PUT` refuses any other theme with
 `bad_request`, and replaces the file whole through the access table's write function. Both routes work before
 a project is open.
+
+The file also keeps the projects whose own settings the owner trusts (`trusted_projects`, their roots; code
+review v0.6 #1, D-067), written by the chat's `trust` message through `trust`; `PUT` keeps them, and the
+routes never show them.
 """
 
 from __future__ import annotations
@@ -32,14 +36,40 @@ def settings_file(home: Path) -> Path:
     return home / ".praxora" / "settings.json"
 
 
-def read(path: Path) -> dict[str, str]:
-    """The settings in the file at `path`, each missing or unknown value taken as its default."""
+def load(path: Path) -> dict[str, Any]:
+    """The JSON object in the file at `path`; an empty one when the file is missing or not an object."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        data = {}
-    theme = data.get("theme") if isinstance(data, dict) else None
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def read(path: Path) -> dict[str, str]:
+    """The settings in the file at `path`, each missing or unknown value taken as its default."""
+    theme = load(path).get("theme")
     return {"theme": theme if theme in THEMES else DEFAULT_THEME}
+
+
+def trusted(path: Path) -> list[str]:
+    """The roots of the projects whose own settings the owner trusts, as the file at `path` keeps them."""
+    roots = load(path).get("trusted_projects")
+    return [root for root in roots if isinstance(root, str)] if isinstance(roots, list) else []
+
+
+def file_text(theme: str, roots: list[str]) -> str:
+    """The whole file: the theme, and the trusted projects when there are any."""
+    data: dict[str, Any] = {"theme": theme}
+    if roots:
+        data["trusted_projects"] = roots
+    return json.dumps(data, indent=2) + "\n"
+
+
+def trust(access: Access, route: str, path: Path, root: str) -> None:
+    """Add the project at `root` to the trusted projects, keeping the theme and the others; `route` writes."""
+    roots = trusted(path)
+    if root not in roots:
+        access.write_text(route, path, file_text(read(path)["theme"], [*roots, root]))
 
 
 def parse(body: Any) -> dict[str, str]:
@@ -64,5 +94,5 @@ def add_routes(app: FastAPI, path: Path, access: Access) -> None:
     @app.put("/api/settings")
     async def put_settings(request: Request) -> dict[str, str]:
         settings = parse(await limits.json_object(request, NOT_AN_OBJECT))
-        access.write_text(PUT_ROUTE, path, json.dumps(settings, indent=2) + "\n")
+        access.write_text(PUT_ROUTE, path, file_text(settings["theme"], trusted(path)))
         return settings

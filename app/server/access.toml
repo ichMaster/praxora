@@ -46,5 +46,6 @@ git    = "read"
 [[entry]]
 name   = "WS /ws/chat"
 since  = "v0.6"
-writes = ["**"]                 # anything: the agent's tools, under the owner's approval or permission mode
+writes = ["**"]                 # anything: the agent's tools, under the owner's approval or permission mode;
+                                # the `trust` message writes {settings_file}
 git    = "any"

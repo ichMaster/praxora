@@ -506,6 +506,7 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
 | Type | Fields | From |
 |---|---|---|
 | `prompt` | `text`; `mentions`: project paths picked with `@` (v0.11); `attachments`: ids from `POST /api/attachments` (v0.13) | v0.6 |
+| `trust` | — : the owner trusts the open project's own settings (`session.project_settings`) | v0.6 |
 | `permission_response` | `request_id`; `decision`: `allow`, `allow_rule` or `deny`; `rule`: one of the request's `suggestions[].rule`, unchanged, with `allow_rule`; `note`: with `deny`, optional | v0.7 |
 | `set_mode` | `mode`: `default`, `acceptEdits`, `plan` or `bypassPermissions`; `confirmed: true`, required for `bypassPermissions` | v0.7 |
 | `interrupt` | — | v0.11 |
@@ -513,7 +514,10 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
 | `set_model` | `model`: one of the `id`s of `session.models`, or `null` for the CLI's default | v0.12 |
 | `set_effort` | `effort`: `low`, `medium`, `high`, `xhigh` or `max`, or `null` for the CLI's default | v0.12 |
 
-A `prompt` or a `resume` while a turn runs is `turn_running`; a `resume` with an unknown `session_id` is
+A `prompt`, a `trust` or a `resume` while a turn runs is `turn_running`; a `trust` adds the project's root to
+`trusted_projects` of `~/.praxora/settings.json` (§Files), and the server answers it with `session`, now
+`trusted: true`; the next turn connects a client that loads the project's setting source, resuming the
+session. A `trust` for a project already trusted, or with nothing to trust, only sends `session` again; a `resume` with an unknown `session_id` is
 `not_found`. After a `resume` the server sends `session` with the new `session_id`, then the resumed session's
 earlier messages, read with the SDK's `get_session_messages`; a `session` with a different `session_id` tells
 the page to clear the conversation. A `permission_response` whose `request_id` is not pending, or whose `rule`
@@ -526,7 +530,7 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
 
 | Type | Fields | From |
 |---|---|---|
-| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.12) | v0.6 |
+| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `trusted`: whether the session loads the project's own setting source; `project_settings`: while `trusted` is `false`, what trusting would load (below), else `null`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.12) | v0.6 |
 | `user_prompt` | `text`; `ts`; `attachments`: `[{"id", "name", "kind"}]` (v0.13) | v0.6 |
 | `text_delta` | `message_id`; `text`; `parent_tool_use_id` | v0.6 |
 | `tool_use` | `id`; `name`; `input`; `summary`: a short form of the input; `parent_tool_use_id` | v0.7 |
@@ -539,8 +543,20 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
 | `context` | `total_tokens`; `max_tokens`; `percentage`; `model`; `categories`: `[{"name", "tokens"}]`, from the SDK's `get_context_usage` | v0.12 |
 | `commands` | `commands`: `[{"name", "description", "argument_hint"}]`, from the SDK's server info | v0.13 |
 
-- **When `session` is sent:** on connect, and whenever the session, the mode, the model, the effort or the
-  turn state changes.
+- **When `session` is sent:** on connect, and whenever the session, the mode, the model, the effort, the
+  turn state or the project's trust changes.
+- **`project_settings`** (v0.6; code review v0.6 #1, D-067): what the project's `.claude/` and `.mcp.json`
+  would add to the session, as lists of one-line strings, each at most 200 characters:
+  `{"hooks": ["<event>: <command>"], "mcp_servers": ["<name>: <command or url>"], "allow": ["<rule>"],
+  "env": ["<key>"], "plugins": ["<plugin>"], "commands": ["<key>: <command>"], "skills": ["<name> (<notes>)"],
+  "agents": ["<name> (<notes>)"], "slash_commands": ["/<name> (<notes>)"], "files": [".claude/<path>"],
+  "other": ["<key>"], "unreadable": ["<file>"]}`. `env` names keys, never a value; `commands` are the keys of
+  `.claude/settings.json` whose value the CLI runs (`apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`,
+  `otelHeadersHelper`, `statusLine`); a skill's, an agent's or a command's notes are the `allowed-tools` and
+  `hooks` of its frontmatter and `runs ! commands`; `files` every other file of `.claude/` but
+  `settings.local.json` (the `local` source, never loaded), at most 200, then one line with how many more;
+  `other` the other keys; `unreadable` a file that is there but is not a JSON object. A project with nothing
+  to name (only its `CLAUDE.md`) has nothing to trust: it is `trusted: true`, and its source loads at once.
 - **When `context` is sent** (v0.12): on connect, after a resume and after each turn.
 - **When `commands` is sent** (v0.13): on connect, and after a resume or a new session.
 - **`parent_tool_use_id`:** `null` for the main agent; for a subagent, the id of the Agent call that
@@ -663,11 +679,19 @@ port = 8701                             # the default
 host = "<ssh alias of the Linux box>"
 ```
 
-### `~/.praxora/settings.json` (v0.5)
+### `~/.praxora/settings.json` (v0.5; v0.6)
 
-Written by Praxora, through `PUT /api/settings` only; the shape of §Settings. A missing file, a missing
-key or a value Praxora does not know takes the default, `system`. The server replaces the file whole
+Written by Praxora: `PUT /api/settings` writes the theme (the shape of §Settings), and the chat's `trust`
+message (v0.6) adds a project; each keeps what the other wrote. A missing file, a missing key or a value
+Praxora does not know takes the default: `system`, and no project trusted. The server replaces the file whole
 (write to a temporary file, then rename).
+
+```json
+{"theme": "system", "trusted_projects": ["/Users/ada/Projects/stoa"]}
+```
+
+- **`trusted_projects`** (v0.6): the absolute roots of the projects whose own settings the owner trusts;
+  written only when there is one. The settings routes never show it.
 
 ### The token file `~/.praxora/<env>/token` (v6.1)
 

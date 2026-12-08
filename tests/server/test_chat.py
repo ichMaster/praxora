@@ -66,7 +66,14 @@ def idle(socket) -> dict:
 def test_session_is_the_first_message_on_connect(server, stoa, fake_sdk):
     with server.chat() as socket:
         first = socket.receive()
-        assert first == {"type": "session", "session_id": None, "mode": "default", "turn_running": False}
+        assert first == {
+            "type": "session",
+            "session_id": None,
+            "mode": "default",
+            "turn_running": False,
+            "trusted": True,
+            "project_settings": None,
+        }
     with server.chat() as socket:
         turn(socket)
     with server.chat() as socket:

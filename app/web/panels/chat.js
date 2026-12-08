@@ -686,7 +686,7 @@
     root: null,  // the open project's root, once the chat is the server's
     socket: null,
     fresh: true,  // no `session` yet on this socket
-    session: null,  // the last `session`: {session_id, mode, turn_running}
+    session: null,  // the last `session`: {session_id, mode, turn_running, trusted, settings}
     items: [],  // {kind: 'user', text, ts, notSent} | {kind: 'reply', id, text} | {kind: 'error', code, message, restored}
     fatal: null,  // why the page has no chat: another page took it, or the server refused the socket
     notice: null,  // the server's refusal of this page's last prompt (an error it does not keep)
@@ -785,7 +785,9 @@
       LIVE.session = {
         session_id: m.session_id == null ? null : String(m.session_id),
         mode: String(m.mode || 'default'),
-        turn_running: m.turn_running === true
+        turn_running: m.turn_running === true,
+        trusted: m.trusted !== false,
+        settings: m.project_settings && typeof m.project_settings === 'object' ? m.project_settings : null
       };
       full();
     } else if (m.type === 'user_prompt') {
@@ -875,6 +877,11 @@
     LIVE.socket.send(JSON.stringify({ type: 'prompt', text }));
     return true;
   }
+  // Trust this project: the server keeps it, and its own settings load from the next message.
+  function trustProject() {
+    if (!canSend()) return;
+    LIVE.socket.send(JSON.stringify({ type: 'trust' }));
+  }
   const canSend = () => socketOpen() && !!LIVE.session && !LIVE.session.turn_running && LIVE.pending === null;
   // Send the prompt box's text as it is written; text of spaces alone is not sent.
   function submit(box) {
@@ -963,6 +970,34 @@
   // The prompt box (UC-03): Enter adds a line; Send or ⌘↵ sends. While a turn runs the box keeps its text and
   // Send is unavailable; it is available again when the turn ends. The mode shown is the session's; its menu
   // comes in v0.7.
+  // The project's own settings the owner has not trusted yet (code review v0.6 #1): what trusting would load,
+  // each line as text, and Trust this project. Messages still go, with the owner's own settings only.
+  const TRUST_KINDS = [
+    ['hooks', 'Hook'], ['mcp_servers', 'MCP server'], ['allow', 'Allows'], ['env', 'Sets'], ['plugins', 'Plugin'],
+    ['commands', 'Runs'], ['skills', 'Skill'], ['agents', 'Agent'], ['slash_commands', 'Command'], ['files', 'File'],
+    ['other', 'Setting'], ['unreadable', 'Not readable']
+  ];
+  function trustNotice() {
+    const s = LIVE.session;
+    if (!s || s.trusted) return null;
+    const found = s.settings || {};
+    const items = [];
+    for (const [key, label] of TRUST_KINDS) {
+      for (const line of Array.isArray(found[key]) ? found[key] : []) {
+        items.push(h('li', { class: 'px-chat-trust-item' }, h('span', { class: 'px-chat-trust-kind' }, label), h('code', { class: 'px-chat-trust-code' }, String(line))));
+      }
+    }
+    const ready = canSend();
+    return h('div', { class: 'px-chat-trust', role: 'region', 'aria-label': "This project's own settings" },
+      h('div', { class: 'px-chat-trust-head' }, icon('shield-warning', { size: 16, color: 'var(--px-warning)' }),
+        h('span', { class: 'px-chat-trust-title' }, "This project's own settings are not loaded")),
+      h('div', { class: 'px-chat-trust-body' }, 'Claude works here with your own settings only. Trusting the project also loads what its .claude/ folder and .mcp.json hold; trust it only if you know who wrote them.'),
+      items.length ? h('ul', { class: 'px-chat-trust-list px-scroll' }, items) : null,
+      h('div', { class: 'px-chat-trust-foot' },
+        h('button', { class: 'btn btn-secondary px-chat-trust-btn', 'aria-disabled': ready ? null : 'true', title: ready ? null : 'Available when the turn ends', onClick: trustProject },
+          icon('shield-check'), 'Trust this project')));
+  }
+
   function liveCompose(v, compact) {
     const mode = (LIVE.session && LIVE.session.mode) || 'default';
     const ml = MODE_LABEL[mode] || [mode, 'shield-check'];
@@ -996,6 +1031,7 @@
           icon('arrow-up'), 'Send')));
     return h('div', { class: 'px-chat-compose' },
       h('div', { class: 'px-chat-compose-in' },
+        trustNotice(),
         h('div', { class: 'px-chat-box' }, box, foot),
         LIVE.notice ? h('div', { class: 'px-chat-box-err', role: 'alert' }, LIVE.notice) : null));
   }
