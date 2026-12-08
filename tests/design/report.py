@@ -7,10 +7,11 @@
     uv run python -m tests.design.report --record      # add each new screen's baseline, drop old ones
     uv run python -m tests.design.report --only KEY --raise D-041   # raise, by the owner's decision
 
-The page is served as the tests serve it, by a server of its own on `127.0.0.1` with a temporary home. The
-report is written to a new temporary folder (or `--out`), and its path is printed. A baseline is never
-raised without `--raise` and the id of the owner's decision in the decision log, which is kept in `drift.json`
-(TESTING.md §The design checks).
+The page is served as the tests serve it, by a server of its own on `127.0.0.1` with a temporary home, and
+each screen of the project list and the window is rendered in its server state (`tests/design/states.py`),
+as the drift test renders it. The report is written to a new temporary folder (or `--out`), and its path
+is printed. A baseline is never raised without `--raise` and the id of the owner's decision in the decision
+log, which is kept in `drift.json` (TESTING.md §The design checks).
 """
 
 from __future__ import annotations
@@ -28,6 +29,8 @@ from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
 
+from tests.conftest import LiveServer, serve
+from tests.design import states
 from tests.design.drift import BASELINES, TITLE_BAR, VIEWPORT, load_baselines, measure
 from tests.design.screens import SCREENS, THEMES, Screen
 from tests.page.conftest import InFlight, chrome_installed, visit
@@ -37,29 +40,29 @@ TOLERANCE = 0.5  # percentage points either side of a baseline; written into dri
 
 
 @contextmanager
-def served() -> Iterator[tuple[str, str]]:
-    """The page served as the tests serve it (`live_server`): a launch on `127.0.0.1` at a port the system
-    chose, with a home and a projects folder of its own in a temporary folder; stopped at the end. Gives the
-    server's address and its token."""
-    from app import main
-    from app.server import auth
-    from app.server.app import create_app
-
+def served() -> Iterator[LiveServer]:
+    """The page served as the tests serve it (`live_server`, through `tests.conftest.serve`): a launch on
+    `127.0.0.1` at a port the system chose, with a home and a projects folder of its own in a temporary
+    folder, the test's controls in front of it, and git kept off the network (`states.offline_git`); stopped
+    at the end."""
     with tempfile.TemporaryDirectory(prefix="praxora-design-home-") as tmp:
         home = Path(tmp)
-        token = auth.new_token()
-        sock = main.bind()
-        port = sock.getsockname()[1]
-        app = create_app(token=token, port=port, home=home, projects_dir=home / "projects")
-        serving = main.Serving(app, sock).start()
-        try:
-            yield f"http://127.0.0.1:{port}", token
-        finally:
-            serving.stop()
+        with states.offline_git(home):
+            server = serve(home, home / "projects")
+            try:
+                yield server
+            finally:
+                states.reset(server)
+                server.stop()
 
 
-def goto(page: Page, inflight: InFlight, url: str, token: str, query: str) -> None:
-    visit(page, url, token, query, inflight)
+def goto(page: Page, inflight: InFlight, server: LiveServer, screen: Screen, query: str) -> None:
+    """Load the page with `query` in `screen`'s server state, as the drift test's `design_state` does."""
+
+    def opener(q: str, *, settle: bool = True) -> None:
+        visit(page, server.url, server.token, q, inflight if settle else None)
+
+    states.load(server, page, screen.state, query, opener)
 
 
 def write_baselines(data: dict) -> None:
@@ -161,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
         if (not args.theme or t == args.theme) and args.only in s.key(t)
     ]
     rows = []
-    with served() as (url, token), sync_playwright() as p:
+    with served() as server, sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome" if chrome_installed() else None)
         page = browser.new_page()
         inflight = InFlight(page)
@@ -173,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
                 blank,
                 screen,
                 theme,
-                lambda q: goto(page, inflight, url, token, q),
+                lambda q, s=screen: goto(page, inflight, server, s, q),
                 data["threshold"],
                 heatmap=True,
             )

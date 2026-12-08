@@ -52,3 +52,7 @@
   font-family: var(--px-font-mono); font-size: 12px; padding: 8px 10px; border-radius: 6px;
   background: var(--px-surface); align-self: flex-start;
 }
+
+/* a clone in progress: git sends no progress the server passes on, so the track only says that it runs */
+.px-projects-track.is-busy > div { width: 60%; animation: px-projects-busy 1.4s ease-in-out infinite alternate; }
+@keyframes px-projects-busy { from { transform: translateX(0); } to { transform: translateX(66.67%); } }

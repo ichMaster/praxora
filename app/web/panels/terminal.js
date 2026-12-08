@@ -112,7 +112,7 @@
         h('div', { class: 'px-terminal-empty-in' },
           icon('terminal-window', { size: 28, color: 'var(--px-text-muted)' }),
           h('div', { class: 'px-terminal-empty-title' }, 'No terminal open'),
-          h('div', { class: 'px-muted' }, 'A new terminal starts your shell in ', h('span', { class: 'px-mono12 px-text' }, '~/Projects/stoa'), '.'),
+          h('div', { class: 'px-muted' }, 'A new terminal starts your shell in ', h('span', { class: 'px-mono12 px-text' }, PX.state.project ? PX.tilde(PX.state.project.root) : '~/Projects/stoa'), '.'),
           h('div', { style: 'display:flex;margin-top:6px' }, h('button', { class: 'btn btn-primary', style: 'font-size:13px' }, icon('plus'), 'New terminal')))) : null
     ];
   }

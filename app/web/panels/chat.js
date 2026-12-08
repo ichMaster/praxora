@@ -484,12 +484,16 @@
             h('button', { class: 'btn btn-ghost px-chat-session-resume', onClick: () => ctx.go('chat', 'ended') }, 'Resume'))));
   }
 
+  // A new session: in the open project's folder and on its branch (PRAX-020), or the sample project's.
   function emptyState(compact) {
     const mono = (t) => h('span', { class: 'px-chat-empty-mono' }, t);
+    const p = PX.state.project;
+    const where = p ? PX.tilde(p.root) : '~/Projects/stoa';
+    const on = !p ? mono('main') : p.branch ? mono(p.branch) : 'a detached HEAD';
     return h('div', { class: 'px-chat-empty', style: compact ? 'padding:40px 14px' : null },
       icon('chat-circle-text', { size: 26, color: 'var(--px-text-muted)' }),
       h('div', { class: 'px-chat-empty-title' }, 'New session'),
-      h('div', { class: 'px-chat-empty-body' }, 'Messages go to Claude Code, working in ', mono('~/Projects/stoa'), ' on ', mono('main'),
+      h('div', { class: 'px-chat-empty-body' }, 'Messages go to Claude Code, working in ', mono(where), ' on ', on,
         '. Start a message with ', mono('/'), ' to run a command; type ', mono('@'), ' to point at a file.'));
   }
 

@@ -18,7 +18,8 @@
 - `server` (v0.5): the server's application for a temporary projects folder and the isolated home, with a
   fixed test token and port, and two `TestClient`s: `client` sends the token, `bare` does not.
 - `live_server` (v0.5): the same application served by uvicorn on `127.0.0.1` at port 0, in a thread, with
-  the test's controls (`hold`, `release`, `fail`, `heal`, `stop`, `start`) in front of it.
+  the test's controls (`hold`, `release`, `refuse`, `fail`, `heal`, `alias`, `stop`, `start`) in front of it;
+  `serve()` makes one outside a test too (the design report).
 
 Tests run in several worktrees at once (execute-issues): temporary folders and port 0 only.
 """
@@ -287,6 +288,9 @@ def run_log(runs_dir: Path) -> RunLog:
 #: The `server` fixture's token: not a secret, and never a real launch's.
 TEST_TOKEN = "praxora-test-token-0123456789abcdefghijklmnop"
 
+#: The message of an answer `Control.fail` makes, unless the test gives one.
+FAILED = "failed by the test"
+
 #: The port in the `server` fixture's configuration. Nothing binds it: the TestClient calls the application
 #: in the process, and sends `Host: 127.0.0.1:<this port>`.
 TEST_PORT = 8765
@@ -345,33 +349,51 @@ def server(tmp_path: Path, isolated_home: Path) -> Iterator[Server]:
         yield Server(app, TEST_TOKEN, TEST_PORT, isolated_home, projects, client, bare)
 
 
+@dataclass
+class Held:
+    """The requests of one held route: they wait until `passed` is set; `refused` answers them with an error
+    instead of passing them on."""
+
+    passed: threading.Event = field(default_factory=threading.Event)
+    refused: bool = False
+
+
 class Control:
     """The test's hand on a live server's answers, an ASGI application in front of the server's own.
 
     A route is a path (`/api/projects`) or a method and a path (`GET /api/projects`). `hold(route)` keeps its
-    requests waiting until `release`; `fail(route, status, code)` answers them with that error at once, until
-    `heal`. Neither touches the server: they sit between it and the socket."""
+    requests waiting until `release` passes them on to the server or `refuse` answers them with an error;
+    `fail(route, status, code, message)` answers them with that error at once, until `heal`. `alias(real,
+    shown)` writes `shown` in place of `real` in every `/api/` answer, until `unalias`. None of them touches
+    the server: they sit between it and the socket."""
 
     def __init__(self, app: Any) -> None:
         self.app = app
-        self.held: dict[str, threading.Event] = {}
-        self.failing: dict[str, tuple[int, str]] = {}
+        self.held: dict[str, Held] = {}
+        self.failing: dict[str, tuple[int, str, str]] = {}
+        self.aliases: list[tuple[bytes, bytes]] = []
         self.lock = threading.Lock()
 
     def hold(self, route: str) -> None:
         with self.lock:
-            self.held[route] = threading.Event()
+            self.held[route] = Held()
 
-    def release(self, route: str | None = None) -> None:
+    def release(self, route: str | None = None, *, refused: bool = False) -> None:
         with self.lock:
             for key in [route] if route is not None else list(self.held):
-                event = self.held.pop(key, None)
-                if event is not None:
-                    event.set()
+                held = self.held.pop(key, None)
+                if held is not None:
+                    held.refused = refused
+                    held.passed.set()
 
-    def fail(self, route: str, status: int = 500, code: str = "internal") -> None:
+    def refuse(self, route: str | None = None) -> None:
+        """End a hold with an error (`500 internal`, "refused by the test"): the held requests never reach the
+        server, so a held clone never runs git."""
+        self.release(route, refused=True)
+
+    def fail(self, route: str, status: int = 500, code: str = "internal", message: str = FAILED) -> None:
         with self.lock:
-            self.failing[route] = (status, code)
+            self.failing[route] = (status, code, message)
 
     def heal(self, route: str | None = None) -> None:
         with self.lock:
@@ -380,27 +402,71 @@ class Control:
             else:
                 self.failing.pop(route, None)
 
+    def alias(self, real: str, shown: str) -> None:
+        with self.lock:
+            self.aliases.append((real.encode(), shown.encode()))
+            self.aliases.sort(key=lambda pair: -len(pair[0]))
+
+    def unalias(self) -> None:
+        with self.lock:
+            self.aliases.clear()
+
     @staticmethod
     def matches(route: str, method: str, path: str) -> bool:
         wanted_method, _, wanted_path = route.rpartition(" ")
         return wanted_path == path and (not wanted_method or wanted_method == method)
+
+    @staticmethod
+    async def answer(send: Any, status: int, code: str, message: str) -> None:
+        body = json.dumps({"error": {"code": code, "message": message}}).encode()
+        length = str(len(body)).encode()
+        headers = [(b"content-type", b"application/json"), (b"content-length", length)]
+        await send({"type": "http.response.start", "status": status, "headers": headers})
+        await send({"type": "http.response.body", "body": body})
+
+    @staticmethod
+    def rewriting(send: Any, aliases: list[tuple[bytes, bytes]]) -> Any:
+        """`send`, with each answer's body gathered and its aliases written in before it goes out."""
+        start: dict[str, Any] = {}
+        chunks: list[bytes] = []
+
+        async def wrapped(message: dict[str, Any]) -> None:
+            if message["type"] == "http.response.start":
+                start.update(message)
+                return
+            if message["type"] != "http.response.body" or not start:
+                await send(message)
+                return
+            chunks.append(message.get("body", b""))
+            if message.get("more_body"):
+                return
+            body = b"".join(chunks)
+            for real, shown in aliases:
+                body = body.replace(real, shown)
+            headers = [(k, v) for k, v in start["headers"] if k.lower() != b"content-length"]
+            headers.append((b"content-length", str(len(body)).encode()))
+            await send({**start, "headers": headers})
+            await send({"type": "http.response.body", "body": body})
+
+        return wrapped
 
     async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
         if scope["type"] == "http":
             method, path = scope["method"], scope["path"]
             with self.lock:
                 failing = next((v for k, v in self.failing.items() if self.matches(k, method, path)), None)
-                event = next((v for k, v in self.held.items() if self.matches(k, method, path)), None)
+                held = next((v for k, v in self.held.items() if self.matches(k, method, path)), None)
+                aliases = list(self.aliases) if path.startswith("/api/") else []
             if failing is not None:
-                status, code = failing
-                body = json.dumps({"error": {"code": code, "message": "failed by the test"}}).encode()
-                length = str(len(body)).encode()
-                headers = [(b"content-type", b"application/json"), (b"content-length", length)]
-                await send({"type": "http.response.start", "status": status, "headers": headers})
-                await send({"type": "http.response.body", "body": body})
+                await self.answer(send, *failing)
                 return
-            while event is not None and not event.is_set():
+            while held is not None and not held.passed.is_set():
                 await asyncio.sleep(0.02)
+            if held is not None and held.refused:
+                await self.answer(send, 500, "internal", "refused by the test")
+                return
+            if aliases:
+                send = self.rewriting(send, aliases)
         await self.app(scope, receive, send)
 
 
@@ -432,8 +498,11 @@ class LiveServer:
     def release(self, route: str | None = None) -> None:
         self.control.release(route)
 
-    def fail(self, route: str, status: int = 500, code: str = "internal") -> None:
-        self.control.fail(route, status, code)
+    def refuse(self, route: str | None = None) -> None:
+        self.control.refuse(route)
+
+    def fail(self, route: str, status: int = 500, code: str = "internal", message: str = FAILED) -> None:
+        self.control.fail(route, status, code, message)
 
     def heal(self, route: str | None = None) -> None:
         self.control.heal(route)
@@ -457,10 +526,10 @@ class LiveServer:
             self.serving = main.Serving(self.control, main.bind(self.port)).start()
 
 
-@pytest.fixture
-def live_server(tmp_path: Path, isolated_home: Path) -> Iterator[LiveServer]:
-    """The server of one launch on `127.0.0.1` at port 0, in a thread, for the projects folder
-    `tmp_path / "projects"` and the isolated home; stopped after the test."""
+def serve(home: Path, projects: Path) -> LiveServer:
+    """A launch's server on `127.0.0.1` at a port the system chose, for the projects folder `projects` and the
+    home `home`, in a thread, with the test's controls in front of it; `stop()` it at the end. The
+    `live_server` fixture and the design report (`tests.design.report`) serve the page through it."""
     from app import main
     from app.server import auth
     from app.server.app import create_app
@@ -468,11 +537,17 @@ def live_server(tmp_path: Path, isolated_home: Path) -> Iterator[LiveServer]:
     token = auth.new_token()
     sock = main.bind()
     port = sock.getsockname()[1]
-    projects = tmp_path / "projects"
-    app = create_app(token=token, port=port, home=isolated_home, projects_dir=projects)
+    app = create_app(token=token, port=port, home=home, projects_dir=projects)
     control = Control(app)
     serving = main.Serving(control, sock).start()
-    live = LiveServer(f"http://127.0.0.1:{port}", port, token, isolated_home, projects, app, control, serving)
+    return LiveServer(f"http://127.0.0.1:{port}", port, token, home, projects, app, control, serving)
+
+
+@pytest.fixture
+def live_server(tmp_path: Path, isolated_home: Path) -> Iterator[LiveServer]:
+    """The server of one launch on `127.0.0.1` at port 0, in a thread, for the projects folder
+    `tmp_path / "projects"` and the isolated home; stopped after the test."""
+    live = serve(isolated_home, tmp_path / "projects")
     try:
         yield live
     finally:

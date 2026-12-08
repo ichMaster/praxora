@@ -3,9 +3,11 @@
  * v0.1 made the page from the design handoff (specification/design/): every screen and state on sample
  * data. From v0.5 the server serves it (app/server/app.py) at `/#<token>`: the shell takes the launch token
  * from the URL fragment, talks to the server through `PX.api` alone, keeps the theme in the server's
- * settings, and shows when the server stops answering. Each phase replaces the sample data of its panel;
- * until then the query string (`?screen=chat&view=running&conn=lost…`) still picks a panel's sample state,
- * for the tests and the design checks.
+ * settings, and shows when the server stops answering. The window opens on the project list from the server
+ * (panels/projects.js), or straight on the project the server has open; Chat, Files, Commits and Terminal
+ * open on their empty state (PRAX-020). Each phase replaces the sample data of its panel; until then the
+ * query string (`?screen=chat&view=running&conn=lost…`) still picks a panel's sample state, for the tests
+ * and the design checks.
  *
  * Rules: plain JavaScript, no framework, no build step, no CDN. Content goes into the page as text nodes
  * (PX.h), never as HTML; `h` refuses what would run script (code review v0.1, finding 2), and the server's
@@ -101,7 +103,8 @@
       h('div', { class: 'px-loading-line' }, icon('circle-notch', { cls: 'px-spin' }), 'Loading ' + noun + '…'),
       h('div', { class: 'px-skeleton' }, [62, 88, 74, 41, 80, 55].map((w) => h('div', { style: 'width:' + w + '%' }))));
   }
-  function errorBlock(noun, reason, compact) {
+  // errorBlock(noun, reason, compact, retry): Try again calls `retry`, when the panel gives one.
+  function errorBlock(noun, reason, compact, retry) {
     return h('div', { class: 'px-error px-scroll', style: 'padding:' + (compact ? '28px 20px' : '40px 48px') },
       h('div', { class: 'px-error-in' },
         icon('warning-circle', { size: 24, color: 'var(--px-danger)' }),
@@ -109,7 +112,7 @@
         h('div', { class: 'px-muted' }, 'The server answered:'),
         h('div', { class: 'px-error-reason' }, reason),
         h('div', { class: 'px-muted' }, 'Other panels keep working.'),
-        h('div', null, h('button', { class: 'btn btn-secondary', style: 'font-size:13px' }, 'Try again'))));
+        h('div', null, h('button', { class: 'btn btn-secondary', style: 'font-size:13px', onClick: retry || null }, 'Try again'))));
   }
   // empty({icon, iconColor, title, body: string|node|array, actions: [nodes], maxWidth})
   function empty(o) {
@@ -120,6 +123,9 @@
       o.actions && o.actions.length ? h('div', { class: 'px-empty-actions' }, o.actions) : null);
   }
   const sectionLabel = (text, extra) => h('div', { class: 'px-section-label' }, text, extra || null);
+  // A folder in a home folder, as the owner writes it in a sentence: `/Users/<name>/…` or `/home/<name>/…`
+  // becomes `~/…`. The server sends absolute paths (CONTRACTS.md §Conventions); a path box shows them so.
+  const tilde = (path) => String(path).replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~');
 
   // The step list of a skill's run (second handoff, PraxoraSteps.dc.html), shared by the Spec panel and the
   // Pipeline panel's onboarding. steps: [{name, status, detail, start, dur, commit, canRun, reason,
@@ -163,11 +169,13 @@
       }));
   }
 
-  Object.assign(PX, { h, add, icon, boxGlyph, loading, errorBlock, empty, sectionLabel, steps, FILL });
+  Object.assign(PX, { h, add, icon, boxGlyph, loading, errorBlock, empty, sectionLabel, steps, tilde, FILL });
 
   /* ── Panels ────────────────────────────────────────────────────────────────────────────────────── */
 
-  // registerPanel({id, label, icon, noun, error, states: [[view, label]…], render(view, ctx) → Node})
+  // registerPanel({id, label, icon, noun, error, states: [[view, label]…], render(view, ctx) → Node,
+  //   reason() → string|null, retry()}): the Error view shows `reason()` when the panel has the server's
+  //   reason, else the sample `error`; its Try again calls `retry`.
   // ctx: {compact, mode, models…, go(panel, view), pickMode(mode), rerender(), where, app}
   PX.panels = {};
   PX.registerPanel = (def) => { PX.panels[def.id] = def; };
@@ -235,10 +243,11 @@
     { key: 'head', label: 'HEAD', opts: [['main', 'main'], ['trial', 'trial/v0.7'], ['v018', 'trial/v0.18'], ['detached', 'Detached']] }
   ];
 
-  // `project` is the open project ({name, branch}) once the server names one (PRAX-020): set it and call
-  // PX.rerender(), and the header shows it; until then the header shows the sample project.
+  // `project` is the open project (GET /api/project: {name, root, branch, head}) once the server names one
+  // (PRAX-020, openProject): the header and the empty panels show it; until then they show the sample
+  // project. The window starts on the project list.
   const S = {
-    screen: 'chat', theme: 'system', conn: 'ok', mode: 'default', update: 'shown', head: 'main',
+    screen: 'projects', theme: 'system', conn: 'ok', mode: 'default', update: 'shown', head: 'main',
     views: Object.assign({}, DEFAULT_VIEWS), docks: Object.assign({}, NO_DOCKS),
     sizes: { left: 300, right: 460, bottom: 250 }, layout: 'one', menu: null, dragging: null, dropHover: null,
     themeMenu: false, project: null
@@ -252,14 +261,21 @@
   // A window-level key it sets (`forced`) stays as the query says: the server's theme does not replace a
   // theme the query chose, and a forced `conn` is not the connection's. `PX.query` keeps the query's keys,
   // so a panel connected to the server can tell a sample state the query asked for (`view`) from its own.
+  // The panels whose view the query chose (`view`, or a layout's views) are in `sampled`: they show that
+  // sample state, never their own.
   const forced = new Set();
+  const sampled = new Set();
   PX.query = Object.freeze({});
+  PX.sampled = (id) => sampled.has(id);
   function readQuery() {
     const q = new URLSearchParams(location.search);
     PX.query = Object.freeze(Object.fromEntries(q));
-    if (q.get('layout')) pickLayout(q.get('layout'), true);
+    if (q.get('layout')) {
+      pickLayout(q.get('layout'), true);
+      for (const id of Object.keys((LAYOUTS.find((x) => x[0] === q.get('layout')) || LAYOUTS[0])[2].views || {})) sampled.add(id);
+    }
     if (q.get('screen')) S.screen = q.get('screen');
-    if (q.get('view')) { S.views[S.screen] = q.get('view'); syncChat(S.screen, q.get('view')); }
+    if (q.get('view')) { S.views[S.screen] = q.get('view'); sampled.add(S.screen); syncChat(S.screen, q.get('view')); }
     for (const g of GLOBALS) if (q.get(g.key)) { S[g.key] = q.get(g.key); forced.add(g.key); }
     if (q.get('thememenu') === '1') S.themeMenu = true;
   }
@@ -464,6 +480,7 @@
   // a part built again for the same panel and view, they are carried over (code review v0.1, finding 1). A
   // part that shows nothing is a comment node, which keeps its place.
   let root = null;
+  let painted = false;  // the first paint waits for the kept theme (PX.start); a render before it does nothing
   let frameKind = null;
   let parts = {};
 
@@ -475,7 +492,7 @@
   // render(): patch the parts whose data changed. render('main') or render(['main', 'dock-right']) also
   // builds those parts again; render(true) builds every part again.
   function render(force) {
-    if (!root) return;
+    if (!root || !painted) return;
     applyTheme();
     const again = force === true ? true : new Set(force ? [].concat(force) : []);
     const kind = S.screen === 'projects' ? 'projects' : 'project';
@@ -550,7 +567,7 @@
     let body;
     if (!def) body = h('div', { class: 'px-missing' }, 'Panel "' + id + '" is not built yet.');
     else if (view === 'loading') body = loading(def.noun);
-    else if (view === 'error') body = errorBlock(def.noun, def.error, compact);
+    else if (view === 'error') body = errorBlock(def.noun, (def.reason && def.reason()) || def.error, compact, def.retry);
     else body = def.render(view, ctxFor(id, where, compact));
     return h('div', { class: 'px-panel-host' + (compact ? ' px-compact' : ''), dataset: { panel: id, view } }, body);
   }
@@ -602,10 +619,15 @@
 
   // The open project's name: the server's (PRAX-020), or the sample project's.
   const projectName = () => (S.project && S.project.name) || 'stoa';
+  // A project's branch for the header: its icon and its words; a detached HEAD names its commit.
+  function branchOf(p) {
+    if (p.branch) return ['git-branch', p.branch];
+    return ['git-commit', p.head ? 'detached at ' + String(p.head).slice(0, 7) : 'detached HEAD'];
+  }
 
   function header() {
     const sample = { main: ['git-branch', 'main'], trial: ['git-branch', 'trial/v0.7'], v018: ['git-branch', 'trial/v0.18'], detached: ['git-commit', 'detached at 4f2a9c1'] }[S.head] || ['git-branch', 'main'];
-    const head = S.project && S.project.branch && !forced.has('head') ? ['git-branch', S.project.branch] : sample;
+    const head = S.project && !forced.has('head') ? branchOf(S.project) : sample;
     const m = MODES[S.mode] || MODES.default;
     const openModeMenu = () => go('chat', 'mode');
     return h('div', { class: 'px-header' },
@@ -938,11 +960,41 @@
       update, bypass, overlays);
   }
 
+  /* ── The open project ──────────────────────────────────────────────────────────────────────────── */
+
+  // The panels of this version that have no data of their own yet: they open on their empty state.
+  const OPEN_EMPTY = ['chat', 'files', 'commits', 'terminal'];
+
+  // Open the window on `project` (the object of GET /api/project or POST /api/projects/open): the header
+  // shows its name and branch, and Chat, Files, Commits and Terminal open on their empty state, except a
+  // view the query chose. `show`: the project list gives way to the window, with Chat shown; otherwise the
+  // screen stays (one the query chose).
+  function openProject(project, show) {
+    S.project = { name: project.name, root: project.root, branch: project.branch, head: project.head };
+    for (const id of OPEN_EMPTY) if (!sampled.has(id)) S.views[id] = 'empty';
+    if (show) S.screen = 'chat';
+    render(true);
+  }
+  PX.openProject = openProject;
+
+  // The server has a project open (GET /api/projects named it): GET /api/project, then openProject.
+  PX.enterProject = async function (show) {
+    openProject(await api('GET', '/api/project'), show);
+  };
+
+  // On a screen the query chose, the project the server has open, if any, fills the header.
+  async function learnProject() {
+    try {
+      const got = await api('GET', '/api/projects');
+      if (got && got.open) await PX.enterProject(false);
+    } catch (_) { /* the header keeps the sample project; Connection lost shows a server that is gone */ }
+  }
+
   /* ── Start ─────────────────────────────────────────────────────────────────────────────────────── */
 
   // Runs once the page's scripts have loaded (no inline script: the CSP refuses one): take the token, read
-  // the query, start in the kept theme (waiting PX.SETTINGS_WAIT_MS for it at most), paint, and watch the
-  // connection.
+  // the query, ask for the project list (or, on a screen the query chose, for the open project), start in the
+  // kept theme (waiting PX.SETTINGS_WAIT_MS for it at most), paint, and watch the connection.
   timing('SETTINGS_WAIT_MS', 1500);
   PX.start = async function () {
     if (root) return;
@@ -958,7 +1010,10 @@
     // panel's compact layout) is built again.
     let frame = 0;
     window.addEventListener('resize', () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => render()); });
+    if (S.screen === 'projects' && !sampled.has('projects')) PX.projectList.load();
+    else learnProject();
     await Promise.race([loadSettings(), new Promise((r) => setTimeout(r, PX.SETTINGS_WAIT_MS))]);
+    painted = true;
     render();
     heartbeat();
   };

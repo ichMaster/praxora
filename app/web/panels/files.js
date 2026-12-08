@@ -306,7 +306,18 @@ uv run pytest tests/server -q   # 38 tests
     return codeLines(CHAT_PY, (l) => h('span', { class: 'px-files-src' }, hl(l).map(tok)));
   }
 
+  // No file open (PRAX-020): the open project's Files before this panel reads its tree.
+  function emptyView() {
+    const name = PX.state.project ? PX.state.project.name : 'stoa';
+    return h('div', { class: 'px-files' },
+      h('div', { class: 'px-files-view' },
+        notShown('folder-simple',
+          h('div', { class: 'px-files-note-title' }, 'No file open'),
+          h('div', { class: 'px-muted', style: 'text-wrap:pretty' }, 'The file tree of ' + name + ' is shown here in a later version of Praxora. Open its files in VS Code meanwhile.'))));
+  }
+
   function render(view, ctx) {
+    if (view === 'empty') return emptyView();
     const v = HEAD[view] ? view : 'code';
     const treeKey = TREE_OF[v];
     if (st.tree !== treeKey) { st.tree = treeKey; st.open = defaultOpen(TREES[treeKey]); }
@@ -319,7 +330,7 @@ uv run pytest tests/server -q   # 38 tests
     id: 'files', label: 'Files', icon: 'folder-simple', noun: 'the file tree',
     error: "PermissionError: [Errno 13] Permission denied: 'app/server/secrets'",
     states: [['code', 'Code file'], ['markdown', 'Markdown — rendered'], ['source', 'Markdown — source'], ['binary', 'Binary / too large'],
-      ['deleted', 'Deleted file'], ['loading', 'Loading'], ['error', 'Error']],
+      ['deleted', 'Deleted file'], ['empty', 'No file open'], ['loading', 'Loading'], ['error', 'Error']],
     render
   });
 })();

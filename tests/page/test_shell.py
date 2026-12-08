@@ -10,6 +10,7 @@ import urllib.request
 import pytest
 from playwright.sync_api import Page, expect
 
+from tests import hostile
 from tests.page.conftest import WEB, InFlight, visit
 
 # The elements that get a pointer or drag listener are marked as the page adds it, so the keyboard check
@@ -311,3 +312,62 @@ def test_a_stopped_server_shows_server_gone(open_page, page, live_server):
     page.on("request", lambda r: asked.append(r.url))
     page.wait_for_timeout(700)
     assert asked == []
+
+
+# ── the project window (PRAX-020) ────────────────────────────────────────────────────────────────────
+
+
+def test_a_hostile_project_name_and_branch_are_shown_as_text(open_page, page, live_server, hostile_repo):
+    dialogs: list[str] = []
+    page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+    loaded = open_page()
+    page.get_by_role("button", name=f"Open {hostile.NAME}").click()
+    expect(page.locator(".px-header-name")).to_have_text(hostile.NAME)
+    expect(page.locator(".px-header-branch")).to_have_text(hostile.BRANCH)
+    # The chat's new session names the branch too, as text.
+    expect(page.locator(".px-chat-empty-body")).to_contain_text(hostile.BRANCH)
+    made = "() => document.querySelectorAll('#app img, #app svg, #app script, #app iframe').length"
+    assert page.evaluate(made) == 0
+    page.wait_for_timeout(200)
+    assert dialogs == []
+    assert not loaded.errors and not loaded.outside_requests
+
+
+# The sample data each of the four panels shows outside its empty state, which the open project never shows.
+SAMPLES = {
+    "Chat": "File tree: notice outside changes",
+    "Files": "chat.py",
+    "Commits": "a41f0c2",
+    "Terminal": "app/web",
+}
+
+
+def test_the_four_panels_open_empty(open_page, page, live_server, projects_dir):
+    projects_dir(repos=("stoa",))
+    root = str(live_server.projects_dir / "stoa")
+    loaded = open_page()
+    page.get_by_role("button", name="Open stoa").click()
+    expect(page.locator(".px-header-name")).to_have_text("stoa")
+    main = page.locator(".px-main .px-panel-host")
+    rail = page.locator(".px-rail")
+    for label, sample in SAMPLES.items():
+        rail.get_by_role("button", name=label, exact=True).click()
+        expect(main).to_have_attribute("data-panel", label.lower())
+        expect(main).to_have_attribute("data-view", "empty")
+        assert sample not in main.inner_text(), (label, sample)
+    # They name the open project, never the sample one.
+    rail.get_by_role("button", name="Chat", exact=True).click()
+    expect(main).to_contain_text(f"working in {root} on main")
+    rail.get_by_role("button", name="Terminal", exact=True).click()
+    expect(main).to_contain_text(f"A new terminal starts your shell in {root}.")
+    rail.get_by_role("button", name="Files", exact=True).click()
+    expect(main).to_contain_text("The file tree of stoa")
+    rail.get_by_role("button", name="Commits", exact=True).click()
+    expect(main.locator(".px-commits-head")).to_contain_text("main")
+    expect(main).to_contain_text("The commits of stoa are shown here in a later version")
+    # The panels of later phases keep their sample data.
+    rail.get_by_role("button", name="Documents", exact=True).click()
+    expect(main).to_have_attribute("data-view", "doc")
+    rail.get_by_role("button", name=re.compile("^Decisions")).click()  # its name holds its count
+    expect(main).to_have_attribute("data-view", "queue")
+    assert not loaded.errors and not loaded.outside_requests

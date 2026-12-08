@@ -6,14 +6,15 @@ Where Chrome is not installed, Playwright's own Chromium is used instead: instal
 command line overrides both.
 
 From v0.5 the server serves the page: `open_page` opens it from `live_server` (a launch on `127.0.0.1` at a
-port the system chose), at `/?<query>#<token>`, as the window does.
+port the system chose), at `/?<query>#<token>`, as the window does. `design_state` puts that server into the
+state of a handoff screen of the project list or the window (`tests/design/states.py`).
 """
 
 from __future__ import annotations
 
 import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -129,3 +130,36 @@ def open_page(page: Page, live_server: Any) -> Callable[..., Loaded]:
         return loaded
 
     return load
+
+
+@dataclass
+class DesignState:
+    """`load(state, query)`: put the server into the design state `state` of `tests/design/states.py` ("" for
+    none), load the page with `query`, and take the state's steps on it (the clone it asks for); returns the
+    `Loaded`. `apply(state)` only puts the server into it."""
+
+    server: Any
+    page: Page
+    open_page: Callable[..., Loaded]
+
+    def apply(self, state: str) -> Any:
+        from tests.design import states
+
+        return states.apply(self.server, state)
+
+    def load(self, state: str, query: str = "") -> Loaded:
+        from tests.design import states
+
+        return states.load(self.server, self.page, state, query, self.open_page)
+
+
+@pytest.fixture
+def design_state(
+    page: Page, live_server: Any, open_page: Callable[..., Loaded], github_remote: Any
+) -> Iterator[DesignState]:
+    """The design states of `live_server`, with the mocks' sample data. GitHub is `github_remote`'s folder, so
+    a clone that reached git would never reach the network; at the end a held clone is refused, not run."""
+    from tests.design import states
+
+    yield DesignState(live_server, page, open_page)
+    states.reset(live_server)

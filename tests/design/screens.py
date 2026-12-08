@@ -6,6 +6,11 @@ here or listed in `NOT_COMPARED` with the reason; `test_every_screenshot_is_mapp
 neither, so a new handoff's screenshots are mapped when the handoff is adopted.
 
 The first handoff's screens show the branch `main`, the second's `trial/v0.18` (the page's `head=v018`).
+
+A screen of a panel the server drives names its server state (`state`, from `tests/design/states.py`): the
+project list's screens take everything from the server, and the window's take the open project from it, with
+the query only for the sample state of the panels not yet connected (the chat, the files, the mode, the update
+notice and the connection).
 """
 
 from __future__ import annotations
@@ -27,6 +32,7 @@ class Screen:
     shot: str  # the screenshot's file name without ".png"
     query: str  # the page's query string for the same screen; the theme is added
     scroll: str = ""  # the id of a Decisions card scrolled to the top of the queue, as the screenshot shows
+    state: str = ""  # the server's state (tests/design/states.py), or "" for none
 
     def key(self, theme: str) -> str:
         return f"{self.handoff}/{theme}/{self.shot}"
@@ -46,13 +52,16 @@ def _panel(handoff: str, panel: str, head: str, pairs: list[tuple[str, str]]) ->
     return [Screen(handoff, shot, f"screen={panel}&view={view}{head}") for shot, view in pairs]
 
 
+def _served(handoff: str, query: str, pairs: list[tuple[str, str]]) -> list[Screen]:
+    return [Screen(handoff, shot, query, state=state) for shot, state in pairs]
+
+
 _V018 = "&head=v018"
 
 SCREENS: list[Screen] = [
-    *_panel(
+    *_served(
         FIRST,
-        "projects",
-        "",
+        "screen=projects",
         [
             ("01-projects-01-list", "list"),
             ("01-projects-02-cloning", "cloning"),
@@ -177,10 +186,10 @@ SCREENS: list[Screen] = [
     Screen(FIRST, "10-docked-03-left-right-bottom", "layout=full"),
     Screen(FIRST, "10-docked-04-dock-menu", "layout=menu"),
     Screen(FIRST, "10-docked-05-drag-to-edge", "layout=drag"),
-    Screen(FIRST, "11-window-01-bypass-header", "screen=chat&view=running&mode=bypass"),
-    Screen(FIRST, "11-window-02-update-notice-open", "screen=files&view=code&update=open"),
-    Screen(FIRST, "11-window-03-reconnecting", "screen=chat&view=running&conn=lost"),
-    Screen(FIRST, "11-window-04-server-gone", "screen=chat&view=running&conn=gone"),
+    Screen(FIRST, "11-window-01-bypass-header", "screen=chat&view=running&mode=bypass", state="open"),
+    Screen(FIRST, "11-window-02-update-notice-open", "screen=files&view=code&update=open", state="open"),
+    Screen(FIRST, "11-window-03-reconnecting", "screen=chat&view=running&conn=lost", state="open"),
+    Screen(FIRST, "11-window-04-server-gone", "screen=chat&view=running&conn=gone", state="open"),
     *_panel(
         SECOND,
         "pipeline",

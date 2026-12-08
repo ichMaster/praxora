@@ -169,6 +169,25 @@
       h('div', { class: 'px-commits-empty-body' }, 'This repository has no commits. Commits are made through the chat or a terminal; the first one appears here after the next Update. Uncommitted files are under Working tree.'));
   }
 
+  // The open project's Commits before this panel reads its history (PRAX-020): its branch, and what is not
+  // shown yet. A repository with no commit says so, as the handoff's empty state does.
+  function projectEmpty(p, compact) {
+    const none = !p.head;
+    const detail = h('div', { class: 'px-commits-empty' },
+      icon('git-commit', { size: 28, color: 'var(--px-text-muted)' }),
+      h('div', { class: 'px-commits-empty-title' }, none ? 'No commit yet' : 'The history is not shown yet'),
+      h('div', { class: 'px-commits-empty-body' }, none
+        ? 'This repository has no commits. Commits are made through the chat or a terminal.'
+        : 'The commits of ' + p.name + ' are shown here in a later version of Praxora. Commits are made through the chat or a terminal.'));
+    return h('div', { class: 'px-commits' },
+      h('div', { class: 'px-commits-list', style: compact ? 'width:100%' : null },
+        h('div', { class: 'px-commits-head' }, 'History',
+          h('span', { class: 'px-commits-head-meta' }, p.branch || 'detached HEAD')),
+        h('div', { class: 'px-commits-scroll px-scroll' },
+          h('div', { class: 'px-commits-none' }, none ? 'No commit yet.' : 'Not shown yet.'))),
+      compact ? null : h('div', { class: 'px-commits-detail px-scroll' }, detail));
+  }
+
   function refChip(kind, name) {
     return h('span', { class: 'px-commits-ref is-' + kind }, icon(REF_ICON[kind], { size: 11 }), name);
   }
@@ -179,6 +198,7 @@
   function render(view, ctx) {
     const v = view === 'worktree' || view === 'empty' ? view : 'commit';
     const isEmpty = v === 'empty';
+    if (isEmpty && PX.state.project) return projectEmpty(PX.state.project, ctx.compact);
     if (st.view !== v) { st.view = v; st.sel = v === 'commit' ? 'a41f0c2' : 'wt'; }
 
     const rows = {};
