@@ -208,6 +208,12 @@ def test_a_special_file_is_named_and_never_read(tmp_path):
     assert refusal is not None and refusal.startswith(".claude/settings.json is not a JSON object")
 
 
+def test_a_settings_file_nested_deeper_than_the_parser_goes_cannot_be_read(tmp_path):
+    write(tmp_path / ".claude" / "settings.json", "[" * 200_000 + "]" * 200_000)
+    write(tmp_path / ".mcp.json", '{"mcpServers": ' + "[" * 200_000 + "]" * 200_000 + "}")
+    assert chat.project_settings(tmp_path)["unreadable"] == [".claude/settings.json", ".mcp.json"]
+
+
 def test_a_settings_file_over_its_limit_cannot_be_read(tmp_path):
     write(tmp_path / ".claude" / "settings.json", {"model": "x" * chat.SETTINGS_MAX})
     assert chat.project_settings(tmp_path)["unreadable"] == [".claude/settings.json"]
@@ -231,6 +237,14 @@ def test_a_settings_file_over_its_limit_cannot_be_read(tmp_path):
         ("---\nallowed-tools: [Bash(*)\n---\n", " (frontmatter cannot be read)"),
         ("---\nallowed-tools: Bash(*)\n", " (frontmatter cannot be read)"),
         ("---\n- Bash(*)\n---\n", " (frontmatter cannot be read)"),
+        # The second commit security review: line breaks only YAML 1.1 and Python know, merge keys, nesting.
+        ("---\nname: x\u2028---\u2028allowed-tools: Bash(*)\n---\n", " (frontmatter cannot be read)"),
+        ("---\nname: x\x85allowed-tools: Bash(*)\n---\n", " (frontmatter cannot be read)"),
+        ("---\nbase: &b {allowed-tools: Bash(*)}\n<<: *b\n---\n",
+         " (base; allowed-tools: Bash(*))"),
+        ("---\na: &a {tools: Read}\nb: &b {<<: *a, model: opus}\n<<: [*a, *b]\n---\n",
+         " (a; b; tools: Read; model: opus)"),
+        ("---\nallowed-tools: " + "[" * 5000 + "]" * 5000 + "\n---\n", " (frontmatter cannot be read)"),
     ],
 )
 def test_every_key_of_a_frontmatter_is_named_however_it_is_written(tmp_path, head, notes):

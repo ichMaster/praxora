@@ -558,12 +558,14 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
   `.claude/settings.json` whose value the CLI runs (`apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`,
   `otelHeadersHelper`, `statusLine`); a skill's, an agent's or a command's notes are every key of its
   frontmatter, read as YAML, but `name` and `description` (`<key>: <value>`, the scalars of a list joined
-  with `, `, a mapping by its key alone), `frontmatter cannot be read`, `runs ! commands` and `read only its
-  first 64 KiB`; `files` every other entry of `.claude/` but `settings.local.json` (the `local` source, never
+  with `, `, a mapping by its key alone, a merge key `<<` by the keys it brings in), `frontmatter cannot be
+  read` (also for a line break other than `\n` and `\r\n`, or nesting deeper than the parser goes),
+  `runs ! commands` and `read only its first 64 KiB`; `files` every other entry of `.claude/` but `settings.local.json` (the `local` source, never
   loaded), at most 200, then one line with how many more: a link as `.claude/<path> (a link to <target>)`,
   never followed (`.claude (a link to <target>)` when the folder itself is one), and an entry that is not a
   regular file or a folder as `.claude/<path> (not a regular file)`, never read; `other` the other keys;
-  `unreadable` a file that is there but is not a JSON object, is not a regular file or is over 1 MiB. A project with nothing
+  `unreadable` a file that is there but is not a JSON object, is not a regular file, is over 1 MiB or nests
+  deeper than the parser goes. A project with nothing
   to name (only its `CLAUDE.md`) has nothing to trust: it is `trusted: true`, and its source loads at once.
 - **When `context` is sent** (v0.12): on connect, after a resume and after each turn.
 - **When `commands` is sent** (v0.13): on connect, and after a resume or a new session.

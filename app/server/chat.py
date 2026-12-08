@@ -103,6 +103,14 @@ SETTINGS_MAX = 1 << 20
 #: The frontmatter keys `frontmatter_notes` does not show: they grant and run nothing.
 PLAIN_KEYS = ("name", "description")
 
+#: The line breaks Python knows besides `\n` and `\r`, which YAML 1.2 and the CLI do not: a frontmatter that
+#: holds one cannot be read the same way, so it fails closed.
+OTHER_BREAKS = ("\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
+
+#: The most mappings a frontmatter's merge keys (`<<`) bring in before it cannot be read.
+MERGES_MAX = 64
+MERGE_TAG = "tag:yaml.org,2002:merge"
+
 #: The longest line `project_settings` shows of a command, in characters.
 SHOWN_MAX = 200
 
@@ -206,7 +214,7 @@ def json_file(path: Path) -> tuple[bool, Any]:
         return False, None
     try:
         return True, json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):  # nesting deeper than the parser goes cannot be read either
         return True, None
 
 
@@ -324,19 +332,21 @@ def frontmatter_notes(path: Path) -> str:
     except OSError:
         return " (cannot be read)"
     text = raw.decode("utf-8", "replace").removeprefix("\ufeff")
-    lines = text.lstrip("\r\n").splitlines()
+    lines = [line.removesuffix("\r") for line in text.lstrip("\r\n").split("\n")]
     notes = []
     if lines and lines[0].strip() == "---":
         close = next((index for index, line in enumerate(lines[1:], 1) if line.strip() == "---"), None)
+        head = "\n".join(lines[1:close]) if close is not None else ""
         try:
-            if close is None:
-                raise yaml.YAMLError("the frontmatter is not closed")
-            node = yaml.compose("\n".join(lines[1:close]), Loader=yaml.SafeLoader)
-        except yaml.YAMLError:
+            if close is None or any(mark in head for mark in OTHER_BREAKS):
+                raise yaml.YAMLError("the frontmatter is not closed, or holds a line break the CLI does not")
+            node = yaml.compose(head, Loader=yaml.SafeLoader)
+            pairs = list(mapping_pairs(node, set())) if isinstance(node, yaml.MappingNode) else None
+        except Exception:  # noqa: BLE001 - a YAMLError, or nesting deeper than the parser goes
             notes.append("frontmatter cannot be read")
         else:
-            if isinstance(node, yaml.MappingNode):
-                notes += [note for key, value in node.value if (note := key_note(key, value))]
+            if pairs is not None:
+                notes += [note for key, value in pairs if (note := key_note(key, value))]
             elif node is not None:
                 notes.append("frontmatter cannot be read")
     if "!`" in text:
@@ -344,6 +354,25 @@ def frontmatter_notes(path: Path) -> str:
     if more:
         notes.append(f"read only its first {HEAD_MAX // 1024} KiB")
     return f" ({'; '.join(notes)})" if notes else ""
+
+
+def mapping_pairs(node: yaml.MappingNode, merged: set[int]) -> Iterable[tuple[yaml.Node, yaml.Node]]:
+    """The key and value nodes of a frontmatter's mapping, with each mapping a merge key (`<<`) brings in
+    listed as its own keys, as YAML 1.1 merges them; each merged mapping once, and at most `MERGES_MAX`, past
+    which it cannot be read."""
+    for key, value in node.value:
+        merge = isinstance(key, yaml.ScalarNode) and (key.tag == MERGE_TAG or key.value == "<<")
+        if not merge:
+            yield key, value
+            continue
+        for target in value.value if isinstance(value, yaml.SequenceNode) else [value]:
+            if not isinstance(target, yaml.MappingNode):
+                yield key, target
+            elif id(target) not in merged:
+                if len(merged) >= MERGES_MAX:
+                    raise yaml.YAMLError("too many merged mappings")
+                merged.add(id(target))
+                yield from mapping_pairs(target, merged)
 
 
 def key_note(key: yaml.Node, value: yaml.Node) -> str | None:
