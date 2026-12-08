@@ -29,11 +29,12 @@ decision log (v0.3) and the run monitor (v0.4).
 
 ## Status
 
-v0.1 to v0.4 are built: the repository holds the specification, the delivery skills with their
-configuration (`.claude/pipeline/`), the testing strategy with its test setup, the static page (`app/web/`,
-every screen on sample data, no server), the decision log (`tracking/decisions/`, with
-`specification/DECISIONS.md` generated from it) and the run monitor (`tracking/tracker/`, `tracking/hooks/`,
-`tracking/dashboard/`). The next phase is v0.5. When a version's phases are written in full, its `vA.x` row
+v0.1 to v0.5 are built: the repository holds the specification, the delivery skills with their
+configuration (`.claude/pipeline/`), the testing strategy with its test setup, the page (`app/web/`), the
+decision log (`tracking/decisions/`, with `specification/DECISIONS.md` generated from it), the run monitor
+(`tracking/tracker/`, `tracking/hooks/`, `tracking/dashboard/`) and the skeleton: the one process
+(`app/main.py`), the server (`app/server/`) and the page served from it, with the project list, the clone and
+the project window. The next phase is v0.6. When a version's phases are written in full, its `vA.x` row
 below becomes one row per phase.
 
 **Renumbered on 2026-12-06.** The decision log became phase v0.3, before the run monitor, and every phase
@@ -47,7 +48,7 @@ their GitHub issues, release notes and the design handoff keep the old ones.
 | v0.2 | Testing strategy | ✅ completed | `v0.2.0` (2026-12-05) |
 | v0.3 | Decision log | ✅ completed | `v0.3.0` (2026-12-07) |
 | v0.4 | Run monitor | ✅ completed | `v0.4.0` (2026-12-07) |
-| v0.5 | Skeleton | ⏳ planned | — |
+| v0.5 | Skeleton | ✅ completed | `v0.5.0` (2026-12-08) |
 | v0.6 | Chat: text only | ⏳ planned | — |
 | v0.7 | Chat: tools and permissions | ⏳ planned | — |
 | v0.8 | Files | ⏳ planned | — |
@@ -376,7 +377,7 @@ monitor's hooks beside the project's own; lint green.
 
 ### v0.5 — Skeleton
 
-**Status:** ⏳ planned.
+**Status:** ✅ completed — released `v0.5.0` on 2026-12-08.
 
 **Goal:** the shell starts, opens a project from the projects folder and stops cleanly.
 

@@ -40,13 +40,17 @@ require changes to stay in sync with them. The specification is English only.
 
 The repository holds the specification, the delivery skills (project-independent, with Praxora's values and
 rules in `.claude/pipeline/`), the testing strategy with its test setup (pytest, Playwright over the page, the
-shared fixtures; both gates run), the static page of v0.1 (`app/web/`, every screen on sample data, no
-server), the decision log of v0.3 (`tracking/decisions/`, `.praxora/decisions.jsonl`, the generated
-`specification/DECISIONS.md` and the `/decision` skill), and the run monitor of v0.4 (`tracking/tracker/`,
-`tracking/hooks/`, `tracking/dashboard/`, the runs in `tracking/runs/`); the server code starts in v0.5. The
-next phase is v0.5 (Skeleton).
+shared fixtures; both gates run), the page of v0.1 (`app/web/`, its screens on sample data), the decision log
+of v0.3 (`tracking/decisions/`, `.praxora/decisions.jsonl`, the generated `specification/DECISIONS.md` and the
+`/decision` skill), the run monitor of v0.4 (`tracking/tracker/`, `tracking/hooks/`, `tracking/dashboard/`, the
+runs in `tracking/runs/`), and the skeleton of v0.5: the one process (`app/main.py`, `praxora`: the server on
+`127.0.0.1` at a free port and the pywebview window on it, with the launch token), the server (`app/server/`:
+the token and `Host`/`Origin` guard, the access table `access.toml`, the settings, the projects folder, the
+clone and the open project) and the page served from it (the project list, Add from GitHub, the project window
+with its docks and the theme; the other screens keep their sample data). The next phase is v0.6 (Chat: text
+only).
 
-Latest release: v0.4.0 (phase v0.4 — Run monitor).
+Latest release: v0.5.0 (phase v0.5 — Skeleton).
 
 ## Layout and commands
 

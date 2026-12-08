@@ -1,3 +1,33 @@
+Version 0.5.0 (2026-12-08)
+---------------------------
+- Phase v0.5 Skeleton: the one process, praxora (app/main.py): the server on 127.0.0.1 at a port the system
+  picks, served on the very socket it binds, and the pywebview window on http://127.0.0.1:<port>/#<token>;
+  closing the window stops the server; Copy browser link puts the address on the clipboard through standard
+  input (PRAX-017).
+- The launch token on every /api/* route and socket, as a Bearer header or a socket subprotocol, never in a
+  query string; the Host and Origin check before it (forbidden_origin, D-049); the access table
+  app/server/access.toml, with one write function, and a server that refuses to start with a route the table
+  lacks; GET and PUT /api/settings over ~/.praxora/settings.json (the theme) (PRAX-017).
+- The projects folder from ~/.praxora/config.toml (projects_dir); GET /api/projects, POST
+  /api/projects/clone (a GitHub URL only, after --, with the owner's own credentials), POST
+  /api/projects/open (once per window) and GET /api/project; no_project for every other route until a
+  project is open (PRAX-018).
+- The page served by the server: the token from the URL fragment, kept in sessionStorage and sent only in
+  the Authorization header; h() refuses string handlers and unsafe URLs; no inline script under the CSP; a
+  repaint of only the part that changed; the docks (UC-34); the theme, System, Light or Dark, kept on the
+  server (UC-35); Connection lost and Server gone (PRAX-019).
+- The project list from the server with Open and Add from GitHub and their states, and the project window
+  with the project's name and branch and Chat, Files, Commits and Terminal empty; the design states of the
+  project list and the window built from the server's state (PRAX-020).
+- Code review fixes: a clone runs in a hidden folder until it succeeds, so a clone in progress is neither
+  listed nor opened; closing the window stops a clone in progress; git runs without Praxora's terminal, so
+  ssh cannot hang on a prompt; the window of a real project shows no sample update notice; an internal error
+  answer carries the security headers; a projects folder that cannot be made is refused in plain words;
+  pywebview never logs the token.
+- The owner's trial on a Stoa trial worktree: checks 1-4 confirmed by the owner; checks 5-8 (the docks, the
+  kept theme, the design report, the keyboard) waived by the owner and verified by Claude at the owner's
+  request (D-061).
+
 Version 0.4.0 (2026-12-07)
 ---------------------------
 - Phase v0.4 Run monitor: tracking/tracker/, the event schema, emit (redaction, one O_APPEND write per line of
