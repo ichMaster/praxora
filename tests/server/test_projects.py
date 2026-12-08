@@ -158,6 +158,17 @@ def test_a_github_url_names_its_folder(url, name):
     assert projects.repository_name(url) == name
 
 
+def test_a_projects_folder_that_is_a_file_is_refused_in_plain_words(server, github_remote):
+    # Code review v0.5 #6: the clone's mkdir raised FileExistsError, answered as a bare 500 internal.
+    server.projects_dir.write_text("not a folder")
+    answer = server.client.post("/api/projects/clone", json={"url": github_remote.https})
+    assert answer.status_code == 400
+    error = answer.json()["error"]
+    assert error["code"] == "bad_request"
+    assert str(server.projects_dir) in error["message"]
+    assert server.projects_dir.read_text() == "not a folder"
+
+
 def test_a_clone_into_an_existing_folder_is_refused(server, projects_dir, github_remote):
     root = projects_dir(repos=("sample",))
     head = run_git(root / "sample", "rev-parse", "HEAD")

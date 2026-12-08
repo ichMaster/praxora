@@ -316,7 +316,11 @@ def clone(projects_dir: Path, url: str, name: str, opened: Opened, access: Acces
         if (refusal := taken(target)) is not None:
             raise refusal
         if not projects_dir.is_dir():
-            access.make_dir(CLONE_ROUTE, projects_dir)
+            try:
+                access.make_dir(CLONE_ROUTE, projects_dir)
+            except OSError as error:  # a file there, or a folder Praxora may not make (code review v0.5 #6)
+                why = f"The projects folder {projects_dir} cannot be made: {error.strerror or error}."
+                raise ApiError("bad_request", why) from error
         access.check(CLONE_ROUTE, target)
         work = access.check(CLONE_ROUTE, projects_dir / (CLONE_PREFIX + secrets.token_hex(8)))
         opened.clone_folder = work

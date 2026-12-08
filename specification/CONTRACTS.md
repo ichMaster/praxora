@@ -40,7 +40,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `unauthorized` | 401 | the token is missing or wrong |
   | `forbidden_origin` | 403 | a `Host` or `Origin` header that is not the server's own address (v0.5) |
   | `no_project` | 409 | any route or socket other than `GET /api/projects`, `POST /api/projects/clone`, `POST /api/projects/open` and the settings routes, before a project is open (`GET /api/project` included) |
-  | `bad_request` | 400 | a missing or malformed field, a clone URL that is not GitHub's |
+  | `bad_request` | 400 | a missing or malformed field, a clone URL that is not GitHub's, a projects folder that cannot be made |
   | `outside_project` | 400 | a path parameter that leaves the project root |
   | `not_found` | 404 | the project, path, commit, terminal, session, decision or run does not exist |
   | `project_open` | 409 | opening a project while one is open, without the owner's confirmation |
@@ -94,7 +94,8 @@ only when the clone has succeeded.
 Response `201`: `{"name": "repo", "branch": "main"}`.
 
 Errors:
-- `bad_request`: not a GitHub URL, or a URL that starts with `-`, or a body with no `url` string;
+- `bad_request`: not a GitHub URL, or a URL that starts with `-`, or a body with no `url` string, or a
+  projects folder that cannot be made (a file is there), with the path in the message;
 - `exists`: the folder is already there, before the clone or once it has ended;
 - a missing projects folder is created first, and is not an error;
 - `git_failed`: the clone itself failed; the message holds git's own output, and the clone leaves no
