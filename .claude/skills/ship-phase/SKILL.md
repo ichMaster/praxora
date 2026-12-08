@@ -59,7 +59,7 @@ for each PHASE vA.B in PLAN (in order):
                                       owner-trial vA.B for the phases in trial.phases
    4b. test-audit vA.B              (from phases.testing_from: the tests against the strategy and the plan)
     5. review-and-fix-issues vA.B   ← THE PHASE'S REVIEW, every phase: vA.B-code-review.md, the audit's
-                                      findings included → every HIGH and MEDIUM fixed, and a small LOW
+                                      findings included → every HIGH and MEDIUM fixed, no LOW
    5b. review-and-fix-issues vA --at vA.B
                                     ← THE REVIEW OF vA, only in the last phase of vA in the PLAN:
                                       vA.1 … vA.B reviewed again as one whole, vA.B-version-code-review.md,
@@ -264,7 +264,8 @@ its events (§The run's events): `phase.start` before step 0b, `step.start` and 
    phase's tests against the testing strategy and the plan, with ranked findings.
 5. **`review-and-fix-issues vA.B`**, the phase's review, in every phase, writes `{impl}vA.B-code-review.md`:
    the phase's code reviewed, the audit's findings included, every finding ranked; it fixes every HIGH and
-   MEDIUM finding and a small LOW one (with regression tests) and records them in that same doc.
+   MEDIUM finding (with regression tests), defers every LOW one to its home, and records them in that same
+   doc.
 5b. **`review-and-fix-issues vA --at vA.B`**, the version's review, **only in the last phase of version vA in
    the plan**; the other phases go from step 5 to the release. It writes `{impl}vA.B-version-code-review.md`:
    the code of every phase of the version built so far, this one included, reviewed again as one whole, with

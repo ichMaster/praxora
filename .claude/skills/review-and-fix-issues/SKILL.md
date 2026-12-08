@@ -1,6 +1,6 @@
 ---
 name: review-and-fix-issues
-description: Code-review a phase, the whole version built so far, a component or the current branch, write a criticality-ranked recommendations doc in the implementation folder, fix the findings with regression tests (a phase's review - every HIGH and MEDIUM finding, and a small LOW one; a version's review - only the HIGH and MEDIUM findings), then record what was done in the SAME doc. ship-phase runs it on every phase (vA.B-code-review.md), and once per version of its plan, in that version's last phase, on the whole version so far (vA.B-version-code-review.md). Never releases. The project's review checklist, paths and commands come from .claude/pipeline/config.yaml and its guide. Use it, rather than a general code-review skill, for requests such as "review phase vA.B", "review the whole version vA", "review the branch", "review and fix", "what is wrong in vA.B".
+description: Code-review a phase, the whole version built so far, a component or the current branch, write a criticality-ranked recommendations doc in the implementation folder, fix the findings with regression tests (every HIGH and MEDIUM finding; a LOW finding is never fixed, only ranked and deferred to its home), then record what was done in the SAME doc. ship-phase runs it on every phase (vA.B-code-review.md), and once per version of its plan, in that version's last phase, on the whole version so far (vA.B-version-code-review.md). Never releases. The project's review checklist, paths and commands come from .claude/pipeline/config.yaml and its guide. Use it, rather than a general code-review skill, for requests such as "review phase vA.B", "review the whole version vA", "review the branch", "review and fix", "what is wrong in vA.B".
 ---
 
 # Skill: Review & Fix Issues
@@ -36,7 +36,10 @@ cuts a release (that stays with `/release-version`).
 | Severity | The phase's review | The version's review |
 |---|---|---|
 | 🔴 HIGH, 🟠 MEDIUM | FIX NOW | FIX NOW |
-| 🟡 LOW | FIX NOW when small, self-contained and in scope; else DEFER | DEFER: ranked and recorded, never fixed |
+| 🟡 LOW | DEFER: ranked and recorded, never fixed | DEFER: ranked and recorded, never fixed |
+
+A LOW finding is never fixed in a review, however small: it is ranked, given its home and recorded. A
+finding's severity is its **impact on the project**, never the size or the difficulty of its fix (Step 1).
 
 A HIGH or MEDIUM finding that **cannot** be fixed now, because its code belongs to a phase not built yet or its fix
 needs a decision the owner makes, is **held**: `DEFER → <home>`, with an open record of that decision (Step 3).
@@ -121,7 +124,15 @@ For each finding, capture:
 
 - a **concrete failure scenario** (inputs → wrong result or crash);
 - a `file:line` anchor;
-- a **severity**: 🔴 HIGH / 🟠 MEDIUM / 🟡 LOW;
+- a **severity**, by the finding's **impact on the project**: what goes wrong, for whom, how often and how
+  badly. Never by how small, easy or hard its fix is; a small fix does not lower a finding, and a large one
+  does not raise it:
+  - 🔴 **HIGH:** it breaks an invariant of the guide's **Security** section, loses or corrupts the owner's
+    data or work, or stops what the phase delivers;
+  - 🟠 **MEDIUM:** a wrong result or a broken function the owner meets in normal use, a contract the code does
+    not keep, or a cost the owner pays in normal use (a resource left behind, a slow or blocked step);
+  - 🟡 **LOW:** an effect that is contained, rare or only cosmetic: an edge case with a clear way out, a
+    misleading message, a limit that matters only at a scale the project does not reach yet, code quality;
 - a **proposed fix**.
 
 Cross-check against the roadmap and the architecture. If a gap is already scheduled for a later phase, note
@@ -148,10 +159,10 @@ Include:
 
 Decide **FIX NOW vs DEFER by the fix rule**:
 
-- **FIX NOW:** every HIGH and MEDIUM finding; in a phase's review, also a LOW finding that is small,
-  self-contained and in scope now (the guide's **Review** section lists the project's typical ones).
-- **DEFER →:** a LOW finding not fixed now, and a HIGH or MEDIUM finding that is held (Step 3). Give the home: a
-  later phase, a version, `backlog` (no phase owns it) or `cleanup (/simplify)`. Do **not** pull a LOW forward.
+- **FIX NOW:** every HIGH and MEDIUM finding, and nothing else (the guide's **Review** section lists the
+  project's typical ones).
+- **DEFER →:** every LOW finding, and a HIGH or MEDIUM finding that is held (Step 3). Give the home: a later
+  phase, a version, `backlog` (no phase owns it) or `cleanup (/simplify)`. Do **not** pull a LOW forward.
 
 Commit the doc as the plan (`docs: vA.B code review`, or `docs: vA version review at vA.B`) **and push it** if a
 remote exists. The review is worth keeping even if the fix pass is interrupted. Then write the findings'
@@ -245,8 +256,8 @@ confirmation.
 - **One document per review, updated in place.** Recommendations and results share a single doc; under
   `/ship-phase` the last phase of a version in the plan has two, its own review and its version's.
 - **The fix rule decides FIX NOW.** Every HIGH and MEDIUM finding is fixed in both reviews, unless it is held
-  with an open record; a LOW finding is fixed only in a phase's review, and only when small. Never pull
-  deferred work forward without re-classifying it in the doc.
+  with an open record; a LOW finding is never fixed, in either review. Never pull deferred work forward
+  without re-classifying it in the doc.
 - **Every fix ships a regression test**, with what the testing strategy fakes faked. No test calls the network
   or a paid API.
 - **Green before, green after.** Commit only code that passes the gates.

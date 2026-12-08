@@ -289,9 +289,11 @@ phases meet:
   added later without the token, a later write the access table does not list);
 - the findings the earlier reviews of the version left open.
 
-**Typical FIX NOW:** every HIGH and MEDIUM finding; and among the small ones, a route without the token, a
-path that escapes the project, a git write, script injected into the page, a process or port left behind, a
-crash that kills the chat socket.
+**Typical FIX NOW:** every HIGH and MEDIUM finding, such as a route without the token, a path that escapes the
+project, a git write, script injected into the page, a process or port left behind, a crash that kills the chat
+socket. A LOW finding is never fixed in a review, however small: it is ranked and deferred to its home (D-068).
+A finding's severity is its impact on Praxora and its owner, never the size of its fix (D-066): a break of the
+subscription rule, the launch token, the path rule or the access table is HIGH.
 
 **Components** a review can be scoped to: `app`, `tracking`, `server`, `web`, `tests`.
 

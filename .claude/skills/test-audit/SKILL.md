@@ -92,7 +92,8 @@ Record each check as ✓ or ✗ with its detail.
 
 ### Step 2: Rank the findings
 
-Each ✗ becomes a finding, ranked with the review's severities:
+Each ✗ becomes a finding, ranked with the review's severities, by its impact on the project, never by the
+size of its fix:
 
 | Severity | Typical finding |
 |---|---|
@@ -100,9 +101,9 @@ Each ✗ becomes a finding, ranked with the review's severities:
 | 🟠 MEDIUM | a planned test missing; a skipped or expected-failure test; a user-interface rule untested; a fixed port or a write outside the temporary folder |
 | 🟡 LOW | a test misnamed or misplaced against the strategy; a fixture in the wrong fixture file; a planned test moved without a note |
 
-Each finding gets a recommendation:
-- **FIX NOW** when it is small and inside the phase;
-- **DEFER → {phase}** when a later phase owns it.
+Each finding gets a recommendation, by the review's fix rule:
+- **FIX NOW** for a HIGH or MEDIUM finding inside the phase;
+- **DEFER → {phase}** for every LOW finding, and for one a later phase owns.
 
 ### Step 3: Write the Audit section
 

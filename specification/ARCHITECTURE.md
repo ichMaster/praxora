@@ -541,7 +541,7 @@ is logged in. There is no offline flow.
 | 1 | `generate-issues` | A dependency-ordered issues file with acceptance criteria per issue, reconciled against the real code before it is written |
 | 2 | `upload-issues` | GitHub issues with labels and dependencies |
 | 3 | `execute-issues` | The issues in parallel waves by the dependency table; one commit per issue, gates green on the merged result, the issue closed, an execution report |
-| 4 | `review-and-fix-issues vA.B` | `vA.B-code-review.md`: the phase's code reviewed, every finding ranked; every HIGH and MEDIUM finding fixed with a regression test, and a small LOW one too |
+| 4 | `review-and-fix-issues vA.B` | `vA.B-code-review.md`: the phase's code reviewed, every finding ranked; every HIGH and MEDIUM finding fixed with a regression test; a LOW finding is never fixed, only deferred to its home (D-068) |
 | 5 | `review-and-fix-issues vA` | Only in the last phase of a version in the run's plan. `vA.B-version-code-review.md`: the code of every phase of the version so far reviewed again, every finding ranked, the open findings of the earlier reviews included; only the HIGH and MEDIUM findings fixed, with regression tests; the fixes ship in the phase's release |
 | 6 | `release-version` | Version bump, changelog, tag `vA.B.0` |
 
