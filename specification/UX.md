@@ -116,7 +116,8 @@ How the server does it is in [ARCHITECTURE.md](ARCHITECTURE.md); the data each s
    The main panel keeps working beside it.
 3. The owner drags a dock's boundary to resize it (the sides from 260 to 720 px, the bottom from 140 to
    560 px).
-4. A dock, or a main area, narrower than 760 px shows the panel's compact layout.
+4. A side dock, or a main area, narrower than 760 px shows the panel's compact layout; a bottom dock keeps
+   its full layout, as the design handoff draws it under a compact main area (`10-docked-03`).
 
 **Variations**
 - The panel was in the main area: the main area shows the next panel that is not docked.
