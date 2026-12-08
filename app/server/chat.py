@@ -439,6 +439,12 @@ class Chat:
         client = self.factory(session_options(self.root, resume=self.session_id))
         try:
             await client.connect()
+        except asyncio.CancelledError:
+            # The turn ends (the server stops) while Claude Code starts: `self.client` is not set yet, so
+            # `stop_client` would not see the started process; stop it here before the cancellation goes on.
+            with contextlib.suppress(Exception):
+                await asyncio.shield(asyncio.wait_for(client.disconnect(), STOP_WAIT_S))
+            raise
         except Exception as error:
             with contextlib.suppress(Exception):
                 await asyncio.wait_for(client.disconnect(), STOP_WAIT_S)

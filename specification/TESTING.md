@@ -84,6 +84,7 @@ its tests give it the same input twice and compare the two results:
     | `stream_cut` | The stream stops in the middle of a turn, with no `turn_end` and no result message | v0.6 |
     | `raises_mid_turn` | The client raises during `receive_response`, after some deltas | v0.6 |
     | `connect_fails` | `connect` raises | v0.6 |
+    | `connect_held` | `connect` waits at a hold point, as a slow start of Claude Code does | v0.6 |
     | `no_init` | `connect` succeeds, but `system/init` never arrives | v0.6 |
     | `api_key` | `system/init` reports an `apiKeySource` other than `none` | v0.6 |
     | `limit_mid_turn` | The usage limit is reached in the middle of a turn | v0.6 |

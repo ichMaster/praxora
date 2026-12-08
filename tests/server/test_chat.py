@@ -326,6 +326,39 @@ def test_stopping_the_server_disconnects_the_client_and_ends_the_turn(projects_d
     assert app.state.launch.chats.chat is None
 
 
+def test_stopping_the_server_while_the_client_connects_disconnects_it(projects_dir, isolated_home, fake_sdk):
+    """Code review v0.6 #4: the server stops while Claude Code starts (`connect` has not returned, so the chat
+    holds no client yet); the started client is still disconnected, never left to the SDK's exit handler."""
+    from app.server.app import create_app
+
+    projects = projects_dir(repos=("stoa",))
+    app = create_app(
+        token=TEST_TOKEN,
+        port=TEST_PORT,
+        home=isolated_home,
+        projects_dir=projects,
+        sdk_client=fake_sdk.factory,
+        init_wait=TEST_INIT_WAIT,
+    )
+    base = f"http://127.0.0.1:{TEST_PORT}"
+    headers = {"Authorization": f"Bearer {TEST_TOKEN}"}
+    fake_sdk.script("connect_held")
+    fake_sdk.hold("connect")
+    with TestClient(app, base_url=base, headers=headers) as client:
+        assert client.post("/api/projects/open", json={"name": "stoa"}).status_code == 200
+        url = f"ws://127.0.0.1:{TEST_PORT}/ws/chat"
+        with client.websocket_connect(url, subprotocols=["praxora", TEST_TOKEN]) as socket:
+            socket.receive_json()
+            socket.send_json({"type": "prompt", "text": "Start slowly"})
+            fake_sdk.wait("connect")
+        session = app.state.launch.chats.chat
+        assert session.turn is not None and session.client is None
+    (started,) = fake_sdk.clients
+    assert started.connects == 1 and started.disconnected
+    assert session.turn is None and session.client is None
+    assert fake_sdk.queries == []
+
+
 def test_a_second_open_while_a_turn_runs_is_project_open_and_the_turn_goes_on(
     server, stoa, fake_sdk, projects_dir
 ):

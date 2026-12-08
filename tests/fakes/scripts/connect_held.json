@@ -1,0 +1,10 @@
+{
+  "description": "connect waits at the point connect while the test holds it: Claude Code starts slowly.",
+  "connect": {"hold": "connect"},
+  "turns": [
+    [
+      {"init": {"apiKeySource": "none"}},
+      {"result": {"result": "Started late."}}
+    ]
+  ]
+}

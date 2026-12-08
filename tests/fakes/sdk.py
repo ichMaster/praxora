@@ -7,7 +7,10 @@ builds every message from the SDK's own classes (`SystemMessage`, `StreamEvent`,
 
 A script is data, `tests/fakes/scripts/<name>.json`, loaded by name:
 
-    {"description": "…", "connect": {"raise": "…"}, "turns": [[step, …], …]}
+    {"description": "…", "connect": {"raise": "…"} or {"hold": "point"}, "turns": [[step, …], …]}
+
+`connect` raises `CLIConnectionError` with its `raise`, or waits at its `hold` point while the test holds it
+(Claude Code starts slowly); a cancellation ends that wait.
 
 Each `query` plays the next turn; the last turn is played again for every later query. A step is one of
 
@@ -176,9 +179,13 @@ class FakeClient:
 
     async def connect(self, prompt: Any = None) -> None:
         self.connects += 1
-        failure = (self.script.get("connect") or {}).get("raise")
-        if failure:
-            raise CLIConnectionError(failure)
+        connect = self.script.get("connect") or {}
+        if connect.get("raise"):
+            raise CLIConnectionError(connect["raise"])
+        if connect.get("hold") and self.sdk is not None:
+            event = self.sdk.passing(connect["hold"])
+            while event is not None and not event.is_set():
+                await asyncio.sleep(POLL_S)
         self.connected, self.disconnected = True, False
 
     async def disconnect(self) -> None:
