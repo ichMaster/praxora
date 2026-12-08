@@ -14,6 +14,7 @@ import socket
 import sys
 import threading
 import tomllib
+import types
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Sequence
@@ -264,6 +265,29 @@ def test_the_token_is_never_logged(fake_window, caplog, capfd):
     assert all(token not in argument for argument in sys.argv)
     assert all(token not in value for value in os.environ.values())
     assert all(token not in thread.name for thread in threading.enumerate())
+
+
+def test_the_window_library_never_logs_the_token(monkeypatch, caplog):
+    # Code review v0.5 #7: with PYWEBVIEW_LOG=debug, pywebview logs "Loading URL: <url>", the token included.
+    # A stand-in for pywebview, so no test loads the real one (test_the_praxora_command_is_declared).
+    window_log = logging.getLogger("pywebview")
+    monkeypatch.setattr(window_log, "level", logging.DEBUG)  # as PYWEBVIEW_LOG=debug sets it on import
+    url = main.browser_link(8765, "tok3n-never-logged")
+
+    def create_window(title, address, **_options):
+        window_log.debug(f"Loading URL: {address}")  # what pywebview's window.py does
+
+    webview = types.ModuleType("webview")
+    webview.create_window = create_window  # type: ignore[attr-defined]
+    webview.start = lambda **_options: None  # type: ignore[attr-defined]
+    menu = types.ModuleType("webview.menu")
+    menu.Menu = menu.MenuAction = lambda *args: args  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "webview", webview)
+    monkeypatch.setitem(sys.modules, "webview.menu", menu)
+    caplog.set_level(logging.DEBUG)
+    main.open_webview(url, title=main.TITLE, menu=[])
+    assert "tok3n-never-logged" not in caplog.text
+    assert window_log.getEffectiveLevel() >= logging.INFO
 
 
 def test_the_praxora_command_is_declared(monkeypatch):

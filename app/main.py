@@ -152,10 +152,20 @@ def run(
     return 0
 
 
+def quiet_window_log() -> None:
+    """Keep pywebview's logger at INFO or above: at DEBUG, which `PYWEBVIEW_LOG=debug` turns on, it logs the
+    address it loads, the token included (code review v0.5 #7)."""
+    logger = logging.getLogger("pywebview")
+    if logger.getEffectiveLevel() < logging.INFO:
+        logger.setLevel(logging.INFO)
+
+
 def open_webview(url: str, *, title: str, menu: Sequence[MenuItem]) -> None:
     """The real window: pywebview on the address, with the menu; returns when the window is closed."""
     import webview  # the window's library, loaded only by the real process
     from webview.menu import Menu, MenuAction
+
+    quiet_window_log()
 
     webview.create_window(title, url, width=SIZE[0], height=SIZE[1], min_size=(760, 520))
     webview.start(menu=[Menu(title, [MenuAction(item.title, item.action) for item in menu])])
