@@ -91,7 +91,7 @@ class Serving:
             log_level="warning",
             log_config=None,
             access_log=False,
-            lifespan="off",
+            lifespan="on",  # its shutdown stops the chat: the turn ends and the CLI's client disconnects
             timeout_graceful_shutdown=2,
         )
         self.sock = sock

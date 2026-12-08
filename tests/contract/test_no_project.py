@@ -3,7 +3,8 @@
 Before a project is open, every route and socket other than `GET /api/projects`, `POST /api/projects/clone`,
 `POST /api/projects/open` and the settings routes answers `409 no_project`, `GET /api/project` included. The
 routes are read from the application, so a route a later phase adds is held to the rule without changing this
-test. Plan row 31 of specification/implementation/v0.5-testing.md.
+test; the chat socket is accepted, gets one `no_project` error and is closed with 1008. Plan row 31 of
+specification/implementation/v0.5-testing.md; row 32 of v0.6-testing.md.
 """
 
 from __future__ import annotations
@@ -103,6 +104,18 @@ def test_a_socket_before_a_project_is_open_gets_one_error_and_is_closed():
     opened.root = Path("/projects/stoa")
     with client.websocket_connect("/ws/chat") as socket:
         assert socket.receive_text() == "served"
+
+
+def test_the_chat_socket_before_a_project_is_open_gets_no_project(server, projects_dir, fake_sdk):
+    projects_dir(repos=("stoa",))
+    with server.chat() as socket:
+        assert socket.session.accepted_subprotocol == "praxora"
+        assert socket.receive() == {"type": "error", "code": "no_project", "message": socket_message()}
+        assert socket.closed()[0] == 1008
+    assert fake_sdk.clients == []
+    assert server.open("stoa").status_code == 200
+    with server.chat() as socket:
+        assert socket.receive()["type"] == "session"
 
 
 def socket_message() -> str:

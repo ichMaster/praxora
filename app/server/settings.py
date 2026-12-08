@@ -15,6 +15,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 
+from app.server import limits
 from app.server.access import Access
 from app.server.errors import ApiError
 
@@ -62,10 +63,6 @@ def add_routes(app: FastAPI, path: Path, access: Access) -> None:
 
     @app.put("/api/settings")
     async def put_settings(request: Request) -> dict[str, str]:
-        try:
-            body = json.loads(await request.body())
-        except ValueError as error:
-            raise ApiError("bad_request", NOT_AN_OBJECT) from error
-        settings = parse(body)
+        settings = parse(await limits.json_object(request, NOT_AN_OBJECT))
         access.write_text(PUT_ROUTE, path, json.dumps(settings, indent=2) + "\n")
         return settings

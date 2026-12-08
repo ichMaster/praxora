@@ -22,6 +22,11 @@
 - `live_server` (v0.5): the same application served by uvicorn on `127.0.0.1` at port 0, in a thread, with
   the test's controls (`hold`, `release`, `refuse`, `fail`, `heal`, `alias`, `stop`, `start`) in front of it;
   `serve()` makes one outside a test too (the design report).
+- `fake_sdk` (v0.6): the fake Agent SDK client of `tests/fakes/sdk.py` (`FakeSDK`): `script(name, …)`,
+  `hold(point)`, `release(point)`, `wait(point)`, and what the clients recorded (`clients`, `queries`,
+  `options`, `env`). `server` and `live_server` take its factory when the test uses it; without it their
+  factory refuses to make a client (`no_client`), so no test starts the real `claude` CLI. `server.chat()`
+  opens `WS /ws/chat` with the token's subprotocols (`ChatSocket`).
 
 Tests run in several worktrees at once (execute-issues): temporary folders and port 0 only.
 """
@@ -42,6 +47,7 @@ from typing import Any
 
 import pytest
 
+from tests.fakes.sdk import FakeSDK
 from tests.tracking.conftest import RunLog
 from tracking.tracker import paths
 from tracking.tracker.paths import RUNS_DIR_ENV
@@ -346,6 +352,79 @@ FAILED = "failed by the test"
 #: in the process, and sends `Host: 127.0.0.1:<this port>`.
 TEST_PORT = 8765
 
+#: How long the test servers wait for a client's first `system/init` (the `no_init` script), in seconds.
+TEST_INIT_WAIT = 0.5
+
+
+def no_client(_options: Any) -> Any:
+    """The client factory of a test server without `fake_sdk`: no test starts the real `claude` CLI."""
+    raise RuntimeError("a test server makes no Agent SDK client without the fake_sdk fixture")
+
+
+def client_factory(request: pytest.FixtureRequest) -> Callable[[Any], Any]:
+    """The fake's factory when the test uses `fake_sdk`, else `no_client`."""
+    if "fake_sdk" in request.fixturenames:
+        return request.getfixturevalue("fake_sdk").factory
+    return no_client
+
+
+@pytest.fixture
+def fake_sdk() -> Iterator[FakeSDK]:
+    """The fake Agent SDK client's factory and its controls (`tests/fakes/sdk.py`); every held reply is
+    released at the end."""
+    fake = FakeSDK()
+    try:
+        yield fake
+    finally:
+        fake.release()
+
+
+class ChatSocket:
+    """`WS /ws/chat` through the TestClient: `send` a message, `prompt` a text, `receive` the next message
+    within a timeout, `receive_until` a type, `closed` the close code once the server closes it."""
+
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    def send(self, message: Any) -> None:
+        self.session.send_text(json.dumps(message))
+
+    def send_text(self, text: str) -> None:
+        self.session.send_text(text)
+
+    def prompt(self, text: str) -> None:
+        self.send({"type": "prompt", "text": text})
+
+    def frame(self, timeout: float = 5.0) -> dict[str, Any]:
+        """The next ASGI message the server sent, within `timeout` seconds."""
+        import anyio
+
+        async def get() -> dict[str, Any]:
+            with anyio.fail_after(timeout):
+                return await self.session._send_rx.receive()
+
+        return self.session.portal.call(get)
+
+    def receive(self, timeout: float = 5.0) -> dict[str, Any]:
+        """The next message the server sent, as JSON; `WebSocketDisconnect` when it closed the socket."""
+        message = self.frame(timeout)
+        self.session._raise_on_close(message)
+        return json.loads(message["text"])
+
+    def receive_until(self, kind: str, timeout: float = 5.0) -> list[dict[str, Any]]:
+        """The messages up to the first of type `kind`, that one included."""
+        received: list[dict[str, Any]] = []
+        while not received or received[-1]["type"] != kind:
+            received.append(self.receive(timeout))
+        return received
+
+    def closed(self, timeout: float = 5.0) -> tuple[int, str]:
+        """The code and reason the server closed the socket with, skipping what it sent before."""
+        while True:
+            message = self.frame(timeout)
+            if message["type"] == "websocket.close":
+                return message.get("code", 1000), message.get("reason", "")
+
 
 @dataclass
 class Server:
@@ -372,6 +451,34 @@ class Server:
         """`POST /api/projects/open` (PRAX-018), with the token."""
         return self.client.post("/api/projects/open", json={"name": name, "confirm": confirm})
 
+    def chat(self, *, subprotocols: list[str] | None = None, headers: dict[str, str] | None = None) -> Any:
+        """Open `WS /ws/chat` with the token's subprotocols (or `subprotocols`): a context manager of a
+        `ChatSocket`."""
+        from contextlib import contextmanager
+
+        protocols = ["praxora", self.token] if subprotocols is None else subprotocols
+
+        @contextmanager
+        def opened() -> Iterator[ChatSocket]:
+            url, sent = self.socket_url("/ws/chat"), dict(headers or {})
+            with self.client.websocket_connect(url, subprotocols=protocols, headers=sent) as session:
+                yield ChatSocket(session)
+
+        return opened()
+
+    def socket_url(self, path: str) -> str:
+        """A socket's address at the server's own `Host` (the TestClient would send `testserver`)."""
+        return f"ws://127.0.0.1:{self.port}{path}"
+
+    def sockets(self) -> list[str]:
+        """Every socket of the application as its path, a path parameter filled with `x`."""
+        import re
+
+        from app.server.access import route_names
+
+        names = sorted(name for name in route_names(self.app.routes) if name.startswith("WS "))
+        return [re.sub(r"\{[^}]+\}", "x", name.removeprefix("WS ")) for name in names]
+
     def routes(self) -> list[tuple[str, str]]:
         """Every `/api/*` route of the application as `(method, path)`, a path parameter filled with `x`,
         so a contract test covers the routes of later phases without changing."""
@@ -385,15 +492,23 @@ class Server:
 
 
 @pytest.fixture
-def server(tmp_path: Path, isolated_home: Path) -> Iterator[Server]:
+def server(tmp_path: Path, isolated_home: Path, request: pytest.FixtureRequest) -> Iterator[Server]:
     """The server's application for the projects folder `tmp_path / "projects"` (the one `projects_dir`
-    makes) and the isolated home, with `TEST_TOKEN` and `TEST_PORT`."""
+    makes) and the isolated home, with `TEST_TOKEN` and `TEST_PORT`, and the fake SDK client when the test
+    uses `fake_sdk`."""
     from starlette.testclient import TestClient
 
     from app.server.app import create_app
 
     projects = tmp_path / "projects"
-    app = create_app(token=TEST_TOKEN, port=TEST_PORT, home=isolated_home, projects_dir=projects)
+    app = create_app(
+        token=TEST_TOKEN,
+        port=TEST_PORT,
+        home=isolated_home,
+        projects_dir=projects,
+        sdk_client=client_factory(request),
+        init_wait=TEST_INIT_WAIT,
+    )
     base = f"http://127.0.0.1:{TEST_PORT}"
     headers = {"Authorization": f"Bearer {TEST_TOKEN}"}
     with TestClient(app, base_url=base, headers=headers) as client, TestClient(app, base_url=base) as bare:
@@ -577,10 +692,11 @@ class LiveServer:
             self.serving = main.Serving(self.control, main.bind(self.port)).start()
 
 
-def serve(home: Path, projects: Path) -> LiveServer:
+def serve(home: Path, projects: Path, sdk_client: Callable[[Any], Any] = no_client) -> LiveServer:
     """A launch's server on `127.0.0.1` at a port the system chose, for the projects folder `projects` and the
     home `home`, in a thread, with the test's controls in front of it; `stop()` it at the end. The
-    `live_server` fixture and the design report (`tests.design.report`) serve the page through it."""
+    `live_server` fixture and the design report (`tests.design.report`) serve the page through it. Its
+    chat makes its clients with `sdk_client` (a `FakeSDK`'s `factory`); by default it makes none."""
     from app import main
     from app.server import auth
     from app.server.app import create_app
@@ -588,17 +704,25 @@ def serve(home: Path, projects: Path) -> LiveServer:
     token = auth.new_token()
     sock = main.bind()
     port = sock.getsockname()[1]
-    app = create_app(token=token, port=port, home=home, projects_dir=projects)
+    app = create_app(
+        token=token,
+        port=port,
+        home=home,
+        projects_dir=projects,
+        sdk_client=sdk_client,
+        init_wait=TEST_INIT_WAIT,
+    )
     control = Control(app)
     serving = main.Serving(control, sock).start()
     return LiveServer(f"http://127.0.0.1:{port}", port, token, home, projects, app, control, serving)
 
 
 @pytest.fixture
-def live_server(tmp_path: Path, isolated_home: Path) -> Iterator[LiveServer]:
+def live_server(tmp_path: Path, isolated_home: Path, request: pytest.FixtureRequest) -> Iterator[LiveServer]:
     """The server of one launch on `127.0.0.1` at port 0, in a thread, for the projects folder
-    `tmp_path / "projects"` and the isolated home; stopped after the test."""
-    live = serve(isolated_home, tmp_path / "projects")
+    `tmp_path / "projects"` and the isolated home, with the fake SDK client when the test uses `fake_sdk`;
+    stopped after the test."""
+    live = serve(isolated_home, tmp_path / "projects", client_factory(request))
     try:
         yield live
     finally:

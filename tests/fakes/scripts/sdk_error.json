@@ -1,0 +1,11 @@
+{
+  "description": "The turn ends with a result that is an error, after some text.",
+  "turns": [
+    [
+      {"init": {"apiKeySource": "none"}},
+      {"message": "msg_error"},
+      {"delta": "Some text before the error"},
+      {"result": {"is_error": true, "subtype": "error_during_execution", "errors": ["API Error: 500 Internal server error"]}}
+    ]
+  ]
+}

@@ -2,12 +2,18 @@
 
 Every `/api/*` route refuses a request whose `Host` is not the server's own address, or whose `Origin`, when
 sent, is not its own page, with `403 forbidden_origin`, before the token is checked: a leaked token alone does
-not let another site's page in. Plan rows 11, 59, 60 and 76 of specification/implementation/v0.5-testing.md.
+not let another site's page in; every socket refuses such a handshake with the close code 1008 before it is
+accepted. Plan rows 11, 59, 60 and 76 of specification/implementation/v0.5-testing.md; row 33 of
+v0.6-testing.md.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
+import pytest
+from starlette.websockets import WebSocketDisconnect
 
 from tests.conftest import TEST_PORT
 from tests.contract.test_shapes import assert_error, contract_codes
@@ -64,6 +70,26 @@ def test_the_servers_own_host_and_origin_are_accepted(server):
         for method, path in server.routes():
             response = server.client.request(method, path, json=BODY, headers=own)
             assert response.status_code not in (401, 403), (method, path, response.text)
+
+
+def test_every_socket_refuses_another_host_or_origin(server, projects_dir):
+    projects_dir(repos=("stoa",))
+    assert server.open("stoa").status_code == 200  # so a refusal is the origin's, not `no_project`'s
+    protocols = ["praxora", server.token]
+    sockets = server.sockets()
+    assert "/ws/chat" in sockets
+    for path in sockets:
+        url = server.socket_url(path)
+        foreign = [{"Host": host} for host in FOREIGN_HOSTS] + [{"Origin": o} for o in FOREIGN_ORIGINS]
+        for headers in foreign:
+            with pytest.raises(WebSocketDisconnect) as caught:
+                with server.client.websocket_connect(url, subprotocols=protocols, headers=headers):
+                    pass
+            assert caught.value.code == 1008, (path, headers)
+        own = {"Host": f"127.0.0.1:{server.port}", "Origin": f"http://127.0.0.1:{server.port}"}
+        with server.client.websocket_connect(url, subprotocols=protocols, headers=own) as socket:
+            assert socket.accepted_subprotocol == "praxora"
+            assert json.loads(socket.receive_text())["type"] == "session"
 
 
 def test_forbidden_origin_matches_its_contract(server):

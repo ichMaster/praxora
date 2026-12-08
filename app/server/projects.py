@@ -36,6 +36,7 @@ from fastapi.responses import JSONResponse
 from starlette.routing import Match, Route, WebSocketRoute
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.server import limits
 from app.server.access import Access
 from app.server.auth import SUBPROTOCOL, guarded
 from app.server.errors import ApiError, error_response
@@ -247,13 +248,8 @@ def describe(opened: Opened) -> dict[str, Any]:
 
 
 async def json_object(request: Request) -> dict[str, Any]:
-    try:
-        body = json.loads(await request.body())
-    except ValueError as error:
-        raise ApiError("bad_request", "The request's body is a JSON object.") from error
-    if not isinstance(body, dict):
-        raise ApiError("bad_request", "The request's body is a JSON object.")
-    return body
+    """The request's body as a JSON object, read no further than the size limit (`limits.py`)."""
+    return await limits.json_object(request)
 
 
 def add_routes(app: FastAPI, projects_dir: Path, opened: Opened, access: Access) -> None:

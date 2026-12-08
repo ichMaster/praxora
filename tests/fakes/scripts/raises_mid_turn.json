@@ -1,0 +1,12 @@
+{
+  "description": "The client raises while the reply is read, after some deltas.",
+  "turns": [
+    [
+      {"init": {"apiKeySource": "none"}},
+      {"message": "msg_raise"},
+      {"delta": "Before "},
+      {"delta": "the failure"},
+      {"raise": "Command failed with exit code 1"}
+    ]
+  ]
+}

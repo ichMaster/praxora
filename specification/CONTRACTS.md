@@ -45,7 +45,7 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `not_found` | 404 | the project, path, commit, terminal, session, decision or run does not exist |
   | `project_open` | 409 | opening a project while one is open, without the owner's confirmation |
   | `turn_running` | 409 | an action that needs the chat to be idle |
-  | `too_large` | 413 | an attachment over its limit (v0.13) |
+  | `too_large` | 413 | a JSON request body or a socket message over 1 MiB (v0.6); an attachment over its limit (v0.13) |
   | `exists` | 409 | a clone into a folder that exists |
   | `stale_plan` | 409 | a pipeline install whose plan no longer matches the project (v0.18) |
   | `not_trial` | 409 | Dev's pipeline install into a branch that is not a trial branch (v0.18) |
@@ -54,6 +54,9 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `not_subscription` | 503 | `system/init` reported an `apiKeySource` other than `none` |
   | `internal` | 500 | anything else |
 
+- **The size limit** (v0.6; code review v0.5 #9). A JSON request body or a socket message over 1 MiB
+  (1 048 576 bytes) is refused with `too_large` before it is parsed: a body is read no further than the limit,
+  and a socket stays open. An attachment (v0.13) has its own limits.
 - **Sockets.** One JSON object per text frame, each with a `type`. A receiver ignores the fields it does not
   know; a message without a required field is answered with `bad_request`. A socket without a valid token
   is refused at the handshake. A socket the server cannot serve (`no_project`, an unknown terminal) is
@@ -551,7 +554,19 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
    `permission_resolved`, `turn_end`, `error`);
 3. every pending `permission_request`, and every waiting `decision_request` (v0.15).
 
-A new connection replaces the old one, which the server closes.
+A new connection replaces the old one, which the server closes with the close code `4000` (reason
+`replaced`); the page that gets it does not reconnect, since another page has the chat. A socket that drops
+leaves the turn running.
+
+**Turns and errors** (v0.6):
+- A `prompt` is echoed at once as `user_prompt`, then `session` says `turn_running: true`. The turn ends with
+  `turn_end`, or with an `error` in its place (`sdk_failed`, `not_subscription`), and then `session` says
+  `turn_running: false`.
+- An `error` that ends a turn is one of the session's messages, sent again on connect. An `error` that
+  answers one frame (`bad_request`, `too_large`, `turn_running`, or `not_subscription` for a prompt to a
+  stopped session) goes only to the page that sent the frame, and is not kept.
+- A frame that is not a JSON object, has a `type` the chat does not take, or is a `prompt` without a `text`
+  string with something in it, is `bad_request`, and nothing reaches the SDK.
 
 ## The events socket `WS /ws/events` (v0.8)
 

@@ -1,0 +1,11 @@
+{
+  "description": "system/init reports an apiKeySource other than none.",
+  "turns": [
+    [
+      {"init": {"apiKeySource": "ANTHROPIC_API_KEY"}},
+      {"message": "msg_billed"},
+      {"delta": "A reply billed to an API key"},
+      {"result": {"result": "A reply billed to an API key"}}
+    ]
+  ]
+}

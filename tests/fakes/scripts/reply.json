@@ -1,0 +1,16 @@
+{
+  "description": "A plain reply in three deltas, then the whole message and the result; two hold points.",
+  "turns": [
+    [
+      {"init": {"apiKeySource": "none"}},
+      {"message": "msg_reply"},
+      {"delta": "Hello"},
+      {"hold": "after_first_delta"},
+      {"delta": ", "},
+      {"delta": "world."},
+      {"hold": "before_result"},
+      {"assistant": "Hello, world.", "id": "msg_reply"},
+      {"result": {"result": "Hello, world."}}
+    ]
+  ]
+}

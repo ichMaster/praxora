@@ -1,0 +1,10 @@
+{
+  "description": "connect succeeds, but system/init never arrives: text comes, then nothing.",
+  "turns": [
+    [
+      {"message": "msg_no_init"},
+      {"delta": "Text before any init"},
+      {"stall": true}
+    ]
+  ]
+}

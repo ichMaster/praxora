@@ -57,6 +57,7 @@ def test_access_md_has_the_rows_of_this_phase():
     rows = access_rows()
     assert rows["GET /api/settings"] == ("v0.5", "nothing", "none")
     assert rows["PUT /api/settings"][0] == "v0.5"
+    assert rows["WS /ws/chat"] == ("v0.6", "anything", "any")
 
 
 def test_access_toml_matches_the_routes_and_access_md(server):

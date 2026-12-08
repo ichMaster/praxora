@@ -1,0 +1,5 @@
+{
+  "description": "connect raises: Claude Code does not start.",
+  "connect": {"raise": "Claude Code could not be started"},
+  "turns": [[]]
+}

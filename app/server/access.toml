@@ -42,3 +42,9 @@ name   = "GET /api/project"
 since  = "v0.5"
 writes = []
 git    = "read"
+
+[[entry]]
+name   = "WS /ws/chat"
+since  = "v0.6"
+writes = ["**"]                 # anything: the agent's tools, under the owner's approval or permission mode
+git    = "any"

@@ -1,0 +1,12 @@
+{
+  "description": "The stream stops in the middle of a turn, with no turn_end and no result message.",
+  "turns": [
+    [
+      {"init": {"apiKeySource": "none"}},
+      {"message": "msg_cut"},
+      {"delta": "Part one "},
+      {"delta": "and part two"},
+      {"cut": true}
+    ]
+  ]
+}

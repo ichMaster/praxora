@@ -731,9 +731,12 @@ that pins it, in the same commit; a change to the access table also updates ACCE
 shapes themselves (each route's request and response, each socket message, each file format) are written out
 in [CONTRACTS.md](CONTRACTS.md):
 
-- **The HTTP API surface** (§Server API): paths, query parameters and response shapes.
+- **The HTTP API surface** (§Server API): paths, query parameters and response shapes; one size limit, 1 MiB,
+  for a JSON request body and a socket message, over which the server answers `too_large` before it parses
+  anything (v0.6; code review v0.5 #9).
 - **The chat socket messages** (§Server API): the types in each direction and their fields,
-  `parent_tool_use_id` and the permission rules included, and the messages sent again on connect.
+  `parent_tool_use_id` and the permission rules included, the messages sent again on connect, and the close
+  code `4000` of a connection another page replaced (v0.6).
 - **The terminal routes and socket messages** (v0.10): list, start and kill; input, resize, output and exit;
   the scrollback sent on connect.
 - **The events socket messages** (v0.8): `changes` with the change set (files added, modified, deleted, each
@@ -776,8 +779,9 @@ in [CONTRACTS.md](CONTRACTS.md):
   Pinned by a test that checks that ACCESS.md, `access.toml` and the real routes match, and that calls
   every route against a temporary repository and finds only the changes the table lists.
 - **The Agent SDK session options:** the working directory is the project root, the setting sources are
-  project and user, partial messages are on, tool approval goes through the callback, and the session
-  runs on the subscription (the cleared environment and the `apiKeySource` check). The permission modes
+  project and user, partial messages are on, tool approval goes through the callback (v0.7; in v0.6 there
+  is none, and the CLI refuses a tool that needs approval), and the session runs on the subscription (the
+  cleared environment and the `apiKeySource` check, below). The permission modes
   are the extension's four, bypass permissions included, and a rule the owner picks goes back to the SDK
   unchanged. From v0.15 the session also gets the two decision tools and one line appended to its system
   prompt that tells the agent to use them. Pinned with the fake SDK client.
@@ -842,9 +846,17 @@ in [CONTRACTS.md](CONTRACTS.md):
   `claude setup-token`; from v6.1 the login made once in the environment's container and kept in its
   home volume. Praxora never reads, stores or logs any of them. The guard against being billed to an
   API key has two layers, as in matrix-agora:
-  - the environment the SDK's CLI inherits is cleared of `ANTHROPIC_*` and `CLAUDE_CODE_USE_*`;
+  - the environment the SDK's CLI inherits is cleared of `ANTHROPIC_*` and `CLAUDE_CODE_USE_*`. The SDK
+    gives the CLI Praxora's own environment with `ClaudeAgentOptions.env` over it, so `env` can only add or
+    override: the server removes the variables from its own process before it makes each client (v0.6),
+    and Praxora itself never reads them;
   - the session stops with an error unless the CLI's `system/init` reports `apiKeySource == "none"`. This
-    also catches an `apiKeyHelper` in the project's or the user's settings, which Praxora loads.
+    also catches an `apiKeyHelper` in the project's or the user's settings, which Praxora loads. The CLI
+    sends `system/init` at the start of each turn, so the first prompt has reached it when the check runs:
+    the server reads each `system/init` before it forwards any text of its turn, stops a turn whose source
+    is not `none` (interrupt, then disconnect) and refuses every later prompt with `not_subscription`. The
+    first `system/init` of a connected client must come within a wait (30 s), or the turn ends with
+    `sdk_failed`.
 - **The subscription and other users.** The Agent SDK documentation
   ([overview](https://code.claude.com/docs/en/agent-sdk/overview.md),
   [quickstart](https://code.claude.com/docs/en/agent-sdk/quickstart.md)): "Unless previously approved,

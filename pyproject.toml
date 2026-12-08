@@ -12,6 +12,7 @@ dependencies = [
     "websockets>=13",
     # The window (app/main.py, v0.5): imported only by the real window starter, never by a test.
     "pywebview>=5",
+    "claude-agent-sdk>=0.2.190",
 ]
 
 [project.scripts]

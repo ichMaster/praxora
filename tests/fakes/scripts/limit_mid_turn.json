@@ -1,0 +1,14 @@
+{
+  "description": "The usage limit is reached in the middle of a turn.",
+  "turns": [
+    [
+      {"init": {"apiKeySource": "none"}},
+      {"message": "msg_limit"},
+      {"delta": "Started "},
+      {"delta": "replying"},
+      {"limit": {"status": "rejected", "resets_at": 1767225600}},
+      {"assistant": "You've hit your usage limit · resets 5pm", "error": "rate_limit"},
+      {"result": {"is_error": true, "result": "You've hit your usage limit · resets 5pm", "api_error_status": 429}}
+    ]
+  ]
+}

@@ -80,5 +80,8 @@ def test_the_config_file_is_never_written(isolated_home, tmp_path, projects_dir,
         assert client.post("/api/projects/open", json={"name": "stoa"}).status_code == 200
         assert client.get("/api/project").status_code == 200
     assert (path.read_bytes(), path.stat().st_mtime_ns) == before
-    for route in launch.access.table:
+    # `anything` (the agent's tools, a shell) is the owner's to bound, not the server's (ACCESS.md §Writes)
+    bounded = [route for route, entry in launch.access.table.items() if "**" not in entry.writes]
+    assert "PUT /api/settings" in bounded and "WS /ws/chat" not in bounded
+    for route in bounded:
         assert not launch.access.allows(route, path), route

@@ -1,16 +1,18 @@
 """The shapes of the routes and of the error body (specification/CONTRACTS.md §Conventions, §HTTP routes).
 
-Plan rows 51 and 52 of specification/implementation/v0.5-testing.md; PRAX-018 adds the projects routes'.
+Plan rows 51 and 52 of specification/implementation/v0.5-testing.md; PRAX-018 adds the projects routes';
+row 36 of v0.6-testing.md the size limit of a request body.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 from starlette.testclient import TestClient
 
-from app.server import errors, settings
+from app.server import errors, limits, settings
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACTS = ROOT / "specification" / "CONTRACTS.md"
@@ -144,3 +146,39 @@ def test_get_project_matches_its_contract(server, projects_dir):
     assert_project(shown.json(), "stoa", root / "stoa")
     assert shown.json()["branch"] == "main"
     assert shown.json()["head"] is not None
+
+
+def padded(body: dict, size: int) -> bytes:
+    """`body` as JSON, padded with spaces to exactly `size` bytes: still valid JSON."""
+    text = json.dumps(body).encode()
+    assert len(text) <= size
+    return text + b" " * (size - len(text))
+
+
+def test_a_request_body_over_the_limit_is_refused_before_it_is_parsed(server, projects_dir):
+    conventions = " ".join(CONTRACTS.read_text(encoding="utf-8").split())
+    rule = "**The size limit** (v0.6; code review v0.5 #9). A JSON request body or a socket message over"
+    assert f"{rule} 1 MiB" in conventions
+    assert limits.LIMIT == 1_048_576 == 1 << 20
+    assert contract_codes()["too_large"] == 413
+    projects_dir(repos=("stoa",))
+    routes = {
+        ("PUT", "/api/settings"): {"theme": "dark"},
+        ("POST", "/api/projects/open"): {"name": "stoa"},
+        ("POST", "/api/projects/clone"): {"url": "https://github.com/a/b"},
+    }
+    json_type = {"Content-Type": "application/json"}
+    for (method, path), body in routes.items():
+        over = padded(body, limits.LIMIT + 1)
+        assert_error(server.client.request(method, path, content=over, headers=json_type), "too_large")
+        not_json = b"{" * (limits.LIMIT + 1)  # refused for its size, never parsed into bad_request
+        assert_error(server.client.request(method, path, content=not_json, headers=json_type), "too_large")
+        chunked = iter([b" " * limits.LIMIT, padded(body, 1 << 10)])  # no Content-Length: read to the limit
+        assert_error(server.client.request(method, path, content=chunked, headers=json_type), "too_large")
+    assert not (server.home / ".praxora").exists()
+    assert server.client.get("/api/projects").json()["open"] is None
+    at_limit = padded({"theme": "dark"}, limits.LIMIT)
+    at = server.client.put("/api/settings", content=at_limit, headers=json_type)
+    assert at.status_code == 200 and at.json() == {"theme": "dark"}
+    opened = server.client.post("/api/projects/open", content=padded({"name": "stoa"}, limits.LIMIT))
+    assert opened.status_code == 200
