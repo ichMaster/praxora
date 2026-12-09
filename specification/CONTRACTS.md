@@ -48,7 +48,6 @@ that pins it, in the same commit. Each section is marked with the phase that del
   | `too_large` | 413 | a JSON request body or a socket message over 1 MiB (v0.6); an attachment over its limit (v0.13) |
   | `exists` | 409 | a clone into a folder that exists |
   | `stale_plan` | 409 | a pipeline install whose plan no longer matches the project (v0.18) |
-  | `not_trial` | 409 | Dev's pipeline install into a branch that is not a trial branch (v0.18) |
   | `stale_settings` | 409 | a chat `trust` whose list of the project's settings changed after the page showed it (v0.6) |
   | `git_failed` | 502 | git exited with an error; `message` carries its output |
   | `sdk_failed` | 502 | the Agent SDK failed |
@@ -496,8 +495,7 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
   "changed": [".claude/skills/ship-phase/SKILL.md"],
   "conflicts": [],
   "config_missing": ["spec.deployment"],
-  "guide_missing": ["Design"],
-  "trial": false
+  "guide_missing": ["Design"]
 }
 ```
 
@@ -509,8 +507,6 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
   own skills that have a pipeline skill's name.
 - **`config_missing`, `guide_missing`:** the configuration's keys and the guide's sections the skills read
   and the project lacks; both empty when the files are complete, and every item when a file is absent.
-- **`trial`:** the project's current branch is a trial branch (which branches count is open, D-076); Dev
-  installs only when it is.
 
 **`POST /api/pipeline/plan`:** no request body. Writes nothing.
 
@@ -534,8 +530,8 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
   `changed` must have a choice, `keep` or `take` (`bad_request` otherwise).
 - Writes the files of `add`, `replace` and each `take`, then the manifest. Runs no git command that changes
   the repository.
-- `stale_plan` when the project's files no longer give the same `plan_id`; `not_trial` when Dev's target is
-  not on a trial branch.
+- `stale_plan` when the project's files no longer give the same `plan_id`. Any branch is a target, the default
+  branch included (D-076).
 - Response: `{"written": [paths…], "installed": {"version", "commit", "date"}}`.
 
 ## The chat socket `WS /ws/chat` (v0.6; v0.7; v0.11; v0.12; v0.13)
@@ -1083,13 +1079,14 @@ placeholder the skill fills in.
 | `ship_phase_steps` | The steps of `ship-phase` that can be turned off; building the issues, the owner's trial and the release always run. Each has `enabled`: `true`, it runs in every phase; `false`, in none (D-073); a step that is off for a phase is a `step.skipped` naming its key, and a plugin's check that is off is named in the phase's review document as not run. |
 | `ship_phase_steps.test_plan_before_issues` | Step 0b, `test-plan`: each DoD item mapped to a test or an owner check before the issues. A phase without it has its issues' tests from the DoD. |
 | `ship_phase_steps.test_audit_after_owner_trial` | Step 4b, `test-audit`: the phase's tests against the strategy and the plan. Its `run_suite_twice_in_parallel` (`true` or `false`) is its check 8, the whole suite twice at once in two worktrees. |
-| `ship_phase_steps.plugin_checks_before_phase_review` | (D-074) The start of step 5: the plugins' checks whose findings are inputs of the phase's review, one entry per check, each with `enabled`; the guide's §Review names each entry's check and its phases. `agent_sdk_verifier_on_chat_code`: `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code. `security_scan_of_whole_repository`: `claude-security`'s threat model and scan of the whole repository. |
+| `ship_phase_steps.plugin_checks_before_phase_review` | (D-077) The start of step 5: the plugins' checks whose findings are inputs of the phase's review, one entry per check, each with `enabled`: on, it runs before every phase's review; off, before none. The guide's §Review names each entry's check, and no phases. `agent_sdk_verifier_on_chat_code`: `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code. `security_scan_of_whole_repository`: `claude-security`'s threat model and scan of the whole repository. |
 | `ship_phase_steps.phase_code_review_and_fixes` | Step 5, `review-and-fix-issues vA.B`. Its `fix_severities` lists the severities it fixes, out of `HIGH` and `MEDIUM`, at least one; a LOW finding is never fixed (D-068). |
 | `ship_phase_steps.whole_version_code_review_and_fixes` | Step 5b, `review-and-fix-issues vA`, in the last phase of the version in the plan; its `fix_severities` as above. |
 | `execute_issues.max_parallel_forks` | Step 3, `execute-issues`: at most this many forks at once. |
 | `execute_issues.max_attempts_per_issue` | The attempts an issue gets, at least 1: a conflict or a red gate after its merge sends it back until it has had this many, then it fails. |
 | `execute_issues.tests_in_each_fork` | The tests a fork runs before its commit: `all` (the `gates.tests` command) or `changed_files` (the tests of the files it changed, through `commands.test_one`). An issue `execute-issues` runs itself always runs every gate. |
 | `execute_issues.gates_on_merged_result` | When the gates run on the merged result: `after_each_issue` (after every merge) or `once_per_batch` (once after the batch's merges; on red, the batch is merged again one issue at a time). |
+| `ship_phase_presets` | Optional (D-078). Named sets of settings for one run, `ship-phase <selectors> --preset <name>`: each preset is a map with `ship_phase_steps`, `execute_issues` or both, in their shapes, naming only the values it changes; each one replaces the same value for that run, and the rest keep the configuration's. A preset names no key the configuration lacks, and its values keep the configuration's rules (`fix_severities` without `LOW`). `ship-phase` passes `--preset` to every sub-skill that reads a setting; the run's `--command` records it. |
 | `release.version_file`, `.notes_file` | The version file and the release notes `release-version` writes. |
 | `release.manifest`, `.lock` | The build file whose project version is bumped, and the command run after it. |
 | `release.installed` | The owner's installed release, which every release becomes: its `name`, and the `install` command with `{version}`. |

@@ -833,11 +833,14 @@ in [CONTRACTS.md](CONTRACTS.md):
   and the reconcile command it runs after each phase's release and at the end of the run (D-059). Its
   `ship_phase_steps` and `execute_issues` sections are the owner's trade of a run's time against its
   thoroughness (decided 2026-12-08, D-073): `ship_phase_steps` turns each step of a phase that can be left out
-  (the test plan, the test audit, each plugin's check (D-074), the phase's review, the version's review) on or
-  off, and lists the severities each review fixes; `execute_issues` sets the forks, the
-  attempts an issue gets, the tests a fork runs and when the gates run on the merged result. A check that is
-  off is a `step.skipped` of the run, and the run monitor counts no time for it. Pinned by
-  `tests/contract/test_pipeline_config.py`, and the skills' events by `tests/contract/test_event_log.py`.
+  (the test plan, the test audit, each plugin's check, which runs in every phase when it is on (D-077), the
+  phase's review, the version's review) on or off, and lists the severities each review fixes;
+  `execute_issues` sets the forks, the attempts an issue gets, the tests a fork runs and when the gates run on
+  the merged result. A check that is off is a `step.skipped` of the run, and the run monitor counts no time
+  for it. Its `ship_phase_presets` section names sets of these settings for one run, chosen with `ship-phase
+  --preset <name>` (D-078): runs without the long reviews for some phases, then a run with every check, whose
+  version's review covers the phases shipped without one. Pinned by `tests/contract/test_pipeline_config.py`,
+  and the skills' events by `tests/contract/test_event_log.py`.
 
 ## Data and state files
 

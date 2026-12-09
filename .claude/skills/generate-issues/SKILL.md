@@ -25,6 +25,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the frozen folders | `spec.frozen`: never read as a source of truth |
 | the real code | `sources` |
 | the phases with a test plan | `ship_phase_steps.test_plan_before_issues`: `enabled`: `true`, every phase; `false`, none |
+| the run's preset | `--preset <name>`, which `ship-phase` passes from its run: each value of `ship_phase_presets.<name>` replaces the same value of `ship_phase_steps` or `execute_issues` for this call, and the rest keep the configuration's; without it, the configuration's own |
 | the decisions | the `decision` skill, over `decisions.log` |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
@@ -35,10 +36,12 @@ and **Decisions** which answers of the owner are records.
 ## Usage
 
 ```
-/generate-issues <phase>
+/generate-issues <phase> [--preset <name>]
 ```
 
 - `/generate-issues vA.B`, or a bare `A.B`: roadmap phase vA.B → `{impl}vA.B-issues.md`.
+- `--preset <name>`: read the settings with that preset of `ship_phase_presets` applied; `ship-phase` passes
+  its run's.
 
 One file per phase. Issue ids (`{prefix}-###`) are **globally sequential** across phase files **and across
 regeneration runs**. Never reset them.
@@ -62,11 +65,11 @@ regeneration runs**. Never reset them.
    principles and **non-goals**. Read the contracts document for the shapes the phase touches, and the access
    table. For any user-interface work, read the UX document and the design handoff. For the tests, read the
    testing strategy and the **Test plan** section of `{impl}vA.B-testing.md`, written by `/test-plan` (for the
-   phases `ship_phase_steps.test_plan_before_issues` turns it on for). If the plan is missing for such a
-   phase, stop and ask for `/test-plan vA.B` first. A phase it is off for has no plan: each issue's tests come
-   from the roadmap §vA.B's DoD and Tests line directly. The scope fence is the phase itself, the version's
-   out-of-scope list and the non-goals: never pull a later phase's work in early, and never add what no phase
-   asks for.
+   phases `ship_phase_steps.test_plan_before_issues` turns it on for, after the run's preset). If the plan is
+   missing for such a phase, stop and ask for `/test-plan vA.B` first. A phase it is off for has no plan: each
+   issue's tests come from the roadmap §vA.B's DoD and Tests line directly. The scope fence is the phase
+   itself, the version's out-of-scope list and the non-goals: never pull a later phase's work in early, and
+   never add what no phase asks for.
 4. Read `CLAUDE.md` for the rules that are easy to break, and the guide's **Decompose** and **Tests**
    sections. The frozen folders are never a source of truth.
 5. **Find the next free `{prefix}-###` id. Never restart the numbering.** Check both sources and continue

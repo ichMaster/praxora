@@ -31,6 +31,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the attempts an issue gets | `execute_issues.max_attempts_per_issue`: a conflict or a red gate sends an issue back until it has had this many attempts |
 | the tests a fork runs | `execute_issues.tests_in_each_fork`: `all`, the `gates.tests` command; or `changed_files`, the tests of the files the issue changed, through `commands.test_one` |
 | when the gates run on the merged result | `execute_issues.gates_on_merged_result`: `after_each_issue`, after every pick; or `once_per_batch`, once after the batch's picks |
+| the run's preset | `--preset <name>`, which `ship-phase` passes from its run: each value of `ship_phase_presets.<name>` replaces the same value of `ship_phase_steps` or `execute_issues` for this call, and the rest keep the configuration's; without it, the configuration's own |
 | the run monitor's log | `runs.dir`, in the orchestrator's working tree, which a fork's events reach too |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 | the release files | `release.version_file`, `release.notes_file`, `release.manifest` |
@@ -44,7 +45,7 @@ keeps to, **Security** the invariants every issue keeps, **Owner trial** where e
 ## Usage
 
 ```
-/execute-issues <label|phase> [--issue {prefix}-###] [--parallel N] [--sequential] [--dry-run]
+/execute-issues <label|phase> [--issue {prefix}-###] [--parallel N] [--sequential] [--preset <name>] [--dry-run]
 ```
 
 The label is the phase label exactly as it appears on GitHub (`vA.B::phase`). A bare `vA.B` also works.
@@ -56,6 +57,8 @@ The label is the phase label exactly as it appears on GitHub (`vA.B::phase`). A 
   the current branch. Use it when the session cannot fork, or to follow every step.
 - `--issue {prefix}-007`: that issue only, in this session, without a fork (its dependencies must be done).
 - `--dry-run`: show the waves without changing anything.
+- `--preset <name>`: read the settings with that preset of `ship_phase_presets` applied; `ship-phase` passes
+  its run's.
 
 ## Instructions
 

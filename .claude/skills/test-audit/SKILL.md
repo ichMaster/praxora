@@ -27,16 +27,19 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the skipped and expected-failure tests | `commands.tests_report` |
 | the phases audited, under `/ship-phase` | `ship_phase_steps.test_audit_after_owner_trial`: `enabled`: `true`, every phase; `false`, none |
 | the two-worktree run of check 8 | `ship_phase_steps.test_audit_after_owner_trial.run_suite_twice_in_parallel` |
+| the run's preset | `--preset <name>`, which `ship-phase` passes from its run: each value of `ship_phase_presets.<name>` replaces the same value of `ship_phase_steps` or `execute_issues` for this call, and the rest keep the configuration's; without it, the configuration's own |
 
 The guide (`project.guide`), section **Test audit**, adds the project's own checks to Step 1.
 
 ## Usage
 
 ```
-/test-audit <phase>
+/test-audit <phase> [--preset <name>]
 ```
 
 - `/test-audit vA.B`: audit the tests of phase vA.B.
+- `--preset <name>`: read the settings with that preset of `ship_phase_presets` applied; `ship-phase` passes
+  its run's.
 
 Under `/ship-phase` it runs after the owner's trial and before `/review-and-fix-issues`.
 
@@ -46,8 +49,9 @@ Under `/ship-phase` it runs after the owner's trial and before `/review-and-fix-
 
 1. **The phase:** normalize the argument to `vA.B`.
 2. **The plan:** the Test plan section of the testing document, and its Owner trial section.
-   - A phase without a plan (one `ship_phase_steps.test_plan_before_issues` turns the plan off for) is audited
-     against the roadmap §vA.B's DoD and Tests directly. Say so in the section.
+   - A phase without a plan (its run turned `ship_phase_steps.test_plan_before_issues` off, in the
+     configuration or by its preset, so the testing document has no Test plan section) is audited against the
+     roadmap §vA.B's DoD and Tests directly. Say so in the section.
 3. **The phase's changes:**
    - the issues file;
    - the commits whose subjects carry its `{prefix}-###` ids, and the owner-trial fixes

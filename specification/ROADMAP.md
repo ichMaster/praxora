@@ -110,11 +110,15 @@ record in the decision log; both reach a following phase. Every phase generates 
 **Development on Stoa** (ARCHITECTURE §Testing and CI): Stoa is the only test project: it is in the projects
 folder, with its concept, from v0.2, when `owner-trial` is built, and the application opens it from v0.5. From
 v0.5 on, each phase's Manual (owner) checks run Dev with a project of the owner's choice open in it; the
-pipeline makes no trial branch (D-075, [DEPLOYMENT.md](DEPLOYMENT.md)). Until v0.7 is released, development
-happens in VS Code; from `v0.7.0` on, Stable is the daily tool. The application phases, v0.5–v0.16, are
-accepted on Stoa; v0.17 is accepted on this repository's own runs, because Stoa records none before v1. v0.18
-is accepted on Stoa, v0.19 on this repository, whose v1 phases it writes, and v0.20 on a Stoa branch made from
-the commit that holds only the concept.
+pipeline makes no trial branch (D-075, [DEPLOYMENT.md](DEPLOYMENT.md)). The plugins' checks,
+`agent-sdk-verifier-py` over the chat code (P10) and `claude-security`'s scan of the whole tree (P13), run
+before the review of every phase while their entries of the pipeline configuration are on (D-077). Until v0.7
+is released, development happens in VS Code; from `v0.7.0` on, Stable is the daily tool. The application
+phases, v0.5–v0.16, are accepted on Stoa; v0.17 is accepted on this repository's own runs, because Stoa
+records none before v1. v0.18 is accepted on Stoa, v0.19 on this repository, whose v1 phases it writes, and
+v0.20 on a Stoa branch made from the commit that holds only the concept. Stoa may be built on a branch that is
+never merged into its main branch and deleted later, to generate its code again when the skills or Praxora
+gain new functions; the pipeline installs onto any branch (D-076).
 
 Two steps on Stoa are the owner's and are not phases
 ([features/spec-from-concept.md](features/spec-from-concept.md) §Stoa):
@@ -527,11 +531,6 @@ praxora`) and are tried with a project of the owner's choice open in it, and the
 - The recording command of TESTING.md §What is faked (run by the owner, never by a gate, on a small sample
   project kept for it) and the first recorded scripts; a chat failure written as a bug gets its session as
   a script and a test that replays it.
-- Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
-- Not an issue: before the review of this phase, whose release is the first Stable, `claude-security`, the
-  plugin installed for the project, builds the threat model and scans the whole tree. Its findings go into
-  the phase's code review, ranked and fixed or deferred as the review's own
-  (docs/ANTHROPIC-ENGINEERING-SKILLS.md P13).
 
 **DoD:**
 - (Manual, owner) With a project open in Dev, the agent's edit shows its diff first; Allow writes it, Deny
@@ -660,7 +659,6 @@ socket without the token is refused; lint green.
 - `@` mentions: `GET /api/files/search?q=`, a fuzzy search over the file index (v0.8).
 - The rows of `GET /api/sessions` and `GET /api/files/search` in `access.toml`.
 - Second priority: the turn's todo list and its token usage.
-- Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
 
 **DoD:**
 - (Manual, owner) Yesterday's Stoa session resumes with its history.
@@ -689,7 +687,6 @@ green.
   `get_context_usage` and sends `context`: the tokens used, the limit, the percentage and the categories.
 - The page: the model and effort selectors in the prompt box's footer, beside the permission mode, and the
   context meter with its categories on demand, as the design adoption (v0.1) draws them.
-- Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
 
 **DoD:**
 - (Manual, owner) A model chosen in the middle of a Stoa session answers the next turn, and the history
@@ -726,30 +723,27 @@ command puts the delivery pipeline's skills into a project, so that the list off
   skills, the testing skills and the `decision` skill, the configuration's and the guide's templates (written
   only when absent) and the manifest `.claude/pipeline/installed.json`, copied from the running Praxora into a
   project's `.claude/`. The plan is printed first; a skill file the owner changed is kept unless the owner
-  takes the release's; Dev writes only onto a trial branch (which branches count is open, D-076). It reads git
-  and never changes the repository or commits. The skills and the templates become package data of the
+  takes the release's; Stable and Dev install onto any branch, the default branch included (D-076). It reads
+  git and never changes the repository or commits. The skills and the templates become package data of the
   `praxora` package, and the decision log and the run monitor's emitter (`tracking/decisions/`,
   `tracking/tracker/`) modules of it with their commands, so that Stable installs them and the skills can call
   them in any project.
 - The manifest's format in ARCHITECTURE §Contracts and CONTRACTS.md, pinned by a test; the command's line in
   ACCESS.md, beside the writes outside a project; the command in CLAUDE.md §Delivery workflow.
-- Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
 
 **DoD:**
-- (Manual, owner) On a Stoa trial branch (D-076), `praxora pipeline install` from Dev prints its plan and
-  writes the skills, the templates and the manifest.
+- (Manual, owner) On a branch of Stoa, `praxora pipeline install` from Dev prints its plan and writes the
+  skills, the templates and the manifest.
 - (Manual, owner) `/` lists Claude Code's commands and Stoa's skills; a skill chosen from the list runs.
 - (Manual, owner) A screenshot pasted into the prompt box reaches the agent, which describes it.
 - (Manual, owner) A PDF from outside the project, attached, is read by the agent.
-- An install leaves the project's HEAD, index and branches as they were; Dev refuses a target that is not on a
-  trial branch.
+- An install leaves the project's HEAD, index and branches as they were.
 
 **Tests:** unit — with the fake SDK client: `commands` from a canned server info; the `/` filter over plain
 data; the upload's kinds and limits and where it is kept, under a temporary home folder; a prompt with an
 image builds an image block, and one with another file names its kept path; an unknown attachment id is
 `bad_request`; the pipeline's plan over plain data (a fresh project, an update, a changed file kept or taken,
-a project's own skill with a pipeline skill's name, the configuration present and absent, a stale plan
-refused, Dev's target not a trial branch refused); integration — an install into a temporary git repository
+a project's own skill with a pipeline skill's name, the configuration present and absent, a stale plan refused); integration — an install into a temporary git repository
 writes only the plan's files and leaves HEAD and the index unchanged; contract — the manifest's format, and
 the package data holds every skill of `.claude/skills/`; lint green.
 
@@ -923,10 +917,11 @@ panel, and v1.3 turns Install into the plugin's installation.
   and which one wins). Done before the phase, on 2026-12-06: the mocks in `design_handoff_praxora_v0_18/`,
   the notes in the README, and both panels on the static page in `app/web/`, on sample data; the phase
   connects the Pipeline panel to the server, and v0.19 and v0.20 the Spec panel.
-- `app/server/pipeline.py`, over the pure logic of v0.13: `GET /api/pipeline`, `POST /api/pipeline/plan`
-  and `POST /api/pipeline/install`, in the shapes of CONTRACTS.md; their rows in `access.toml`. The plan is
-  written nowhere; the install takes the plan's id and the owner's choices, and refuses a plan the project
-  has outgrown (`stale_plan`) and Dev's target on a branch that is not a trial branch (`not_trial`).
+- `app/server/pipeline.py`, over the pure logic of v0.13: `GET /api/pipeline`, `POST /api/pipeline/plan` and
+  `POST /api/pipeline/install`, in the shapes of CONTRACTS.md; their rows in `access.toml`. The plan is
+  written nowhere; the install takes the plan's id and the owner's choices, and refuses a plan the project has
+  outgrown (`stale_plan`). The v0.1 page's state of a project not on a trial branch goes, with its screen's
+  drift baseline: the install takes any branch (D-076).
 - The Pipeline panel (UC-36): the status; Install or Update; the plan in a dialog, file names as text; for
   each skill file the owner changed, Keep, Take or Diff, the diff shown as in Commits; Confirm. Its entry in
   the rail.
@@ -934,7 +929,7 @@ panel, and v1.3 turns Install into the plugin's installation.
 **DoD:**
 - (Manual, owner) The README adopts the mocks of both panels: each file named, and each difference from
   UX.md settled.
-- (Manual, owner) On a Stoa trial branch, Install shows the plan and writes the skills, the templates and the
+- (Manual, owner) On a branch of Stoa, Install shows the plan and writes the skills, the templates and the
   manifest; the `/` list then shows the skills.
 - (Manual, owner) After a skill file is changed by hand on that branch, Update offers Keep, Take and Diff, and
   keeps the owner's file on Keep.
@@ -942,7 +937,7 @@ panel, and v1.3 turns Install into the plugin's installation.
   were; `uv run ruff check .` and `uv run pytest` run green.
 
 **Tests:** unit — the routes over the logic of v0.13 (the status, a plan written nowhere, an install with
-the owner's choices, `stale_plan`, `not_trial`); integration — an install through the route into a
+the owner's choices, `stale_plan`); integration — an install through the route into a
 temporary git repository writes only the plan's files and leaves HEAD and the index unchanged; contract —
 the routes' shapes and the access test with the three routes; page — the panel's states (not installed,
 installed, an update, changed files, an incomplete configuration, an error) and the plan dialog, file names

@@ -650,7 +650,6 @@ the owner opens the Run panel.
   is now.
 - A skill of the project's own has a pipeline skill's name: the plan shows it as a conflict, and it is never
   written.
-- In Dev, the project is not on a trial branch: Install is unavailable, and the panel says why.
 - The configuration or the guide exists: the plan keeps it, and the panel lists what it lacks.
 
 **Result:** the project has the pipeline of the running release and a manifest of what was written; the

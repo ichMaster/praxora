@@ -129,13 +129,11 @@ These rules hold in every version. A design that breaks one of them is wrong.
   sockets.
 - **Stoa** — the one real project Praxora is developed and tested on. A separate repository; neither
   imports anything from the other.
-- **Stable / Dev** — Praxora's two copies: Stable is the last tagged release, installed with
-  `uv tool install` and used for daily work; Dev is the working tree, run with `uv run praxora` for the
-  owner's trial. From v6.1 each is a Docker container on the Linux box with an application on the Mac
-  (DEPLOYMENT.md).
-- **Trial branch** — a branch of a project onto which Dev's pipeline install may write its unreleased skills
-  (v0.13, v0.18), so that they never reach the project's main branch; which branches count is open (D-076).
-  The owner's trial makes none (D-075).
+- **Stable / Dev** — Praxora's two copies: Stable is the last tagged release, installed with `uv tool install`
+  and used for daily work; Dev is the working tree, run with `uv run praxora` for the owner's trial. Either
+  installs the pipeline into a project on any branch, the default branch included, so a project may be built
+  on a branch that is never merged and generated again later (D-076). From v6.1 each is a Docker container on
+  the Linux box with an application on the Mac (DEPLOYMENT.md).
 - **Run monitor** — the tracker, the hooks and the dashboard that record and show every run of the delivery
   pipeline (v0.4; adopted from agent-arena-sandbox); Praxora's Run panel shows them from v0.17.
 - **Bug log** — `specification/implementation/vA.B-bugs.md`, one file per release in use: each failure found

@@ -296,9 +296,9 @@ each change to the specification.
    so that its records go into Stoa's own decision log. It ends with Stoa's first phase, its static page as
    Praxora's `app/web/`, shipped from the application, before v0.14's owner trial, whose DoD opens that phase's
    documents (ROADMAP §Development on Stoa).
-3. **The trials before that run.** The owner's trials of the earlier application phases run on trial branches
-   made from Stoa's main branch, which holds only the concept; that is enough for them (decided by the owner,
-   2026-12-06, D-039). v0.13's trial installs the pipeline in its own trial worktree first.
+3. **The trials before that run.** The owner's trials of the earlier application phases open Stoa, whose main
+   branch holds only the concept; that is enough for them (decided by the owner, 2026-12-06, D-039). v0.13's
+   trial installs the pipeline in Stoa first, on a branch of the owner's choice (D-076).
 
 **What the proof of concept keeps.** Before the branch is deleted, its design document and the findings (the
 questions that should have been recommendations, the steps that went wrong, the time each step took) are

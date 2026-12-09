@@ -200,7 +200,8 @@ v1 packages the skills as a plugin (ROADMAP §v1).
   release (`vA.B-version-code-review.md`, only HIGH and MEDIUM fixed); the fixes ship in that phase's release
   (D-064). Which of these checks a phase runs, and how thoroughly the issues are run, is the owner's setting
   in `.claude/pipeline/config.yaml` (`ship_phase_steps`: each check on or off, and the severities each review
-  fixes; `execute_issues`: forks, attempts, a fork's tests, the gates on the merged result; D-073).
+  fixes; `execute_issues`: forks, attempts, a fork's tests, the gates on the merged result; D-073). A preset
+  of `ship_phase_presets` changes them for one run: `/ship-phase vA.B --preset <name>` (D-078).
   `/harden-findings` runs only on its own. There is no offline flow: the work needs `gh` logged in and the
   GitHub remote.
 - **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase` or

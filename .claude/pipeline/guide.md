@@ -166,14 +166,14 @@ The invariants every issue, fix and review keeps.
 
 What `review-and-fix-issues` looks for, highest risk first.
 
-**The plugins' checks** (docs/ANTHROPIC-ENGINEERING-SKILLS.md P10, P13). Before the review of a phase whose
-Tasks name one ("Not an issue"), run it when its entry of `ship_phase_steps.plugin_checks_before_phase_review`
-in `.claude/pipeline/config.yaml` is on for the phase, and take its findings as inputs, each checked against the
-code and ranked like the review's own, with the plugin's name and version. Each check, by its entry (D-074):
-- `agent_sdk_verifier_on_chat_code`: `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code:
-  v0.6, v0.7, v0.11, v0.12, v0.13;
-- `security_scan_of_whole_repository`: `claude-security`'s threat model and scan over the whole tree: v0.7,
-  before the first Stable.
+**The plugins' checks** (docs/ANTHROPIC-ENGINEERING-SKILLS.md P10, P13). Before the review of every phase, run
+each check whose entry of `ship_phase_steps.plugin_checks_before_phase_review` in `.claude/pipeline/config.yaml`
+is on for the run (a preset of `ship_phase_presets` may turn it off), and take its findings as inputs, each
+checked against the code and ranked like the review's own, with the plugin's name and version. A check that is
+off runs in no phase; no list of phases decides it (D-077). Each check, by its entry:
+- `agent_sdk_verifier_on_chat_code`: `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code
+  (`app/server/chat.py` and what it calls);
+- `security_scan_of_whole_repository`: `claude-security`'s threat model and scan over the whole tree.
 
 A plugin the session does not list is named in the review document as not run; the review goes on without it.
 
@@ -272,8 +272,8 @@ A plugin the session does not list is named in the review document as not run; t
   a second per run? Does `app/` import from `tracking/` anything but the tracker's reducer?
 - **The Pipeline panel (v0.18) and the pipeline command (v0.13):** does an install write anything outside
   the plan, overwrite a file the owner changed without the owner's choice, or touch a skill of the project's
-  own? Is a stale plan refused? Does Dev refuse a branch that is not a trial branch? Does any git command it
-  runs change the repository?
+  own? Is a stale plan refused? Does any git command it runs change the repository? The install takes any
+  branch, the default branch included (D-076).
 - **The specification skills (v0.19–v0.20):** does a skill name a project value? Does a button do more than
   send the skill's command to the chat? Is `detail` rendered without raw HTML? Does a group answer write
   nothing when one row is refused?

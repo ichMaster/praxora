@@ -2,7 +2,8 @@
 #
 # Every project-specific name, branch, path, command and phase number the skills in .claude/skills/ use
 # is here, with the settings that trade a run's time against its thoroughness (`ship_phase_steps`,
-# `execute_issues`); the skills name none of them. The project's own rules for the skills (how to implement
+# `execute_issues`, and the presets that change them for one run, `ship_phase_presets`); the skills name none
+# of them. The project's own rules for the skills (how to implement
 # each component, what the review looks for, the security invariants) are prose, in the guide this file
 # names.
 # Paths are relative to the repository root; {placeholders} are filled in by the skills.
@@ -64,7 +65,7 @@ commands:
 # Run time against what reaches a release. The values below are the thorough ones: a lighter value shortens
 # a /ship-phase run and lets more defects through to the owner's trial and the release; a step turned on
 # again makes the run longer and catches more. /ship-phase shows at the plan's confirmation which of these
-# steps each phase of the plan runs (D-073).
+# steps each phase of the plan runs (D-073). A preset changes them for one run (`ship_phase_presets`, below).
 #
 # The steps of /ship-phase that can be turned off; building the issues (steps 1-3), the owner's trial (4)
 # and the release (6) always run. Each step has `enabled`: true, it runs in every phase; false, in none. A
@@ -79,12 +80,12 @@ ship_phase_steps:
                                         # code review
     run_suite_twice_in_parallel: true   # its check 8: the whole suite twice at once, in two worktrees
   plugin_checks_before_phase_review:    # step 5, first: a plugin's check whose findings go into the phase's
-                                        # code review; one entry per check, each with `enabled`, run in the
-                                        # phases the guide's §Review names (D-074)
+                                        # code review; one entry per check, each with `enabled`: on, it runs
+                                        # in every phase, as the phase's review does; off, in none (D-077)
     agent_sdk_verifier_on_chat_code:    # agent-sdk-verifier-py (the agent-sdk-dev plugin): the chat code
-      enabled: true                     # against the Agent SDK's documentation; v0.6, v0.7, v0.11-v0.13
+      enabled: true                     # against the Agent SDK's documentation
     security_scan_of_whole_repository:  # claude-security: the threat model and the vulnerability scan of
-      enabled: true                     # the whole repository; v0.7, before the first Stable
+      enabled: true                     # the whole repository; the longest of the checks
   phase_code_review_and_fixes:          # step 5, /review-and-fix-issues vA.B: reviews the phase's code and
     enabled: true                       # fixes the findings of these severities, each with its test
     fix_severities: [HIGH, MEDIUM]      # the others go to their homes; LOW is never fixed (D-068)
@@ -103,6 +104,49 @@ execute_issues:                         # step 3, /execute-issues vA.B::phase: h
   gates_on_merged_result: after_each_issue   # after_each_issue: the gates after every merged issue, so a
                                         # red gate names its issue; once_per_batch: once after the batch's
                                         # merges, and on red the batch is merged again one issue at a time
+
+# Named sets of settings for one run: `/ship-phase <phases> --preset <name>` (D-078). A preset names only what
+# it changes, in the shape of `ship_phase_steps` and `execute_issues` above; each value it names replaces that
+# one for the run, and everything it does not name keeps the value above. Without --preset a run takes the
+# values above. A version's review a run leaves out is not lost: the next run whose plan ends a version with
+# that review on reviews every phase of the version built so far, those shipped without a review included.
+ship_phase_presets:
+  skip_whole_version_review:            # each phase keeps its own checks; the whole version is not
+    ship_phase_steps:                   # reviewed again
+      whole_version_code_review_and_fixes: {enabled: false}
+  skip_checks_after_owner_trial:        # the test plan, the build, the owner's trial, the release: no test
+    ship_phase_steps:                   # audit, no plugin's check, no phase review, no version review
+      test_audit_after_owner_trial: {enabled: false}
+      plugin_checks_before_phase_review:
+        agent_sdk_verifier_on_chat_code: {enabled: false}
+        security_scan_of_whole_repository: {enabled: false}
+      phase_code_review_and_fixes: {enabled: false}
+      whole_version_code_review_and_fixes: {enabled: false}
+  skip_all_checks_and_run_issues_fastest:   # as skip_checks_after_owner_trial, and no test plan; each fork
+    ship_phase_steps:                   # runs only the tests of its own files, and the gates run once per
+      test_plan_before_issues: {enabled: false}   # batch of merged issues
+      test_audit_after_owner_trial: {enabled: false}
+      plugin_checks_before_phase_review:
+        agent_sdk_verifier_on_chat_code: {enabled: false}
+        security_scan_of_whole_repository: {enabled: false}
+      phase_code_review_and_fixes: {enabled: false}
+      whole_version_code_review_and_fixes: {enabled: false}
+    execute_issues:
+      tests_in_each_fork: changed_files
+      gates_on_merged_result: once_per_batch
+  all_checks_thorough:                  # every check on with the thorough values, whatever is set above:
+    ship_phase_steps:                   # the run after several lighter ones
+      test_plan_before_issues: {enabled: true}
+      test_audit_after_owner_trial: {enabled: true, run_suite_twice_in_parallel: true}
+      plugin_checks_before_phase_review:
+        agent_sdk_verifier_on_chat_code: {enabled: true}
+        security_scan_of_whole_repository: {enabled: true}
+      phase_code_review_and_fixes: {enabled: true, fix_severities: [HIGH, MEDIUM]}
+      whole_version_code_review_and_fixes: {enabled: true, fix_severities: [HIGH, MEDIUM]}
+    execute_issues:
+      max_attempts_per_issue: 2
+      tests_in_each_fork: all
+      gates_on_merged_result: after_each_issue
 
 release:
   version_file: VERSION

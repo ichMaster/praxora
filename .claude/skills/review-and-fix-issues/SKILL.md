@@ -65,6 +65,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the version file | `release.version_file` |
 | the severities each review fixes | `ship_phase_steps.phase_code_review_and_fixes.fix_severities`, `ship_phase_steps.whole_version_code_review_and_fixes.fix_severities` (a component's or the branch's review: the phase's) |
 | the phases with a test audit, and with each plugin's check | `ship_phase_steps.test_audit_after_owner_trial`, and each entry of `ship_phase_steps.plugin_checks_before_phase_review` (one per plugin's check): each `enabled`: `true`, every phase; `false`, none |
+| the run's preset | `--preset <name>`, which `ship-phase` passes from its run: each value of `ship_phase_presets.<name>` replaces the same value of `ship_phase_steps` or `execute_issues` for this call, and the rest keep the configuration's; without it, the configuration's own |
 | the decisions | the `decision` skill, over `decisions.log` |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
@@ -75,7 +76,7 @@ version's review looks at, its components and its DEFER homes; **Security** the 
 ## Usage
 
 ```
-/review-and-fix-issues [target] [--at vA.B]
+/review-and-fix-issues [target] [--at vA.B] [--preset <name>]
 ```
 
 - `/review-and-fix-issues vA.B`: the phase's review: what the phase delivered (through its tag `vA.B.0` if
@@ -86,6 +87,8 @@ version's review looks at, its components and its DEFER homes; **Security** the 
 - `/review-and-fix-issues <component>`: scope the review to one component the guide's **Review** section
   names.
 - `/review-and-fix-issues`: review the **current branch**, i.e. everything built so far.
+- `--preset <name>`: read the settings with that preset of `ship_phase_presets` applied; `ship-phase` passes
+  its run's.
 
 A component's or the branch's review follows the phase's column of the fix rule.
 
@@ -108,10 +111,10 @@ A component's or the branch's review follows the phase's column of the fix rule.
    with the audit's severity unless the review has a reason to change it. Under `/ship-phase`, a missing audit
    stops the review: run `/test-audit vA.B` first. A phase the audit is off for is reviewed without it; the
    document's header says so.
-5. **The plugins' checks** (a phase target): of the checks the guide's **Review** section names for the
-   phase, run each whose entry of `ship_phase_steps.plugin_checks_before_phase_review` is on for the phase, and
-   take its findings as inputs. The document's header names each check whose entry is off as not run, off in
-   the configuration.
+5. **The plugins' checks** (a phase target): of the checks the guide's **Review** section names, run each
+   whose entry of `ship_phase_steps.plugin_checks_before_phase_review` is on, in every phase, and take its
+   findings as inputs. The document's header names each check whose entry is off as not run, off in
+   the configuration or in the run's preset.
 6. **The earlier reviews** (a version target): read every review document of the version's phases so far,
    `{impl}vA.*-code-review.md` and `{impl}vA.*-version-code-review.md`, this phase's review included. Check each
    finding whose Status is not `✅ FIXED` against the code:
@@ -119,7 +122,9 @@ A component's or the branch's review follows the phase's column of the fix rule.
    - **gone:** find the commit that removed it; set its Status in its own document to `✅ FIXED — <commit>`, and
      name it in this review's "What's solid".
 
-   Under `/ship-phase`, a phase's review not yet committed stops the version's review: it runs after it.
+   A phase whose review was off in its run has no review document: its code is reviewed here with the rest,
+   and the header names it as reviewed for the first time. Under `/ship-phase`, a phase's review that runs in
+   the same run and is not yet committed stops the version's review: it runs after it.
 
 ### Step 1: Critical code review
 

@@ -68,9 +68,9 @@ From v0.18 the Pipeline panel does the same for the open project, with Install o
 dialog and Keep, Take or Diff for each changed file (UX.md UC-36).
 
 **Errors:** the path is not a git repository; the project changed between the plan and the confirmation (the
-install is refused, and the plan is built again); Dev's target is not on a trial branch (§The source). A skill
-of the project's own with the same name as a pipeline skill is a conflict: it is reported and never
-overwritten. `onboard-project` resolves such conflicts with the owner (project-onboarding.md, Step 3.2).
+install is refused, and the plan is built again). A skill of the project's own with the same name as a
+pipeline skill is a conflict: it is reported and never overwritten. `onboard-project` resolves such conflicts
+with the owner (project-onboarding.md, Step 3.2).
 
 ## What is installed
 
@@ -87,10 +87,9 @@ roadmap's v1 already says ("the plugin carries the tracker and the hooks"). The 
 through the emitter, are enough for the Spec panel's runs.
 
 **The source** is only the running Praxora's own files. Stable installs the skills of its release. Dev
-installs the working tree's skills, marked `<version>-dev+<commit>` in the manifest, and only onto a trial
-branch, never the project's default branch. Any other target is refused, so that unreleased skills never reach
-a project's main branch. Praxora's pipeline configuration names no trial branch (D-073), so which branches
-count is open (D-076).
+installs the working tree's skills, marked `<version>-dev+<commit>` in the manifest, Both install onto any
+branch of the project, the default branch included (D-076): the owner may build a project on a branch that is
+never merged and delete it later, to generate the code again when the skills or Praxora gain new functions.
 
 ## Mechanism
 
@@ -135,7 +134,7 @@ its Install button over the same logic.
 
 - **Routes:** `GET /api/pipeline`, `POST /api/pipeline/plan` and `POST /api/pipeline/install`, over the
   command's logic, in the shapes of CONTRACTS.md §Pipeline; their rows in ACCESS.md. A plan the project has
-  outgrown is `stale_plan`, and Dev's target on a branch that is not a trial branch is `not_trial`.
+  outgrown is `stale_plan`; any branch is a target (D-076).
 - **The page:** the Pipeline panel (UX.md UC-36), as the owner's handoff from
   [design/brief-update-v0_18.md](../design/brief-update-v0_18.md) shows it. File names render as text; the
   diff renders as in Commits. The page holds no logic: the server builds the plan and writes.
@@ -153,7 +152,7 @@ that are unchanged. A changed copy is shown to the owner, who keeps it or remove
 - Never overwrites a file the owner changed without the owner's choice, and never touches a skill that is not
   the pipeline's.
 - Never writes the configuration or the guide when they exist.
-- Takes the files only from the running Praxora; Dev writes only onto a trial branch.
+- Takes the files only from the running Praxora, onto whatever branch the project is on.
 
 ## Tasks, DoD and Tests
 
@@ -163,8 +162,8 @@ and the Pipeline panel.
 ## Where this feature goes (the owner's decision)
 
 The dependency check of design-options.md, applied: the feature needs a Stable release that carries files
-(from `v0.7.0`) and a rule for the branches Dev may install onto (D-076); the update notice (v0.8) shows its
-writes when the project is open. It is needed by v0.13's DoD and v0's success criterion.
+(from `v0.7.0`) and no rule for the branch (D-076); the update notice (v0.8) shows its writes when the project
+is open. It is needed by v0.13's DoD and v0's success criterion.
 
 | # | Option | Where | For | Against |
 |---|---|---|---|---|
@@ -187,6 +186,7 @@ panel with its Install button in a phase of its own, v0.18.
   once.**
 - [x] Should the install also remove the pipeline, or is removal the owner's step in the terminal?
   **Decided (2026-12-06, D-033): the owner's step until v1.3**, whose install removes the copies.
-- [ ] Onto which branches of a project may Dev install its unreleased skills, now that the pipeline
-  configuration names no trial branch (D-073)? Any branch but the default branch (recommended), a branch
-  whose name matches a pattern Praxora fixes itself, or any branch. **Open (D-076), due v0.13.**
+- [x] Onto which branches of a project may Dev install its unreleased skills, now that the pipeline
+  configuration names no trial branch (D-073)? **Decided (2026-12-09, D-076): any branch, the default branch
+  included.** The owner builds a project on a branch that is never merged when the code is to be generated
+  again later.

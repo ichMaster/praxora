@@ -60,7 +60,14 @@ SETTING_READERS = {
     "execute_issues.max_attempts_per_issue": {"execute-issues"},
     "execute_issues.tests_in_each_fork": {"execute-issues"},
     "execute_issues.gates_on_merged_result": {"execute-issues"},
+    # A preset changes the settings for one run; every skill that reads a setting takes the run's (D-078).
+    "ship_phase_presets": {
+        "ship-phase", "test-plan", "generate-issues", "execute-issues", "test-audit", "review-and-fix-issues",
+    },
 }
+
+# The sections a preset may change.
+PRESET_SECTIONS = ("ship_phase_steps", "execute_issues")
 
 # The keys a step of `ship_phase_steps`, or an entry of its plugins' checks, may have.
 STEP_KEYS = {"enabled", "fix_severities", "run_suite_twice_in_parallel"}
@@ -101,30 +108,51 @@ def test_the_configuration_has_every_key_the_skills_read():
     assert all(isinstance(command, str) and command for command in config["gates"].values())
 
 
+def check_settings(steps: dict, execute: dict, where: str) -> None:
+    """The shapes of `ship_phase_steps` and `execute_issues`, as the configuration holds them or as a preset
+    leaves them for a run."""
+    for key in ("max_parallel_forks", "max_attempts_per_issue"):
+        value = execute[key]
+        assert isinstance(value, int) and not isinstance(value, bool) and value >= 1, f"{where}: {key}"
+    tests = execute["tests_in_each_fork"]
+    assert tests in ("all", "changed_files"), f"{where}: {tests}"
+    assert execute["gates_on_merged_result"] in ("after_each_issue", "once_per_batch"), where
+    steps = dict(steps)
+    plugin_checks = steps.pop(PLUGIN_CHECKS)
+    assert isinstance(plugin_checks, dict) and plugin_checks, f"{where}: one entry per plugin's check"
+    entries = [(f"{PLUGIN_CHECKS}.{key}", value) for key, value in plugin_checks.items()]
+    for step, setting in [*steps.items(), *entries]:
+        assert isinstance(setting["enabled"], bool), f"{where}: {step}.enabled is {setting['enabled']!r}"
+        # A step runs in every phase or in none: no first phase, no list of phases (D-073).
+        assert set(setting) <= STEP_KEYS, f"{where}: {step} has {sorted(set(setting) - STEP_KEYS)}"
+    for step in REVIEW_STEPS:
+        fix = steps[step]["fix_severities"]
+        assert isinstance(fix, list) and fix and set(fix) <= {"HIGH", "MEDIUM"}, (
+            f"{where}: {step}.fix_severities is {fix!r}: LOW is never fixed (D-068)")
+        assert len(fix) == len(set(fix)), f"{where}: {fix}"
+    assert isinstance(steps["test_audit_after_owner_trial"]["run_suite_twice_in_parallel"], bool), where
+
+
+def apply_preset(base: dict, preset: dict, where: str = "") -> dict:
+    """The settings of one run: each value the preset names replaces the same value of the base, and every
+    other value keeps the base's. A preset names nothing the base lacks."""
+    merged = dict(base)
+    for key, value in preset.items():
+        assert key in base, f"{where}{key} is not a setting of the configuration"
+        if isinstance(value, dict):
+            assert isinstance(base[key], dict), f"{where}{key} is not a section"
+            merged[key] = apply_preset(base[key], value, f"{where}{key}.")
+        else:
+            assert not isinstance(base[key], dict), f"{where}{key} replaces a whole section"
+            merged[key] = value
+    return merged
+
+
 def test_the_values_have_their_shapes():
     config = load()
     assert re.fullmatch(r"[A-Z][A-Z0-9]*", config["issues"]["prefix"])
     assert "ops" in config["issues"]["areas"], "the owner's steps need the ops area"
-    execute = config["execute_issues"]
-    for key in ("max_parallel_forks", "max_attempts_per_issue"):
-        assert isinstance(execute[key], int) and not isinstance(execute[key], bool) and execute[key] >= 1, key
-    assert execute["tests_in_each_fork"] in ("all", "changed_files"), execute["tests_in_each_fork"]
-    assert execute["gates_on_merged_result"] in ("after_each_issue", "once_per_batch")
-    steps = dict(config["ship_phase_steps"])
-    plugin_checks = steps.pop(PLUGIN_CHECKS)
-    assert isinstance(plugin_checks, dict) and plugin_checks, "one entry per plugin's check"
-    entries = [(f"{PLUGIN_CHECKS}.{key}", value) for key, value in plugin_checks.items()]
-    for step, setting in [*steps.items(), *entries]:
-        assert isinstance(setting["enabled"], bool), f"{step}.enabled is {setting['enabled']!r}"
-        # A step runs in every phase or in none: no first phase, no list of phases (D-073).
-        assert set(setting) <= STEP_KEYS, f"{step} has {sorted(set(setting) - STEP_KEYS)}"
-    for step in REVIEW_STEPS:
-        fix = config["ship_phase_steps"][step]["fix_severities"]
-        assert isinstance(fix, list) and fix and set(fix) <= {"HIGH", "MEDIUM"}, (
-            f"{step}.fix_severities is {fix!r}: LOW is never fixed (D-068)")
-        assert len(fix) == len(set(fix)), fix
-    audit = config["ship_phase_steps"]["test_audit_after_owner_trial"]
-    assert isinstance(audit["run_suite_twice_in_parallel"], bool)
+    check_settings(config["ship_phase_steps"], config["execute_issues"], "the configuration")
     assert "{test}" in config["commands"]["test_one"]
     # The skills run from the root of the project being built, and the owner tries that project's build: the
     # configuration names no trial project (D-075), and every release is the installed release.
@@ -140,6 +168,34 @@ def test_the_values_have_their_shapes():
     assert decisions["log"].endswith(".jsonl") and decisions["document"].endswith(".md")
     module = decisions["command"].split()[-1]
     assert (ROOT / module.replace(".", "/") / "__main__.py").exists(), f"{module} is no command here"
+
+
+def test_each_preset_changes_only_settings_the_configuration_has():
+    """A preset (D-078) names only values of `ship_phase_steps` and `execute_issues` that exist, and the
+    settings it leaves for a run keep every rule of the configuration's own."""
+    config = load()
+    presets = config["ship_phase_presets"]
+    assert isinstance(presets, dict) and presets, "the owner's presets"
+    for name, preset in presets.items():
+        assert re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)+", name), f"{name}: a name that says what it does"
+        assert isinstance(preset, dict) and preset, f"{name} changes nothing"
+        other = sorted(set(preset) - set(PRESET_SECTIONS))
+        assert not other, f"{name} changes {other}"
+        run = {section: apply_preset(config[section], preset.get(section, {}), f"{name}: {section}.")
+               for section in PRESET_SECTIONS}
+        check_settings(run["ship_phase_steps"], run["execute_issues"], f"the preset {name}")
+
+
+def test_a_preset_replaces_only_what_it_names():
+    fix = ["HIGH", "MEDIUM"]
+    base = {"review": {"enabled": True, "fix_severities": fix}, "audit": {"enabled": True}}
+    run = apply_preset(base, {"review": {"enabled": False}})
+    assert run == {"review": {"enabled": False, "fix_severities": fix}, "audit": {"enabled": True}}
+    assert base["review"]["enabled"] is True, "the configuration's own values are untouched"
+    wrong = ({"no_such_step": {"enabled": False}}, {"review": False}, {"review": {"enabled": {"x": 1}}})
+    for preset in wrong:
+        with pytest.raises(AssertionError):
+            apply_preset(base, preset)
 
 
 def test_every_path_the_configuration_names_exists():
@@ -248,6 +304,7 @@ def project_values(config: dict) -> list[tuple[str, str, bool]]:
     optional = config.get("optional_skills") or {}
     exact += [(f"optional_skills.{key}", skill) for key, skill in optional.items()]
     exact += [("shared_files", path) for path in config["shared_files"]]
+    exact += [("ship_phase_presets", name) for name in config.get("ship_phase_presets") or {}]
     for key in ("version_file", "notes_file", "manifest"):
         exact.append((f"release.{key}", config["release"][key]))
     for group in ("gates", "commands"):
@@ -330,16 +387,16 @@ def test_each_setting_is_read_by_its_skills(key: str):
         assert re.search(rf"`{re.escape(key)}(?:[.`])", text), f"{name} does not read {key}"
 
 
-def test_each_plugin_check_is_named_in_the_guide_with_its_phases():
-    """The guide's §Review says what each entry of the plugins' checks runs and in which phases; the skills
-    read the entries, never a check's name."""
+def test_each_plugin_check_is_named_in_the_guide_without_phases():
+    """The guide's §Review says what each entry of the plugins' checks runs; a check that is on runs in every
+    phase, so the guide gives it no phases (D-077). The skills read the entries, never a check's name."""
     config = load()
     guide = (ROOT / config["project"]["guide"]).read_text(encoding="utf-8")
     review = guide.split("\n## Review\n", 1)[1].split("\n## ", 1)[0]
     for entry in config["ship_phase_steps"][PLUGIN_CHECKS]:
         line = re.search(rf"^- `{entry}`: (.+(?:\n  .+)*)", review, re.MULTILINE)
         assert line, f"the guide's §Review does not name {entry}"
-        assert PHASE_NUMBER.search(line.group(1)), f"the guide gives {entry} no phase"
+        assert not PHASE_NUMBER.search(line.group(1)), f"the guide gives {entry} phases: `enabled` decides"
     skills = "\n".join(path.read_text(encoding="utf-8") for path in SKILLS)
     named = [entry for entry in config["ship_phase_steps"][PLUGIN_CHECKS] if entry in skills]
     assert not named, f"a skill names a plugin's check of this project: {named}"
