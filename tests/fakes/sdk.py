@@ -3,7 +3,9 @@
 `FakeClient` has the public methods of the installed `claude_agent_sdk.ClaudeSDKClient`, with the same
 signatures (`tests/contract/test_sdk_fake.py`), and plays a script instead of starting the `claude` CLI. It
 builds every message from the SDK's own classes (`SystemMessage`, `StreamEvent`, `AssistantMessage`,
-`RateLimitEvent`, `ResultMessage`), so a field the SDK renames fails when a script is played.
+`UserMessage`, `ToolUseBlock`, `ToolResultBlock`, `RateLimitEvent`, `ResultMessage`), and calls the
+tool-approval callback with the SDK's own `ToolPermissionContext` and `PermissionUpdate`, so a field the SDK
+renames fails when a script is played.
 
 A script is data, `tests/fakes/scripts/<name>.json`, loaded by name:
 
@@ -12,13 +14,28 @@ A script is data, `tests/fakes/scripts/<name>.json`, loaded by name:
 `connect` raises `CLIConnectionError` with its `raise`, or waits at its `hold` point while the test holds it
 (Claude Code starts slowly); a cancellation ends that wait.
 
-Each `query` plays the next turn; the last turn is played again for every later query. A step is one of
+Each `query` plays the next turn; the last turn is played again for every later query. Every `{cwd}` in a
+step's text is the session's working directory (the test's project root). A step is one of
 
 - `{"init": {"apiKeySource": "none"}}`: the `system/init` message, its fields over the defaults;
 - `{"message": "msg_01"}`: a stream event `message_start` with that message id, made unique for each query
   (`msg_01-1` for the first);
 - `{"delta": "text"}`: a stream event `content_block_delta` with a text delta;
 - `{"assistant": "text", "error": "rate_limit", "id": "msg_01"}`: a whole `AssistantMessage`;
+- `{"tool_use": {"id": "toolu_1", "name": "Read", "input": {…}} or [ … ], "parent": "toolu_0"}`: an
+  `AssistantMessage` with those tool-use blocks, of the subagent the Agent call `parent` started (`null`, or
+  none, for the main agent);
+- `{"tool_result": {"tool_use_id": "toolu_1", "content": "…" or [parts], "is_error": false} or [ … ],
+  "parent": …}`: a `UserMessage` with those tool-result blocks; the result of a call the callback denied is
+  the denial's message, with `is_error`, as the CLI sends it;
+- `{"permission": {"tool_use_id": "toolu_1", "agent_id": "…", "suggestions": [<PermissionUpdate as the CLI
+  sends it>], "tool": …, "input": …}, "wait": true}`: the CLI asks the options' `can_use_tool` about the call
+  (its tool and input those of the tool-use block played with that id, unless given), in its own task as the
+  SDK does; the turn waits for the result unless `wait` is false. The step first passes the point
+  `permission:<tool_use_id>`, where the test may hold it. Each call is recorded (`FakeSDK.permissions()`);
+  with no callback, the call is denied as the CLI denies it;
+- `{"answered": "toolu_1"}`: the turn waits for the result of that call (a `permission` step with `wait`
+  false);
 - `{"limit": {"status": "rejected", "resets_at": 1767225600}}`: a `RateLimitEvent`;
 - `{"result": {"is_error": false, "result": "…"}}`: the `ResultMessage` that ends the turn;
 - `{"raise": "message"}`: the client raises `ClaudeSDKError` while the reply is read;
@@ -28,7 +45,8 @@ Each `query` plays the next turn; the last turn is played again for every later 
 
 `FakeSDK` is the factory the server takes (`create_app(sdk_client=fake.factory)`): it gives each new client
 the next script of `script(...)` (`reply` when none is left), and records the options, the environment the
-CLI would inherit, and every query.
+CLI would inherit, every query, every call of the tool-approval callback with its result (`permissions()`)
+and every permission mode set (`modes()`).
 """
 
 from __future__ import annotations
@@ -48,18 +66,31 @@ from claude_agent_sdk import (
     ClaudeAgentOptions,
     ClaudeSDKError,
     CLIConnectionError,
+    PermissionResultAllow,
+    PermissionResultDeny,
+    PermissionUpdate,
     RateLimitEvent,
     RateLimitInfo,
     ResultMessage,
     StreamEvent,
     SystemMessage,
     TextBlock,
+    ToolPermissionContext,
+    ToolResultBlock,
+    ToolUseBlock,
+    UserMessage,
 )
 
 SCRIPTS = Path(__file__).resolve().parent / "scripts"
 
 #: The script a client plays when the test named none.
 DEFAULT = "reply"
+
+#: The placeholder of the session's working directory in a script.
+CWD = "{cwd}"
+
+#: What the CLI tells the agent when it cannot ask: no tool-approval callback was given.
+NO_CALLBACK = "canUseTool callback is not provided"
 
 #: How often a held or stalled reply looks whether it may go on, in seconds.
 POLL_S = 0.005
@@ -71,6 +102,21 @@ def load(name: str) -> dict[str, Any]:
     if not isinstance(script.get("turns", []), list):
         raise ValueError(f"the script {name} has no list of turns")
     return script
+
+
+def placed(value: Any, cwd: str) -> Any:
+    """`value` with every `{cwd}` of its text replaced by `cwd`."""
+    if isinstance(value, str):
+        return value.replace(CWD, cwd)
+    if isinstance(value, list):
+        return [placed(item, cwd) for item in value]
+    if isinstance(value, dict):
+        return {key: placed(item, cwd) for key, item in value.items()}
+    return value
+
+
+def listed(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else [value]
 
 
 def inherited(options: ClaudeAgentOptions) -> dict[str, str]:
@@ -131,6 +177,15 @@ class FakeSDK:
     def env(self) -> list[dict[str, str]]:
         return [client.env for client in self.clients]
 
+    def permissions(self) -> list[dict[str, Any]]:
+        """Every call of the tool-approval callback, in order: `tool`, `input`, `tool_use_id`, `agent_id`,
+        `context` (the `ToolPermissionContext` it was given) and `result` (`None` while it waits)."""
+        return [record for client in self.clients for record in client.permissions]
+
+    def modes(self) -> list[str]:
+        """Every permission mode the server set with `set_permission_mode`, in order."""
+        return [mode for client in self.clients for mode in client.modes]
+
     # The server's side
 
     def factory(self, options: ClaudeAgentOptions) -> FakeClient:
@@ -168,6 +223,11 @@ class FakeClient:
         self.session_id = f"fake-session-{uuid.uuid4().hex[:8]}"
         self.model: str | None = None
         self.mode = "default"
+        self.modes: list[str] = []
+        self.permissions: list[dict[str, Any]] = []
+        self.played: dict[str, ToolUseBlock] = {}  # this query's tool-use blocks, by id
+        self.asked: dict[str, asyncio.Task[Any]] = {}  # this query's callback calls, by tool-use id
+        self.denied: dict[str, str] = {}  # this query's denied calls: the denial's message, by tool-use id
 
     async def __aenter__(self) -> FakeClient:
         await self.connect()
@@ -197,6 +257,7 @@ class FakeClient:
         turns = self.script.get("turns") or [[]]
         self.pending = turns[min(len(self.queries), len(turns) - 1)]
         self.queries.append(prompt)
+        self.played, self.asked, self.denied = {}, {}, {}
 
     async def interrupt(self) -> None:
         self.interrupts += 1
@@ -205,6 +266,7 @@ class FakeClient:
         steps, self.pending = self.pending or [], None
         for step in steps:
             await asyncio.sleep(0)
+            step = placed(step, str(self.options.cwd or ""))
             if "cut" in step:
                 return
             if "raise" in step:
@@ -215,6 +277,15 @@ class FakeClient:
             if "stall" in step:
                 await self.stalled(lambda: False)
                 return
+            if "permission" in step:
+                asked = self.ask(step["permission"])
+                if step.get("wait", True):
+                    await asyncio.shield(asked)
+                continue
+            if "answered" in step:
+                if step["answered"] in self.asked:
+                    await asyncio.shield(self.asked[step["answered"]])
+                continue
             yield self.message(step)
 
     async def receive_response(self) -> AsyncIterator[Any]:
@@ -225,6 +296,7 @@ class FakeClient:
 
     async def set_permission_mode(self, mode: str) -> None:
         self.mode = mode
+        self.modes.append(mode)
 
     async def set_model(self, model: str | None = None) -> None:
         self.model = model
@@ -265,6 +337,49 @@ class FakeClient:
         if event is not None:
             await self.stalled(event.is_set)
 
+    def ask(self, spec: dict[str, Any]) -> asyncio.Task[Any]:
+        """Ask the tool-approval callback about one call, in a task of its own as the SDK does, and record
+        it. The suggestions are read from the CLI's form with the SDK's own `PermissionUpdate.from_dict`."""
+        tool_use_id = spec.get("tool_use_id")
+        played = self.played.get(tool_use_id) if tool_use_id else None
+        record: dict[str, Any] = {
+            "tool": spec.get("tool") or (played.name if played else ""),
+            "input": spec["input"] if "input" in spec else (played.input if played else {}),
+            "tool_use_id": tool_use_id,
+            "agent_id": spec.get("agent_id"),
+            "context": ToolPermissionContext(
+                signal=None,
+                suggestions=[PermissionUpdate.from_dict(update) for update in spec.get("suggestions") or []],
+                tool_use_id=tool_use_id,
+                agent_id=spec.get("agent_id"),
+            ),
+            "result": None,
+        }
+        self.permissions.append(record)
+        task = asyncio.ensure_future(self.decided(record))
+        if tool_use_id:
+            self.asked[tool_use_id] = task
+        return task
+
+    async def decided(self, record: dict[str, Any]) -> PermissionResultAllow | PermissionResultDeny:
+        """The callback's result for `record`, checked as the SDK checks it; a denial when there is no
+        callback, or when the client is gone before the call is asked."""
+        await self.held_at(f"permission:{record['tool_use_id']}")
+        callback = self.options.can_use_tool
+        if callback is None or self.gone():
+            result: Any = PermissionResultDeny(message=NO_CALLBACK if callback is None else "interrupted")
+        else:
+            result = await callback(record["tool"], record["input"], record["context"])
+        if not isinstance(result, PermissionResultAllow | PermissionResultDeny):
+            raise TypeError(
+                "Tool permission callback must return PermissionResult (PermissionResultAllow or "
+                f"PermissionResultDeny), got {type(result)}"
+            )
+        record["result"] = result
+        if isinstance(result, PermissionResultDeny) and record["tool_use_id"]:
+            self.denied[record["tool_use_id"]] = result.message
+        return result
+
     def message(self, step: dict[str, Any]) -> Any:
         if "init" in step:
             data = {
@@ -302,6 +417,31 @@ class FakeClient:
                 session_id=self.session_id,
                 uuid=str(uuid.uuid4()),
             )
+        if "tool_use" in step:
+            blocks = [
+                ToolUseBlock(id=block["id"], name=block["name"], input=block.get("input", {}))
+                for block in listed(step["tool_use"])
+            ]
+            self.played.update({block.id: block for block in blocks})
+            return AssistantMessage(
+                content=list(blocks),
+                model="fake-model",
+                parent_tool_use_id=step.get("parent"),
+                message_id=self.mid(step["id"]) if step.get("id") else None,
+                session_id=self.session_id,
+                uuid=str(uuid.uuid4()),
+            )
+        if "tool_result" in step:
+            results = []
+            for block in listed(step["tool_result"]):
+                denied = self.denied.get(block["tool_use_id"])
+                results.append(ToolResultBlock(
+                    tool_use_id=block["tool_use_id"],
+                    content=denied if denied is not None else block.get("content"),
+                    is_error=True if denied is not None else block.get("is_error", False),
+                ))
+            parent = step.get("parent")
+            return UserMessage(content=list(results), uuid=str(uuid.uuid4()), parent_tool_use_id=parent)
         if "limit" in step:
             info = RateLimitInfo(rate_limit_type="five_hour", raw=dict(step["limit"]), **step["limit"])
             return RateLimitEvent(rate_limit_info=info, uuid=str(uuid.uuid4()), session_id=self.session_id)

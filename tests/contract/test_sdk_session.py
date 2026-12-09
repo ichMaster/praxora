@@ -60,7 +60,9 @@ def test_the_session_options_are_the_contracts(server, stoa, fake_sdk):
     assert options.include_partial_messages is True
     assert options.resume is None
     assert not [name for name in options.env if chat.is_credential(name)]
-    assert options.can_use_tool is None  # the tool-approval callback is v0.7's
+    # The tool-approval callback (v0.7): the session's own, so every call the CLI asks about reaches the page.
+    assert options.can_use_tool == server.app.state.launch.chats.chat.approve
+    assert "tool approval goes through the callback" in contract
 
 
 def test_the_clis_environment_has_no_api_credentials(server, stoa, fake_sdk, monkeypatch):

@@ -1,0 +1,74 @@
+{
+  "description": "A Read and a Bash call of the main agent, each with its result, asked about by no callback (a rule or the mode allows them): the Read's result has a text part and an image part, the Bash call fails.",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_tools"
+      },
+      {
+        "delta": "Let me look at the project."
+      },
+      {
+        "tool_use": {
+          "id": "toolu_read",
+          "name": "Read",
+          "input": {
+            "file_path": "{cwd}/README.md"
+          }
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_read",
+          "content": [
+            {
+              "type": "text",
+              "text": "     1\t# stoa"
+            },
+            {
+              "type": "image",
+              "source": {
+                "type": "base64",
+                "media_type": "image/png",
+                "data": "iVBORw0KGgoAAAANSUhEUg=="
+              }
+            }
+          ]
+        }
+      },
+      {
+        "tool_use": {
+          "id": "toolu_bash",
+          "name": "Bash",
+          "input": {
+            "command": "git log --oneline -1",
+            "description": "Show the last commit"
+          }
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_bash",
+          "content": "fatal: bad revision",
+          "is_error": true
+        }
+      },
+      {
+        "message": "msg_tools_end"
+      },
+      {
+        "delta": "The project has one file."
+      },
+      {
+        "result": {
+          "result": "The project has one file."
+        }
+      }
+    ]
+  ]
+}

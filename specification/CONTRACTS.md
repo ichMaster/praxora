@@ -558,8 +558,10 @@ settings changed after the list was shown) is `stale_settings`: nothing is trust
 sends `session` again; a `digest` that is not a string or `null` is `bad_request`; a `resume` with an unknown `session_id` is
 `not_found`. After a `resume` the server sends `session` with the new `session_id`, then the resumed session's
 earlier messages, read with the SDK's `get_session_messages`; a `session` with a different `session_id` tells
-the page to clear the conversation. A `permission_response` whose `request_id` is not pending, or whose `rule`
-is not one of the request's suggestions, is `bad_request`, and nothing is approved. A `set_model` or a
+the page to clear the conversation. A `permission_response` whose `request_id` is not pending (unknown, or
+answered already), whose `decision` is none of the three, an `allow_rule` without a `rule` or with a `rule`
+that is not one of the request's `suggestions[].rule`, or a `note` that is not text, is `bad_request`: nothing
+is approved, and the request still waits. A `set_model` or a
 `set_effort` applies from the next turn: the server calls the SDK's `set_model`, or reconnects the session
 with `resume` and the new `effort`, after the running turn ends; an unknown model, effort or attachment id is
 `bad_request`.
@@ -571,10 +573,10 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
 | `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `trusted`: whether the session loads the project's own setting source; `project_settings`: while `trusted` is `false`, what trusting would load (below), else `null`; `settings_digest`: while `trusted` is `false`, the SHA-256 hex digest of `project_settings` as JSON with sorted keys and no spaces, which the page sends back with `trust`, else `null`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.12) | v0.6 |
 | `user_prompt` | `text`; `ts`; `attachments`: `[{"id", "name", "kind"}]` (v0.13) | v0.6 |
 | `text_delta` | `message_id`; `text`; `parent_tool_use_id` | v0.6 |
-| `tool_use` | `id`; `name`; `input`; `summary`: a short form of the input; `parent_tool_use_id` | v0.7 |
-| `tool_result` | `tool_use_id`; `is_error`; `content`: text; `parent_tool_use_id` | v0.7 |
-| `permission_request` | `request_id`; `tool_use_id`; `tool`; `input`; `diff`: a unified diff for Edit and Write, else `null`; `suggestions`: `[{"rule": <the SDK's PermissionUpdate>, "label": "Bash(npm test:*)", "destination": "session" or "localSettings"}]`; `parent_tool_use_id` | v0.7 |
-| `permission_resolved` | `request_id`; `tool_use_id`; `decision`: `allow`, `allow_rule`, `deny` or `cancelled`; `label`: the rule's label with `allow_rule`; `note`; `by`: `owner`, or `interrupt` or `closed` when the turn stopped or the window closed | v0.7 |
+| `tool_use` | `id`; `name`; `input`; `summary`: a short form of the input (below); `diff`: the change of an Edit or a Write as a unified diff (below), else `null`; `parent_tool_use_id` | v0.7 |
+| `tool_result` | `tool_use_id`; `is_error`: a boolean; `content`: text, the result's text parts joined with a line break, any other part named by its type (`[image]`), never its bytes; `parent_tool_use_id` | v0.7 |
+| `permission_request` | `request_id`: made by the server; `tool_use_id`: the call's, or `null` when the SDK gives none; `tool`; `input`; `diff`: a unified diff for Edit and Write, else `null`; `suggestions`: `[{"rule": <the SDK's PermissionUpdate as JSON, as the CLI sent it>, "label": "Bash(npm test:*)", "destination": "session" or "localSettings"}]`, a rule kept anywhere else not offered; `parent_tool_use_id`: the call's `tool_use`'s | v0.7 |
+| `permission_resolved` | `request_id`; `tool_use_id`; `decision`: `allow`, `allow_rule`, `deny` or `cancelled`; `label`: the rule's label with `allow_rule`, else `null`; `note`: a deny's note, else `null`; `by`: `owner`, or `interrupt` or `closed` when the turn stopped or the window closed | v0.7 |
 | `decision_request` | `decision_id`; `tool_use_id`; `question`; `options`; `recommended`: `{"option", "why"}` or `null`; the chat links it to the queue (v0.15). `detail`: Markdown shown with the question, or `null` (v0.19). `group` and `rows`: `[{"decision_id", "question", "options", "recommended"}]` for a decision table, `decision_id` and `question` then naming the table (v0.20) | v0.15 |
 | `turn_end` | `session_id`; `usage`: `{"input_tokens", "output_tokens"}` (v0.11); `stopped`: `true` after `interrupt` | v0.6 |
 | `error` | `code`; `message` | v0.6 |
@@ -605,6 +607,21 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
 - **When `commands` is sent** (v0.13): on connect, and after a resume or a new session.
 - **`parent_tool_use_id`:** `null` for the main agent; for a subagent, the id of the Agent call that
   started it.
+- **The short form** (`summary`, v0.7): the command of Bash, the path of Read, Edit and Write (relative to the
+  project root when it lies inside it), the pattern of Grep and Glob, the description of Agent; else the input
+  as JSON (or as given, when it is text); `(no input)` for an empty one. Always one line, its whitespace
+  collapsed, of at most 120 characters, the last one `…` when it was cut.
+- **The diff** (`diff`, v0.7): for Edit, from its `old_string` to its `new_string` (`--- a/<path>`,
+  `+++ b/<path>`); for Write, from the file as it is in the project (`--- /dev/null` when there is none) to its
+  `content`. The path rule holds: the file of a Write whose path leaves the project root (through `..`, an
+  absolute path or a link out) is never read, and its old side is empty, labelled `(outside the project, not
+  read)`; so is a file that is not a regular file, is over 1 MiB or is not UTF-8 text, labelled with why.
+- **The labels of the suggested rules** (v0.7): an allow rule is its tools with their content
+  (`Bash(npm test:*)`, `Read`); a mode is `mode acceptEdits`; a directory rule is `add directories <paths>`;
+  any other rule names its type and behavior first.
+- **A request without an answer is never allowed** (v0.7): with no page connected, or after the chat socket
+  closed, it waits; when its turn ends or the window closes first, it is denied and recorded as
+  `permission_resolved` with `decision: cancelled` and `by: closed`.
 - **The turn's todo list** (v0.11) is the `input` of the last `TodoWrite` `tool_use`, which the page shows
   as a list.
 
@@ -627,6 +644,15 @@ leaves the turn running.
   stopped session) goes only to the page that sent the frame, and is not kept.
 - A frame that is not a JSON object, has a `type` the chat does not take, or is a `prompt` without a `text`
   string with something in it, is `bad_request`, and nothing reaches the SDK.
+
+**Tool calls and permissions** (v0.7):
+- `tool_use`, `tool_result` and `permission_resolved` are messages of the session, sent again on connect; a
+  `permission_request` is not: while it waits it is sent after them on connect, and once answered it is not
+  sent again.
+- The tool-approval callback's result is only ever built from a `permission_response`: `allow` lets that call
+  run; `allow_rule` lets it run and passes the chosen suggestion back to the SDK unchanged, as the result's
+  permission update; `deny` refuses it with the `note`, or a fixed text without one, as the message the agent
+  reads.
 
 ## The events socket `WS /ws/events` (v0.8)
 

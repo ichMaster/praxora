@@ -68,6 +68,21 @@ its tests give it the same input twice and compare the two results:
   `set_permission_mode`, `set_model` and the rest. It replays a script of messages (`system/init` with
   `apiKeySource`, partial messages, tool uses, results) and calls the permission callback where the script
   says. The server takes the client factory as a parameter, so a test passes the fake one.
+  - **The permission step** (v0.7). A script's `permission` step calls the options' `can_use_tool` with the
+    call's tool and input and a `ToolPermissionContext` holding its `tool_use_id`, its `agent_id` and its
+    suggestions, read from the CLI's form with the SDK's own `PermissionUpdate.from_dict`. It runs in a task of
+    its own, as the SDK runs it, and the turn waits for its result unless the step says not to (two calls
+    waiting at once; `answered` waits later). It first passes the hold point `permission:<tool_use_id>`. The
+    result is checked as the SDK checks it, a denied call's `tool_result` is the denial's message with
+    `is_error`, as the CLI sends it, and every call is recorded with its result: `fake.permissions()`. Every
+    mode the server sets is recorded too: `fake.modes()`. `{cwd}` in a script is the session's working
+    directory, so a script names the test project's files.
+  - **The tool scripts** (v0.7): `tool_calls` (a Read and a Bash call with results, asked about by no
+    callback), `edit_permission` (an Edit and a Write that wait for approval), `bash_rules` (a Bash call with
+    a rule suggested for the session, for `.claude/settings.local.json` and for the shared settings, which is
+    not offered), `subagents` (two Agent calls whose subagents make calls, two of them waiting for approval at
+    once) and `outside_paths` (an Edit and Writes whose path leaves the project, for the path rule of the
+    diff).
   - **Kept equal to the real client.** The fake builds its messages from the SDK's own message and
     content-block classes, imported from `claude_agent_sdk`, so a renamed field fails when a script is
     loaded. `tests/contract/test_sdk_fake.py` compares the fake's public methods and their signatures with the
@@ -124,6 +139,7 @@ In `tests/conftest.py` (v0.2):
 | `github_remote` (v0.5) | A `GitHubRemote`: GitHub replaced by bare repositories in a temporary folder, through `url.<base>/.insteadOf` for both `https://github.com/` and `git@github.com:` in the isolated global git configuration, so a clone of a GitHub URL needs no network. It holds `praxora-tests/sample` (`README.md` and `src/app.py` on `main`): `https` and `ssh` are its two URLs, `owner`, `name` and `path` (the bare repository); `missing` is the HTTPS URL of a repository that does not exist; `add(name, *, owner=None, files=None)` adds another repository and returns its HTTPS URL. |
 | `hostile_repo` (v0.5) | A `HostileRepo`: a git repository in the projects folder whose folder name, file name, file content, `README.md`, commit message, author, branch and annotated tag hold the hostile strings of `tests/hostile.py`, where git and the file system accept the characters (git strips `<`, `>` and the quotes at the ends of an author name), with `path`, `projects_dir`, `name`, `branch`, `tag`, `commit` and `author`. |
 | `slow_clone` (v0.5) | A `SlowClone`: the server's clone runs a stand-in for `git clone` (a Python script, no git and no network) that makes its folder and `.git`, writes its PID, and waits until the test lets it fail with git's exit code 128, 30 s at most: `wait()` returns the PID once it has started, `release()` lets it fail. A test lists, opens or closes the window while a clone runs (code review v0.5 #1, #2). |
+| `fake_sdk` (v0.6; v0.7) | A `FakeSDK`, the fake client's factory (§What is faked): `script(name, …)` the scripts of the next clients, `hold(point)`, `release(point)` and `wait(point)` for a script's hold points, and what the clients recorded: `clients`, `queries`, `options`, `env`; from v0.7 `permissions()`, every call of the tool-approval callback with its context and result (`None` while it waits), and `modes()`, every permission mode set. `server` and `live_server` take its factory when the test uses it; without it their factory refuses to make a client, so no test starts the real `claude` CLI. |
 
 In `tests/tracking/conftest.py` (v0.3), for the tracking tests:
 
@@ -150,8 +166,7 @@ In `tests/page/conftest.py` (v0.2):
 - A fixture used by several files of one folder goes into that folder's `conftest.py`.
 - A fixture used across folders goes into `tests/conftest.py`.
 
-A shared fixture is added to the tables above in the same commit. Planned fixtures, each added by its phase:
-- `fake_sdk` (v0.6): the fake client, with a script loaded by name from `tests/fakes/scripts/`.
+A shared fixture is added to the tables above in the same commit.
 
 ## Where tests live and how they are named
 

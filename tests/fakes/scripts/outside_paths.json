@@ -1,0 +1,84 @@
+{
+  "description": "Edits and Writes whose path leaves the test's project: through .., and through a link inside the project that points outside it; each Write waits for the owner's answer.",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_outside"
+      },
+      {
+        "delta": "Writing outside."
+      },
+      {
+        "tool_use": [
+          {
+            "id": "toolu_up",
+            "name": "Write",
+            "input": {
+              "file_path": "{cwd}/../outside.txt",
+              "content": "replaced\n"
+            }
+          },
+          {
+            "id": "toolu_link",
+            "name": "Write",
+            "input": {
+              "file_path": "{cwd}/link/secret.txt",
+              "content": "replaced\n"
+            }
+          },
+          {
+            "id": "toolu_edit_up",
+            "name": "Edit",
+            "input": {
+              "file_path": "{cwd}/../outside.txt",
+              "old_string": "outside secret",
+              "new_string": "changed"
+            }
+          }
+        ]
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_up"
+        }
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_link"
+        }
+      },
+      {
+        "tool_result": [
+          {
+            "tool_use_id": "toolu_up",
+            "content": "written"
+          },
+          {
+            "tool_use_id": "toolu_link",
+            "content": "written"
+          },
+          {
+            "tool_use_id": "toolu_edit_up",
+            "content": "edited"
+          }
+        ]
+      },
+      {
+        "message": "msg_outside_end"
+      },
+      {
+        "delta": "Done."
+      },
+      {
+        "result": {
+          "result": "Done."
+        }
+      }
+    ]
+  ]
+}

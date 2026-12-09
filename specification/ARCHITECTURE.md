@@ -756,8 +756,9 @@ in [CONTRACTS.md](CONTRACTS.md):
   for a JSON request body and a socket message, over which the server answers `too_large` before it parses
   anything (v0.6; code review v0.5 #9).
 - **The chat socket messages** (§Server API): the types in each direction and their fields,
-  `parent_tool_use_id` and the permission rules included, the messages sent again on connect, and the close
-  code `4000` of a connection another page replaced (v0.6).
+  `parent_tool_use_id` and the permission rules included, the short form of a tool call's input and the diff
+  of an Edit or a Write (v0.7), the messages sent again on connect, and the close code `4000` of a connection
+  another page replaced (v0.6).
 - **The terminal routes and socket messages** (v0.10): list, start and kill; input, resize, output and exit;
   the scrollback sent on connect.
 - **The events socket messages** (v0.8): `changes` with the change set (files added, modified, deleted, each
@@ -803,11 +804,13 @@ in [CONTRACTS.md](CONTRACTS.md):
   project and user, the project's only once the owner trusts its settings or when it has none (the trust
   step, §Chat), partial messages are on, the permission mode is passed to the CLI (in v0.6 always
   `default`, which overrides a `defaultMode` the loaded settings set, so the session runs in the mode the
-  page shows), tool approval goes through the callback (v0.7; in v0.6 there is none, and the CLI refuses a
-  tool that needs approval), and the session runs on the subscription (the cleared environment, the
-  settings check and the `apiKeySource` check, below). The permission modes
-  are the extension's four, bypass permissions included, and a rule the owner picks goes back to the SDK
-  unchanged. From v0.15 the session also gets the two decision tools and one line appended to its system
+  page shows), tool approval goes through the callback (v0.7: the session's `can_use_tool`, which the CLI asks
+  about every call no rule of the loaded settings decides; its result is only ever built from the owner's
+  `permission_response`, or is a denial when the turn ends or the window closes first; in v0.6 there was none,
+  and the CLI refused a tool that needed approval), and the session runs on the subscription (the cleared
+  environment, the settings check and the `apiKeySource` check, below). The permission modes are the
+  extension's four, bypass permissions included, and a rule the owner picks goes back to the SDK unchanged.
+  From v0.15 the session also gets the two decision tools and one line appended to its system
   prompt that tells the agent to use them. Pinned with the fake SDK client.
 - **`.praxora/documents.yaml`** (v0.14): the group names, the pattern syntax and the defaults.
 - **The decision record and `.praxora/decisions.jsonl`** (v0.3; the tools v0.15): the fields, `due`

@@ -1,19 +1,34 @@
-"""The chat session behind `WS /ws/chat` (ARCHITECTURE.md §Chat; CONTRACTS.md §The chat socket, v0.6).
+"""The chat session behind `WS /ws/chat` (ARCHITECTURE.md §Chat; CONTRACTS.md §The chat socket, v0.6, v0.7).
 
 Against the fake Agent SDK client (`tests/fakes/sdk.py`): what a page gets on connect and during a turn, the
 replay to a page that connects again, a second page replacing the first, each failure script of TESTING.md
 §What is faked ending in one defined message and session state, and the server's stop ending the turn. Plan
 rows 6–10, 14–17, 21–27 and 38 of specification/implementation/v0.6-testing.md.
+
+From v0.7 (PRAX-024): the tool calls and their results, nested by `parent_tool_use_id`, and the permission
+round-trip through the SDK's tool-approval callback; a request without an answer is never allowed. Plan rows
+6–12, 14–16, 19, 20, 28, 29 and 51 of specification/implementation/v0.7-testing.md.
 """
 
 from __future__ import annotations
 
+import json
 import re
+import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from claude_agent_sdk import AssistantMessage, RateLimitInfo, ResultMessage, StreamEvent, TextBlock
+from claude_agent_sdk import (
+    AssistantMessage,
+    PermissionResultAllow,
+    PermissionResultDeny,
+    RateLimitInfo,
+    ResultMessage,
+    StreamEvent,
+    TextBlock,
+)
 from starlette.testclient import TestClient
 
 from app.server import chat
@@ -58,6 +73,30 @@ def idle(socket) -> dict:
     while message["type"] != "session" or message["turn_running"]:
         message = socket.receive()
     return message
+
+
+def chat_of(server) -> chat.Chat:
+    """The open project's chat session."""
+    return server.app.state.launch.chats.chat
+
+
+def until(condition: Callable[[], bool], timeout: float = 5.0) -> None:
+    """Wait until `condition()` holds, `timeout` seconds at most."""
+    deadline = time.monotonic() + timeout
+    while not condition():
+        if time.monotonic() > deadline:
+            raise AssertionError("the condition did not hold in time")
+        time.sleep(0.005)
+
+
+def respond(socket, request: dict, decision: str, **fields) -> None:
+    """Answer `request` with a `permission_response`."""
+    socket.send({"type": "permission_response", "request_id": request["request_id"], "decision": decision,
+                 **fields})
+
+
+def of_type(messages: list[dict], kind: str) -> list[dict]:
+    return [message for message in messages if message["type"] == kind]
 
 
 # ── On connect and during a turn ─────────────────────────────────────────────────────────────────────
@@ -383,6 +422,412 @@ def test_a_second_open_while_a_turn_runs_is_project_open_and_the_turn_goes_on(
         fake_sdk.release("after_first_delta")
         assert text_of(socket.receive_until("turn_end")) == "Hello, world."
     assert fake_sdk.options[0].cwd == str(stoa)
+
+
+# ── Tool calls (v0.7) ────────────────────────────────────────────────────────────────────────────────
+
+
+def test_tool_calls_are_forwarded_as_tool_use_and_tool_result(server, stoa, fake_sdk):
+    fake_sdk.script("tool_calls")
+    with server.chat() as socket:
+        socket.receive()
+        messages = turn(socket)
+    tools = [message for message in messages if message["type"] in ("tool_use", "tool_result")]
+    read, read_result, bash, bash_result = tools
+    assert read == {
+        "type": "tool_use",
+        "id": "toolu_read",
+        "name": "Read",
+        "input": {"file_path": f"{stoa}/README.md"},
+        "summary": "README.md",
+        "diff": None,
+        "parent_tool_use_id": None,
+    }
+    assert read_result == {
+        "type": "tool_result",
+        "tool_use_id": "toolu_read",
+        "is_error": False,
+        "content": "     1\t# stoa\n[image]",
+        "parent_tool_use_id": None,
+    }
+    assert "iVBORw0KGgo" not in json.dumps(messages)  # an image part is named, never sent
+    assert bash["id"] == "toolu_bash" and bash["summary"] == "git log --oneline -1"
+    assert bash_result["is_error"] is True and bash_result["content"] == "fatal: bad revision"
+    assert kinds(messages)[-1] == "turn_end"
+    assert fake_sdk.permissions() == []  # no call was asked about
+    with server.chat() as socket:  # both are messages of the session, sent again on connect
+        socket.receive()
+        replay = socket.receive_until("turn_end")
+    assert [m for m in replay if m["type"] in ("tool_use", "tool_result")] == tools
+
+
+def test_a_subagents_calls_carry_the_agent_calls_id(server, stoa, fake_sdk):
+    fake_sdk.script("subagents")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Ask two helpers")
+        first = socket.receive_until("permission_request")
+        second = socket.receive_until("permission_request")
+        requests = {message["tool_use_id"]: message for message in first[-1:] + second[-1:]}
+        respond(socket, requests["toolu_docs_ls"], "allow")
+        respond(socket, requests["toolu_tests_run"], "allow")
+        rest = socket.receive_until("turn_end")
+    messages = first + second + rest
+    parent = {m["id"]: m["parent_tool_use_id"] for m in of_type(messages, "tool_use")}
+    assert parent == {
+        "toolu_agent_docs": None,
+        "toolu_agent_tests": None,
+        "toolu_docs_grep": "toolu_agent_docs",
+        "toolu_docs_ls": "toolu_agent_docs",
+        "toolu_tests_run": "toolu_agent_tests",
+    }
+    result_parent = {m["tool_use_id"]: m["parent_tool_use_id"] for m in of_type(messages, "tool_result")}
+    assert result_parent == {**parent, "toolu_agent_docs": None, "toolu_agent_tests": None}
+    assert requests["toolu_docs_ls"]["parent_tool_use_id"] == "toolu_agent_docs"
+    assert requests["toolu_tests_run"]["parent_tool_use_id"] == "toolu_agent_tests"
+    agents = [m for m in of_type(messages, "tool_use") if m["name"] == "Agent"]
+    assert [m["summary"] for m in agents] == ["Search the docs", "Run the tests"]
+
+
+# ── The permission round-trip (v0.7) ─────────────────────────────────────────────────────────────────
+
+
+def test_allow_lets_the_call_run_once(server, stoa, fake_sdk):
+    fake_sdk.script("edit_permission")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Fix the title")
+        edit = socket.receive_until("permission_request")[-1]
+        assert edit["tool"] == "Edit" and edit["tool_use_id"] == "toolu_edit"
+        (asked,) = fake_sdk.permissions()
+        assert asked["result"] is None and chat_of(server).turn is not None  # the turn waits
+        respond(socket, edit, "allow")
+        between = socket.receive_until("permission_request")
+        write = between[-1]
+        assert write["tool_use_id"] == "toolu_write"  # the next call is asked again
+        respond(socket, write, "allow")
+        rest = socket.receive_until("turn_end")
+    first, second = fake_sdk.permissions()
+    assert first["result"] == PermissionResultAllow()
+    assert first["result"].updated_permissions is None and first["result"].updated_input is None
+    assert second["result"] == PermissionResultAllow()
+    (edited,) = [m for m in of_type(between, "tool_result") if m["tool_use_id"] == "toolu_edit"]
+    assert edited["is_error"] is False and "has been updated" in edited["content"]
+    assert kinds(rest)[-1] == "turn_end"
+    assert fake_sdk.options[0].can_use_tool is not None  # the session's tool-approval callback
+
+
+def test_allow_rule_passes_the_suggested_rule_back_unchanged(server, stoa, fake_sdk):
+    fake_sdk.script("bash_rules")
+    rules = [{"toolName": "Bash", "ruleContent": "npm test:*"}]
+    wire = {"type": "addRules", "rules": rules, "behavior": "allow"}
+    label = "Bash(npm test:*)"
+    with server.chat() as socket:
+        socket.receive()
+        for index, destination in enumerate(("session", "localSettings")):
+            socket.prompt("Run the tests")
+            request = socket.receive_until("permission_request")[-1]
+            assert request["suggestions"] == [
+                {"rule": {**wire, "destination": where}, "label": label, "destination": where}
+                for where in ("session", "localSettings")
+            ]  # the rule kept in the shared .claude/settings.json is not offered
+            chosen = request["suggestions"][index]
+            respond(socket, request, "allow_rule", rule=chosen["rule"])
+            socket.receive_until("turn_end")
+            record = fake_sdk.permissions()[index]
+            (update,) = record["result"].updated_permissions
+            assert update is record["context"].suggestions[index]  # the SDK's own object, unchanged
+            assert update.destination == destination and update.to_dict() == chosen["rule"]
+
+
+def test_deny_passes_the_note_to_the_agent(server, stoa, fake_sdk):
+    fake_sdk.script("edit_permission")
+    note = "Keep the title lower-case; change nothing else."
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Fix the title")
+        respond(socket, socket.receive_until("permission_request")[-1], "deny", note=note)
+        between = socket.receive_until("permission_request")
+        respond(socket, between[-1], "deny")  # without a note
+        rest = socket.receive_until("turn_end")
+    first, second = fake_sdk.permissions()
+    assert first["result"] == PermissionResultDeny(message=note)
+    assert second["result"] == PermissionResultDeny(message=chat.DENIED)
+    results = {m["tool_use_id"]: m for m in of_type(between + rest, "tool_result")}
+    assert results["toolu_edit"]["is_error"] is True and results["toolu_edit"]["content"] == note
+    assert results["toolu_write"]["content"] == chat.DENIED
+    assert (stoa / "README.md").read_text() == "# stoa\n"
+
+
+def test_each_answer_is_recorded_as_permission_resolved(server, stoa, fake_sdk):
+    fake_sdk.script("bash_rules")
+    answers = [
+        ("allow", {}),
+        ("allow_rule", {"index": 1}),
+        ("deny", {"note": "Use make test instead."}),
+    ]
+    resolved = []
+    with server.chat() as socket:
+        socket.receive()
+        for decision, fields in answers:
+            socket.prompt("Run the tests")
+            request = socket.receive_until("permission_request")[-1]
+            sent = dict(fields)
+            if "index" in sent:
+                sent = {"rule": request["suggestions"][sent.pop("index")]["rule"]}
+            respond(socket, request, decision, **sent)
+            ended = socket.receive_until("turn_end")
+            (record,) = of_type(ended, "permission_resolved")
+            assert record["request_id"] == request["request_id"]
+            resolved.append(record)
+    assert [{k: v for k, v in r.items() if k != "request_id"} for r in resolved] == [
+        {"type": "permission_resolved", "tool_use_id": "toolu_test", "decision": "allow", "label": None,
+         "note": None, "by": "owner"},
+        {"type": "permission_resolved", "tool_use_id": "toolu_test", "decision": "allow_rule",
+         "label": "Bash(npm test:*)", "note": None, "by": "owner"},
+        {"type": "permission_resolved", "tool_use_id": "toolu_test", "decision": "deny", "label": None,
+         "note": "Use make test instead.", "by": "owner"},
+    ]
+    with server.chat() as socket:  # kept among the session's messages
+        socket.receive()
+        replay = []
+        while len(of_type(replay, "turn_end")) < 3:
+            replay.append(socket.receive())
+    assert of_type(replay, "permission_resolved") == resolved
+
+
+def test_a_page_that_reconnects_gets_the_answers_and_the_pending_request_again(server, stoa, fake_sdk):
+    fake_sdk.script("edit_permission")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Fix the title")
+        respond(socket, socket.receive_until("permission_request")[-1], "allow")
+        write = socket.receive_until("permission_request")[-1]
+    for _ in range(2):  # twice: the same messages, none of them twice
+        with server.chat() as socket:
+            assert socket.receive()["type"] == "session"
+            replay = socket.receive_until("permission_request")
+            assert of_type(replay, "permission_request") == [write]
+            assert [m["tool_use_id"] for m in of_type(replay, "permission_resolved")] == ["toolu_edit"]
+            assert len(of_type(replay, "user_prompt")) == 1
+    with server.chat() as socket:
+        socket.receive()
+        socket.receive_until("permission_request")
+        respond(socket, write, "allow")
+        assert kinds(socket.receive_until("turn_end"))[-1] == "turn_end"
+    with server.chat() as socket:  # answered: no request is sent again
+        socket.receive()
+        replay = socket.receive_until("turn_end")
+    assert of_type(replay, "permission_request") == []
+    assert [m["tool_use_id"] for m in of_type(replay, "permission_resolved")] == ["toolu_edit", "toolu_write"]
+
+
+# ── A request without an answer is never allowed (v0.7) ──────────────────────────────────────────────
+
+
+def test_a_request_with_no_page_connected_waits_and_is_not_allowed(server, stoa, fake_sdk):
+    fake_sdk.script("edit_permission")
+    fake_sdk.hold("permission:toolu_edit")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Fix the title")
+        fake_sdk.wait("permission:toolu_edit")
+    fake_sdk.release("permission:toolu_edit")  # the call is asked with no page connected
+    until(lambda: len(chat_of(server).pending) == 1)
+    (asked,) = fake_sdk.permissions()
+    assert asked["result"] is None and chat_of(server).turn is not None
+    with server.chat() as socket:
+        assert socket.receive()["turn_running"] is True
+        request = socket.receive_until("permission_request")[-1]
+        assert request["tool_use_id"] == "toolu_edit"
+        assert asked["result"] is None  # still waiting for an answer
+        respond(socket, request, "deny")
+        respond(socket, socket.receive_until("permission_request")[-1], "allow")
+        socket.receive_until("turn_end")
+    assert asked["result"] == PermissionResultDeny(message=chat.DENIED)
+
+
+def test_a_request_still_waits_when_the_chat_socket_closes(server, stoa, fake_sdk):
+    fake_sdk.script("edit_permission")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Fix the title")
+        request = socket.receive_until("permission_request")[-1]
+    until(lambda: chat_of(server).connection is None)
+    session = chat_of(server)
+    assert list(session.pending) == [request["request_id"]] and session.turn is not None
+    assert fake_sdk.permissions()[0]["result"] is None
+    with server.chat() as socket:
+        socket.receive()
+        assert socket.receive_until("permission_request")[-1] == request
+        respond(socket, request, "allow")
+        respond(socket, socket.receive_until("permission_request")[-1], "allow")
+        socket.receive_until("turn_end")
+    assert fake_sdk.permissions()[0]["result"] == PermissionResultAllow()
+
+
+def test_closing_the_window_denies_a_waiting_call(projects_dir, isolated_home, fake_sdk):
+    from app.server.app import create_app
+
+    projects = projects_dir(repos=("stoa",))
+    app = create_app(
+        token=TEST_TOKEN,
+        port=TEST_PORT,
+        home=isolated_home,
+        projects_dir=projects,
+        sdk_client=fake_sdk.factory,
+        init_wait=TEST_INIT_WAIT,
+    )
+    base = f"http://127.0.0.1:{TEST_PORT}"
+    headers = {"Authorization": f"Bearer {TEST_TOKEN}"}
+    fake_sdk.script("edit_permission")
+    with TestClient(app, base_url=base, headers=headers) as client:
+        assert client.post("/api/projects/open", json={"name": "stoa"}).status_code == 200
+        url = f"ws://127.0.0.1:{TEST_PORT}/ws/chat"
+        with client.websocket_connect(url, subprotocols=["praxora", TEST_TOKEN]) as socket:
+            socket.receive_json()
+            socket.send_json({"type": "prompt", "text": "Fix the title"})
+            while socket.receive_json()["type"] != "permission_request":
+                pass
+        session = app.state.launch.chats.chat
+        assert len(session.pending) == 1
+    # The window closed (the server stopped) while the call waited: it is denied, never allowed.
+    (asked,) = fake_sdk.permissions()
+    assert asked["result"] == PermissionResultDeny(message=chat.CANCELLED)
+    assert session.pending == {} and session.turn is None
+    resolved = of_type(session.messages, "permission_resolved")
+    shown = [(m["tool_use_id"], m["decision"], m["by"]) for m in resolved]
+    assert shown == [("toolu_edit", "cancelled", "closed")]
+    assert fake_sdk.clients[0].disconnected
+
+
+def test_the_callback_allows_only_what_a_permission_response_asked_for(server, stoa, fake_sdk):
+    fake_sdk.script("subagents")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Ask two helpers")
+        first = socket.receive_until("permission_request")[-1]
+        second = socket.receive_until("permission_request")[-1]
+        requests = {first["tool_use_id"]: first, second["tool_use_id"]: second}
+        assert first["request_id"] != second["request_id"]
+        records = {record["tool_use_id"]: record for record in fake_sdk.permissions()}
+        socket.send({"type": "permission_response", "request_id": "perm_made_up", "decision": "allow"})
+        assert socket.receive()["code"] == "bad_request"
+        respond(socket, requests["toolu_tests_run"], "allow")  # one answer answers one request
+        resolved = socket.receive_until("permission_resolved")[-1]
+        assert resolved["request_id"] == requests["toolu_tests_run"]["request_id"]
+        until(lambda: records["toolu_tests_run"]["result"] is not None)
+        assert records["toolu_docs_ls"]["result"] is None
+        assert list(chat_of(server).pending) == [requests["toolu_docs_ls"]["request_id"]]
+        respond(socket, requests["toolu_docs_ls"], "deny", note="Not that folder.")
+        socket.receive_until("turn_end")
+    assert records["toolu_tests_run"]["result"] == PermissionResultAllow()
+    assert records["toolu_docs_ls"]["result"] == PermissionResultDeny(message="Not that folder.")
+    assert len(fake_sdk.permissions()) == 2
+
+
+def test_odd_tool_inputs_get_a_short_summary(server, stoa, fake_sdk):
+    fake_sdk.script("odd_tool_input")
+    with server.chat() as socket:
+        socket.receive()
+        messages = turn(socket)
+    summaries = {m["id"]: m["summary"] for m in of_type(messages, "tool_use")}
+    assert summaries["toolu_empty"] == "(no input)"
+    assert summaries["toolu_text"] == "not { json ] at all with a second line"
+    for long in (summaries["toolu_long"], summaries["toolu_lines"]):
+        assert len(long) == chat.SUMMARY_MAX and long.endswith("…")
+    assert summaries["toolu_lines"].startswith("echo line 0 && \\ echo line 1 && \\")
+    assert all("\n" not in summary and len(summary) <= chat.SUMMARY_MAX for summary in summaries.values())
+    results = {m["tool_use_id"]: m for m in of_type(messages, "tool_result")}
+    assert results["toolu_text"]["content"] == "" and results["toolu_empty"]["is_error"] is True
+    assert kinds(messages)[-1] == "turn_end"  # the turn goes on
+
+
+# ── The diff of an Edit and a Write (v0.7) ───────────────────────────────────────────────────────────
+
+
+def test_the_diff_of_an_edit_and_a_write_is_unified(tmp_path):
+    root = tmp_path / "project"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "a.txt").write_text("one\ntwo\n")
+    path = str(root / "src" / "a.txt")
+    edit = chat.diff_of("Edit", {"file_path": path, "old_string": "two", "new_string": "three"}, root)
+    assert edit == "--- a/src/a.txt\n+++ b/src/a.txt\n@@ -1 +1 @@\n-two\n+three\n"
+    write = chat.diff_of("Write", {"file_path": path, "content": "one\n2\n"}, root)
+    assert write == "--- a/src/a.txt\n+++ b/src/a.txt\n@@ -1,2 +1,2 @@\n one\n-two\n+2\n"
+    relative = chat.diff_of("Write", {"file_path": "src/a.txt", "content": "one\n2\n"}, root)
+    assert relative == write.replace("a/src/a.txt", "a/src/a.txt")
+    new = chat.diff_of("Write", {"file_path": str(root / "new" / "b.md"), "content": "hi"}, root)
+    assert new == "--- /dev/null\n+++ b/new/b.md\n@@ -0,0 +1 @@\n+hi\n"
+    for tool, tool_input in [
+        ("Read", {"file_path": path}),
+        ("Bash", {"command": "rm -rf src"}),
+        ("Grep", {"pattern": "two"}),
+        ("Edit", "not an object"),
+    ]:
+        assert chat.diff_of(tool, tool_input, root) is None
+    assert (root / "src" / "a.txt").read_text() == "one\ntwo\n"  # a diff writes nothing
+
+
+def test_the_diff_never_reads_a_file_outside_the_project(server, stoa, fake_sdk, tmp_path, monkeypatch):
+    outside = stoa.parent / "outside.txt"
+    outside.write_text("outside secret\n")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "secret.txt").write_text("linked secret\n")
+    (stoa / "link").symlink_to(elsewhere, target_is_directory=True)
+    read: list[Path] = []
+    real_read = chat.read_regular
+
+    def spy(path: Path, limit: int):
+        read.append(Path(path))
+        return real_read(path, limit)
+
+    monkeypatch.setattr(chat, "read_regular", spy)
+    fake_sdk.script("outside_paths")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Write outside")
+        first = socket.receive_until("permission_request")
+        respond(socket, first[-1], "deny")
+        second = socket.receive_until("permission_request")
+        respond(socket, second[-1], "deny")
+        rest = socket.receive_until("turn_end")
+    messages = first + second + rest
+    diffs = [m["diff"] for m in of_type(messages, "tool_use") + of_type(messages, "permission_request")]
+    assert len(diffs) == 5 and all(diffs)
+    assert not [diff for diff in diffs if "linked secret" in diff]
+    writes = [m["diff"] for m in of_type(messages, "permission_request")]
+    assert all("(outside the project, not read)" in diff and "+replaced" in diff for diff in writes)
+    assert not [diff for diff in writes if "outside secret" in diff]  # the Edit's diff is its own input
+    forbidden = {outside.resolve(), (elsewhere / "secret.txt").resolve()}
+    assert not [path for path in read if path.resolve() in forbidden]  # the settings checks read other files
+    assert outside.read_text() == "outside secret\n"
+    assert (elsewhere / "secret.txt").read_text() == "linked secret\n"
+
+
+def test_the_summary_of_a_tool_input_is_one_short_line():
+    root = Path("/work/stoa")
+    assert chat.summary_of("Bash", {"command": "npm test \\\n  --watch", "description": "Test"}, root) == (
+        "npm test \\ --watch"
+    )
+    assert chat.summary_of("Read", {"file_path": "/work/stoa/src/app.py"}, root) == "src/app.py"
+    assert chat.summary_of("Edit", {"file_path": "/work/stoa/../x.py"}, root) == "/work/stoa/../x.py"
+    assert chat.summary_of("Write", {"file_path": "/work/stoa-other/x.py"}, root) == "/work/stoa-other/x.py"
+    assert chat.summary_of("Write", {"file_path": "notes/plan.md"}, root) == "notes/plan.md"
+    assert chat.summary_of("Grep", {"pattern": r"def \w+", "path": "/work/stoa"}, root) == r"def \w+"
+    assert chat.summary_of("Glob", {"pattern": "**/*.py"}, root) == "**/*.py"
+    assert chat.summary_of("Agent", {"description": "Search the docs", "prompt": "Find it."}, root) == (
+        "Search the docs"
+    )
+    assert chat.summary_of("WebFetch", {"url": "https://example.invalid/", "prompt": "Read"}, root) == (
+        '{"url": "https://example.invalid/", "prompt": "Read"}'
+    )
+    assert chat.summary_of("Bash", {"description": "no command"}, root) == '{"description": "no command"}'
+    assert chat.summary_of("Bash", {}, root) == "(no input)"
+    assert chat.summary_of("Odd", "two\nlines", root) == "two lines"
+    long = chat.summary_of("Bash", {"command": "x " * 1000}, root)
+    assert len(long) == chat.SUMMARY_MAX and long.endswith("…") and "\n" not in long
 
 
 # ── The mapping, over plain data ─────────────────────────────────────────────────────────────────────

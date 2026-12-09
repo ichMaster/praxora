@@ -26,9 +26,10 @@
   running; `fake` is the test's `FakeSDK`, when it uses one.
 - `fake_sdk` (v0.6): the fake Agent SDK client of `tests/fakes/sdk.py` (`FakeSDK`): `script(name, …)`,
   `hold(point)`, `release(point)`, `wait(point)`, and what the clients recorded (`clients`, `queries`,
-  `options`, `env`). `server` and `live_server` take its factory when the test uses it; without it their
-  factory refuses to make a client (`no_client`), so no test starts the real `claude` CLI. `server.chat()`
-  opens `WS /ws/chat` with the token's subprotocols (`ChatSocket`).
+  `options`, `env`; from v0.7 `permissions()`, each call of the tool-approval callback with its result, and
+  `modes()`). `server` and `live_server` take its factory when the test uses it; without it their factory
+  refuses to make a client (`no_client`), so no test starts the real `claude` CLI. `server.chat()` opens
+  `WS /ws/chat` with the token's subprotocols (`ChatSocket`).
 
 Tests run in several worktrees at once (execute-issues): temporary folders and port 0 only.
 """

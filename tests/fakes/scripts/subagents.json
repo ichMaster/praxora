@@ -1,0 +1,145 @@
+{
+  "description": "Two Agent calls at once: the first subagent's Grep runs at once, then each subagent's Bash call waits for the owner's answer, both at the same time, answered in any order; then the Agent calls' results.",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_agents"
+      },
+      {
+        "delta": "I will ask two helpers."
+      },
+      {
+        "tool_use": [
+          {
+            "id": "toolu_agent_docs",
+            "name": "Agent",
+            "input": {
+              "description": "Search the docs",
+              "prompt": "Find where permissions are described.",
+              "subagent_type": "general-purpose"
+            }
+          },
+          {
+            "id": "toolu_agent_tests",
+            "name": "Agent",
+            "input": {
+              "description": "Run the tests",
+              "prompt": "Run the test suite.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      },
+      {
+        "tool_use": {
+          "id": "toolu_docs_grep",
+          "name": "Grep",
+          "input": {
+            "pattern": "permission",
+            "path": "{cwd}"
+          }
+        },
+        "parent": "toolu_agent_docs"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_docs_grep",
+          "content": "README.md"
+        },
+        "parent": "toolu_agent_docs"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_docs_ls",
+          "name": "Bash",
+          "input": {
+            "command": "ls docs"
+          }
+        },
+        "parent": "toolu_agent_docs"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_tests_run",
+          "name": "Bash",
+          "input": {
+            "command": "uv run pytest -q"
+          }
+        },
+        "parent": "toolu_agent_tests"
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_docs_ls",
+          "agent_id": "agent_docs"
+        },
+        "wait": false
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_tests_run",
+          "agent_id": "agent_tests"
+        },
+        "wait": false
+      },
+      {
+        "answered": "toolu_tests_run"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_tests_run",
+          "content": "12 passed"
+        },
+        "parent": "toolu_agent_tests"
+      },
+      {
+        "answered": "toolu_docs_ls"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_docs_ls",
+          "content": "guide.md"
+        },
+        "parent": "toolu_agent_docs"
+      },
+      {
+        "tool_result": [
+          {
+            "tool_use_id": "toolu_agent_docs",
+            "content": [
+              {
+                "type": "text",
+                "text": "The guide describes them."
+              }
+            ]
+          },
+          {
+            "tool_use_id": "toolu_agent_tests",
+            "content": [
+              {
+                "type": "text",
+                "text": "The tests pass."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "message": "msg_agents_end"
+      },
+      {
+        "delta": "Both helpers are done."
+      },
+      {
+        "result": {
+          "result": "Both helpers are done."
+        }
+      }
+    ]
+  ]
+}

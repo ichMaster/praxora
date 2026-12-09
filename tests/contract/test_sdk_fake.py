@@ -5,14 +5,35 @@ same parameters (names, kinds and defaults, by `inspect.signature`) and the same
 coroutine, an async generator or a plain method); and every script of `tests/fakes/scripts/` plays with the
 SDK's own message classes. The real client is only inspected, never constructed or connected. Plan row 20 of
 specification/implementation/v0.6-testing.md.
+
+From v0.7 (PRAX-024): the fake's permission step calls the options' tool-approval callback with the SDK's own
+`ToolPermissionContext`, `PermissionUpdate` and `PermissionRuleValue`, read from the CLI's form with the SDK's
+own `PermissionUpdate.from_dict`, and takes only the SDK's own result classes back. Plan row 35 of
+specification/implementation/v0.7-testing.md.
 """
 
 from __future__ import annotations
 
 import asyncio
 import inspect
+import json
+from typing import Any
 
-from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient, ClaudeSDKError, CLIConnectionError, Message
+import pytest
+from claude_agent_sdk import (
+    ClaudeAgentOptions,
+    ClaudeSDKClient,
+    ClaudeSDKError,
+    CLIConnectionError,
+    Message,
+    PermissionResultAllow,
+    PermissionResultDeny,
+    PermissionUpdate,
+    ToolPermissionContext,
+    ToolResultBlock,
+    UserMessage,
+)
+from claude_agent_sdk.types import PermissionRuleValue
 
 from tests.fakes import sdk
 from tests.fakes.sdk import FakeClient, FakeSDK
@@ -49,16 +70,16 @@ def test_the_fake_client_has_the_real_clients_methods_and_signatures():
         assert shape(fake[name]) == shape(method), name
         assert kind(fake[name]) == kind(method), name
     extra = {name for name in set(fake) - set(real) if not name.startswith("_")}
-    assert extra <= {"gone", "stalled", "held_at", "message", "event", "mid"}, extra
+    assert extra <= {"gone", "stalled", "held_at", "message", "event", "mid", "ask", "decided"}, extra
 
 
-def play(name: str) -> list[object]:
+def play(name: str, can_use_tool: Any = None) -> list[object]:
     """Every message the script `name` plays for its first query, or the error it raises as its last item."""
 
     async def run() -> list[object]:
         fake = FakeSDK()
         fake.script(name)
-        client = fake.factory(ClaudeAgentOptions(cwd="/project"))
+        client = fake.factory(ClaudeAgentOptions(cwd="/project", can_use_tool=can_use_tool))
         played: list[object] = []
         try:
             await client.connect()
@@ -84,3 +105,38 @@ def test_every_script_plays_with_the_sdks_own_classes():
         assert all(isinstance(message, Message.__args__) for message in messages), name  # type: ignore[attr-defined]
     assert isinstance(play("connect_fails")[-1], CLIConnectionError)
     assert isinstance(play("raises_mid_turn")[-1], ClaudeSDKError)
+
+
+def test_the_fakes_permission_step_uses_the_sdks_own_classes():
+    asked: list[tuple[str, dict, object]] = []
+
+    async def allow_first_rule(tool: str, tool_input: dict, context: ToolPermissionContext) -> object:
+        asked.append((tool, tool_input, context))
+        return PermissionResultAllow(updated_permissions=[context.suggestions[0]])
+
+    played = play("bash_rules", allow_first_rule)
+    ((tool, tool_input, context),) = asked
+    assert tool == "Bash" and tool_input == {"command": "npm test", "description": "Run the tests"}
+    assert type(context) is ToolPermissionContext and context.tool_use_id == "toolu_test"
+    assert all(type(update) is PermissionUpdate for update in context.suggestions)
+    assert all(type(rule) is PermissionRuleValue for update in context.suggestions for rule in update.rules)
+    script = json.loads((sdk.SCRIPTS / "bash_rules.json").read_text(encoding="utf-8"))
+    (step,) = [step for step in script["turns"][0] if "permission" in step]
+    assert [update.to_dict() for update in context.suggestions] == step["permission"]["suggestions"]
+    (result,) = [m for m in played if isinstance(m, UserMessage)]
+    (block,) = result.content
+    assert type(block) is ToolResultBlock and block.is_error is False and block.content == "3 passing"
+
+    async def deny(tool: str, tool_input: dict, context: ToolPermissionContext) -> object:
+        return PermissionResultDeny(message="Not now.")
+
+    (denied,) = [m for m in play("bash_rules", deny) if isinstance(m, UserMessage)]
+    assert denied.content[0].is_error is True and denied.content[0].content == "Not now."
+    (unasked,) = [m for m in play("bash_rules") if isinstance(m, UserMessage)]  # no callback: denied
+    assert unasked.content[0].is_error is True and unasked.content[0].content == sdk.NO_CALLBACK
+
+    async def not_a_result(tool: str, tool_input: dict, context: ToolPermissionContext) -> object:
+        return {"behavior": "allow"}
+
+    with pytest.raises(TypeError, match="must return PermissionResult"):
+        play("bash_rules", not_a_result)

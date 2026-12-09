@@ -1,0 +1,85 @@
+{
+  "description": "A Bash call waiting for the owner's answer, with the rule Bash(npm test:*) suggested for the session, for the project's .claude/settings.local.json, and for the shared .claude/settings.json (which is not offered); every later prompt plays the same turn.",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_bash"
+      },
+      {
+        "delta": "Running the tests."
+      },
+      {
+        "tool_use": {
+          "id": "toolu_test",
+          "name": "Bash",
+          "input": {
+            "command": "npm test",
+            "description": "Run the tests"
+          }
+        }
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_test",
+          "suggestions": [
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Bash",
+                  "ruleContent": "npm test:*"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "session"
+            },
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Bash",
+                  "ruleContent": "npm test:*"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "localSettings"
+            },
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Bash",
+                  "ruleContent": "npm test:*"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "projectSettings"
+            }
+          ]
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_test",
+          "content": "3 passing"
+        }
+      },
+      {
+        "message": "msg_bash_end"
+      },
+      {
+        "delta": "The tests ran."
+      },
+      {
+        "result": {
+          "result": "The tests ran."
+        }
+      }
+    ]
+  ]
+}

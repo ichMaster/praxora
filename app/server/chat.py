@@ -26,22 +26,34 @@ CONTRACTS.md §The chat socket, v0.6).
   reads it before it forwards any text of that turn, and an `apiKeySource` other than `none` stops the
   session (`not_subscription`) for good. The first `system/init` of each connected client must come within
   `init_wait` seconds of the prompt.
-- **Tool calls** are not forwarded in v0.6, and the session has no tool-approval callback yet (v0.7): the CLI
-  runs in its `default` permission mode, where a tool that needs approval is refused.
+- **Tool calls** (v0.7). Each tool-use block of an assistant message is `tool_use`, with a short form of its
+  input (`summary_of`) and, for Edit and Write, the change as a unified diff (`diff_of`); each tool-result
+  block of a user message is `tool_result`, its content as text. Both are messages of the session, nested by
+  `parent_tool_use_id`.
+- **Permissions** (v0.7). The session's tool-approval callback (`Chat.approve`, the options' `can_use_tool`)
+  makes a pending request for each call the CLI asks about and sends `permission_request`; the turn waits
+  until the page's `permission_response` answers it (`Chat.answer`), which is recorded as
+  `permission_resolved`. The callback's result is only ever built from that answer: a request with no page
+  connected, or whose socket closed, waits; when the turn ends or the server stops first, it is denied and
+  resolved as `cancelled`. Pending requests are not kept among the messages: a page that connects gets them
+  after the messages.
 
-The mapping from the SDK's messages to the socket's (`text_delta_of`, `limit_message`, `result_error`) is
-pure.
+The mapping from the SDK's messages to the socket's (`text_delta_of`, `limit_message`, `result_error`,
+`summary_of`, `tool_results_of`, `suggestions_of`) is pure, and so is `diff_of` but for its one read of the
+file a Write replaces.
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
+import difflib
 import hashlib
 import json
 import os
 import stat
-from collections.abc import Callable, Iterable, Mapping, MutableMapping
+import uuid
+from collections.abc import Awaitable, Callable, Iterable, Mapping, MutableMapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -51,12 +63,19 @@ import yaml
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
+    PermissionResultAllow,
+    PermissionResultDeny,
+    PermissionUpdate,
     RateLimitEvent,
     RateLimitInfo,
     ResultMessage,
     StreamEvent,
     SystemMessage,
     TextBlock,
+    ToolPermissionContext,
+    ToolResultBlock,
+    ToolUseBlock,
+    UserMessage,
 )
 from fastapi import FastAPI, WebSocket
 
@@ -123,8 +142,35 @@ INIT_WAIT_S = 30.0
 #: How long `interrupt` and `disconnect` may take when the server stops a client.
 STOP_WAIT_S = 5.0
 
-#: The message types a page may send in v0.6.
-FROM_PAGE = ("prompt", "trust")
+#: The message types a page may send (v0.6; `permission_response` v0.7).
+FROM_PAGE = ("prompt", "trust", "permission_response")
+
+#: The owner's answers to a `permission_request`.
+DECISIONS = ("allow", "allow_rule", "deny")
+
+#: Where a rule the SDK suggests may be kept to be offered: this session, or the project's
+#: `.claude/settings.local.json`, which the CLI writes. A rule kept anywhere else is not offered.
+OFFERED_DESTINATIONS = ("session", "localSettings")
+
+#: The longest short form of a tool's input (`summary_of`), in characters.
+SUMMARY_MAX = 120
+
+#: The tools whose short form is their path, their pattern, their command or their description.
+PATH_TOOLS = ("Read", "Edit", "Write")
+PATTERN_TOOLS = ("Grep", "Glob")
+AGENT_TOOLS = ("Agent", "Task")
+
+#: The largest file a Write's diff reads; past it the diff is built from the Write's input alone.
+DIFF_READ_MAX = 1 << 20
+
+#: What the agent reads when the owner denies a call without a note, and when nobody answered it.
+DENIED = "The owner denied this tool call."
+CANCELLED = "Nobody answered this tool call: the turn ended or the window closed, so it was denied."
+
+#: The SDK's tool-approval callback (`ClaudeAgentOptions.can_use_tool`).
+CanUseTool = Callable[
+    [str, dict[str, Any], ToolPermissionContext], Awaitable[PermissionResultAllow | PermissionResultDeny]
+]
 
 
 class Client(Protocol):
@@ -471,16 +517,21 @@ def settings_digest(summary: dict[str, list[str]] | None) -> str | None:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def session_options(root: Path, *, resume: str | None = None, trusted: bool = True) -> ClaudeAgentOptions:
+def session_options(
+    root: Path, *, resume: str | None = None, trusted: bool = True, can_use_tool: CanUseTool | None = None
+) -> ClaudeAgentOptions:
     """The session's options: the project root, the setting sources (the project's only when it is
-    `trusted`), partial messages, the `default` permission mode, no credential in `env`; `resume` continues a
-    session after its client was replaced. The mode is passed to the CLI as `--permission-mode`, which
-    overrides a `defaultMode` of the loaded settings, so the session runs in the mode `session` reports."""
+    `trusted`), partial messages, the `default` permission mode, the tool-approval callback, no credential in
+    `env`; `resume` continues a session after its client was replaced. The mode is passed to the CLI as
+    `--permission-mode`, which overrides a `defaultMode` of the loaded settings, so the session runs in the
+    mode `session` reports; with the callback the CLI asks it about every call no rule of the loaded settings
+    decides."""
     return ClaudeAgentOptions(
         cwd=str(root),
         setting_sources=list(SETTING_SOURCES if trusted else UNTRUSTED_SOURCES),
         include_partial_messages=True,
         permission_mode=MODE,
+        can_use_tool=can_use_tool,
         env={},
         resume=resume,
     )
@@ -573,6 +624,216 @@ def error_message(code: str, message: str) -> dict[str, Any]:
     return {"type": "error", "code": code, "message": message}
 
 
+# ── Tool calls and permissions, over plain data ───────────────────────────────────────────────────────
+
+
+def one_line(text: str, limit: int = SUMMARY_MAX) -> str:
+    """`text` on one line, at most `limit` characters; only its first part is read, so a very long input
+    costs no more than a short one."""
+    head = text[: limit * 8]
+    line = " ".join(head.split())
+    if len(line) <= limit and len(head) == len(text):
+        return line
+    return line[: limit - 1] + "…"
+
+
+def shown_path(path: str, root: Path) -> str:
+    """`path` relative to the project root when it lies inside it, else as given. Only the text is compared,
+    nothing is read: the path rule for a read is `inside_project`."""
+    normal, base = os.path.normpath(path), os.path.normpath(str(root))
+    if os.path.isabs(normal) and (normal == base or normal.startswith(base.rstrip(os.sep) + os.sep)):
+        return os.path.relpath(normal, base)
+    return path
+
+
+def summary_of(name: str, tool_input: Any, root: Path) -> str:
+    """The short form of a tool call's input, as its card shows it: the command of Bash, the path of Read,
+    Edit and Write (relative to the project root when inside it), the pattern of Grep and Glob, the
+    description of Agent; else the input on one line. Always one line of at most `SUMMARY_MAX` characters."""
+    value: Any = None
+    if isinstance(tool_input, dict):
+        if name == "Bash":
+            value = tool_input.get("command")
+        elif name in PATH_TOOLS:
+            value = tool_input.get("file_path")
+            value = shown_path(value, root) if isinstance(value, str) and value.strip() else None
+        elif name in PATTERN_TOOLS:
+            value = tool_input.get("pattern")
+        elif name in AGENT_TOOLS:
+            value = tool_input.get("description")
+    if not isinstance(value, str) or not value.strip():
+        if tool_input in (None, "", {}, []):
+            return "(no input)"
+        value = tool_input if isinstance(tool_input, str) else as_json(tool_input)
+    return one_line(value) or "(no input)"
+
+
+def as_json(value: Any) -> str:
+    try:
+        return json.dumps(value, ensure_ascii=False, default=str)
+    except (TypeError, ValueError, RecursionError):
+        return f"({type(value).__name__})"
+
+
+def inside_project(root: Path, path: str) -> Path | None:
+    """The path rule for a read: `path` (absolute, or relative to the project root) resolved, links
+    followed, when it stays inside the project root; None when it leaves it, which is then never read."""
+    candidate = Path(path) if os.path.isabs(path) else root / path
+    try:
+        resolved, base = candidate.resolve(), root.resolve()
+    except (OSError, RuntimeError, ValueError):
+        return None
+    return resolved if resolved == base or base in resolved.parents else None
+
+
+def text_of(value: Any) -> str:
+    if value is None:
+        return ""
+    return value if isinstance(value, str) else as_json(value)
+
+
+def ended_lines(text: str) -> list[str]:
+    lines = text.splitlines(keepends=True)
+    if lines and not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += "\n"
+    return lines
+
+
+def unified(before: str, after: str, old: str, new: str) -> str:
+    return "".join(difflib.unified_diff(ended_lines(before), ended_lines(after), old, new))
+
+
+def project_text(root: Path, path: str, shown: str) -> tuple[str, str]:
+    """The text of the file a Write replaces, and the label of the diff's old side: the file as it is when it
+    is inside the project and a readable text file; else nothing, with the label saying why. A path that
+    leaves the project root is never read."""
+    target = inside_project(root, path) if path else None
+    if target is None:
+        return "", f"a/{shown} (outside the project, not read)"
+    try:
+        raw, more = read_regular(target, DIFF_READ_MAX)
+    except FileNotFoundError:
+        return "", "/dev/null"
+    except NotRegular:
+        return "", f"a/{shown} (not a regular file, not read)"
+    except OSError:
+        return "", f"a/{shown} (cannot be read)"
+    if more:
+        return "", f"a/{shown} (over {DIFF_READ_MAX >> 20} MiB, not read)"
+    try:
+        return raw.decode("utf-8"), f"a/{shown}"
+    except UnicodeDecodeError:
+        return "", f"a/{shown} (not text, not read)"
+
+
+def diff_of(name: str, tool_input: Any, root: Path) -> str | None:
+    """The change an Edit or a Write makes, as a unified diff; None for any other tool. An Edit's diff is
+    built from its old and new text; a Write's against the file as it is in the project (`project_text`),
+    or an empty file."""
+    if name not in ("Edit", "Write") or not isinstance(tool_input, dict):
+        return None
+    path = tool_input.get("file_path")
+    path = path if isinstance(path, str) else ""
+    shown = shown_path(path, root) if path else "(no path)"
+    if name == "Edit":
+        before, after = text_of(tool_input.get("old_string")), text_of(tool_input.get("new_string"))
+        return unified(before, after, f"a/{shown}", f"b/{shown}")
+    before, label = project_text(root, path, shown)
+    return unified(before, text_of(tool_input.get("content")), label, f"b/{shown}")
+
+
+def tool_use_of(block: ToolUseBlock, parent: str | None, root: Path) -> dict[str, Any]:
+    """The `tool_use` of one tool-use block."""
+    return {
+        "type": "tool_use",
+        "id": block.id,
+        "name": block.name,
+        "input": block.input,
+        "summary": summary_of(block.name, block.input, root),
+        "diff": diff_of(block.name, block.input, root),
+        "parent_tool_use_id": parent,
+    }
+
+
+def result_text(content: Any) -> str:
+    """A tool result's content as text: the text parts joined, any other part named by its type (an image as
+    `[image]`), never its bytes."""
+    if content is None:
+        return ""
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return as_json(content)
+    parts = []
+    for part in content:
+        if isinstance(part, dict) and part.get("type") == "text" and isinstance(part.get("text"), str):
+            parts.append(part["text"])
+        elif isinstance(part, dict):
+            parts.append(f"[{part.get('type') or 'part'}]")
+        else:
+            parts.append(f"[{type(part).__name__}]")
+    return "\n".join(parts)
+
+
+def tool_results_of(message: UserMessage) -> list[dict[str, Any]]:
+    """The `tool_result` of each tool-result block of a user message."""
+    if not isinstance(message.content, list):
+        return []
+    return [
+        {
+            "type": "tool_result",
+            "tool_use_id": block.tool_use_id,
+            "is_error": bool(block.is_error),
+            "content": result_text(block.content),
+            "parent_tool_use_id": message.parent_tool_use_id,
+        }
+        for block in message.content
+        if isinstance(block, ToolResultBlock)
+    ]
+
+
+@dataclass(frozen=True, eq=False)
+class Suggestion:
+    """A rule the SDK suggests for a call, as the page offers it: `rule` is the SDK's `PermissionUpdate` as
+    JSON, which the page sends back unchanged, and `update` the SDK's own object, which goes back to it."""
+
+    update: PermissionUpdate
+    rule: dict[str, Any]
+    label: str
+    destination: str
+
+
+def rule_label(update: PermissionUpdate) -> str:
+    """The words on a rule's Allow button: `Bash(npm test:*)` for an allow rule, else what it changes."""
+    if update.type == "setMode":
+        return f"mode {update.mode}"
+    if update.type in ("addDirectories", "removeDirectories"):
+        verb = "add" if update.type == "addDirectories" else "remove"
+        return one_line(f"{verb} directories {', '.join(update.directories or [])}", SHOWN_MAX)
+    rules = ", ".join(
+        rule.tool_name if rule.rule_content is None else f"{rule.tool_name}({rule.rule_content})"
+        for rule in update.rules or []
+    )
+    plain = update.type == "addRules" and update.behavior == "allow"
+    return one_line(rules if plain else f"{update.type} {update.behavior}: {rules}", SHOWN_MAX)
+
+
+def suggestions_of(updates: Iterable[Any]) -> list[Suggestion]:
+    """The rules a `permission_request` offers: each update the SDK suggests that it can send back and that
+    is kept for this session or in `.claude/settings.local.json` (`OFFERED_DESTINATIONS`)."""
+    offered = []
+    for update in updates:
+        if not isinstance(update, PermissionUpdate):
+            continue
+        try:
+            rule = update.to_dict()
+        except (ValueError, TypeError, AttributeError):
+            continue
+        if rule.get("destination") in OFFERED_DESTINATIONS:
+            offered.append(Suggestion(update, rule, rule_label(update), rule["destination"]))
+    return offered
+
+
 def parse_frame(text: str | bytes | None) -> dict[str, Any]:
     """A message from the page: `too_large` over the size limit, before it is parsed; `bad_request` unless it
     is a JSON object with a known `type` and that type's fields."""
@@ -595,6 +856,15 @@ def parse_frame(text: str | bytes | None) -> dict[str, Any]:
         raise ApiError("bad_request", "A prompt needs its text.")
     if kind == "trust" and not isinstance(frame.get("digest"), (str, type(None))):
         raise ApiError("bad_request", "A trust names the settings_digest of the list it was shown.")
+    if kind == "permission_response":
+        if not isinstance(frame.get("request_id"), str) or not frame["request_id"]:
+            raise ApiError("bad_request", "A permission_response names the request_id it answers.")
+        if frame.get("decision") not in DECISIONS:
+            raise ApiError("bad_request", "A permission_response's decision is allow, allow_rule or deny.")
+        if frame["decision"] == "allow_rule" and not isinstance(frame.get("rule"), dict):
+            raise ApiError("bad_request", "An allow_rule sends back one of the request's suggested rules.")
+        if not isinstance(frame.get("note"), (str, type(None))):
+            raise ApiError("bad_request", "A deny's note is text.")
     return frame
 
 
@@ -637,6 +907,16 @@ class Connection:
                 return
 
 
+@dataclass(eq=False)
+class Pending:
+    """A tool call waiting for the owner's answer: its `permission_request`, the rules it offers, and the
+    future the callback waits on."""
+
+    message: dict[str, Any]
+    suggestions: list[Suggestion]
+    answer: asyncio.Future[PermissionResultAllow | PermissionResultDeny]
+
+
 class Chat:
     """The session of one open project, and the page connected to it."""
 
@@ -666,6 +946,8 @@ class Chat:
         self.session_id: str | None = None
         self.turn: asyncio.Task[None] | None = None
         self.refused: str | None = None  # the session is stopped for good: `not_subscription`
+        self.pending: dict[str, Pending] = {}  # the calls waiting for an answer, by `request_id`, in order
+        self.parents: dict[str, str | None] = {}  # each tool call's `parent_tool_use_id`, by its id
 
     # The page
 
@@ -688,12 +970,15 @@ class Chat:
         return summary is None or str(self.root) in settings.trusted(self.settings_path), summary
 
     def attach(self, socket: WebSocket) -> Connection:
-        """Connect a page: it gets `session`, then the messages so far, then what comes. The copy and the
-        subscription happen together, with no await between them, so no message is lost or sent twice."""
+        """Connect a page: it gets `session`, then the messages so far, then every pending
+        `permission_request`, then what comes. The copy and the subscription happen together, with no await
+        between them, so no message is lost or sent twice."""
         connection = Connection(socket)
         connection.put(self.state())
         for message in self.messages:
             connection.put(message)
+        for request in self.pending.values():
+            connection.put(request.message)
         old, self.connection = self.connection, connection
         if old is not None:
             old.close(REPLACED)
@@ -723,6 +1008,9 @@ class Chat:
             return
         if frame["type"] == "trust":
             await self.trust(connection, frame.get("digest"))
+            return
+        if frame["type"] == "permission_response":
+            self.answer(connection, frame)
             return
         self.prompt(connection, frame["text"])
 
@@ -759,6 +1047,99 @@ class Chat:
         self.turn = asyncio.create_task(self.run_turn(text))
         self.changed()
 
+    # The permissions
+
+    async def approve(
+        self, tool: str, tool_input: dict[str, Any], context: ToolPermissionContext
+    ) -> PermissionResultAllow | PermissionResultDeny:
+        """The SDK's tool-approval callback: a pending request, sent to the page as `permission_request`;
+        the call waits for the owner's `permission_response` (`answer`), with or without a page connected.
+        The result is only ever built from that answer, or is a denial when the turn ends or the server
+        stops first (`cancel_pending`)."""
+        request_id = f"perm_{uuid.uuid4().hex[:16]}"
+        tool_use_id = context.tool_use_id
+        suggestions = suggestions_of(context.suggestions or [])
+        message = {
+            "type": "permission_request",
+            "request_id": request_id,
+            "tool_use_id": tool_use_id,
+            "tool": tool,
+            "input": tool_input,
+            "diff": diff_of(tool, tool_input, self.root),
+            "suggestions": [
+                {"rule": item.rule, "label": item.label, "destination": item.destination}
+                for item in suggestions
+            ],
+            "parent_tool_use_id": self.parents.get(tool_use_id) if tool_use_id else None,
+        }
+        pending = Pending(message, suggestions, self.loop.create_future())
+        self.pending[request_id] = pending
+        self.publish(message, keep=False)
+        try:
+            return await asyncio.shield(pending.answer)
+        except asyncio.CancelledError:
+            self.resolve(request_id, "cancelled", PermissionResultDeny(message=CANCELLED), by="closed")
+            raise
+
+    def answer(self, connection: Connection, frame: dict[str, Any]) -> None:
+        """The owner's `permission_response`: the pending call gets the result it asks for, and
+        `permission_resolved` records it. An id that is not pending (unknown, or answered already) or a rule
+        that is not one of the request's suggestions is `bad_request`: nothing is approved, and the request
+        still waits."""
+        pending = self.pending.get(frame["request_id"])
+        if pending is None:
+            connection.put(error_message(
+                "bad_request", "No tool call waits for that answer: it was answered already, or never asked."
+            ))
+            return
+        decision = frame["decision"]
+        if decision == "allow":
+            self.resolve(frame["request_id"], "allow", PermissionResultAllow())
+        elif decision == "allow_rule":
+            chosen = next((item for item in pending.suggestions if item.rule == frame["rule"]), None)
+            if chosen is None:
+                connection.put(error_message(
+                    "bad_request", "That rule is not one of the rules suggested for this tool call."
+                ))
+                return
+            result = PermissionResultAllow(updated_permissions=[chosen.update])
+            self.resolve(frame["request_id"], "allow_rule", result, label=chosen.label)
+        else:
+            note = frame.get("note")
+            note = note if isinstance(note, str) and note.strip() else None
+            self.resolve(frame["request_id"], "deny", PermissionResultDeny(message=note or DENIED), note=note)
+
+    def resolve(
+        self,
+        request_id: str,
+        decision: str,
+        result: PermissionResultAllow | PermissionResultDeny,
+        *,
+        label: str | None = None,
+        note: str | None = None,
+        by: str = "owner",
+    ) -> None:
+        """Answer a pending call with `result`, once: `permission_resolved` is kept among the messages."""
+        pending = self.pending.pop(request_id, None)
+        if pending is None:
+            return
+        self.publish({
+            "type": "permission_resolved",
+            "request_id": request_id,
+            "tool_use_id": pending.message["tool_use_id"],
+            "decision": decision,
+            "label": label,
+            "note": note,
+            "by": by,
+        })
+        if not pending.answer.done():
+            pending.answer.set_result(result)
+
+    def cancel_pending(self) -> None:
+        """Deny every call still waiting: its turn ended or the server stops, so nobody can answer it."""
+        for request_id in list(self.pending):
+            self.resolve(request_id, "cancelled", PermissionResultDeny(message=CANCELLED), by="closed")
+
     # The turn
 
     async def run_turn(self, text: str) -> None:
@@ -775,12 +1156,14 @@ class Chat:
             if stop.drop:
                 await self.stop_client()
         except asyncio.CancelledError:
+            self.cancel_pending()
             await self.stop_client()
             raise
         except Exception as error:  # the client raised: an SDK failure, never the server's
             self.publish(sdk_failed(error))
             await self.stop_client()
         finally:
+            self.cancel_pending()
             self.turn = None
             self.changed()
 
@@ -791,7 +1174,10 @@ class Chat:
             return self.client
         await self.stop_client()
         clear_credentials(os.environ)
-        client = self.factory(session_options(self.root, resume=self.session_id, trusted=trusted))
+        options = session_options(
+            self.root, resume=self.session_id, trusted=trusted, can_use_tool=self.approve
+        )
+        client = self.factory(options)
         try:
             await client.connect()
         except asyncio.CancelledError:
@@ -872,6 +1258,15 @@ class Chat:
                 message_id = message.message_id or message.uuid or "reply"
                 self.publish(shown_whole(message_id, text))
                 turn.shown.add(message_id)
+            for block in message.content:
+                if isinstance(block, ToolUseBlock):
+                    self.parents[block.id] = message.parent_tool_use_id
+                    self.publish(tool_use_of(block, message.parent_tool_use_id, self.root))
+        elif isinstance(message, UserMessage):
+            for result in tool_results_of(message):
+                if result["parent_tool_use_id"] is None:
+                    result["parent_tool_use_id"] = self.parents.get(result["tool_use_id"])
+                self.publish(result)
         elif isinstance(message, RateLimitEvent):
             if message.rate_limit_info.status == "rejected":
                 turn.limit = limit_message(message.rate_limit_info)
@@ -909,7 +1304,9 @@ class Chat:
             await asyncio.wait_for(client.disconnect(), STOP_WAIT_S)
 
     async def close(self) -> None:
-        """The server stops: end the turn, disconnect the client, close the page's socket."""
+        """The server stops: deny every call still waiting, end the turn, disconnect the client, close the
+        page's socket."""
+        self.cancel_pending()
         turn, self.turn = self.turn, None
         if turn is not None:
             turn.cancel()

@@ -1,0 +1,86 @@
+{
+  "description": "An Edit of README.md and a Write of notes/plan.md in the test's project, each waiting for the owner's answer, with accepting edits for the session suggested; each result follows the answer.",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_edit"
+      },
+      {
+        "delta": "I will fix the title and add a plan."
+      },
+      {
+        "tool_use": {
+          "id": "toolu_edit",
+          "name": "Edit",
+          "input": {
+            "file_path": "{cwd}/README.md",
+            "old_string": "# stoa",
+            "new_string": "# Stoa"
+          }
+        }
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_edit",
+          "suggestions": [
+            {
+              "type": "setMode",
+              "mode": "acceptEdits",
+              "destination": "session"
+            }
+          ]
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_edit",
+          "content": "The file {cwd}/README.md has been updated."
+        }
+      },
+      {
+        "tool_use": {
+          "id": "toolu_write",
+          "name": "Write",
+          "input": {
+            "file_path": "{cwd}/notes/plan.md",
+            "content": "# Plan\n\nStep one.\n"
+          }
+        }
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_write",
+          "suggestions": [
+            {
+              "type": "setMode",
+              "mode": "acceptEdits",
+              "destination": "session"
+            }
+          ]
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_write",
+          "content": "File created successfully at: {cwd}/notes/plan.md"
+        }
+      },
+      {
+        "message": "msg_edit_end"
+      },
+      {
+        "delta": "Done."
+      },
+      {
+        "result": {
+          "result": "Done."
+        }
+      }
+    ]
+  ]
+}
