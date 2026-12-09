@@ -185,7 +185,8 @@ ship_phase_presets:
 ship_phase_default_preset: review_only_the_built_phase
 
 # The commands that run /ship-phase with a preset of their own instead of the default (D-082): each is a skill
-# of that name in .claude/skills/, which passes its preset as --preset.
+# of that name in .claude/skills/, which passes its preset as --preset. What each command runs, step by step:
+# ship-phase-commands.md, next to this file; a change of a preset, a command or a step updates it too.
 ship_phase_preset_commands:
   ship-phase-full-check: all_checks_thorough                   # every check: after several plain runs
   ship-phase-fastest: skip_all_checks_and_run_issues_fastest  # no test plan, no check, the issues fastest

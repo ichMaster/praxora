@@ -207,7 +207,8 @@ v1 packages the skills as a plugin (ROADMAP §v1).
   its own files' tests and every gate once after the last); `/ship-phase-full-check` runs it with every check,
   the whole version's review included, and `/ship-phase-fastest` with no check and the issues run the fastest
   way (D-082). Before each release `/ship-phase` runs every gate, the whole test suite, on the commit to be
-  released, when `all_gates_before_release` is on (D-084). `/harden-findings` runs only on its own. There is
-  no offline flow: the work needs `gh` logged in and the GitHub remote.
+  released, when `all_gates_before_release` is on (D-084). What each command runs, step by step:
+  `.claude/pipeline/ship-phase-commands.md`. `/harden-findings` runs only on its own. There is no offline
+  flow: the work needs `gh` logged in and the GitHub remote.
 - **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase` or
   `/harden-findings --release`.
