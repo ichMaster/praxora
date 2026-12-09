@@ -159,22 +159,27 @@ capability comes before moving the server.
 The chat reproduces the Claude Code extension for VS Code, driven by the Claude Agent SDK.
 
 - **Streaming (v0.6).** Partial messages are enabled, so text appears as it is generated.
-- **Project settings (v0.6).** The session loads the **project and user setting sources**, so skills,
-  `CLAUDE.md`, hooks and slash commands work as in VS Code. Without that option the SDK loads none of them.
+- **Project settings (v0.6; v0.7).** The session loads the **project, local and user setting sources**, so
+  skills, `CLAUDE.md`, hooks and slash commands work as in VS Code, and a rule the owner keeps for the project,
+  which the CLI writes to `.claude/settings.local.json` (the `local` source, v0.7; code review v0.6 #9),
+  applies in the next session too. Without that option the SDK loads none of them.
 - **The trust step (v0.6; code review v0.6 #1, D-067).** The CLI runs headless, which skips Claude Code's own
   workspace-trust prompt, so Praxora asks instead. A project whose `.claude/` or `.mcp.json` holds something
   (hooks, MCP servers, allow rules, `env`, plugins, commands the CLI runs, skills, agents, slash commands with
-  what their frontmatter grants, scripts and other files) loads its own setting source only once the owner
-  trusts it: until then the session loads the user source alone, and the Chat panel names what trusting would
-  load. The list fails closed: a frontmatter is read as YAML and every key but `name` and `description` is
-  named; a link in `.claude/` is named with its target and never followed; a FIFO, a device or a settings file
-  over 1 MiB is never read and must be trusted. The page sends Trust with the digest of the list it showed, and
-  a list that changed since is refused (`stale_settings`) and shown again, so the owner trusts only what was
-  shown (the commit security review of the trust step). The owner's Trust is kept per project, by its root, in
-  `~/.praxora/settings.json`; the next turn connects a client with the project's source and resumes the
-  session. A project with only its `CLAUDE.md` loads its source at once: there is nothing to trust. Trust is
-  per folder, as in Claude Code: a later change of a trusted
-  project's settings is not asked about again.
+  what their frontmatter grants, scripts and other files; `.claude/settings.local.json` is read like
+  `.claude/settings.json`) loads its own setting sources, project and local, only once the owner trusts it:
+  until then the session loads the user source alone, and the Chat panel names what trusting would load. The
+  list fails closed: a frontmatter is read as YAML and every key but `name` and `description` is named; a link
+  in `.claude/` is named with its target and never followed; a FIFO, a device or a settings file over 1 MiB is
+  never read and must be trusted. The page sends Trust with the digest of the list it showed, and a list that
+  changed since is refused (`stale_settings`) and shown again, so the owner trusts only what was shown (the
+  commit security review of the trust step). The owner's Trust is kept per project, by its root, in
+  `~/.praxora/settings.json`; the next turn connects a client with the project's sources and resumes the
+  session. A project with only its `CLAUDE.md` loads its sources at once: there is nothing to trust. Trust is
+  per folder, as in Claude Code: a later change of a trusted project's settings is not asked about again. A
+  rule the owner keeps for the project (v0.7) in a session that loads the project's own sources also adds its
+  root to `trusted_projects`, so the file the CLI writes the rule to does not make a project that had nothing
+  to trust ask for trust in the next session; a session that does not load them trusts nothing more.
 - **One chat per window** (decided 2026-12-04, D-009). The window holds one chat session at a time.
 - **Subagents (v0.7).** The agent may start as many subagents as it decides, through Claude Code's own
   Agent tool, inside the one session. Their tool calls and permission prompts appear nested under the card
@@ -188,8 +193,8 @@ The chat reproduces the Claude Code extension for VS Code, driven by the Claude 
 - **Tool cards (v0.7).** Each tool call is a card: tool name, a short form of its input, a collapsible
   result.
 - **Permissions (v0.7).** The same model as the Claude Code extension for VS Code (decided 2026-12-04, D-011).
-  The allow and deny rules already in the project and user settings apply first, as in the extension. For
-  any other call the SDK's tool-approval callback pauses the turn, and the page offers:
+  The allow and deny rules already in the project, local and user settings apply first, as in the extension.
+  For any other call the SDK's tool-approval callback pauses the turn, and the page offers:
   - **Allow**: this call only;
   - **Allow with a rule**: one button per rule the SDK suggests for the call (for Bash a command prefix
     such as `Bash(npm test:*)`; for an edit, accepting edits for the rest of the session), labelled with
@@ -200,7 +205,10 @@ The chat reproduces the Claude Code extension for VS Code, driven by the Claude 
   Edit and Write show the diff before approval.
 - **Permission modes (v0.7).** Default, accept edits, plan and bypass permissions (`set_mode`), as in the
   extension. Bypass permissions runs every tool without a prompt; choosing it asks for confirmation, and
-  the page shows that it is on for as long as it is.
+  the page shows that it is on for as long as it is. The mode belongs to the session: the server sets it on
+  the connected client at once (the SDK's `set_permission_mode`), so it applies from the next tool call, the
+  running turn's included, and passes it to every client it connects later. A rule the owner keeps that sets
+  a mode (accept edits for the rest of the session) makes it the session's mode too.
 - **Sessions (v0.11).** A list of the project's sessions with resume and new, taken from the SDK's
   `list_sessions`. Resuming one sends its earlier messages, read with the SDK's `get_session_messages`,
   never from Claude Code's files directly. The session id comes from the first system message.
@@ -801,15 +809,20 @@ in [CONTRACTS.md](CONTRACTS.md):
   Pinned by a test that checks that ACCESS.md, `access.toml` and the real routes match, and that calls
   every route against a temporary repository and finds only the changes the table lists.
 - **The Agent SDK session options:** the working directory is the project root, the setting sources are
-  project and user, the project's only once the owner trusts its settings or when it has none (the trust
-  step, §Chat), partial messages are on, the permission mode is passed to the CLI (in v0.6 always
-  `default`, which overrides a `defaultMode` the loaded settings set, so the session runs in the mode the
-  page shows), tool approval goes through the callback (v0.7: the session's `can_use_tool`, which the CLI asks
-  about every call no rule of the loaded settings decides; its result is only ever built from the owner's
-  `permission_response`, or is a denial when the turn ends or the window closes first; in v0.6 there was none,
-  and the CLI refused a tool that needed approval), and the session runs on the subscription (the cleared
-  environment, the settings check and the `apiKeySource` check, below). The permission modes are the
-  extension's four, bypass permissions included, and a rule the owner picks goes back to the SDK unchanged.
+  project, local and user, the project's two, `project` and `local` (the project's
+  `.claude/settings.local.json`, v0.7), only once the owner trusts its settings or when it has none (the
+  trust step, §Chat), partial messages are on, the permission mode is the session's, `default` until the owner
+  chooses another (`set_mode`, v0.7), passed to the CLI at every connect (which overrides a `defaultMode` the
+  loaded settings set, so the session runs in the mode the page shows) and set on the connected client at once
+  with the SDK's `set_permission_mode`; the CLI starts with `--allow-dangerously-skip-permissions`, which lets
+  the owner choose bypass permissions later in the session and turns nothing on by itself, as the extension's
+  own setting does; tool approval goes through the callback (v0.7: the session's `can_use_tool`, which the CLI
+  asks about every call no rule of the loaded settings, or the mode, decides; its result is only ever built
+  from the owner's `permission_response`, or is a denial when the turn ends or the window closes first; in
+  v0.6 there was none, and the CLI refused a tool that needed approval), and the session runs on the
+  subscription (the cleared environment, the settings check and the `apiKeySource` check, below). The
+  permission modes are the extension's four, bypass permissions included, and a rule the owner picks goes back
+  to the SDK unchanged.
   From v0.15 the session also gets the two decision tools and one line appended to its system
   prompt that tells the agent to use them. Pinned with the fake SDK client.
 - **`.praxora/documents.yaml`** (v0.14): the group names, the pattern syntax and the defaults.
@@ -892,8 +905,9 @@ in [CONTRACTS.md](CONTRACTS.md):
     and Praxora itself never reads them;
   - a settings file the CLI loads may set the same variables in its `env`, which the CLI applies itself
     after the server cleared its own, or an `apiKeyHelper`. So before each turn the server reads the
-    settings files of the loaded sources (the project's `.claude/settings.json`, and the owner's in
-    `CLAUDE_CONFIG_DIR`, else `~/.claude/settings.json`) and refuses the prompt with `not_subscription`
+    settings files of the loaded sources (the project's `.claude/settings.json` and, from v0.7,
+    `.claude/settings.local.json`, and the owner's in `CLAUDE_CONFIG_DIR`, else `~/.claude/settings.json`)
+    and refuses the prompt with `not_subscription`
     before any CLI starts while one of them sets an `apiKeyHelper` or one of those variables, or is there,
     not empty and not a JSON object the server can read (the check fails closed, since the CLI's parser may
     still apply such a file). The message names the file and the keys, never a value; once the file no

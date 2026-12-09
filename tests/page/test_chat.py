@@ -328,7 +328,8 @@ def test_an_untrusted_projects_settings_are_named_and_trusted_from_the_notice(
     send(page, "Again")
     expect(bubbles(page)).to_have_count(2)
     expect(chat(page)).to_have_attribute("data-view", "ended")
-    assert [options.setting_sources for options in fake_sdk.options] == [["user"], ["project", "user"]]
+    sources = [options.setting_sources for options in fake_sdk.options]
+    assert sources == [["user"], ["project", "local", "user"]]
     saved = json.loads((live_server.home / ".praxora" / "settings.json").read_text(encoding="utf-8"))
     assert saved["trusted_projects"] == [str(live_server.app.state.launch.opened.root)]
     page.wait_for_timeout(300)

@@ -124,7 +124,8 @@ git services run against a temporary git repository.
   command; each terminal is a real shell. A new route, or a new write, updates ACCESS.md,
   `access.toml` and the test in the same commit.
 - **The engine is the Agent SDK.** No agent loop, tools or permissions of Praxora's own. The session loads
-  the project and user setting sources; tool approval goes through the SDK's callback, never around it.
+  the project, local and user setting sources (the project's two once trusted); tool approval goes through
+  the SDK's callback, never around it.
   The permission model is the VS Code extension's, bypass permissions included. One chat per window; the
   agent's own subagents run inside it.
 - **The subscription, never an API key.** The CLI's environment is cleared of `ANTHROPIC_*` and

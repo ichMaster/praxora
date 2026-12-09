@@ -12,11 +12,13 @@ CONTRACTS.md §The chat socket, v0.6).
 - **The trust step** (code review v0.6 #1, D-067). The CLI runs headless, which skips Claude Code's own
   workspace-trust prompt, so the server asks instead. A project whose `.claude/` or `.mcp.json` holds
   something (`project_settings`: hooks, MCP servers, allow rules, `env` keys, plugins, helper commands,
-  skills, agents, slash commands, other files and keys) loads its own setting source only once the owner
-  trusts it; until then the session loads the user source alone, and `session` says `trusted: false` with
-  what trusting would load. The page's `trust` message adds the project's root to `trusted_projects` of
-  `~/.praxora/settings.json`. A project with only its `CLAUDE.md` loads its source at once: there is nothing
-  to trust.
+  skills, agents, slash commands, other files and keys) loads its own setting sources, `project` and `local`
+  (`.claude/settings.local.json`, v0.7), only once the owner trusts it; until then the session loads the user
+  source alone, and `session` says `trusted: false` with what trusting would load. The page's `trust` message
+  adds the project's root to `trusted_projects` of `~/.praxora/settings.json`, and so does a rule the owner
+  keeps for the project in a session that loads them (v0.7), so the file the CLI writes it to does not make
+  the project ask again. A project with only its `CLAUDE.md` loads its sources at once: there is nothing to
+  trust.
 - **The subscription, never an API key.** The CLI inherits Praxora's own environment, to which the SDK can
   only add (`ClaudeAgentOptions.env`), so `clear_credentials` removes every `ANTHROPIC_*` and
   `CLAUDE_CODE_USE_*` variable from Praxora's process before each client is made; Praxora itself never
@@ -37,6 +39,10 @@ CONTRACTS.md §The chat socket, v0.6).
   connected, or whose socket closed, waits; when the turn ends or the server stops first, it is denied and
   resolved as `cancelled`. Pending requests are not kept among the messages: a page that connects gets them
   after the messages.
+- **The permission mode** (v0.7) belongs to the session: `default` until the page's `set_mode` chooses one of
+  the four (`MODES`; bypass permissions only with `confirmed`), or the owner keeps a rule that sets one. It
+  goes to the connected client at once (`set_permission_mode`), so it applies from the next tool call, and to
+  every client connected later (`session_options`).
 
 The mapping from the SDK's messages to the socket's (`text_delta_of`, `limit_message`, `result_error`,
 `summary_of`, `tool_results_of`, `suggestions_of`) is pure, and so is `diff_of` but for its one read of the
@@ -94,9 +100,15 @@ GOING_AWAY = 1001
 CREDENTIAL_PREFIXES = ("ANTHROPIC_", "CLAUDE_CODE_USE_")
 
 #: The setting sources the session loads (ARCHITECTURE.md §Contracts, the Agent SDK session options): the
-#: project's and the owner's, or the owner's alone while the project's own settings are not trusted.
-SETTING_SOURCES = ["project", "user"]
+#: project's two (`project`, `.claude/settings.json`, and `local`, `.claude/settings.local.json`, where the
+#: CLI writes a rule the owner keeps for the project; code review v0.6 #9) and the owner's, or the owner's
+#: alone while the project's own settings are not trusted.
+SETTING_SOURCES = ["project", "local", "user"]
 UNTRUSTED_SOURCES = ["user"]
+
+#: The project's settings files, by the name the owner knows them by: the `project` source's and the `local`
+#: source's, read alike (`project_settings`, `settings_refusal`).
+PROJECT_SETTINGS = (".claude/settings.json", ".claude/settings.local.json")
 
 #: The access table's name of the chat, which writes the trust into `~/.praxora/settings.json`.
 ROUTE = "WS /ws/chat"
@@ -133,8 +145,15 @@ MERGE_TAG = "tag:yaml.org,2002:merge"
 #: The longest line `project_settings` shows of a command, in characters.
 SHOWN_MAX = 200
 
-#: The permission mode `session` reports: the CLI's default until v0.7 brings the four modes.
-MODE = "default"
+#: The permission modes the owner may choose (`set_mode`), the Claude Code extension's four, and the mode a
+#: session starts in. Bypass permissions runs every tool without a prompt, so choosing it needs `confirmed`.
+MODES = ("default", "acceptEdits", "plan", "bypassPermissions")
+DEFAULT_MODE = "default"
+BYPASS = "bypassPermissions"
+
+#: The CLI flag that lets a session move into bypass permissions when the owner chooses it (`set_mode`):
+#: without it the CLI refuses that mode unless it started in it. It turns nothing on by itself.
+CLI_ARGS: dict[str, str | None] = {"allow-dangerously-skip-permissions": None}
 
 #: How long the first `system/init` of a connected client may take, in seconds.
 INIT_WAIT_S = 30.0
@@ -142,8 +161,8 @@ INIT_WAIT_S = 30.0
 #: How long `interrupt` and `disconnect` may take when the server stops a client.
 STOP_WAIT_S = 5.0
 
-#: The message types a page may send (v0.6; `permission_response` v0.7).
-FROM_PAGE = ("prompt", "trust", "permission_response")
+#: The message types a page may send (v0.6; `permission_response` and `set_mode` v0.7).
+FROM_PAGE = ("prompt", "trust", "permission_response", "set_mode")
 
 #: The owner's answers to a `permission_request`.
 DECISIONS = ("allow", "allow_rule", "deny")
@@ -181,6 +200,7 @@ class Client(Protocol):
     def receive_response(self) -> Any: ...
     async def interrupt(self) -> None: ...
     async def disconnect(self) -> None: ...
+    async def set_permission_mode(self, mode: Any) -> None: ...
 
 
 ClientFactory = Callable[[ClaudeAgentOptions], Client]
@@ -213,12 +233,12 @@ def settings_files(
     root: Path, home: Path, environ: Mapping[str, str], *, project: bool = True
 ) -> list[tuple[str, Path]]:
     """The settings files of the loaded sources, each with the name the owner knows it by: the project's
-    `.claude/settings.json` when its source loads (`project`), and the owner's own in `CLAUDE_CONFIG_DIR`,
-    else `~/.claude`."""
+    `.claude/settings.json` and `.claude/settings.local.json` when its sources load (`project`), and the
+    owner's own in `CLAUDE_CONFIG_DIR`, else `~/.claude`."""
     configured = environ.get("CLAUDE_CONFIG_DIR")
     user = Path(configured) / "settings.json" if configured else home / ".claude" / "settings.json"
     shown = str(user) if configured else "~/.claude/settings.json"
-    files = [(".claude/settings.json", root / ".claude" / "settings.json")] if project else []
+    files = [(name, root / name) for name in PROJECT_SETTINGS] if project else []
     return [*files, (shown, user)]
 
 
@@ -317,43 +337,20 @@ def command_of(value: Any) -> str:
 
 
 def project_settings(root: Path) -> dict[str, list[str]] | None:
-    """What the project's own setting source would add to the session, by `SUMMARY_KEYS`: each hook as
+    """What the project's own setting sources would add to the session, by `SUMMARY_KEYS`: each hook as
     `<event>: <command>`, each MCP server of `.mcp.json` as `<name>: <command or url>`, the allow rules, the
     `env` keys (never a value), the enabled plugins, each helper command as `<key>: <command>`, every skill,
     agent and slash command of `.claude/` with what it grants or runs, every other file there, the other
-    keys, and the files it cannot read. None when `.claude/` and `.mcp.json` hold nothing to name (a project
-    with only its `CLAUDE.md`): such a project has nothing to trust."""
+    keys, and the files it cannot read. `.claude/settings.json` and `.claude/settings.local.json` (the `local`
+    source, v0.7) are read alike. None when `.claude/` and `.mcp.json` hold nothing to name (a project with
+    only its `CLAUDE.md`): such a project has nothing to trust."""
     found: dict[str, list[str]] = {key: [] for key in SUMMARY_KEYS}
-    present, data = json_file(root / ".claude" / "settings.json")
-    if present and not isinstance(data, dict):
-        found["unreadable"].append(".claude/settings.json")
-    elif present:
-        for key, value in data.items():
-            if key == "$schema":
-                continue
-            if key == "hooks":
-                events = value.items() if isinstance(value, dict) else [("hooks", value)]
-                for event, groups in events:
-                    commands = [
-                        command_of(hook)
-                        for group in (groups if isinstance(groups, list) else [groups])
-                        for hook in (group.get("hooks") if isinstance(group, dict) else None) or [group]
-                    ]
-                    found["hooks"] += [f"{event}: {command}" for command in commands]
-            elif key == "permissions" and isinstance(value, dict):
-                allow = value.get("allow")
-                found["allow"] += [short(str(rule)) for rule in allow] if isinstance(allow, list) else []
-                found["other"] += [f"permissions.{name}" for name in value if name != "allow"]
-            elif key == "env" and isinstance(value, dict):
-                found["env"] += sorted(str(name) for name in value)
-            elif key == "enabledPlugins" and isinstance(value, dict):
-                found["plugins"] += sorted(str(name) for name, on in value.items() if on)
-            elif key in HELPER_KEYS:
-                found["commands"].append(f"{key}: {command_of(value)}")
-            elif key == "mcpServers" and isinstance(value, dict):
-                found["mcp_servers"] += [f"{name}: {command_of(spec)}" for name, spec in value.items()]
-            else:
-                found["other"].append(short(str(key)))
+    for name in PROJECT_SETTINGS:
+        present, data = json_file(root / name)
+        if present and not isinstance(data, dict):
+            found["unreadable"].append(name)
+        elif present:
+            settings_keys(data, found)
     present, data = json_file(root / ".mcp.json")
     servers = data.get("mcpServers") if isinstance(data, dict) else None
     if present and not isinstance(servers, dict):
@@ -362,6 +359,36 @@ def project_settings(root: Path) -> dict[str, list[str]] | None:
         found["mcp_servers"] += [f"{name}: {command_of(spec)}" for name, spec in servers.items()]
     claude_files(root / ".claude", found)
     return found if any(found.values()) else None
+
+
+def settings_keys(data: dict[str, Any], found: dict[str, list[str]]) -> None:
+    """Every key of one settings file of the project, into `found`, as `project_settings` names it."""
+    for key, value in data.items():
+        if key == "$schema":
+            continue
+        if key == "hooks":
+            events = value.items() if isinstance(value, dict) else [("hooks", value)]
+            for event, groups in events:
+                commands = [
+                    command_of(hook)
+                    for group in (groups if isinstance(groups, list) else [groups])
+                    for hook in (group.get("hooks") if isinstance(group, dict) else None) or [group]
+                ]
+                found["hooks"] += [f"{event}: {command}" for command in commands]
+        elif key == "permissions" and isinstance(value, dict):
+            allow = value.get("allow")
+            found["allow"] += [short(str(rule)) for rule in allow] if isinstance(allow, list) else []
+            found["other"] += [f"permissions.{name}" for name in value if name != "allow"]
+        elif key == "env" and isinstance(value, dict):
+            found["env"] += sorted(str(name) for name in value)
+        elif key == "enabledPlugins" and isinstance(value, dict):
+            found["plugins"] += sorted(str(name) for name, on in value.items() if on)
+        elif key in HELPER_KEYS:
+            found["commands"].append(f"{key}: {command_of(value)}")
+        elif key == "mcpServers" and isinstance(value, dict):
+            found["mcp_servers"] += [f"{name}: {command_of(spec)}" for name, spec in value.items()]
+        else:
+            found["other"].append(short(str(key)))
 
 
 def frontmatter_notes(path: Path) -> str:
@@ -441,8 +468,8 @@ def claude_files(folder: Path, found: dict[str, list[str]]) -> None:
     and slash command by name, with what its frontmatter grants or runs, and any other file by its path (a
     script a hook or a command may run). A link is named with what it points to and never followed, and an
     entry that is not a regular file or a folder is named too, so nothing the CLI may load goes unnamed
-    (code review v0.6 #1, its commit security review). `settings.json` is named by its keys;
-    `settings.local.json` is the `local` source, which the session does not load."""
+    (code review v0.6 #1, its commit security review). `settings.json` and `settings.local.json` are named by
+    their keys (`project_settings`)."""
     if folder.is_symlink():
         found["files"].append(short(f".claude (a link to {link_target(folder)})"))
         return
@@ -518,21 +545,28 @@ def settings_digest(summary: dict[str, list[str]] | None) -> str | None:
 
 
 def session_options(
-    root: Path, *, resume: str | None = None, trusted: bool = True, can_use_tool: CanUseTool | None = None
+    root: Path,
+    *,
+    resume: str | None = None,
+    trusted: bool = True,
+    mode: str = DEFAULT_MODE,
+    can_use_tool: CanUseTool | None = None,
 ) -> ClaudeAgentOptions:
-    """The session's options: the project root, the setting sources (the project's only when it is
-    `trusted`), partial messages, the `default` permission mode, the tool-approval callback, no credential in
-    `env`; `resume` continues a session after its client was replaced. The mode is passed to the CLI as
+    """The session's options: the project root, the setting sources (the project's two only when it is
+    `trusted`), partial messages, the session's permission `mode`, the tool-approval callback, no credential
+    in `env`; `resume` continues a session after its client was replaced. The mode is passed to the CLI as
     `--permission-mode`, which overrides a `defaultMode` of the loaded settings, so the session runs in the
-    mode `session` reports; with the callback the CLI asks it about every call no rule of the loaded settings
-    decides."""
+    mode `session` reports, and a client connected again keeps the owner's choice; `CLI_ARGS` lets the owner
+    choose bypass permissions later in the session. With the callback the CLI asks it about every call that
+    no rule of the loaded settings, or the mode, decides."""
     return ClaudeAgentOptions(
         cwd=str(root),
         setting_sources=list(SETTING_SOURCES if trusted else UNTRUSTED_SOURCES),
         include_partial_messages=True,
-        permission_mode=MODE,
+        permission_mode=mode,  # type: ignore[arg-type]  # one of MODES, each a PermissionMode of the SDK
         can_use_tool=can_use_tool,
         env={},
+        extra_args=dict(CLI_ARGS),
         resume=resume,
     )
 
@@ -865,6 +899,15 @@ def parse_frame(text: str | bytes | None) -> dict[str, Any]:
             raise ApiError("bad_request", "An allow_rule sends back one of the request's suggested rules.")
         if not isinstance(frame.get("note"), (str, type(None))):
             raise ApiError("bad_request", "A deny's note is text.")
+    if kind == "set_mode":
+        if frame.get("mode") not in MODES:
+            raise ApiError("bad_request", f"A set_mode's mode is one of {', '.join(MODES)}.")
+        if not isinstance(frame.get("confirmed"), (bool, type(None))):
+            raise ApiError("bad_request", "A set_mode's confirmed is true or false.")
+        if frame["mode"] == BYPASS and frame.get("confirmed") is not True:
+            raise ApiError(
+                "bad_request", "Bypass permissions runs every tool without asking: it needs confirmed: true."
+            )
     return frame
 
 
@@ -948,6 +991,7 @@ class Chat:
         self.refused: str | None = None  # the session is stopped for good: `not_subscription`
         self.pending: dict[str, Pending] = {}  # the calls waiting for an answer, by `request_id`, in order
         self.parents: dict[str, str | None] = {}  # each tool call's `parent_tool_use_id`, by its id
+        self.mode = DEFAULT_MODE  # the session's permission mode, one of MODES
 
     # The page
 
@@ -956,7 +1000,7 @@ class Chat:
         return {
             "type": "session",
             "session_id": self.session_id,
-            "mode": MODE,
+            "mode": self.mode,
             "turn_running": self.turn is not None,
             "trusted": trusted,
             "project_settings": None if trusted else summary,
@@ -1012,6 +1056,9 @@ class Chat:
         if frame["type"] == "permission_response":
             self.answer(connection, frame)
             return
+        if frame["type"] == "set_mode":
+            await self.set_mode(connection, frame["mode"])
+            return
         self.prompt(connection, frame["text"])
 
     async def trust(self, connection: Connection, digest: str | None) -> None:
@@ -1045,6 +1092,22 @@ class Chat:
             return
         self.publish({"type": "user_prompt", "text": text, "ts": timestamp(self.now())})
         self.turn = asyncio.create_task(self.run_turn(text))
+        self.changed()
+
+    async def set_mode(self, connection: Connection, mode: str) -> None:
+        """The owner's `set_mode`: the session's mode from now on, set on the connected client at once, so it
+        applies from the next tool call, the running turn's included, and passed to every client connected
+        later (`session_options`, `connected`). When the client does not take it, the mode stays as it was
+        and the page that asked is told."""
+        old, self.mode = self.mode, mode
+        client = self.client
+        if client is not None:
+            try:
+                await asyncio.wait_for(client.set_permission_mode(mode), STOP_WAIT_S)
+            except Exception as error:  # noqa: BLE001 - the CLI refused it, or did not answer in time
+                if self.mode == mode:
+                    self.mode = old
+                connection.put(sdk_failed(f"Claude Code did not take the permission mode {mode}: {error}"))
         self.changed()
 
     # The permissions
@@ -1104,10 +1167,33 @@ class Chat:
                 return
             result = PermissionResultAllow(updated_permissions=[chosen.update])
             self.resolve(frame["request_id"], "allow_rule", result, label=chosen.label)
+            self.kept(connection, chosen)
         else:
             note = frame.get("note")
             note = note if isinstance(note, str) and note.strip() else None
             self.resolve(frame["request_id"], "deny", PermissionResultDeny(message=note or DENIED), note=note)
+
+    def kept(self, connection: Connection, chosen: Suggestion) -> None:
+        """What a rule the owner keeps changes in the session (v0.7): a rule that sets a mode makes it the
+        session's mode, as the CLI applies it; and a rule kept in `.claude/settings.local.json` by a session
+        that loads the project's own sources keeps the project trusted, so the file the CLI writes does not
+        make it ask for trust again. A session that does not load them trusts nothing more."""
+        update = chosen.update
+        if update.type == "setMode" and update.mode in MODES and update.mode != self.mode:
+            self.mode = update.mode
+            self.changed()
+        if chosen.destination != "localSettings" or self.client is None or not self.client_trusted:
+            return
+        if self.writer is None:
+            return  # nothing is kept, so the next session asks for trust again: it fails closed
+        try:
+            settings.trust(self.writer, ROUTE, self.settings_path, str(self.root))
+        except OSError as error:
+            connection.put(error_message(
+                "internal",
+                f"Praxora could not keep this project trusted in ~/.praxora/settings.json ({error}), so the "
+                "next session asks for trust again.",
+            ))
 
     def resolve(
         self,
@@ -1175,7 +1261,7 @@ class Chat:
         await self.stop_client()
         clear_credentials(os.environ)
         options = session_options(
-            self.root, resume=self.session_id, trusted=trusted, can_use_tool=self.approve
+            self.root, resume=self.session_id, trusted=trusted, mode=self.mode, can_use_tool=self.approve
         )
         client = self.factory(options)
         try:
@@ -1191,6 +1277,12 @@ class Chat:
                 await asyncio.wait_for(client.disconnect(), STOP_WAIT_S)
             raise Stop(sdk_failed(f"Claude Code could not start: {error}"), drop=False) from error
         self.client, self.client_trusted, self.verified = client, trusted, False
+        if self.mode != options.permission_mode:  # the owner chose a mode while Claude Code started
+            try:
+                await asyncio.wait_for(client.set_permission_mode(self.mode), STOP_WAIT_S)
+            except Exception as error:  # noqa: BLE001 - no turn runs in a mode the owner has left
+                words = f"Claude Code did not take the permission mode {self.mode}: {error}"
+                raise Stop(sdk_failed(words)) from error
         return client
 
     async def stream(self, client: Client) -> None:

@@ -8,7 +8,8 @@ specification/implementation/v0.6-testing.md.
 From v0.7 (PRAX-024): each message v0.7 sends has the fields of its row; a `permission_response` that is not
 for a pending request, is sent twice or is malformed is `bad_request` and approves nothing; on connect the
 pending requests come after the session's messages. Plan rows 17, 18, 23, 24 and 27 of
-specification/implementation/v0.7-testing.md.
+specification/implementation/v0.7-testing.md. From PRAX-025: a `set_mode` not among the four, or bypass
+permissions unconfirmed, is `bad_request` and the mode stays (plan row 25).
 """
 
 from __future__ import annotations
@@ -337,3 +338,47 @@ def test_on_connect_the_pending_requests_come_after_the_messages(server, stoa, f
     assert received[-1] == second  # the pending request, after every message of the session
     assert "permission_resolved" in kinds and "tool_use" in kinds
     assert [m["request_id"] for m in received if m["type"] == "permission_resolved"] == [first["request_id"]]
+
+
+def test_a_set_mode_not_among_the_four_or_unconfirmed_is_bad_request(server, stoa, fake_sdk):
+    """Plan row 25 of v0.7-testing.md (PRAX-025): a `set_mode` whose mode is not one of the extension's four,
+    or bypass permissions without `confirmed: true`, is `bad_request`; the mode stays, and nothing reaches the
+    SDK. A valid one is answered with `session`, which says it."""
+    row = page_rows()["set_mode"]
+    for name in ("mode", "confirmed", "default", "acceptEdits", "plan", "bypassPermissions"):
+        assert f"`{name}`" in row, name
+    section = " ".join(chat_section().split())
+    assert "or a `bypassPermissions` without `confirmed: true`" in section
+    assert set(chat.MODES) == {"default", "acceptEdits", "plan", "bypassPermissions"}
+    frames = [
+        {"type": "set_mode"},
+        {"type": "set_mode", "mode": None},
+        {"type": "set_mode", "mode": 5},
+        {"type": "set_mode", "mode": "auto"},  # the SDK's own, but not one of the extension's four
+        {"type": "set_mode", "mode": "dontAsk"},
+        {"type": "set_mode", "mode": "Plan"},
+        {"type": "set_mode", "mode": "bypassPermissions"},
+        {"type": "set_mode", "mode": "bypassPermissions", "confirmed": False},
+        {"type": "set_mode", "mode": "bypassPermissions", "confirmed": "true"},
+        {"type": "set_mode", "mode": "bypassPermissions", "confirmed": 1},
+        {"type": "set_mode", "mode": "plan", "confirmed": "yes"},
+    ]
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Connect")
+        socket.receive_until("turn_end")
+        assert socket.receive()["turn_running"] is False
+        for frame in frames:
+            socket.send(frame)
+            refused = socket.receive()
+            assert refused["type"] == "error" and refused["code"] == "bad_request", frame
+            assert refused["message"].strip()
+        socket.send({"type": "set_mode", "mode": "plan", "confirmed": False})
+        answer = socket.receive()
+        assert answer["type"] == "session" and answer["mode"] == "plan"
+        assert set(answer) == V06_FIELDS["session"]
+    assert fake_sdk.modes() == ["plan"]  # none of the refused frames reached the SDK
+    with server.chat() as socket:  # a refusal is not kept, and the mode set is the session's
+        assert socket.receive()["mode"] == "plan"
+        replay = socket.receive_until("turn_end")
+    assert not [m for m in replay if m["type"] == "error"]

@@ -8,6 +8,9 @@ rows 6–10, 14–17, 21–27 and 38 of specification/implementation/v0.6-testin
 From v0.7 (PRAX-024): the tool calls and their results, nested by `parent_tool_use_id`, and the permission
 round-trip through the SDK's tool-approval callback; a request without an answer is never allowed. Plan rows
 6–12, 14–16, 19, 20, 28, 29 and 51 of specification/implementation/v0.7-testing.md.
+
+From v0.7 (PRAX-025): the session's permission mode, set with `set_mode` on the connected client at once, mid
+turn included, and by a kept rule that sets one. Plan rows 13 and 45 of v0.7-testing.md.
 """
 
 from __future__ import annotations
@@ -34,6 +37,7 @@ from starlette.testclient import TestClient
 from app.server import chat
 from app.server.errors import ApiError
 from tests.conftest import TEST_INIT_WAIT, TEST_PORT, TEST_TOKEN
+from tests.fakes.sdk import FakeClient
 
 TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")
 
@@ -828,6 +832,118 @@ def test_the_summary_of_a_tool_input_is_one_short_line():
     assert chat.summary_of("Odd", "two\nlines", root) == "two lines"
     long = chat.summary_of("Bash", {"command": "x " * 1000}, root)
     assert len(long) == chat.SUMMARY_MAX and long.endswith("…") and "\n" not in long
+
+
+# ── The permission mode (v0.7, PRAX-025) ─────────────────────────────────────────────────────────────
+
+
+def set_mode(socket, mode: str) -> dict:
+    """Choose `mode`, confirmed when it is bypass permissions, as the page sends it; return the `session` that
+    says it."""
+    socket.send({"type": "set_mode", "mode": mode, **({"confirmed": True} if mode == chat.BYPASS else {})})
+    message = socket.receive()
+    while message["type"] != "session" or message["mode"] != mode:
+        message = socket.receive()
+    return message
+
+
+def test_set_mode_passes_each_mode_to_the_sdk(server, stoa, fake_sdk):
+    """Plan row 13 of v0.7-testing.md: each of the four modes reaches the connected client's
+    `set_permission_mode`, and `session` says it; the client stays the same."""
+    chosen = ["acceptEdits", "plan", "bypassPermissions", "default"]
+    with server.chat() as socket:
+        assert socket.receive()["mode"] == "default"
+        turn(socket)  # a client is connected, and stays connected between turns
+        idle(socket)
+        for mode in chosen:
+            state = set_mode(socket, mode)
+            assert state["turn_running"] is False and chat_of(server).mode == mode
+        assert kinds(turn(socket, "Again"))[-1] == "turn_end"
+    assert fake_sdk.modes() == chosen
+    (client,) = fake_sdk.clients
+    assert client.mode == "default" and client.options.permission_mode == "default"
+
+
+def test_a_mode_set_mid_turn_applies_to_the_next_tool_call(server, stoa, fake_sdk):
+    """Plan row 45 of v0.7-testing.md (UC-07 step 2): a mode chosen while a turn runs is set on the client at
+    once, before the turn's next tool call is asked about, and it holds for the rest of the session."""
+    fake_sdk.script("edit_permission")
+    fake_sdk.hold("permission:toolu_write")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Fix the title and write a plan")
+        respond(socket, socket.receive_until("permission_request")[-1], "allow")
+        fake_sdk.wait("permission:toolu_write")  # the Write is played; the CLI has not asked about it yet
+        assert set_mode(socket, "acceptEdits")["turn_running"] is True
+        (client,) = fake_sdk.clients
+        assert client.mode == "acceptEdits" and fake_sdk.modes() == ["acceptEdits"]
+        assert not chat_of(server).pending  # the callback is asked about the Write only now, in the new mode
+        fake_sdk.release("permission:toolu_write")
+        respond(socket, socket.receive_until("permission_request")[-1], "allow")
+        assert kinds(socket.receive_until("turn_end"))[-1] == "turn_end"
+    with server.chat() as socket:  # the mode is the session's, for the next page too
+        assert socket.receive()["mode"] == "acceptEdits"
+    assert fake_sdk.options[0].permission_mode == "default"  # it reached the client by set_permission_mode
+
+
+def test_a_kept_rule_that_sets_a_mode_is_the_sessions_mode(server, stoa, fake_sdk):
+    """The rule "accept edits for the rest of the session", kept by the owner, is applied by the CLI itself;
+    the session reports the mode it puts the CLI in, and keeps it."""
+    fake_sdk.script("edit_permission")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Fix the title")
+        request = socket.receive_until("permission_request")[-1]
+        (suggestion,) = request["suggestions"]
+        assert suggestion["label"] == "mode acceptEdits" and suggestion["destination"] == "session"
+        respond(socket, request, "allow_rule", rule=suggestion["rule"])
+        between = socket.receive_until("permission_request")
+        assert [m["mode"] for m in of_type(between, "session")] == ["acceptEdits"]
+        respond(socket, between[-1], "allow")
+        socket.receive_until("turn_end")
+    assert chat_of(server).mode == "acceptEdits"
+    assert fake_sdk.modes() == []  # the CLI applies the kept rule; the server sets nothing
+    assert not (server.home / ".praxora" / "settings.json").exists()  # a rule for the session trusts nothing
+
+
+async def refuses(self, mode):
+    """A client's `set_permission_mode` that Claude Code refuses."""
+    raise RuntimeError(f"cannot set {mode}")
+
+
+def test_a_mode_the_client_does_not_take_is_not_the_sessions(server, stoa, fake_sdk, monkeypatch):
+    """When Claude Code refuses a mode, or does not answer in time, the session keeps the mode it had and the
+    page that asked gets `sdk_failed`."""
+    with server.chat() as socket:
+        socket.receive()
+        turn(socket)
+        idle(socket)
+        monkeypatch.setattr(FakeClient, "set_permission_mode", refuses)
+        socket.send({"type": "set_mode", "mode": "plan"})
+        refused = socket.receive()
+        assert refused["type"] == "error" and refused["code"] == "sdk_failed" and "plan" in refused["message"]
+        assert socket.receive()["mode"] == "default"
+    assert chat_of(server).mode == "default"
+
+
+def test_a_mode_chosen_while_claude_code_starts_that_it_does_not_take_ends_the_turn(
+    server, stoa, fake_sdk, monkeypatch
+):
+    """A mode chosen while Claude Code starts that it then does not take ends the turn before its prompt is
+    sent, so no turn runs in a mode the owner has left."""
+    monkeypatch.setattr(FakeClient, "set_permission_mode", refuses)
+    fake_sdk.script("connect_held")
+    fake_sdk.hold("connect")
+    with server.chat() as socket:
+        socket.receive()
+        socket.prompt("Start")
+        fake_sdk.wait("connect")
+        socket.send({"type": "set_mode", "mode": "plan"})  # no client yet: the session's mode at once
+        fake_sdk.release("connect")
+        ended = socket.receive_until("error")[-1]
+        assert ended["code"] == "sdk_failed" and "plan" in ended["message"]
+    (started,) = fake_sdk.clients
+    assert started.disconnected and started.queries == []
 
 
 # ── The mapping, over plain data ─────────────────────────────────────────────────────────────────────

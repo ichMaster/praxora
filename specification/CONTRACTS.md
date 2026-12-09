@@ -543,7 +543,7 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
 | `prompt` | `text`; `mentions`: project paths picked with `@` (v0.11); `attachments`: ids from `POST /api/attachments` (v0.13) | v0.6 |
 | `trust` | `digest`: the `settings_digest` of the `session` whose `project_settings` the page showed: the owner trusts the open project's own settings as listed there | v0.6 |
 | `permission_response` | `request_id`; `decision`: `allow`, `allow_rule` or `deny`; `rule`: one of the request's `suggestions[].rule`, unchanged, with `allow_rule`; `note`: with `deny`, optional | v0.7 |
-| `set_mode` | `mode`: `default`, `acceptEdits`, `plan` or `bypassPermissions`; `confirmed: true`, required for `bypassPermissions` | v0.7 |
+| `set_mode` | `mode`: `default`, `acceptEdits`, `plan` or `bypassPermissions`; `confirmed`: `true`, required for `bypassPermissions`, which the page sends once the owner has confirmed it | v0.7 |
 | `interrupt` | — | v0.11 |
 | `resume` | `session_id`: a session from `GET /api/sessions`, or `null` for a new session | v0.11 |
 | `set_model` | `model`: one of the `id`s of `session.models`, or `null` for the CLI's default | v0.12 |
@@ -551,8 +551,8 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
 
 A `prompt`, a `trust` or a `resume` while a turn runs is `turn_running`; a `trust` adds the project's root to
 `trusted_projects` of `~/.praxora/settings.json` (§Files), and the server answers it with `session`, now
-`trusted: true`; the next turn connects a client that loads the project's setting source, resuming the
-session. A `trust` whose `digest` is missing or is not the project's `settings_digest` as it is now (its
+`trusted: true`; the next turn connects a client that loads the project's setting sources (`project` and,
+from v0.7, `local`), resuming the session. A `trust` whose `digest` is missing or is not the project's `settings_digest` as it is now (its
 settings changed after the list was shown) is `stale_settings`: nothing is trusted, and the server sends
 `session` with the list as it is now. A `trust` for a project already trusted, or with nothing to trust, only
 sends `session` again; a `digest` that is not a string or `null` is `bad_request`; a `resume` with an unknown `session_id` is
@@ -561,7 +561,15 @@ earlier messages, read with the SDK's `get_session_messages`; a `session` with a
 the page to clear the conversation. A `permission_response` whose `request_id` is not pending (unknown, or
 answered already), whose `decision` is none of the three, an `allow_rule` without a `rule` or with a `rule`
 that is not one of the request's `suggestions[].rule`, or a `note` that is not text, is `bad_request`: nothing
-is approved, and the request still waits. A `set_model` or a
+is approved, and the request still waits. An `allow_rule` whose rule sets a mode (`setMode`) makes that mode
+the session's, and one whose rule is kept in `localSettings`, in a session that loads the project's own
+sources, adds the project's root to `trusted_projects`, so the file the CLI writes it to does not make the
+project ask for trust again (v0.7). A `set_mode` whose `mode` is not one of the four, or a
+`bypassPermissions` without `confirmed: true`, or a `confirmed` that is not `true` or `false`, is
+`bad_request`, and the mode stays. A valid one is the session's mode from then on: the server sets it on the
+connected client at once, so it applies from the next tool call, the running turn's included, passes it to
+every client it connects later, and answers with `session`, which says it; when the client does not take it,
+the mode stays and the page gets `sdk_failed`. A `set_model` or a
 `set_effort` applies from the next turn: the server calls the SDK's `set_model`, or reconnects the session
 with `resume` and the new `effort`, after the running turn ends; an unknown model, effort or attachment id is
 `bad_request`.
@@ -570,7 +578,7 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
 
 | Type | Fields | From |
 |---|---|---|
-| `session` | `session_id`: `null` until the first `system/init`; `mode`; `turn_running`; `trusted`: whether the session loads the project's own setting source; `project_settings`: while `trusted` is `false`, what trusting would load (below), else `null`; `settings_digest`: while `trusted` is `false`, the SHA-256 hex digest of `project_settings` as JSON with sorted keys and no spaces, which the page sends back with `trust`, else `null`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.12) | v0.6 |
+| `session` | `session_id`: `null` until the first `system/init`; `mode`: the session's permission mode, `default` until the owner chooses another (v0.7); `turn_running`; `trusted`: whether the session loads the project's own setting sources; `project_settings`: while `trusted` is `false`, what trusting would load (below), else `null`; `settings_digest`: while `trusted` is `false`, the SHA-256 hex digest of `project_settings` as JSON with sorted keys and no spaces, which the page sends back with `trust`, else `null`; `model`, `effort` and `models`: `[{"id", "label"}]` (v0.12) | v0.6 |
 | `user_prompt` | `text`; `ts`; `attachments`: `[{"id", "name", "kind"}]` (v0.13) | v0.6 |
 | `text_delta` | `message_id`; `text`; `parent_tool_use_id` | v0.6 |
 | `tool_use` | `id`; `name`; `input`; `summary`: a short form of the input (below); `diff`: the change of an Edit or a Write as a unified diff (below), else `null`; `parent_tool_use_id` | v0.7 |
@@ -590,19 +598,20 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
   `{"hooks": ["<event>: <command>"], "mcp_servers": ["<name>: <command or url>"], "allow": ["<rule>"],
   "env": ["<key>"], "plugins": ["<plugin>"], "commands": ["<key>: <command>"], "skills": ["<name> (<notes>)"],
   "agents": ["<name> (<notes>)"], "slash_commands": ["/<name> (<notes>)"], "files": [".claude/<path>"],
-  "other": ["<key>"], "unreadable": ["<file>"]}`. `env` names keys, never a value; `commands` are the keys of
-  `.claude/settings.json` whose value the CLI runs (`apiKeyHelper`, `awsAuthRefresh`, `awsCredentialExport`,
-  `otelHeadersHelper`, `statusLine`); a skill's, an agent's or a command's notes are every key of its
-  frontmatter, read as YAML, but `name` and `description` (`<key>: <value>`, the scalars of a list joined
-  with `, `, a mapping by its key alone, a merge key `<<` by the keys it brings in), `frontmatter cannot be
-  read` (also for a line break other than `\n` and `\r\n`, or nesting deeper than the parser goes),
-  `runs ! commands` and `read only its first 64 KiB`; `files` every other entry of `.claude/` but `settings.local.json` (the `local` source, never
-  loaded), at most 200, then one line with how many more: a link as `.claude/<path> (a link to <target>)`,
-  never followed (`.claude (a link to <target>)` when the folder itself is one), and an entry that is not a
-  regular file or a folder as `.claude/<path> (not a regular file)`, never read; `other` the other keys;
-  `unreadable` a file that is there but is not a JSON object, is not a regular file, is over 1 MiB or nests
-  deeper than the parser goes. A project with nothing
-  to name (only its `CLAUDE.md`) has nothing to trust: it is `trusted: true`, and its source loads at once.
+  "other": ["<key>"], "unreadable": ["<file>"]}`. `.claude/settings.json` and `.claude/settings.local.json` are
+  read alike (the `project` and the `local` source; the second from v0.7, code review v0.6 #9), each named by
+  its keys: `env` names keys, never a value; `commands` are the keys whose value the CLI runs (`apiKeyHelper`,
+  `awsAuthRefresh`, `awsCredentialExport`, `otelHeadersHelper`, `statusLine`); a skill's, an agent's or a
+  command's notes are every key of its frontmatter, read as YAML, but `name` and `description`
+  (`<key>: <value>`, the scalars of a list joined with `, `, a mapping by its key alone, a merge key `<<` by the
+  keys it brings in), `frontmatter cannot be read` (also for a line break other than `\n` and `\r\n`, or
+  nesting deeper than the parser goes), `runs ! commands` and `read only its first 64 KiB`; `files` every
+  other entry of `.claude/` but those two files, at most 200, then one line with how many more: a link as
+  `.claude/<path> (a link to <target>)`, never followed (`.claude (a link to <target>)` when the folder itself
+  is one), and an entry that is not a regular file or a folder as `.claude/<path> (not a regular file)`, never
+  read; `other` the other keys; `unreadable` a file that is there but is not a JSON object, is not a regular
+  file, is over 1 MiB or nests deeper than the parser goes. A project with nothing to name (only its
+  `CLAUDE.md`) has nothing to trust: it is `trusted: true`, and its sources load at once.
 - **When `context` is sent** (v0.12): on connect, after a resume and after each turn.
 - **When `commands` is sent** (v0.13): on connect, and after a resume or a new session.
 - **`parent_tool_use_id`:** `null` for the main agent; for a subagent, the id of the Agent call that
@@ -749,10 +758,11 @@ port = 8701                             # the default
 host = "<ssh alias of the Linux box>"
 ```
 
-### `~/.praxora/settings.json` (v0.5; v0.6)
+### `~/.praxora/settings.json` (v0.5; v0.6; v0.7)
 
 Written by Praxora: `PUT /api/settings` writes the theme (the shape of §Settings), and the chat's `trust`
-message (v0.6) adds a project; each keeps what the other wrote. A missing file, a missing key or a value
+message (v0.6) adds a project, as does a rule the owner keeps in the project's `.claude/settings.local.json`
+in a session that loads the project's own sources (v0.7); each keeps what the other wrote. A missing file, a missing key or a value
 Praxora does not know takes the default: `system`, and no project trusted. The server replaces the file whole
 (write to a temporary file, then rename).
 
@@ -760,8 +770,9 @@ Praxora does not know takes the default: `system`, and no project trusted. The s
 {"theme": "system", "trusted_projects": ["/Users/ada/Projects/stoa"]}
 ```
 
-- **`trusted_projects`** (v0.6): the absolute roots of the projects whose own settings the owner trusts;
-  written only when there is one. The settings routes never show it.
+- **`trusted_projects`** (v0.6): the absolute roots of the projects whose own settings (`.claude/`,
+  `.mcp.json`; the `project` and `local` sources) the owner trusts; written only when there is one. The
+  settings routes never show it.
 
 ### The token file `~/.praxora/<env>/token` (v6.1)
 
