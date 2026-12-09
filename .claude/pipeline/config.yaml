@@ -91,9 +91,13 @@ ship_phase_steps:
   phase_code_review_and_fixes:          # step 5, /review-and-fix-issues vA.B: reviews the phase's code and
     enabled: true                       # fixes the findings of these severities, each with its test
     fix_severities: [HIGH, MEDIUM]      # the others go to their homes; LOW is never fixed (D-068)
+    tests_for_each_fix: all             # all: every gate after each fix; changed_files: the lint gate and
+                                        # only the tests of the files the fix changed, through
+                                        # commands.test_one, and every gate once after the last fix
   whole_version_code_review_and_fixes:  # step 5b, /review-and-fix-issues vA: in the last phase of each
     enabled: true                       # version in the plan, reviews every phase of the version so far
     fix_severities: [HIGH, MEDIUM]      # again as one whole, and fixes the findings of these severities
+    tests_for_each_fix: all             # as the phase's review's
 
 execute_issues:                         # step 3, /execute-issues vA.B::phase: how the issues are built
   max_parallel_forks: 3                 # forks at once, unless --parallel or --sequential: more is a
@@ -115,6 +119,20 @@ execute_issues:                         # step 3, /execute-issues vA.B::phase: h
 ship_phase_presets:
   skip_whole_version_review:            # each phase keeps its own checks; the whole version is not
     ship_phase_steps:                   # reviewed again
+      whole_version_code_review_and_fixes: {enabled: false}
+  # The default (D-082): the test plan, the build, the owner's trial, the phase's own code review with its
+  # HIGH and MEDIUM fixes, each running only its own files' tests and every gate once after the last, and
+  # the release; no test audit, no plugin's check, no version review.
+  review_only_the_built_phase:
+    ship_phase_steps:
+      test_audit_after_owner_trial: {enabled: false}
+      plugin_checks_before_phase_review:
+        agent_sdk_verifier_on_chat_code: {enabled: false}
+        security_scan_of_whole_repository: {enabled: false}
+      phase_code_review_and_fixes:
+        enabled: true
+        fix_severities: [HIGH, MEDIUM]
+        tests_for_each_fix: changed_files
       whole_version_code_review_and_fixes: {enabled: false}
   skip_checks_after_owner_trial:        # the test plan, the build, the owner's trial, the release: no test
     ship_phase_steps:                   # audit, no plugin's check, no phase review, no version review
@@ -143,19 +161,24 @@ ship_phase_presets:
       plugin_checks_before_phase_review:
         agent_sdk_verifier_on_chat_code: {enabled: true}
         security_scan_of_whole_repository: {enabled: true}
-      phase_code_review_and_fixes: {enabled: true, fix_severities: [HIGH, MEDIUM]}
-      whole_version_code_review_and_fixes: {enabled: true, fix_severities: [HIGH, MEDIUM]}
+      phase_code_review_and_fixes: {enabled: true, fix_severities: [HIGH, MEDIUM], tests_for_each_fix: all}
+      whole_version_code_review_and_fixes:
+        enabled: true
+        fix_severities: [HIGH, MEDIUM]
+        tests_for_each_fix: all
     execute_issues:
       max_attempts_per_issue: 2
       tests_in_each_fork: all
       gates_on_merged_result: after_each_issue
 
-# The preset a run of /ship-phase takes when its command names none (D-080): a plain /ship-phase writes the
-# test plan, builds, has the owner try the build and releases, with no check after the trial. Empty (null): a
+# The preset a run of /ship-phase takes when its command names none (D-082): a plain /ship-phase writes the
+# test plan, builds, has the owner try the build, reviews the code of the phase it built and fixes its HIGH
+# and MEDIUM findings, each fix with only its own files' tests and every gate once after the last, and
+# releases; the whole version is reviewed by /ship-phase-full-check. Empty (null): a
 # plain run takes the values of ship_phase_steps and execute_issues as they are.
-ship_phase_default_preset: skip_checks_after_owner_trial
+ship_phase_default_preset: review_only_the_built_phase
 
-# The commands that run /ship-phase with a preset of their own instead of the default (D-080): each is a skill
+# The commands that run /ship-phase with a preset of their own instead of the default (D-082): each is a skill
 # of that name in .claude/skills/, which passes its preset as --preset.
 ship_phase_preset_commands:
   ship-phase-full-check: all_checks_thorough                   # every check: after several plain runs

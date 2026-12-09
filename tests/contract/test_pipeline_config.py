@@ -54,8 +54,10 @@ SETTING_READERS = {
     f"{STEPS}.plugin_checks_before_phase_review": {"ship-phase", "review-and-fix-issues"},
     f"{STEPS}.phase_code_review_and_fixes": {"ship-phase", "review-and-fix-issues"},
     f"{STEPS}.phase_code_review_and_fixes.fix_severities": {"review-and-fix-issues"},
+    f"{STEPS}.phase_code_review_and_fixes.tests_for_each_fix": {"review-and-fix-issues"},
     f"{STEPS}.whole_version_code_review_and_fixes": {"ship-phase", "review-and-fix-issues"},
     f"{STEPS}.whole_version_code_review_and_fixes.fix_severities": {"review-and-fix-issues"},
+    f"{STEPS}.whole_version_code_review_and_fixes.tests_for_each_fix": {"review-and-fix-issues"},
     "execute_issues.max_parallel_forks": {"ship-phase", "execute-issues"},
     "execute_issues.max_attempts_per_issue": {"execute-issues"},
     "execute_issues.tests_in_each_fork": {"execute-issues"},
@@ -64,7 +66,7 @@ SETTING_READERS = {
     "ship_phase_presets": {
         "ship-phase", "test-plan", "generate-issues", "execute-issues", "test-audit", "review-and-fix-issues",
     },
-    # A plain /ship-phase takes the default preset; a wrapper command runs it with its own preset (D-080).
+    # A plain /ship-phase takes the default preset; a wrapper command runs it with its own preset (D-082).
     "ship_phase_default_preset": {"ship-phase"},
     "ship_phase_preset_commands": {"ship-phase", "ship-phase-full-check", "ship-phase-fastest"},
 }
@@ -73,12 +75,12 @@ SETTING_READERS = {
 PRESET_SECTIONS = ("ship_phase_steps", "execute_issues")
 
 # The keys a step of `ship_phase_steps`, or an entry of its plugins' checks, may have.
-STEP_KEYS = {"enabled", "fix_severities", "run_suite_twice_in_parallel"}
+STEP_KEYS = {"enabled", "fix_severities", "tests_for_each_fix", "run_suite_twice_in_parallel"}
 
 # The step whose entries are the plugins' checks, one per check.
 PLUGIN_CHECKS = "plugin_checks_before_phase_review"
 
-# The reviews whose `fix_severities` say what they fix.
+# The reviews whose `fix_severities` say what they fix, and whose `tests_for_each_fix` what each fix runs.
 REVIEW_STEPS = ("phase_code_review_and_fixes", "whole_version_code_review_and_fixes")
 
 # The steps that may use a skill of a plugin outside the repository (`optional_skills`, optional), and the
@@ -133,6 +135,8 @@ def check_settings(steps: dict, execute: dict, where: str) -> None:
         assert isinstance(fix, list) and fix and set(fix) <= {"HIGH", "MEDIUM"}, (
             f"{where}: {step}.fix_severities is {fix!r}: LOW is never fixed (D-068)")
         assert len(fix) == len(set(fix)), f"{where}: {fix}"
+        tests = steps[step]["tests_for_each_fix"]
+        assert tests in ("all", "changed_files"), f"{where}: {step}.tests_for_each_fix is {tests!r}"
     assert isinstance(steps["test_audit_after_owner_trial"]["run_suite_twice_in_parallel"], bool), where
 
 
@@ -191,7 +195,7 @@ def test_each_preset_changes_only_settings_the_configuration_has():
 
 def test_the_default_preset_and_each_wrapper_command_name_a_preset():
     """A plain /ship-phase takes `ship_phase_default_preset`; each command of `ship_phase_preset_commands` is
-    a skill of that name that runs ship-phase with its own preset, and every such skill is listed (D-080)."""
+    a skill of that name that runs ship-phase with its own preset, and every such skill is listed (D-082)."""
     config = load()
     presets = config["ship_phase_presets"]
     default = config["ship_phase_default_preset"]

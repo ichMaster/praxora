@@ -64,6 +64,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the version file | `release.version_file` |
 | the severities each review fixes | `ship_phase_steps.phase_code_review_and_fixes.fix_severities`, `ship_phase_steps.whole_version_code_review_and_fixes.fix_severities` (a component's or the branch's review: the phase's) |
+| the tests after each fix | `ship_phase_steps.phase_code_review_and_fixes.tests_for_each_fix`, `ship_phase_steps.whole_version_code_review_and_fixes.tests_for_each_fix` (a component's or the branch's review: the phase's): `all`, every gate after each fix; `changed_files`, the lint gate and only the tests of the files the fix changed, through `commands.test_one`, after each fix, and every gate once after the last |
 | the phases with a test audit, and with each plugin's check | `ship_phase_steps.test_audit_after_owner_trial`, and each entry of `ship_phase_steps.plugin_checks_before_phase_review` (one per plugin's check): each `enabled`: `true`, every phase; `false`, none |
 | the run's preset | `--preset <name>`, which `ship-phase` passes from its run: each value of `ship_phase_presets.<name>` replaces the same value of `ship_phase_steps` or `execute_issues` for this call, and the rest keep the configuration's; without it, the configuration's own |
 | the decisions | the `decision` skill, over `decisions.log` |
@@ -194,13 +195,19 @@ For each **FIX NOW** finding, in criticality order:
 1. Implement the fix following `CLAUDE.md`, the architecture and the guide. Keep it minimal.
 2. **Add a regression test that would have caught the bug**, with what the testing strategy fakes faked. For a
    race, drive the interleaving explicitly.
-3. **Validate:** the gates green. Commit only passing code. After each run of the gates on the fix, green or
-   red, write its `finding.validate.end`.
+3. **Validate,** as the review's `tests_for_each_fix` says: `all`, every gate green; `changed_files`, the lint
+   gate and the tests of the files the fix changed, its regression test included, green. Commit only passing
+   code. After each run on the fix, green or red, write its `finding.validate.end`.
 4. **Commit** one focused change per finding: `fix(<area>): … (code review #N)`, or `(version review #N)` in a
-   version's review, with the running model's `Co-Authored-By` trailer. **Then push.** Never leave a landed fix
-   unpushed. Write its `finding.fixed`.
+   version's review, with the running model's `Co-Authored-By` trailer. With `all`, **then push**, and write
+   its `finding.fixed`. With `changed_files`, the fix waits for the last one.
 5. **A contract change** updates the architecture, the contracts document and the pinning test in the
    **same** commit.
+
+**With `changed_files`, after the last fix:** run every gate once. If one is red, find the fix that broke it,
+repair it in one more commit with that finding's subject, and run every gate again. Once they are green, push
+the fixes together and write each one's `finding.fixed`. A fix is never pushed before every gate has passed on
+it.
 
 **A fix that cannot land cleanly now** (its code belongs to a phase not built yet, it touches a contract broadly,
 or it needs a design decision): **stop and re-classify it as DEFER** in the doc, with the reason, and move on.
@@ -284,12 +291,14 @@ confirmation.
   work forward without re-classifying it in the doc.
 - **Every fix ships a regression test**, with what the testing strategy fakes faked. No test calls the network
   or a paid API.
-- **Green before, green after.** Commit only code that passes the gates.
+- **Green before, green after.** Commit only code that passes the gates, or, with `tests_for_each_fix`
+  `changed_files`, its own files' tests; push only after every gate.
 - **Record architecture deltas.** A contract change updates the architecture, the contracts document and its
   test in the same commit, and gets an "Architecture impact" note.
 - **Never release.** No version bump, no tag.
 - **Never leave work unpushed** (when a remote exists). This skill can stop mid-way, so "the next step will
-  push it" is not a safe assumption.
+  push it" is not a safe assumption. With `tests_for_each_fix` `changed_files`, the fixes are pushed together
+  once every gate is green after the last one.
 - **Ask on genuine ambiguity**: an unclear scope, or a borderline call on a LOW finding. The owner's call is a
   record (`/decision record`, with a `phase` link and the review document as a `document` link); it goes
   into the commit of the review document.

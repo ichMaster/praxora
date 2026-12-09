@@ -1,6 +1,6 @@
 ---
 name: ship-phase-full-check
-description: Run /ship-phase with every check on - the same delivery pipeline over the same selectors (vA.B, vA, vA.B-vA.D, comma-separated), with the preset .claude/pipeline/config.yaml gives this command in ship_phase_preset_commands passed as --preset, in place of the default preset a plain /ship-phase takes. Use it after several phases shipped with the plain /ship-phase - the test audit, the plugins' checks, the phase's review and the whole version's review run, and the version's review covers the phases shipped without one. Use it for requests such as "ship vA.B with the full checks", "ship vA.B with every review", "run the full pipeline with all checks on vA".
+description: Run /ship-phase with every check on - the same delivery pipeline over the same selectors (vA.B, vA, vA.B-vA.D, comma-separated), with the preset .claude/pipeline/config.yaml gives this command in ship_phase_preset_commands passed as --preset, in place of the default preset a plain /ship-phase takes. Use it after several phases shipped with the plain /ship-phase - the test audit, the plugins' checks, the phase's review and the whole version's review run, and the version's review covers every phase of the version shipped so far. Use it for requests such as "ship vA.B with the full checks", "ship vA.B with every review", "run the full pipeline with all checks on vA".
 ---
 
 # Skill: Ship Phase with every check

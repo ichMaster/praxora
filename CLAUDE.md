@@ -199,12 +199,14 @@ v1 packages the skills as a plugin (ROADMAP §v1).
   (`vA.B-code-review.md`), and every version of the plan once more, as one whole, before its last phase's
   release (`vA.B-version-code-review.md`, only HIGH and MEDIUM fixed); the fixes ship in that phase's release
   (D-064). Which of these checks a phase runs, and how thoroughly the issues are run, is the owner's setting
-  in `.claude/pipeline/config.yaml` (`ship_phase_steps`: each check on or off, and the severities each review
-  fixes; `execute_issues`: forks, attempts, a fork's tests, the gates on the merged result; D-073). A preset
-  of `ship_phase_presets` changes them for one run: `/ship-phase vA.B --preset <name>` (D-078). A plain
-  `/ship-phase` takes the default preset, `skip_checks_after_owner_trial` (no check after the owner's trial);
-  `/ship-phase-full-check` runs it with every check, and `/ship-phase-fastest` with no check and the issues
-  run the fastest way (D-080). `/harden-findings` runs only on its own. There is no offline flow: the work
-  needs `gh` logged in and the GitHub remote.
+  in `.claude/pipeline/config.yaml` (`ship_phase_steps`: each check on or off, the severities each review
+  fixes and the tests after each fix; `execute_issues`: forks, attempts, a fork's tests, the gates on the
+  merged result; D-073). A preset of `ship_phase_presets` changes them for one run: `/ship-phase vA.B --preset
+  <name>` (D-078). A plain `/ship-phase` takes the default preset, `review_only_the_built_phase` (after the
+  owner's trial, only the code review of the phase it built, with its HIGH and MEDIUM fixes, each running only
+  its own files' tests and every gate once after the last); `/ship-phase-full-check` runs it with every check,
+  the whole version's review included, and `/ship-phase-fastest` with no check and the issues run the fastest
+  way (D-082). `/harden-findings` runs only on its own. There is no offline flow: the work needs `gh` logged
+  in and the GitHub remote.
 - **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase` or
   `/harden-findings --release`.
