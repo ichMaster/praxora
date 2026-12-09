@@ -1077,11 +1077,11 @@ plugin, with no skill file edited for either project.
 
 **What it delivers:**
 - The plugin: the delivery skills (`generate-issues` with its reconcile step, `upload-issues`,
-  `execute-issues`, `review-and-fix-issues`, `release-version`, `harden-findings`, `ship-phase`), the
-  testing skills of v0.2 (`test-plan`, `owner-trial`, `test-audit`), the `decision` skill with the decision
-  log of v0.3 (`tracking/decisions/`), the specification skills (`design-options` of v0.19,
-  `spec-from-concept` of v0.20, `onboard-project` of v1.1), and the run monitor of v0.4 (the tracker, the
-  hooks and the dashboard).
+  `execute-issues`, `review-and-fix-issues`, `release-version`, `harden-findings`, `ship-phase` with its
+  wrappers `ship-phase-full-check` and `ship-phase-fastest`), the testing skills of v0.2 (`test-plan`,
+  `owner-trial`, `test-audit`), the `decision` skill with the decision log of v0.3 (`tracking/decisions/`),
+  the specification skills (`design-options` of v0.19, `spec-from-concept` of v0.20, `onboard-project` of
+  v1.1), and the run monitor of v0.4 (the tracker, the hooks and the dashboard).
 - The project configuration of v0.2 as the plugin's contract (issue prefix, gate commands, source directories,
   spec paths, the implementation folder, the decision log's paths and command, the runs folder, the checks a
   phase runs (`ship_phase_steps`) and how its issues run (`execute_issues`)), with what the plugin adds to it.

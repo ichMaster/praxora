@@ -109,8 +109,8 @@ execute_issues:                         # step 3, /execute-issues vA.B::phase: h
 
 # Named sets of settings for one run: `/ship-phase <phases> --preset <name>` (D-078). A preset names only what
 # it changes, in the shape of `ship_phase_steps` and `execute_issues` above; each value it names replaces that
-# one for the run, and everything it does not name keeps the value above. Without --preset a run takes the
-# values above. A version's review a run leaves out is not lost: the next run whose plan ends a version with
+# one for the run, and everything it does not name keeps the value above. Without --preset a run takes
+# `ship_phase_default_preset`, below. A version's review a run leaves out is not lost: the next run whose plan ends a version with
 # that review on reviews every phase of the version built so far, those shipped without a review included.
 ship_phase_presets:
   skip_whole_version_review:            # each phase keeps its own checks; the whole version is not
@@ -149,6 +149,17 @@ ship_phase_presets:
       max_attempts_per_issue: 2
       tests_in_each_fork: all
       gates_on_merged_result: after_each_issue
+
+# The preset a run of /ship-phase takes when its command names none (D-080): a plain /ship-phase writes the
+# test plan, builds, has the owner try the build and releases, with no check after the trial. Empty (null): a
+# plain run takes the values of ship_phase_steps and execute_issues as they are.
+ship_phase_default_preset: skip_checks_after_owner_trial
+
+# The commands that run /ship-phase with a preset of their own instead of the default (D-080): each is a skill
+# of that name in .claude/skills/, which passes its preset as --preset.
+ship_phase_preset_commands:
+  ship-phase-full-check: all_checks_thorough                   # every check: after several plain runs
+  ship-phase-fastest: skip_all_checks_and_run_issues_fastest  # no test plan, no check, the issues fastest
 
 release:
   version_file: VERSION

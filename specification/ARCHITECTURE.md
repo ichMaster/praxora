@@ -839,8 +839,10 @@ in [CONTRACTS.md](CONTRACTS.md):
   the merged result. A check that is off is a `step.skipped` of the run, and the run monitor counts no time
   for it. Its `ship_phase_presets` section names sets of these settings for one run, chosen with `ship-phase
   --preset <name>` (D-078): runs without the long reviews for some phases, then a run with every check, whose
-  version's review covers the phases shipped without one. Pinned by `tests/contract/test_pipeline_config.py`,
-  and the skills' events by `tests/contract/test_event_log.py`.
+  version's review covers the phases shipped without one. A plain `ship-phase` takes
+  `ship_phase_default_preset`, and the wrapper skills of `ship_phase_preset_commands`, `ship-phase-full-check`
+  and `ship-phase-fastest`, run it with a preset of their own (D-080). Pinned by
+  `tests/contract/test_pipeline_config.py`, and the skills' events by `tests/contract/test_event_log.py`.
 
 ## Data and state files
 

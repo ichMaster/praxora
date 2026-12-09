@@ -64,6 +64,9 @@ SETTING_READERS = {
     "ship_phase_presets": {
         "ship-phase", "test-plan", "generate-issues", "execute-issues", "test-audit", "review-and-fix-issues",
     },
+    # A plain /ship-phase takes the default preset; a wrapper command runs it with its own preset (D-080).
+    "ship_phase_default_preset": {"ship-phase"},
+    "ship_phase_preset_commands": {"ship-phase", "ship-phase-full-check", "ship-phase-fastest"},
 }
 
 # The sections a preset may change.
@@ -184,6 +187,27 @@ def test_each_preset_changes_only_settings_the_configuration_has():
         run = {section: apply_preset(config[section], preset.get(section, {}), f"{name}: {section}.")
                for section in PRESET_SECTIONS}
         check_settings(run["ship_phase_steps"], run["execute_issues"], f"the preset {name}")
+
+
+def test_the_default_preset_and_each_wrapper_command_name_a_preset():
+    """A plain /ship-phase takes `ship_phase_default_preset`; each command of `ship_phase_preset_commands` is
+    a skill of that name that runs ship-phase with its own preset, and every such skill is listed (D-080)."""
+    config = load()
+    presets = config["ship_phase_presets"]
+    default = config["ship_phase_default_preset"]
+    assert default is None or default in presets, f"the default preset {default!r} is no preset"
+    commands = config["ship_phase_preset_commands"]
+    assert isinstance(commands, dict) and commands, commands
+    for command, preset in commands.items():
+        assert preset in presets, f"{command} runs {preset!r}, which is no preset"
+        skill = ROOT / ".claude" / "skills" / command / "SKILL.md"
+        assert skill.is_file(), f"{command} has no skill"
+        text = skill.read_text(encoding="utf-8")
+        assert "`ship_phase_preset_commands`" in text and "Invoke it through the Skill tool" in text, command
+        assert "`ship-phase`" in text, f"{command} does not run ship-phase"
+    wrappers = {path.parent.name for path in SKILLS if path.parent.name.startswith("ship-phase-")}
+    differ = sorted(wrappers ^ set(commands))
+    assert not differ, f"wrapper skills and ship_phase_preset_commands differ: {differ}"
 
 
 def test_a_preset_replaces_only_what_it_names():

@@ -1,6 +1,6 @@
 ---
 name: ship-phase
-description: Full GitHub-backed delivery pipeline over roadmap phases. Takes one selector or a comma-separated list of phases, versions or ranges (vA.B, vA, vA.B-vA.D) as targets - missing earlier phases are added, the set is sorted into roadmap order, and released phases are skipped. Per phase - test-plan, generate-issues (with reconcile), upload-issues, execute-issues (parallel waves, each issue in a forked subagent in its own worktree), the owner tries the build (owner-trial), test-audit, review-and-fix-issues vA.B (the phase's code review and fixes), in the last phase of each version in the plan also review-and-fix-issues vA (every phase of the version so far reviewed again), then release-version A.B.0; each check on or off as set in ship_phase_steps, or for one run by a preset (--preset). Gated; stops on failure; pauses only for the owner. Use it for requests such as "ship vA.B", "deliver vA.B end to end", "run the whole pipeline on vA". Project values come from .claude/pipeline/config.yaml.
+description: Full GitHub-backed delivery pipeline over roadmap phases. Takes one selector or a comma-separated list of phases, versions or ranges (vA.B, vA, vA.B-vA.D) as targets - missing earlier phases are added, the set is sorted into roadmap order, and released phases are skipped. Per phase - test-plan, generate-issues (with reconcile), upload-issues, execute-issues (parallel waves, each issue a forked subagent in its own worktree), the owner tries the build (owner-trial), test-audit, review-and-fix-issues vA.B (the phase's code review and fixes), in the last phase of each version in the plan also review-and-fix-issues vA (every phase of the version so far reviewed again), then release-version A.B.0; each check on or off as set in ship_phase_steps, for a run by a preset (--preset, else the default preset). Gated; stops on failure; pauses only for the owner. Use it for requests such as "ship vA.B", "deliver vA.B end to end", "run the whole pipeline on vA". Project values come from .claude/pipeline/config.yaml.
 ---
 
 # Skill: Ship Phase — the full delivery pipeline
@@ -23,9 +23,11 @@ that made them.
 chosen by this skill: `ship_phase_steps` turns each check (the test plan, the test audit, the plugins' checks,
 the phase's review, the version's review) on or off, and names the severities each review fixes;
 `execute_issues` sets how `execute-issues` runs the issues. A **preset** of `ship_phase_presets`, named with
-`--preset`, changes them for one run: each value it names replaces the configuration's for that run. A check
-that is off for a phase is not run, and its step is `step.skipped` (§The run's events). The building, the
-owner's trial and the release always run.
+`--preset`, changes them for one run: each value it names replaces the configuration's for that run. A run
+whose command names no preset takes `ship_phase_default_preset`; a wrapper command of
+`ship_phase_preset_commands` runs this skill with a preset of its own. A check that is off for a phase is not
+run, and its step is `step.skipped` (§The run's events). The building, the owner's trial and the release
+always run.
 
 ## Configuration
 
@@ -40,7 +42,8 @@ command:
 | the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the gates | every command in `gates` |
 | the checks a phase runs | `ship_phase_steps`: `test_plan_before_issues` (step 0b), `test_audit_after_owner_trial` (4b), `plugin_checks_before_phase_review` (the start of 5: one entry per plugin's check, which the guide's **Review** section names), `phase_code_review_and_fixes` (5) and `whole_version_code_review_and_fixes` (5b), each step, and each entry of the plugins' checks, with `enabled`; the two reviews' `fix_severities` |
-| the run's preset | `ship_phase_presets.<name>`, when `--preset <name>` names it: each value it names replaces the same value of `ship_phase_steps` or `execute_issues` for this run, and the rest keep the configuration's |
+| the default preset | `ship_phase_default_preset`: the preset a run takes when `--preset` names none; empty, none |
+| the run's preset | `ship_phase_presets.<name>`, when `--preset <name>` names it, else the default preset: each value it names replaces the same value of `ship_phase_steps` or `execute_issues` for this run, and the rest keep the configuration's |
 | "a step is on for vA.B" | its `enabled` is `true` once the run's preset is applied: a step runs in every phase of the run or in none, and so does each plugin's check |
 | the installed release | `release.installed`: its `name`, which every release becomes, and its `install` command |
 | the fork count, and how the issues are run | `execute_issues.max_parallel_forks`; `execute-issues` reads the rest of `execute_issues` itself |
@@ -124,10 +127,11 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
 - `/ship-phase vA`: ship every phase of version vA that isn't released yet, each with its review, and the whole
   of vA reviewed once, in its last phase; then a summary.
 - `/ship-phase vA.D,vA.C`: ships vA.C → vA.D (reordered).
-- `--preset <name>`: run with the preset `ship_phase_presets.<name>` applied, for this run only. Every
-  sub-skill that reads a setting (`generate-issues`, `execute-issues`, `test-audit`, `review-and-fix-issues`)
-  is called with the same `--preset`. A name the configuration does not have stops the run before its plan:
-  list the presets it has.
+- `--preset <name>`: run with the preset `ship_phase_presets.<name>` applied, for this run only; without it,
+  the default preset (`ship_phase_default_preset`). A wrapper command (`ship_phase_preset_commands`) passes
+  its own. Every sub-skill that reads a setting (`generate-issues`, `execute-issues`, `test-audit`,
+  `review-and-fix-issues`) is called with the same `--preset`. A name the configuration does not have stops
+  the run before its plan: list the presets it has.
 - `--parallel N` / `--sequential` pass through to `execute-issues`: at most N forks at once
   (`execute_issues.max_parallel_forks` by default), or no forks at all.
 
@@ -178,9 +182,9 @@ A **selector** is a phase (`vA.B`, or a bare `A.B`), a version (`vA` = all its p
    - the filled-in phases, any reordering and the skips;
    - how `execute-issues` runs: in waves of at most N forks, or sequentially, with the other
      `execute_issues` settings where they are not the thorough ones;
-   - the run's preset, if any, and the checks each phase runs, as `ship_phase_steps` sets them with the
-     preset applied: a step that is off for a phase of the plan is named with that phase, so the owner sees
-     what the run leaves out before it starts;
+   - the run's preset, named, or the default one, and the checks each phase runs, as `ship_phase_steps` sets
+     them with the preset applied: a step that is off for a phase of the plan is named with that phase, so the
+     owner sees what the run leaves out before it starts;
    - the expected owner pauses: the trials, and the owner steps other issues depend on, which
      `execute-issues` agrees with the owner at its start;
    - when item 8 found an unfinished run, the choice: resume it, or start a new run.
@@ -257,10 +261,10 @@ level needs. Each event is one call:
 ### Step 1: For each phase, the steps, gated
 
 Run the phases **strictly in sequence**: phase N+1 starts only after phase N is **released**. Invoke each
-sub-skill through the **Skill tool**, with the run's `--preset` when it reads a setting, and follow its
-instructions fully. Each phase and each step is framed by its events (§The run's events): `phase.start` before
-step 0b, `step.start` and `step.end` around each step, `step.held` while the owner tries the build in step 4,
-and `phase.end` after the release.
+sub-skill through the **Skill tool**, with the run's preset as `--preset` when it reads a setting, and follow
+its instructions fully. Each phase and each step is framed by its events (§The run's events): `phase.start`
+before step 0b, `step.start` and `step.end` around each step, `step.held` while the owner tries the build in
+step 4, and `phase.end` after the release.
 
 0. **RECONCILE.** This happens inside `generate-issues` (its Step 0.5). It reads the real code, the
    earlier execution reports, the earlier code-review docs ("Fixes applied", "Architecture impact") and
