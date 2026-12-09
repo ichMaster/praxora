@@ -62,8 +62,8 @@ commands:
   test_one: "uv run pytest {test}"     # some tests only: {test} is one or more test ids
   tests_report: uv run pytest -rsx     # the test run that lists the skipped and expected-failure tests
 
-# Run time against what reaches a release. The values below are the thorough ones, but for the security scan,
-# which the owner turned off: a lighter value shortens a /ship-phase run and lets more defects through to the
+# Run time against what reaches a release. The values below are the thorough ones, but for the plugins'
+# checks, which the owner turned off: a lighter value shortens a /ship-phase run and lets more defects through to the
 # owner's trial and the release; a step turned on again makes the run longer and catches more. /ship-phase shows at the plan's confirmation which of these
 # steps each phase of the plan runs (D-073). A preset changes them for one run (`ship_phase_presets`, below).
 #
@@ -81,12 +81,13 @@ ship_phase_steps:
     run_suite_twice_in_parallel: true   # its check 8: the whole suite twice at once, in two worktrees
   plugin_checks_before_phase_review:    # step 5, first: a plugin's check whose findings go into the phase's
                                         # code review; one entry per check, each with `enabled`: on, it runs
-                                        # in every phase, as the phase's review does; off, in none (D-077)
+                                        # in every phase, as the phase's review does; off, in none (D-077).
+                                        # Both off by the owner's choice (2026-12-09); the preset
+                                        # all_checks_thorough turns them on for a run
     agent_sdk_verifier_on_chat_code:    # agent-sdk-verifier-py (the agent-sdk-dev plugin): the chat code
-      enabled: true                     # against the Agent SDK's documentation
+      enabled: false                    # against the Agent SDK's documentation
     security_scan_of_whole_repository:  # claude-security: the threat model and the vulnerability scan of
-      enabled: false                    # the whole repository; the longest of the checks, off by the
-                                        # owner's choice (2026-12-09); all_checks_thorough turns it on
+      enabled: false                    # the whole repository; the longest of the checks
   phase_code_review_and_fixes:          # step 5, /review-and-fix-issues vA.B: reviews the phase's code and
     enabled: true                       # fixes the findings of these severities, each with its test
     fix_severities: [HIGH, MEDIUM]      # the others go to their homes; LOW is never fixed (D-068)
