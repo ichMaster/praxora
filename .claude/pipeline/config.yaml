@@ -98,6 +98,10 @@ ship_phase_steps:
     enabled: true                       # version in the plan, reviews every phase of the version so far
     fix_severities: [HIGH, MEDIUM]      # again as one whole, and fixes the findings of these severities
     tests_for_each_fix: all             # as the phase's review's
+  all_gates_before_release:             # step 6, first, in the release's step: every command in gates (the
+    enabled: true                       # lint and the whole test suite) on the commit to be released; a
+                                        # green run of every gate on that commit earlier in the run, with
+                                        # nothing committed since, counts (D-084)
 
 execute_issues:                         # step 3, /execute-issues vA.B::phase: how the issues are built
   max_parallel_forks: 3                 # forks at once, unless --parallel or --sequential: more is a
@@ -121,8 +125,8 @@ ship_phase_presets:
     ship_phase_steps:                   # reviewed again
       whole_version_code_review_and_fixes: {enabled: false}
   # The default (D-082): the test plan, the build, the owner's trial, the phase's own code review with its
-  # HIGH and MEDIUM fixes, each running only its own files' tests and every gate once after the last, and
-  # the release; no test audit, no plugin's check, no version review.
+  # HIGH and MEDIUM fixes, each running only its own files' tests and every gate once after the last, every
+  # gate on the commit to be released, and the release; no test audit, no plugin's check, no version review.
   review_only_the_built_phase:
     ship_phase_steps:
       test_audit_after_owner_trial: {enabled: false}
@@ -134,6 +138,7 @@ ship_phase_presets:
         fix_severities: [HIGH, MEDIUM]
         tests_for_each_fix: changed_files
       whole_version_code_review_and_fixes: {enabled: false}
+      all_gates_before_release: {enabled: true}
   skip_checks_after_owner_trial:        # the test plan, the build, the owner's trial, the release: no test
     ship_phase_steps:                   # audit, no plugin's check, no phase review, no version review
       test_audit_after_owner_trial: {enabled: false}
@@ -166,6 +171,7 @@ ship_phase_presets:
         enabled: true
         fix_severities: [HIGH, MEDIUM]
         tests_for_each_fix: all
+      all_gates_before_release: {enabled: true}
     execute_issues:
       max_attempts_per_issue: 2
       tests_in_each_fork: all

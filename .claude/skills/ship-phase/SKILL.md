@@ -42,6 +42,7 @@ command:
 | the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the gates | every command in `gates` |
 | the checks a phase runs | `ship_phase_steps`: `test_plan_before_issues` (step 0b), `test_audit_after_owner_trial` (4b), `plugin_checks_before_phase_review` (the start of 5: one entry per plugin's check, which the guide's **Review** section names), `phase_code_review_and_fixes` (5) and `whole_version_code_review_and_fixes` (5b), each step, and each entry of the plugins' checks, with `enabled`; the two reviews' `fix_severities` |
+| the gates before each release | `ship_phase_steps.all_gates_before_release`: `enabled` `true`, every gate on the commit to be released, in step 6; `false`, none beyond the last step's |
 | the default preset | `ship_phase_default_preset`: the preset a run takes when `--preset` names none; empty, none |
 | the run's preset | `ship_phase_presets.<name>`, when `--preset <name>` names it, else the default preset: each value it names replaces the same value of `ship_phase_steps` or `execute_issues` for this run, and the rest keep the configuration's |
 | "a step is on for vA.B" | its `enabled` is `true` once the run's preset is applied: a step runs in every phase of the run or in none, and so does each plugin's check |
@@ -308,7 +309,11 @@ step 4, and `phase.end` after the release.
     When the owner skips it, the skip is a decision record, and the step is `step.skipped` with the decision
     in its reason.
 6. **`release-version A.B.0`** bumps the version, updates the phase's Status in the roadmap, tags `vA.B.0`
-   and pushes.
+   and pushes. When `ship_phase_steps.all_gates_before_release` is on for the phase, every command in `gates`
+   runs first, in the release's step, on the commit to be released: the whole test suite, never only the
+   tests of some files. A green run of every gate on that same commit earlier in this run, with nothing
+   committed since, counts. A red gate stops the run with `gate.blocked`, and nothing is released. It is no
+   step of its own: off, nothing runs for it and no `step.skipped` is written.
 
 **A step that is off for the phase** (`ship_phase_steps`, after the run's preset) is not run: write its
 `step.skipped` with the key in its reason, and go on to the next step. Its hand-off below is then the next
@@ -328,7 +333,7 @@ its document as not run.
 - the version's review only after the phase's review, when it runs, is committed with its fixes and the gates
   are green;
 - release only after the last check the phase runs is committed with its fixes (or held) and the gates are
-  green;
+  green: with `ship_phase_steps.all_gates_before_release` on, every gate on the commit to be released (step 6);
 - start the next phase only after this one is released.
 
 **Every phase boundary ends pushed and clean.** Before the next phase, check that `git status` is clean and

@@ -35,7 +35,7 @@ KEYS = {
     "commands": {"test_one", "tests_report"},
     "ship_phase_steps": {
         "test_plan_before_issues", "test_audit_after_owner_trial", "plugin_checks_before_phase_review",
-        "phase_code_review_and_fixes", "whole_version_code_review_and_fixes",
+        "phase_code_review_and_fixes", "whole_version_code_review_and_fixes", "all_gates_before_release",
     },
     "execute_issues": {
         "max_parallel_forks", "max_attempts_per_issue", "tests_in_each_fork", "gates_on_merged_result",
@@ -58,6 +58,7 @@ SETTING_READERS = {
     f"{STEPS}.whole_version_code_review_and_fixes": {"ship-phase", "review-and-fix-issues"},
     f"{STEPS}.whole_version_code_review_and_fixes.fix_severities": {"review-and-fix-issues"},
     f"{STEPS}.whole_version_code_review_and_fixes.tests_for_each_fix": {"review-and-fix-issues"},
+    f"{STEPS}.all_gates_before_release": {"ship-phase"},
     "execute_issues.max_parallel_forks": {"ship-phase", "execute-issues"},
     "execute_issues.max_attempts_per_issue": {"execute-issues"},
     "execute_issues.tests_in_each_fork": {"execute-issues"},

@@ -834,16 +834,17 @@ in [CONTRACTS.md](CONTRACTS.md):
   `ship_phase_steps` and `execute_issues` sections are the owner's trade of a run's time against its
   thoroughness (decided 2026-12-08, D-073): `ship_phase_steps` turns each step of a phase that can be left out
   (the test plan, the test audit, each plugin's check, which runs in every phase when it is on (D-077), the
-  phase's review, the version's review) on or off, and lists the severities each review fixes and the tests
-  each of its fixes runs; `execute_issues` sets the forks, the attempts an issue gets, the tests a fork runs
-  and when the gates run on the merged result. A check that is off is a `step.skipped` of the run, and the run
-  monitor counts no time for it. Its `ship_phase_presets` section names sets of these settings for one run,
-  chosen with `ship-phase --preset <name>` (D-078): runs without the long reviews for some phases, then a run
-  with every check, whose version's review covers the phases shipped without one. A plain `ship-phase` takes
-  `ship_phase_default_preset`, which reviews only the phase it built, and the wrapper skills of
-  `ship_phase_preset_commands`, `ship-phase-full-check` and `ship-phase-fastest`, run it with a preset of
-  their own (D-082). Pinned by `tests/contract/test_pipeline_config.py`, and the skills' events by
-  `tests/contract/test_event_log.py`.
+  phase's review, the version's review, every gate before the release) on or off, and lists the severities
+  each review fixes and the tests each of its fixes runs; `execute_issues` sets the forks, the attempts an
+  issue gets, the tests a fork runs and when the gates run on the merged result. A check that is off is a
+  `step.skipped` of the run, and the run monitor counts no time for it. Its `ship_phase_presets` section names
+  sets of these settings for one run, chosen with `ship-phase --preset <name>` (D-078): runs without the long
+  reviews for some phases, then a run with every check, whose version's review covers the phases shipped
+  without one. A plain `ship-phase` takes `ship_phase_default_preset`, which reviews only the phase it built,
+  and the wrapper skills of `ship_phase_preset_commands`, `ship-phase-full-check` and `ship-phase-fastest`,
+  run it with a preset of their own (D-082). Before each release `ship-phase` runs every gate, the whole test
+  suite, on the commit to be released, when `ship_phase_steps.all_gates_before_release` is on (D-084). Pinned
+  by `tests/contract/test_pipeline_config.py`, and the skills' events by `tests/contract/test_event_log.py`.
 
 ## Data and state files
 
