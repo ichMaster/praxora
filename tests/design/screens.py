@@ -11,7 +11,10 @@ A screen of a panel the server drives names its server state (`state`, from `tes
 project list's screens take everything from the server, and the window's take the open project from it, with
 the query only for the sample state of the panels not yet connected (the files, the mode, the update notice
 and the connection). The chat's new session, Loading and Error come from the server too (v0.6); its other
-screens keep their sample query until the phase that builds what they show.
+screens keep their sample query until the phase that builds what they show (`CHAT_LATER` names it). The
+screens of the chat's tool cards, prompts and permission mode (v0.7) have a server state each
+(`CHAT_STATES`), which the chat's design test loads; they keep their sample query too, since each shows a
+part a later phase builds, which the server's page leaves out.
 """
 
 from __future__ import annotations
@@ -244,6 +247,35 @@ SCREENS: list[Screen] = [
     Screen(SECOND, "05-window-01-spec-reconnecting", "screen=spec&view=held-table&conn=lost" + _V018),
     Screen(SECOND, "05-window-02-pipeline-server-gone", "screen=pipeline&view=update&conn=gone" + _V018),
 ]
+
+#: The chat's screens that keep their sample query, and the later phase that builds what each shows besides
+#: what the page shows from the server.
+CHAT_LATER: dict[str, str] = {
+    "02-chat-01-running": "v0.11: the todo list, Stop, the turn's time and a running call's output",
+    "02-chat-02-permission-prompts": "v0.11: the todo list and Stop",
+    "02-chat-03-waiting-decision": "v0.15: the decision the turn waits for; v0.11: the todo list and Stop",
+    "02-chat-04-turn-ended": "v0.11: each turn's usage; v0.15: Record decision",
+    "02-chat-05-at-file-list": "v0.11: the @ file list",
+    "02-chat-06-sessions": "v0.11: the session list",
+    "02-chat-07-mode-selector": "v0.11: the turn's usage and the session's title",
+    "02-chat-08-bypass-confirm": "v0.11: the turn's usage and the session's title",
+    "02-chat-09-stopped": "v0.11: Stop and the stopped turn",
+    "02-chat-10-sdk-error": "v0.11: the turn's usage and a call's time",
+    "02-chat-11-api-key-refusal": "v0.11: the turn's usage and the session's title",
+}
+
+#: The server's state of each chat screen v0.7 builds (PRAX-026; tests/design/states.py): the mocks'
+#: conversation played by the fake Agent SDK client and answered by the page. Measured against the
+#: screenshots on 2026-12-10, the server's page differed by 4.21 (01), 5.37 (02), 5.99 (04), 5.35 (07) and
+#: 3.47 (08) percent in the dark theme, above the sample's baselines, by what `CHAT_LATER` names; each screen
+#: moves to its state when that phase is built.
+CHAT_STATES: dict[str, str] = {
+    "02-chat-01-running": "chat-running",
+    "02-chat-02-permission-prompts": "chat-permission",
+    "02-chat-04-turn-ended": "chat-ended",
+    "02-chat-07-mode-selector": "chat-mode",
+    "02-chat-08-bypass-confirm": "chat-bypass",
+}
 
 NOT_COMPARED: dict[str, str] = {
     f"{FIRST}/07-decisions-01-open-queue": (

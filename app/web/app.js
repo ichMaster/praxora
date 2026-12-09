@@ -655,7 +655,11 @@
     const sample = { main: ['git-branch', 'main'], trial: ['git-branch', 'trial/v0.7'], v018: ['git-branch', 'trial/v0.18'], detached: ['git-commit', 'detached at 4f2a9c1'] }[S.head] || ['git-branch', 'main'];
     const head = S.project && !forced.has('head') ? branchOf(S.project) : sample;
     const m = MODES[S.mode] || MODES.default;
-    const openModeMenu = () => go('chat', 'mode');
+    // The server's chat (PRAX-026) opens its own mode menu; the sample page shows its Mode selector state.
+    const chat = PX.panels.chat;
+    const openModeMenu = () => {
+      if (chat && chat.openMode && chat.view && chat.view()) { go('chat'); chat.openMode(); } else go('chat', 'mode');
+    };
     return h('div', { class: 'px-header' },
       h('div', { class: 'px-header-left' },
         h('span', { class: 'px-header-name' }, projectName()),
@@ -906,18 +910,32 @@
         h('button', { class: 'btn btn-primary', style: 'font-size:13px', onClick: () => { S.update = 'none'; render(); } }, icon('arrows-clockwise'), 'Update')));
   }
 
+  // The confirmation of Bypass permissions (UC-07): asked by the server's chat (PRAX-026), whose answer it
+  // gets (Keep sends nothing and the mode stays; Bypass permissions sends the mode, confirmed), or the sample
+  // page's Bypass confirmation state.
+  const bypassAsked = () => { const c = PX.panels.chat; return !!(c && c.bypass && c.bypass.asked()); };
   function bypassDialog() {
+    const asked = bypassAsked();
+    const chat = PX.panels.chat;
+    const keep = asked ? () => chat.bypass.answer(false) : () => go('chat', 'mode');
+    const bypass = asked ? () => chat.bypass.answer(true) : () => { S.mode = 'bypass'; go('chat', 'running'); };
     return h('div', { class: 'px-scrim' },
-      h('div', { class: 'dialog', style: 'width:500px;gap:12px' },
+      h('div', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Switch to Bypass permissions?', style: 'width:500px;gap:12px' },
         h('div', { style: 'display:flex;align-items:center;gap:10px' },
           icon('warning-octagon', { fill: true, size: 22, color: 'var(--px-danger)' }),
           h('span', { class: 'dialog-title', style: 'font-size:17px;white-space:nowrap' }, 'Switch to Bypass permissions?')),
         h('div', { class: 'dialog-body', style: 'font-size:13px;line-height:1.6' },
           'The agent will edit files and run commands without asking you first — no permission prompts at all — until you choose another mode. While it is on, the header shows it on every panel.'),
         h('div', { class: 'dialog-actions' },
-          h('button', { class: 'btn btn-secondary', style: 'font-size:13px;white-space:nowrap', onClick: () => go('chat', 'mode') }, 'Keep Default'),
-          h('button', { class: 'btn px-btn-danger', style: 'font-size:13px;white-space:nowrap', onClick: () => { S.mode = 'bypass'; go('chat', 'running'); } }, 'Bypass permissions'))));
+          h('button', { class: 'btn btn-secondary px-bypass-keep', style: 'font-size:13px;white-space:nowrap', onClick: keep }, 'Keep ' + (asked ? (MODES[S.mode] || MODES.default)[0] : 'Default')),
+          h('button', { class: 'btn px-btn-danger', style: 'font-size:13px;white-space:nowrap', onClick: bypass }, 'Bypass permissions'))));
   }
+  // Escape keeps the mode, as Keep does, and goes no further: the mode menu under it stays open.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !bypassAsked()) return;
+    e.stopImmediatePropagation();
+    PX.panels.chat.bypass.answer(false);
+  });
 
   // Server gone: the server stopped answering (`stopped`), or answered that it no longer knows this tab's
   // token (`token`, a new launch). The query's `conn=gone` shows the handoff's sample.
@@ -971,7 +989,8 @@
     const drop = P('drop', [S.dragging, S.dropHover], () => (S.dragging ? dropOverlay() : null));
     const menu = P('dock-menu', [S.menu, S.docks, S.screen], () => (S.menu ? dockMenu() : null));
     const update = P('update', [S.update === 'open'], () => (S.update === 'open' ? updatePopover() : null));
-    const bypass = P('bypass', [S.views.chat === 'bypass'], () => (S.views.chat === 'bypass' ? bypassDialog() : null));
+    const confirming = S.views.chat === 'bypass' || bypassAsked();
+    const bypass = P('bypass', [confirming, confirming && S.mode], () => (confirming ? bypassDialog() : null));
     const overlays = windowOverlays(P);
     if (!building) return null;
     return h('div', { class: 'px-window' }, hdr, line, banner,

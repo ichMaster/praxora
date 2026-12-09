@@ -1,0 +1,101 @@
+{
+  "description": "Tool calls with HTML in them (tests/hostile.py): a Bash command and its failed result that are hostile.AGENT; an Edit of README.md whose new text is hostile.CONTENT, waiting for the owner's answer with a rule whose content is hostile.AGENT; then a call of the MCP tool hostile.TOOL with hostile.AGENT as its input, waiting for the owner's answer, whose result is the answer's.",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_hostile_tools"
+      },
+      {
+        "delta": "Looking around."
+      },
+      {
+        "tool_use": {
+          "id": "toolu_h_bash",
+          "name": "Bash",
+          "input": {
+            "command": "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>",
+            "description": "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>"
+          }
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_h_bash",
+          "content": "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>",
+          "is_error": true
+        }
+      },
+      {
+        "tool_use": {
+          "id": "toolu_h_edit",
+          "name": "Edit",
+          "input": {
+            "file_path": "{cwd}/README.md",
+            "old_string": "# stoa",
+            "new_string": "<script>alert(1)</script>\n</textarea><img src=x onerror=alert(2)>\n"
+          }
+        }
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_h_edit",
+          "suggestions": [
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Bash",
+                  "ruleContent": "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "session"
+            }
+          ]
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_h_edit",
+          "content": "The file {cwd}/README.md has been updated."
+        }
+      },
+      {
+        "tool_use": {
+          "id": "toolu_h_mcp",
+          "name": "mcp__notes__<img src=x onerror=alert(10)>",
+          "input": {
+            "query": "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>"
+          }
+        }
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_h_mcp"
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_h_mcp",
+          "content": "unused: the call was denied"
+        }
+      },
+      {
+        "message": "msg_hostile_tools_end"
+      },
+      {
+        "delta": "Done."
+      },
+      {
+        "result": {
+          "result": "Done."
+        }
+      }
+    ]
+  ]
+}

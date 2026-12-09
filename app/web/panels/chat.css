@@ -438,6 +438,17 @@
 .px-chat-reply-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 /* Unavailable for now, still reachable with Tab and named: Send while a turn runs, Sessions and New (v0.11). */
 .px-chat-send[aria-disabled="true"], .px-chat-barbtn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
-/* The session's permission mode, shown without its menu (v0.7). */
-.px-chat-chip.is-static { cursor: default; }
-.px-chat-chip.is-static:hover { color: var(--px-text-muted); background: transparent; }
+
+/* ── the server's tool calls, prompts and permission mode (PRAX-026) ────────────────────────────── */
+/* A card's header is a button: its focus ring sits inside the card, which clips what is outside it. */
+.px-chat-tool-head:focus-visible, .px-chat-agent-head:focus-visible { outline-offset: -2px; }
+/* A prompt answered, until the server has resolved it, or while the connection is lost. */
+.px-chat-perm .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+/* The input of a tool other than Bash, Edit and Write, as JSON. */
+.px-chat-perm-cmd.is-input { max-height: 220px; overflow: auto; overflow-wrap: anywhere; }
+.px-chat-tool[data-tool] .px-chat-diff { max-height: 360px; }
+.px-chat-result.is-error { color: var(--px-danger); }
+/* A subagent's own text, and its Agent call's result, inside the Agent card. */
+.px-chat-agent-text { min-width: 0; }
+.px-chat-agent-text > .px-chat-reply-body { flex: 1; }
+.px-chat-agent-result { margin: 0; }

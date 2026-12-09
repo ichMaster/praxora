@@ -8,8 +8,11 @@
  * (UC-03). Its state is the server's messages and nothing else; a reload or a dropped socket gets the whole
  * conversation again from the server's replay (UC-04).
  *
+ * From v0.7 (PRAX-026) it shows the server's tool calls as cards, a subagent's inside its Agent card, the
+ * permission prompts with their answers, and the permission mode with its menu (UC-05 to UC-07).
+ *
  * The sample states stay for the views the query picks (`?screen=chat&view=running` and the rest), until the
- * phase that builds what they show: tool cards and permissions v0.7; sessions, @ files and Stop v0.11; the
+ * phase that builds what they show: sessions, @ files and Stop v0.11; the
  * model and the context v0.12; commands and attachments v0.13; decisions v0.15. Their prompt box footer
  * carries the v0.11/v0.12 elements that are not in the handoff, built from its patterns: Attach, the model
  * and effort chips, the context meter, the / command list, attachments and dropping files. Their Markdown,
@@ -295,18 +298,33 @@
         b.lines.map((ln) => h('div', { class: 'px-chat-codeline' }, ln.map((tk) => h('span', { class: tk.c ? 'px-chat-hl-' + tk.c : null }, tk.t))))));
   }
 
+  // A unified diff, line by line. The server's (v0.7) starts with the file lines `--- a/…` and `+++ b/…`: the
+  // card names the file already, so they are left out, but for one that says why its old side is empty
+  // (`(outside the project, not read)`); a `\ No newline at end of file` line is shown as a note.
   function parseDiff(txt) {
     const out = [];
-    let o = 0, n = 0;
-    for (const raw of (txt || '').split('\n')) {
+    let o = 0, n = 0, hunk = false;
+    const lines = (txt || '').split('\n');
+    if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
+    for (const raw of lines) {
       const hm = raw.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
-      if (hm) { o = +hm[1]; n = +hm[2]; out.push({ k: 'hunk', o: '', n: '', sign: '', text: raw }); continue; }
+      if (hm) { hunk = true; o = +hm[1]; n = +hm[2]; out.push({ k: 'hunk', o: '', n: '', sign: '', text: raw }); continue; }
+      if (!hunk && /^(---|\+\+\+) /.test(raw)) {
+        if (/\(.+\)\s*$/.test(raw)) out.push({ k: 'hunk', o: '', n: '', sign: '', text: raw });
+        continue;
+      }
+      if (raw[0] === '\\') { out.push({ k: 'hunk', o: '', n: '', sign: '', text: raw }); continue; }
       const s = raw[0], t = raw.slice(1);
       if (s === '+') out.push({ k: 'add', o: '', n: String(n++), sign: '+', text: t });
       else if (s === '-') out.push({ k: 'del', o: String(o++), n: '', sign: '−', text: t });
       else out.push({ k: 'ctx', o: String(o++), n: String(n++), sign: '', text: t });
     }
     return out;
+  }
+  // The lines a diff adds and removes, for the card's header (`+7 −2`).
+  function diffStat(txt) {
+    const lines = parseDiff(txt);
+    return { add: '+' + lines.filter((l) => l.k === 'add').length, del: '−' + lines.filter((l) => l.k === 'del').length };
   }
 
   const STATUS = {
@@ -322,51 +340,78 @@
     return h('span', { class: 'px-chat-status-s', style: 'color:' + st[1] }, icon(st[0], { size: 13, cls: st[2] }), text);
   }
 
+  // A card's header: a button that opens and closes its body, from the keyboard too (D-045).
+  function cardHead(cls, open, toggle, kids) {
+    return h('div', {
+      class: cls, role: 'button', tabindex: '0', 'aria-expanded': open ? 'true' : 'false', onClick: toggle,
+      onKeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }
+    }, kids);
+  }
+  // Put `next` in place of the card `el`; the focus on its header stays there.
+  function replaceCard(el, next, head) {
+    const focused = el.contains(document.activeElement);
+    el.replaceWith(next);
+    if (focused) next.querySelector(head).focus({ preventScroll: true });
+  }
+
   // A tool call card (PraxoraToolCard): the header toggles the body; a waiting card holds the permission prompt.
+  // `c`: {icon, name, input, status, meta, statusText, result, resultError, diff, stat, add, del, answered,
+  // answeredDeny, perm, open, openDoc}. A sample card answers its prompt on the page; the server's (v0.7) has
+  // `perm.on`, which sends the owner's answer, and `perm.busy` until the server has resolved it.
   function toolCard(c, ctx, key) {
     const st = UI.cards[key] || (UI.cards[key] = { open: null, answer: null });
     const open = st.open != null ? st.open : !!c.open;
     const ans = st.answer;
     const waiting = c.status === 'waiting' && !ans;
     const status = ans ? (ans.deny ? 'denied' : 'running') : c.status;
-    const sText = waiting ? 'waiting for you' : ans ? (ans.deny ? 'denied' : 'running') : (c.status === 'interrupted' ? 'interrupted' : c.meta || '');
+    const sText = waiting ? 'waiting for you' : ans ? (ans.deny ? 'denied' : 'running')
+      : c.statusText != null ? c.statusText : (c.status === 'interrupted' ? 'interrupted' : c.meta || '');
     const answered = ans ? ans.text : c.answered;
     const deny = ans ? ans.deny : c.answeredDeny;
     let el = null;
-    const redraw = () => { const next = toolCard(c, ctx, key); el.replaceWith(next); };
-    const answer = (a) => { st.answer = a; redraw(); };
+    const redraw = () => replaceCard(el, toolCard(c, ctx, key), '.px-chat-tool-head');
+    const local = (a) => { st.answer = a; redraw(); };
+    const on = (c.perm && c.perm.on) || {
+      allow: () => local({ text: 'Allowed by you, once' }),
+      rule: (r) => local({ text: 'Allowed by you · rule ' + r.rule + ' kept for ' + r.short }),
+      deny: () => local({ text: 'Denied by you', deny: true })
+    };
 
-    const head = h('div', { class: 'px-chat-tool-head', onClick: () => { st.open = !open; redraw(); } },
+    const head = cardHead('px-chat-tool-head', open, () => { st.open = !open; redraw(); }, [
       icon(open ? 'caret-down' : 'caret-right', { cls: 'px-chat-tool-caret' }),
       icon(c.icon, { size: 15, color: 'var(--px-text-muted)' }),
       h('span', { class: 'px-chat-tool-name' }, c.name),
       h('span', { class: 'px-chat-tool-input' }, c.input),
       c.openDoc ? h('button', { class: 'btn btn-secondary px-chat-tool-open', onClick: (e) => { e.stopPropagation(); ctx.go('documents', 'doc'); } }, icon('book-open-text'), 'Open') : null,
       c.stat ? h('span', { class: 'px-chat-stat' }, h('span', { class: 'px-chat-add' }, c.add), ' ', h('span', { class: 'px-chat-del' }, c.del)) : null,
-      statusEl(status, sText));
+      statusEl(status, sText)]);
 
-    const perm = waiting && c.perm ? h('div', { class: 'px-chat-perm' },
+    const busy = c.perm && c.perm.busy ? { 'aria-disabled': 'true' } : {};
+    const note = waiting && c.perm ? h('input', {
+      class: 'input px-chat-perm-note', placeholder: 'Note for Claude with the denial (optional)',
+      'aria-label': 'Note for Claude with the denial (optional)', dataset: c.perm.keep ? { keep: c.perm.keep } : null
+    }) : null;
+    const perm = waiting && c.perm ? h('div', { class: 'px-chat-perm', role: c.perm.on ? 'group' : null, 'aria-label': c.perm.on ? c.perm.ask : null },
       h('div', { class: 'px-chat-perm-line' },
         icon('hand-palm', { size: 15, color: 'var(--px-warning)' }),
         h('span', { class: 'px-chat-perm-ask' }, c.perm.ask),
         h('span', { class: 'px-chat-perm-detail' }, c.perm.detail)),
       c.perm.cmd ? h('div', { class: 'px-chat-perm-cmd' }, h('span', { class: 'px-faint' }, '$ '), c.perm.cmd) : null,
+      c.perm.text ? h('div', { class: 'px-chat-perm-cmd is-input px-scroll' }, c.perm.text) : null,
       h('div', { class: 'px-chat-perm-btns' },
-        h('button', { class: 'btn btn-primary px-chat-perm-allow', onClick: () => answer({ text: 'Allowed by you, once' }) }, 'Allow'),
-        (c.perm.rules || []).map((r) => h('button', {
-          class: 'btn btn-secondary px-chat-perm-rule',
-          onClick: () => answer({ text: 'Allowed by you · rule ' + r.rule + ' kept for ' + r.short })
-        }, h('span', { class: 'px-nowrap' }, 'Allow with rule'), h('span', { class: 'px-chat-perm-rulename' }, r.rule), h('span', { class: 'px-muted px-nowrap' }, r.where)))),
+        h('button', Object.assign({ class: 'btn btn-primary px-chat-perm-allow', onClick: () => on.allow() }, busy), 'Allow'),
+        (c.perm.rules || []).map((r) => h('button', Object.assign({ class: 'btn btn-secondary px-chat-perm-rule', onClick: () => on.rule(r) }, busy),
+          h('span', { class: 'px-nowrap' }, 'Allow with rule'), h('span', { class: 'px-chat-perm-rulename' }, r.rule), h('span', { class: 'px-muted px-nowrap' }, r.where)))),
       h('div', { class: 'px-chat-perm-deny' },
-        h('button', { class: 'btn px-chat-deny', onClick: () => answer({ text: 'Denied by you', deny: true }) }, 'Deny'),
-        h('input', { class: 'input px-chat-perm-note', placeholder: 'Note for Claude with the denial (optional)' }))) : null;
+        h('button', Object.assign({ class: 'btn px-chat-deny', onClick: () => on.deny(note.value) }, busy), 'Deny'),
+        note)) : null;
 
-    el = h('div', { class: ['px-chat-tool', waiting && 'is-waiting'] },
+    el = h('div', { class: ['px-chat-tool', waiting && 'is-waiting'], dataset: c.live ? { tool: c.live } : null },
       head,
       answered ? h('div', { class: 'px-chat-answer' },
         h('span', { class: 'px-chat-answer-icon' }, icon(deny ? 'prohibit' : 'check-circle', { size: 13, color: deny ? 'var(--px-danger)' : 'var(--px-success)' })),
         h('span', { class: 'px-ellipsis' }, answered)) : null,
-      open && c.result ? h('div', { class: 'px-chat-result px-scroll' }, c.result) : null,
+      open && c.result ? h('div', { class: ['px-chat-result px-scroll', c.resultError && 'is-error'] }, c.result) : null,
       (open || waiting) && c.diff ? h('div', { class: 'px-chat-diff px-scroll' }, parseDiff(c.diff).map((l) => h('div', { class: 'px-chat-dl is-' + l.k },
         h('span', { class: 'px-chat-dl-no' }, l.o), h('span', { class: 'px-chat-dl-no' }, l.n),
         h('span', { class: 'px-chat-dl-sign' }, l.sign), h('span', { class: 'px-chat-dl-text' }, l.text)))) : null,
@@ -374,27 +419,30 @@
     return el;
   }
 
-  const AGENT_TEXT = { running: 'running', waiting: 'waiting for you', interrupted: 'interrupted' };
-  function agentCard(b, ctx, v) {
-    const key = v + ':' + b.id;
+  const AGENT_TEXT = { running: 'running', waiting: 'waiting for you', interrupted: 'interrupted', failed: 'failed' };
+  const calls = (n) => n + (n === 1 ? ' call' : ' calls');
+  // An Agent call's card: the subagent's own cards inside it (`body`), open until it is done.
+  function agentCard(b, ctx, key, body) {
     const stored = UI.agents[key];
-    const open = stored != null ? stored : (b.open != null ? b.open : b.status !== 'done');
+    const open = !!b.forceOpen || (stored != null ? stored : (b.open != null ? b.open : b.status !== 'done'));
     let el = null;
-    const head = h('div', { class: 'px-chat-agent-head', onClick: () => { UI.agents[key] = !open; el.replaceWith(agentCard(b, ctx, v)); } },
+    const head = cardHead('px-chat-agent-head', open, () => { UI.agents[key] = !open; replaceCard(el, agentCard(b, ctx, key, body), '.px-chat-agent-head'); }, [
       icon(open ? 'caret-down' : 'caret-right', { cls: 'px-chat-tool-caret' }),
       icon('robot', { size: 15, color: 'var(--px-accent)' }),
       h('span', { class: 'px-chat-agent-label' }, 'Agent'),
       h('span', { class: 'px-chat-agent-title' }, b.title),
       h('span', { class: 'px-chat-agent-kind' }, b.kind),
-      h('span', { class: 'px-chat-agent-calls' }, b.children.length + ' calls'),
-      statusEl(b.status, b.status === 'done' ? (b.time || 'done') : AGENT_TEXT[b.status]));
-    el = h('div', { class: ['px-chat-agent', b.status === 'waiting' && 'is-waiting'] },
+      h('span', { class: 'px-chat-agent-calls' }, calls(b.calls)),
+      statusEl(b.status, b.status === 'done' ? (b.time || 'done') : AGENT_TEXT[b.status])]);
+    el = h('div', { class: ['px-chat-agent', b.status === 'waiting' && 'is-waiting'], dataset: b.live ? { tool: b.live } : null },
       head,
-      open ? h('div', { class: 'px-chat-agent-body' },
-        h('span', { class: 'px-chat-agent-thread' }),
-        b.children.map((ch) => toolCard(ch.card, ctx, v + ':' + ch.card.id)),
-        b.say ? h('div', { class: 'px-chat-agent-say' }, icon('circle-notch', { size: 12, cls: 'px-spin', color: 'var(--px-accent-text)' }), h('span', null, b.say)) : null) : null);
+      open ? h('div', { class: 'px-chat-agent-body' }, h('span', { class: 'px-chat-agent-thread' }), body()) : null);
     return el;
+  }
+  function sampleAgent(b, ctx, v) {
+    return agentCard(Object.assign({ calls: b.children.length }, b), ctx, v + ':' + b.id, () => [
+      b.children.map((ch) => toolCard(ch.card, ctx, v + ':' + ch.card.id)),
+      b.say ? h('div', { class: 'px-chat-agent-say' }, icon('circle-notch', { size: 12, cls: 'px-spin', color: 'var(--px-accent-text)' }), h('span', null, b.say)) : null]);
   }
 
   function decisionLine(ctx) {
@@ -433,7 +481,7 @@
     if (b.md) return mdBlock(b, ctx);
     if (b.code) return codeBlock(b);
     if (b.tool) return toolCard(b.card, ctx, v + ':' + b.card.id);
-    if (b.agent) return agentCard(b, ctx, v);
+    if (b.agent) return sampleAgent(b, ctx, v);
     if (b.decision) return decisionLine(ctx);
     if (b.stopped) return stoppedLine();
     if (b.error) return errorBox();
@@ -676,10 +724,12 @@
   /* ── The server's chat (PRAX-023) ──────────────────────────────────────────────────────────────── */
 
   // The chat of the open project, on WS /ws/chat. Everything it shows comes from the server's messages:
-  // `session` (the session and whether a turn runs), then `user_prompt`, `text_delta`, `turn_end` and `error`,
-  // which build the conversation. A `session` on a new socket clears what the page had: the replay that
-  // follows brings it all back. What the page keeps of its own is the prompt box: its text, the text it sent
-  // until the server answers it, and the answer when the server refused it.
+  // `session` (the session, its permission mode and whether a turn runs), then `user_prompt`, `text_delta`,
+  // `tool_use`, `tool_result`, `permission_request`, `permission_resolved`, `turn_end` and `error`, which build
+  // the conversation. A `session` on a new socket clears what the page had: the replay that follows brings it
+  // all back, the prompts still waiting included. What the page keeps of its own is the prompt box (its text,
+  // the text it sent until the server answers it, and the answer when the server refused it), the cards it
+  // opened, the prompts it answered until the server resolves them, and the mode menu and its confirmation.
   const REPLACED = 4000;  // another page opened the chat (CONTRACTS.md §The chat socket)
   const POLICY = 1008;  // the server refused the socket: no project open
   const LIVE = {
@@ -687,7 +737,20 @@
     socket: null,
     fresh: true,  // no `session` yet on this socket
     session: null,  // the last `session`: {session_id, mode, turn_running, trusted, settings, digest}
-    items: [],  // {kind: 'user', text, ts, notSent} | {kind: 'reply', id, text} | {kind: 'error', code, message, restored}
+    // {kind: 'user', text, ts, notSent} | {kind: 'reply', id, text, parent} | {kind: 'error', code, message,
+    // restored} | {kind: 'tool', id, name, summary, diff, askedDiff, parent, result, answer, request, children}:
+    // a subagent's tool calls and replies are in its Agent call's `children`.
+    items: [],
+    tools: new Map(),  // every tool call by its id (the last call of a repeated id)
+    seen: new Map(),  // how many calls of each id there were
+    replies: new Map(),  // every reply by its message id
+    requests: new Map(),  // the waiting permission requests by request_id, each its call's tool item
+    answering: new Set(),  // the requests this page answered, until the server resolves them
+    kept: new Map(),  // where the rule this page chose is kept, by request_id: `permission_resolved` names no place
+    menu: false,  // the permission mode menu is open
+    confirm: false,  // Bypass permissions waits for the owner's confirmation
+    modeAsked: false,  // a set_mode was sent: a refusal of it shows under the box
+    focus: null,  // after the next paint: a function that gives the element to focus
     fatal: null,  // why the page has no chat: another page took it, or the server refused the socket
     trustNote: null,  // why the last Trust this project was refused: the list changed since it was shown
     notice: null,  // the server's refusal of this page's last prompt (an error it does not keep)
@@ -696,6 +759,20 @@
     sent: null,  // the text of this page's last prompt the server took
     attempts: 0, timer: 0, flush: 0, full: false, grown: new Set()
   };
+  // The page's names of the permission modes (MODE_LIST, PX.MODES) and the server's (CONTRACTS.md, `set_mode`).
+  const SERVER_MODE = { default: 'default', accept: 'acceptEdits', plan: 'plan', bypass: 'bypassPermissions' };
+  const PAGE_MODE = { default: 'default', acceptEdits: 'accept', plan: 'plan', bypassPermissions: 'bypass' };
+  const pageMode = () => (LIVE.session && PAGE_MODE[LIVE.session.mode]) || 'default';
+  // The errors that answer one frame of this page and that the server does not keep (CONTRACTS.md).
+  const ANSWERS = new Set(['bad_request', 'too_large', 'turn_running']);
+  function forget() {
+    LIVE.items = [];
+    LIVE.tools.clear();
+    LIVE.seen.clear();
+    LIVE.replies.clear();
+    LIVE.requests.clear();
+    LIVE.answering.clear();
+  }
   const live = () => !!LIVE.root && !PX.sampled('chat');
   const two = (n) => String(n).padStart(2, '0');
   function hhmm(ts) {
@@ -731,7 +808,9 @@
       LIVE.socket = null;
       ws.close();
     }
-    Object.assign(LIVE, { root: project.root, session: null, items: [], fatal: null, notice: null, trustNote: null, pending: null, sent: null, attempts: 0 });
+    forget();
+    LIVE.kept.clear();
+    Object.assign(LIVE, { root: project.root, session: null, fatal: null, notice: null, trustNote: null, pending: null, sent: null, attempts: 0, menu: false, confirm: false, modeAsked: false });
     PX.state.views.chat = liveView();
     connect();
   }
@@ -777,12 +856,44 @@
     full();
   }
 
+  const str = (v) => (v == null ? '' : String(v));
+  // The list a message of `parent_tool_use_id` goes in: its Agent call's, or the conversation's.
+  function listOf(parent) {
+    const agent = parent == null ? null : LIVE.tools.get(String(parent));
+    return agent ? agent.children : LIVE.items;
+  }
+  // The tool call `id`, made the first time a message names it, in its agent's list.
+  // `again`: a tool_use for an id already used is a new call (a replayed script repeats its ids), which the
+  // later messages of that id are about. Each call's `key` names its card's state across repaints and replays.
+  function toolOf(id, parent, again) {
+    let t = LIVE.tools.get(id);
+    if (!t || (again && t.used)) {
+      const n = (LIVE.seen.get(id) || 0) + 1;
+      LIVE.seen.set(id, n);
+      t = {
+        kind: 'tool', id, key: 'live:' + id + '#' + n, used: false, name: '', input: null, summary: '', diff: null,
+        askedDiff: null, parent: parent == null ? null : String(parent), result: null, answer: null, request: null,
+        children: []
+      };
+      LIVE.tools.set(id, t);
+      listOf(t.parent).push(t);
+    }
+    return t;
+  }
+  // A permission request's call: its tool_use, or a card of its own when the SDK gave no tool_use_id.
+  const callOf = (m) => toolOf(m.tool_use_id == null ? 'request:' + str(m.request_id) : str(m.tool_use_id), m.parent_tool_use_id);
+  function suggestionsOf(list) {
+    return (Array.isArray(list) ? list : [])
+      .filter((s) => s && typeof s === 'object' && 'rule' in s)
+      .map((s) => ({ rule: s.rule, label: str(s.label), destination: str(s.destination) }));
+  }
+
   function received(data) {
     let m;
     try { m = JSON.parse(data); } catch (_) { return; }
     if (!m || typeof m !== 'object') return;
     if (m.type === 'session') {
-      if (LIVE.fresh) { LIVE.items = []; LIVE.fresh = false; }
+      if (LIVE.fresh) { forget(); LIVE.fresh = false; }
       LIVE.session = {
         session_id: m.session_id == null ? null : String(m.session_id),
         mode: String(m.mode || 'default'),
@@ -792,20 +903,59 @@
         digest: typeof m.settings_digest === 'string' ? m.settings_digest : null
       };
       if (LIVE.session.trusted) LIVE.trustNote = null;
+      LIVE.modeAsked = false;
+      // The header shows the session's mode on every panel, unless the query chose a sample one.
+      if (!PX.query.mode) PX.state.mode = pageMode();
       full();
     } else if (m.type === 'user_prompt') {
-      LIVE.items.push({ kind: 'user', text: String(m.text == null ? '' : m.text), ts: m.ts, notSent: false });
+      LIVE.items.push({ kind: 'user', text: str(m.text), ts: m.ts, notSent: false });
       if (LIVE.pending !== null) { LIVE.sent = LIVE.pending; LIVE.pending = null; }
       full();
     } else if (m.type === 'text_delta') {
-      const id = String(m.message_id);
-      let reply = LIVE.items.find((i) => i.kind === 'reply' && i.id === id);
+      const id = str(m.message_id);
+      let reply = LIVE.replies.get(id);
       if (!reply) {
-        reply = { kind: 'reply', id, text: '' };
-        LIVE.items.push(reply);
+        reply = { kind: 'reply', id, text: '', parent: m.parent_tool_use_id == null ? null : String(m.parent_tool_use_id) };
+        LIVE.replies.set(id, reply);
+        listOf(reply.parent).push(reply);
         full();
       } else grow(id);
-      reply.text += String(m.text == null ? '' : m.text);
+      reply.text += str(m.text);
+    } else if (m.type === 'tool_use') {
+      const t = toolOf(str(m.id), m.parent_tool_use_id, true);
+      t.used = true;
+      t.name = str(m.name);
+      t.input = m.input;
+      t.summary = str(m.summary);
+      t.diff = typeof m.diff === 'string' ? m.diff : null;
+      full();
+    } else if (m.type === 'tool_result') {
+      toolOf(str(m.tool_use_id), m.parent_tool_use_id).result = { text: str(m.content), error: m.is_error === true };
+      full();
+    } else if (m.type === 'permission_request') {
+      const t = callOf(m);
+      const request = { id: str(m.request_id), tool: str(m.tool), input: m.input, suggestions: suggestionsOf(m.suggestions) };
+      if (!t.name) t.name = request.tool;
+      if (t.input == null) t.input = m.input;
+      if (typeof m.diff === 'string') {
+        t.askedDiff = m.diff;
+        // The change asked about stays in view once answered, until the owner closes its card.
+        const st = UI.cards[t.key] || (UI.cards[t.key] = { open: null, answer: null });
+        if (st.open == null) st.open = true;
+      }
+      t.request = request;
+      t.answer = null;
+      LIVE.requests.set(request.id, t);
+      full();
+    } else if (m.type === 'permission_resolved') {
+      const id = str(m.request_id);
+      const t = LIVE.requests.get(id) || callOf(m);
+      LIVE.requests.delete(id);
+      LIVE.answering.delete(id);
+      if (!t.name) t.name = 'Tool call';
+      if (t.request && t.request.id === id) t.request = null;
+      t.answer = { decision: str(m.decision), label: m.label == null ? null : str(m.label), note: m.note == null ? null : str(m.note), by: str(m.by), kept: LIVE.kept.get(id) || null };
+      full();
     } else if (m.type === 'turn_end') {
       full();
     } else if (m.type === 'error') {
@@ -819,6 +969,12 @@
         LIVE.notice = message;
         if (!LIVE.draft) LIVE.draft = LIVE.pending;
         LIVE.pending = null;
+      } else if (ANSWERS.has(code) || (code === 'sdk_failed' && LIVE.modeAsked)) {
+        // The server's answer to another frame of this page, which it does not keep (a permission answer it
+        // refused, or a mode Claude Code did not take): it shows under the box; a refused prompt still waits.
+        LIVE.notice = message;
+        LIVE.answering.clear();
+        LIVE.modeAsked = false;
       } else {
         const item = { kind: 'error', code, message, restored: false };
         if (code === 'not_subscription') {
@@ -851,7 +1007,7 @@
   }
   const HOST = '.px-panel-host[data-panel="chat"]';
   function patch(id) {
-    const reply = LIVE.items.find((i) => i.kind === 'reply' && i.id === id);
+    const reply = LIVE.replies.get(id);
     for (const host of document.querySelectorAll(HOST)) {
       const el = [...host.querySelectorAll('[data-reply]')].find((e) => e.dataset.reply === id);
       if (!el || !reply) return false;
@@ -874,6 +1030,10 @@
       box.focus({ preventScroll: true });
       box.setSelectionRange(caret[0], caret[1]);
     }
+    // The control the owner's last step leads to: the mode menu's current row, the chip, the confirmation.
+    const next = LIVE.focus && LIVE.focus();
+    LIVE.focus = null;
+    if (next) next.focus({ preventScroll: true });
   }
 
   function send(text) {
@@ -923,10 +1083,12 @@
     return cannotStart() ? LIVE.items[LIVE.items.length - 1].message : null;
   }
 
-  // A reply: its Markdown, with the caret while it is the end of a running turn.
+  const running = () => !!(LIVE.session && LIVE.session.turn_running);
+  // A reply: its Markdown, with the caret while it is the end of a running turn; a subagent's text has the
+  // spinner of its line instead (liveItem).
   function replyBody(reply) {
     const frag = PX.markdown(reply.text);
-    const streaming = !!(LIVE.session && LIVE.session.turn_running) && LIVE.items[LIVE.items.length - 1] === reply;
+    const streaming = running() && reply.parent == null && LIVE.items[LIVE.items.length - 1] === reply;
     if (streaming) {
       const last = frag.lastElementChild;
       const caret = h('span', { class: 'px-chat-caret px-caret', 'aria-hidden': 'true' });
@@ -955,26 +1117,195 @@
       h('div', { class: 'px-chat-errbox-note' }, 'The conversation is kept as it was. Send a message to carry on.'));
   }
 
-  // The toolbar: the session's first message and its time, or a new session. Sessions and New come with the
-  // session list (v0.11).
+  /* ── Tool calls, subagents and permission prompts (v0.7, PRAX-026; UC-05, UC-06) ───────────────── */
+
+  // A tool call is a card (toolCard) with the server's name and short form of its input; its result opens
+  // with a click; an Edit's or a Write's diff is the request's when one was asked, else the tool_use's. An
+  // Agent call's card (agentCard) holds the calls and the text of the subagent it started, in order. A call
+  // that waits for the owner holds the prompt: Allow, one button per suggested rule and where it is kept, and
+  // Deny with a note; the answer goes to the server, and the card shows it once the server resolved it.
+  const AGENTS = new Set(['Agent', 'Task']);
+  const EDITS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
+  const TOOL_ICON = {
+    Read: 'file-text', Grep: 'magnifying-glass', Glob: 'magnifying-glass', Bash: 'terminal', Edit: 'pencil-simple',
+    MultiEdit: 'pencil-simple', NotebookEdit: 'pencil-simple', Write: 'file-plus', WebFetch: 'globe',
+    WebSearch: 'globe', TodoWrite: 'list-checks', Agent: 'robot', Task: 'robot'
+  };
+  // Where a suggested rule is kept (CONTRACTS.md, `permission_request.suggestions[].destination`).
+  const KEPT = { session: 'this session', localSettings: 'this project, in .claude/settings.local.json' };
+  const keptIn = (d) => KEPT[d] || d;
+  const denied = (a) => !!a && (a.decision === 'deny' || a.decision === 'cancelled');
+
+  // The answer the server recorded, as the card says it.
+  function answerText(a) {
+    if (a.decision === 'allow') return 'Allowed by you, once';
+    if (a.decision === 'allow_rule') return 'Allowed by you · rule ' + (a.label || '') + (a.kept ? ' kept for ' + keptIn(a.kept) : '');
+    if (a.decision === 'deny') return 'Denied by you' + (a.note ? ' · ' + a.note : '');
+    return a.by === 'interrupt' ? 'Denied: the turn was stopped before you answered' : 'Denied: nobody answered before the turn ended';
+  }
+  function toolStatus(t) {
+    if (t.request) return 'waiting';
+    if (denied(t.answer)) return 'denied';
+    if (t.result) return t.result.error ? 'failed' : 'done';
+    return running() ? 'running' : 'interrupted';
+  }
+  const inputText = (v) => (typeof v === 'string' ? v : v == null ? '' : JSON.stringify(v, null, 2));
+
+  // The owner's answer to a waiting request: sent once; its buttons wait until the server resolves it.
+  function answerPrompt(id, frame, kept) {
+    if (LIVE.answering.has(id) || !LIVE.requests.has(id) || !socketOpen()) return;
+    LIVE.socket.send(JSON.stringify(Object.assign({ type: 'permission_response', request_id: id }, frame)));
+    LIVE.answering.add(id);
+    if (kept) LIVE.kept.set(id, kept);
+    LIVE.notice = null;
+    full();
+  }
+  function livePrompt(t, diff) {
+    const r = t.request;
+    const tool = r.tool || t.name;
+    const cmd = tool === 'Bash' && r.input && typeof r.input.command === 'string' ? r.input.command : null;
+    return {
+      ask: tool === 'Bash' ? 'Allow this command?' : EDITS.has(tool) ? 'Allow this edit?' : 'Allow this ' + tool + ' call?',
+      detail: tool === 'Bash' ? 'runs in ' + PX.tilde(LIVE.root) : t.summary,
+      cmd,
+      text: cmd == null && !diff ? inputText(r.input) : null,
+      rules: r.suggestions.map((s) => ({ rule: s.label, where: '· ' + keptIn(s.destination), suggestion: s })),
+      keep: 'note:' + r.id,
+      busy: LIVE.answering.has(r.id) || !socketOpen(),
+      on: {
+        allow: () => answerPrompt(r.id, { decision: 'allow' }),
+        rule: (x) => answerPrompt(r.id, { decision: 'allow_rule', rule: x.suggestion.rule }, x.suggestion.destination),
+        deny: (note) => answerPrompt(r.id, note && note.trim() ? { decision: 'deny', note } : { decision: 'deny' })
+      }
+    };
+  }
+  function liveTool(t) {
+    const status = toolStatus(t);
+    const diff = t.askedDiff || t.diff;
+    const stat = diff ? diffStat(diff) : null;
+    // An edit's card shows its change; its result only when the edit failed or was denied (the success line,
+    // "The file … has been updated", says no more than the diff).
+    const result = t.result && (!diff || t.result.error) ? t.result.text : null;
+    return toolCard({
+      icon: TOOL_ICON[t.name] || 'wrench', name: t.name || 'Tool call', input: t.summary, status,
+      statusText: { denied: 'denied', failed: 'failed', interrupted: 'interrupted' }[status] || '',
+      result, resultError: !!(t.result && t.result.error),
+      diff, stat: !!stat, add: stat && stat.add, del: stat && stat.del,
+      answered: t.answer ? answerText(t.answer) : '', answeredDeny: denied(t.answer),
+      perm: t.request ? livePrompt(t, diff) : null,
+      open: false, live: t.id
+    }, null, t.key);
+  }
+  const waitsIn = (t) => !!t.request || t.children.some((c) => c.kind === 'tool' && waitsIn(c));
+  function liveAgent(t) {
+    // The Agent call itself waits for the owner, or was denied: its own card holds the prompt or the answer.
+    if (t.request || (denied(t.answer) && !t.children.length)) return liveTool(t);
+    const waiting = waitsIn(t);
+    const status = waiting ? 'waiting' : t.result ? (t.result.error ? 'failed' : 'done') : running() ? 'running' : 'interrupted';
+    const kind = t.input && typeof t.input.subagent_type === 'string' ? t.input.subagent_type : '';
+    return agentCard({
+      title: t.summary, kind, status, calls: t.children.filter((c) => c.kind === 'tool').length, forceOpen: waiting, live: t.id
+    }, null, t.key, () => [
+      t.children.map((c) => liveItem(c, null, true)),
+      t.result && t.result.text ? h('div', { class: ['px-chat-result px-chat-agent-result px-scroll', t.result.error && 'is-error'] }, t.result.text) : null]);
+  }
+  // One item of the conversation, or of an Agent card (`inAgent`): the subagent's text, with the spinner
+  // while it is the last thing its subagent did in a running turn (PraxoraChat's agent line).
+  function liveItem(it, before, inAgent) {
+    if (it.kind === 'tool') return AGENTS.has(it.name) ? liveAgent(it) : liveTool(it);
+    if (it.kind === 'reply' && inAgent) {
+      const list = listOf(it.parent);
+      const busy = running() && list[list.length - 1] === it;
+      return h('div', { class: 'px-chat-agent-say px-chat-agent-text', dataset: { reply: it.id } },
+        busy ? icon('circle-notch', { size: 12, cls: 'px-spin', color: 'var(--px-accent-text)' }) : null,
+        h('div', { class: 'px-chat-reply-body' }, replyBody(it)));
+    }
+    return liveBlock(it, before);
+  }
+
+  /* ── The permission mode (UC-07) ───────────────────────────────────────────────────────────────── */
+
+  // The mode menu shows the four modes and the session's; a choice is sent as `set_mode`, and the chip, the
+  // header and the bypass line show the mode the server's next `session` says. Bypass permissions is
+  // confirmed first, in the window's dialog (app.js), over the open menu; Cancel keeps the mode.
+  const chipOf = () => document.querySelector(HOST + ' .px-chat-chip-mode, ' + HOST + ' .px-chat-chip-bypass');
+  const currentRow = () => document.querySelector(HOST + ' .px-chat-modemenu .is-current');
+  function setMode(mode, confirmed) {
+    if (!socketOpen()) {
+      LIVE.notice = 'The permission mode can be chosen when the connection is back.';
+      return;
+    }
+    LIVE.socket.send(JSON.stringify({ type: 'set_mode', mode, confirmed }));
+    LIVE.modeAsked = true;
+    LIVE.notice = null;
+  }
+  function openMode() {
+    if (!live()) return;
+    LIVE.menu = true;
+    LIVE.confirm = false;
+    LIVE.focus = currentRow;
+    full();
+  }
+  function closeMode(focusChip) {
+    if (!LIVE.menu && !LIVE.confirm) return;
+    LIVE.menu = false;
+    LIVE.confirm = false;
+    if (focusChip) LIVE.focus = chipOf;
+    full();
+  }
+  function pickLiveMode(id) {
+    if (id === 'bypass' && pageMode() !== 'bypass') {
+      LIVE.confirm = true;  // the menu stays open under the confirmation (02-chat-08)
+      LIVE.focus = () => document.querySelector('.px-bypass-keep');
+      full();
+      return;
+    }
+    if (id !== pageMode()) setMode(SERVER_MODE[id], false);
+    closeMode(true);
+  }
+  function answerBypass(yes) {
+    if (!LIVE.confirm) return;
+    LIVE.confirm = false;
+    if (yes) {
+      setMode(SERVER_MODE.bypass, true);
+      LIVE.menu = false;
+      LIVE.focus = chipOf;
+    } else LIVE.focus = currentRow;
+    full();
+  }
+  // A click outside the menu and its chips, or Escape, closes it; the confirmation answers its own.
+  document.addEventListener('pointerdown', (e) => {
+    if (!LIVE.menu || LIVE.confirm) return;
+    const t = e.target;
+    if (t instanceof Element && t.closest('.px-chat-modemenu, .px-chat-chip-mode, .px-chat-chip-bypass, .px-chip-mode, .px-chip-bypass')) return;
+    closeMode(false);
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && LIVE.menu && !LIVE.confirm) closeMode(true);
+  });
+
+  // The toolbar: the session's first message and its time, or a new session; while a turn runs, that it
+  // runs, or how many prompts wait for the owner. Sessions and New come with the session list (v0.11).
   function liveBar(v, compact) {
     const first = LIVE.items.find((i) => i.kind === 'user');
     const title = first ? first.text.trim().split('\n')[0] : 'New session';
     const meta = compact ? '' : (first ? hhmm(first.ts) : 'not started');
     const later = { 'aria-disabled': 'true', title: 'Sessions come in a later version' };
+    const asking = LIVE.requests.size;
     return h('div', { class: 'px-toolbar px-chat-bar' },
       h('span', { class: 'px-chat-title' }, title),
       meta ? h('span', { class: 'px-chat-meta' }, meta) : null,
       h('span', { style: 'flex:1' }),
-      !compact && v === 'running' ? h('span', { class: 'px-chat-status px-chat-status-run', role: 'status' }, icon('circle-notch', { cls: 'px-spin' }), 'Turn running') : null,
+      !compact && asking ? h('span', { class: 'px-chat-status px-chat-status-wait', role: 'status' }, icon('hand-palm'), 'Waiting for you · ' + asking + (asking === 1 ? ' prompt' : ' prompts'))
+        : !compact && v === 'running' ? h('span', { class: 'px-chat-status px-chat-status-run', role: 'status' }, icon('circle-notch', { cls: 'px-spin' }), 'Turn running') : null,
       h('span', { class: 'px-chat-bardiv' }),
       h('button', Object.assign({ class: 'btn btn-secondary px-chat-barbtn' }, later), icon('clock-counter-clockwise'), 'Sessions'),
       h('button', Object.assign({ class: 'btn btn-secondary px-chat-barbtn' }, later), icon('plus'), 'New'));
   }
 
   // The prompt box (UC-03): Enter adds a line; Send or ⌘↵ sends. While a turn runs the box keeps its text and
-  // Send is unavailable; it is available again when the turn ends. The mode shown is the session's; its menu
-  // comes in v0.7.
+  // Send is unavailable; it is available again when the turn ends. The mode chip shows the session's mode and
+  // opens its menu (UC-07).
   // The project's own settings the owner has not trusted yet (code review v0.6 #1): what trusting would load,
   // each line as text, and Trust this project. Messages still go, with the owner's own settings only.
   const TRUST_KINDS = [
@@ -1005,8 +1336,8 @@
   }
 
   function liveCompose(v, compact) {
-    const mode = (LIVE.session && LIVE.session.mode) || 'default';
-    const ml = MODE_LABEL[mode] || [mode, 'shield-check'];
+    const mode = pageMode();
+    const ml = MODE_LABEL[mode] || ['Bypass permissions', 'warning-octagon'];
     const ready = canSend();
     const why = v === 'running' ? 'Available when the turn ends' : !socketOpen() ? 'Available when the connection is back' : null;
     const box = h('textarea', {
@@ -1027,9 +1358,18 @@
       }
     });
     box.value = LIVE.draft;
+    const chipAttrs = {
+      title: 'Permission mode: ' + ml[0], 'aria-label': 'Permission mode: ' + ml[0], 'aria-expanded': LIVE.menu ? 'true' : 'false',
+      onClick: () => (LIVE.menu ? closeMode(false) : openMode())
+    };
+    const modeBtn = mode === 'bypass'
+      ? h('button', Object.assign({ class: ['px-chat-chip px-chat-chip-bypass', LIVE.menu && 'is-open'] }, chipAttrs),
+          icon('warning-octagon', { fill: true, size: 14 }), 'Bypass permissions', icon('caret-up', { size: 10 }))
+      : h('button', Object.assign({ class: ['px-chat-chip px-chat-chip-mode', LIVE.menu && 'is-open'] }, chipAttrs),
+          icon(ml[1], { size: 14 }), ml[0], icon('caret-up', { size: 10 }));
     const foot = h('div', { class: 'px-chat-foot' },
       h('div', { class: 'px-chat-foot-l' },
-        h('span', { class: 'px-chat-chip px-chat-chip-mode is-static', title: 'Permission mode: ' + ml[0] }, icon(ml[1], { size: 14 }), ml[0], icon('caret-up', { size: 10 })),
+        modeBtn,
         compact ? null : h('span', { class: 'px-chat-hint' }, '@ file · / command')),
       h('div', { class: 'px-chat-foot-r' },
         h('span', { class: 'px-chat-kbd' }, '⌘↵'),
@@ -1038,6 +1378,7 @@
     return h('div', { class: 'px-chat-compose' },
       h('div', { class: 'px-chat-compose-in' },
         trustNotice(),
+        LIVE.menu ? modeMenu({ pickMode: pickLiveMode }, mode) : null,
         h('div', { class: 'px-chat-box' }, box, foot),
         LIVE.notice ? h('div', { class: 'px-chat-box-err', role: 'alert' }, LIVE.notice) : null));
   }
@@ -1049,7 +1390,7 @@
       v === 'empty'
         ? emptyState(compact)
         : h('div', { class: 'px-chat-convo px-scroll' },
-            h('div', { class: 'px-chat-thread', dataset: { live: '' } }, LIVE.items.map((it, i) => liveBlock(it, LIVE.items[i - 1])))));
+            h('div', { class: 'px-chat-thread', dataset: { live: '' } }, LIVE.items.map((it, i) => liveItem(it, LIVE.items[i - 1], false)))));
     return h('div', { class: ['px-chat', compact && 'is-compact'] },
       liveBar(v, compact),
       h('div', { class: 'px-chat-stage' }, body, liveCompose(v, compact)));
@@ -1096,6 +1437,10 @@
     view: () => (live() ? liveView() : null),
     open: openChat,
     reason: liveReason,
-    retry: retryChat
+    retry: retryChat,
+    // The header's mode chip opens the chat's mode menu (app.js), and the window's confirmation of Bypass
+    // permissions answers the chat's request for it.
+    openMode,
+    bypass: { asked: () => live() && LIVE.confirm, answer: answerBypass }
   });
 })();

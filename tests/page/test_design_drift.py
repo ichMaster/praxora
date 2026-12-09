@@ -23,7 +23,17 @@ from playwright.sync_api import expect
 
 from tests.design import states
 from tests.design.drift import load_baselines, measure
-from tests.design.screens import DESIGN, FIRST, HANDOFFS, NOT_COMPARED, SCREENS, THEMES, shot_path
+from tests.design.screens import (
+    CHAT_LATER,
+    CHAT_STATES,
+    DESIGN,
+    FIRST,
+    HANDOFFS,
+    NOT_COMPARED,
+    SCREENS,
+    THEMES,
+    shot_path,
+)
 from tests.page.conftest import InFlight
 
 BASELINES = load_baselines()
@@ -199,10 +209,72 @@ def test_the_chat_screens_take_their_state_from_the_server(design_state, page, l
     expect(page.locator(".px-error-reason")).to_have_text(
         "The Agent SDK failed: Claude Code could not start: the claude executable was not found on PATH."
     )
-    # The other chat screens keep their sample query until the phase that builds what they show.
+    # The other chat screens keep their sample query until the phase that builds what they show, which the map
+    # names.
     for screen in screens:
         if screen.shot not in CHAT_SERVED:
             assert screen.state == "" and "view" in parse_qs(screen.query), screen.shot
+            assert re.match(r"^v\d+\.\d+: ", CHAT_LATER.get(screen.shot, "")), screen.shot
+    assert set(CHAT_LATER) == {s.shot for s in screens} - set(CHAT_SERVED)
+    # The screens v0.7 builds (PRAX-026) each have their state from the server: the mocks' conversation, its
+    # tool cards, prompts and permission mode, played by the fake client and answered by the page.
+    assert set(CHAT_STATES) == {
+        "02-chat-01-running", "02-chat-02-permission-prompts", "02-chat-04-turn-ended",
+        "02-chat-07-mode-selector", "02-chat-08-bypass-confirm",
+    }
+    assert set(CHAT_STATES.values()) <= set(states.STATES)
+    host = page.locator('.px-main .px-panel-host[data-panel="chat"]')
+    cards = host.locator(".px-chat-tool-head")
+    agents = host.locator(".px-chat-agent")
+    for shot, name in CHAT_STATES.items():
+        sockets.clear()
+        loaded = design_state.load(name, "screen=chat&theme=dark")
+        assert page.evaluate("() => PX.sampled('chat')") is False, shot
+        assert sockets == [f"ws://127.0.0.1:{live_server.port}/ws/chat"], shot
+        assert not loaded.errors and not loaded.outside_requests, shot
+        expect(host.locator(".px-chat-you .px-chat-bubble").first).to_have_text(states.FIRST_ASK)
+        # The first turn: Read, Grep and the Edit the page allowed, whose diff stays open.
+        expect(cards.nth(0)).to_contain_text("Readapp/server/files.py")
+        expect(cards.nth(1)).to_contain_text("Grepdef list_tree|list_tree\\(")
+        edit = host.locator(".px-chat-tool").nth(2)
+        expect(edit.locator(".px-chat-answer")).to_have_text("Allowed by you, once")
+        expect(edit.locator(".px-chat-stat")).to_have_text("+7 −2")
+        expect(edit.locator(".px-chat-dl.is-add")).to_have_count(7)
+    # Running: the Bash call allowed with the rule kept for this session, runs; each subagent's calls are in
+    # its Agent card, the last of the first still running, with its line.
+    design_state.load("chat-running", "screen=chat")
+    expect(host).to_have_attribute("data-view", "running")
+    bash = host.locator('.px-chat-tool[data-tool="toolu_tests"]')
+    expect(bash.locator(".px-chat-answer")).to_have_text(
+        "Allowed by you · rule Bash(uv run pytest:*) kept for this session"
+    )
+    expect(bash.locator(".px-spin")).to_have_count(1)
+    expect(agents.locator(".px-chat-agent-calls")).to_have_text(["3 calls", "2 calls"])
+    expect(agents.nth(0).locator(".px-chat-agent-say")).to_contain_text("Reading the issue to compare")
+    expect(host.locator(".px-chat-status-run")).to_have_text("Turn running")
+    # Permission prompts: the Bash call's and the second subagent's Edit, which keeps its card open.
+    design_state.load("chat-permission", "screen=chat")
+    expect(host.locator(".px-chat-status-wait")).to_have_text("Waiting for you · 2 prompts")
+    expect(host.locator(".px-chat-tool.is-waiting .px-chat-perm-ask")).to_have_text(
+        ["Allow this command?", "Allow this edit?"]
+    )
+    expect(agents.nth(1).locator(".px-chat-tool.is-waiting")).to_have_count(1)
+    expect(agents.nth(0).locator(".px-chat-agent-head")).to_have_attribute("aria-expanded", "false")
+    # Turn ended: both subagents done, their cards closed; the Write and the closing reply.
+    design_state.load("chat-ended", "screen=chat")
+    for i in range(2):
+        expect(agents.nth(i).locator(".px-chat-agent-head")).to_have_attribute("aria-expanded", "false")
+    expect(host.locator(".px-chat-tool-head").last).to_contain_text("Writespecification/reports/v0.7-files-execution.md")
+    expect(host.locator(".px-chat-reply-body").last).to_contain_text("that is worth recording.")
+    # The mode menu over the first turn, and the confirmation of Bypass permissions over it.
+    design_state.load("chat-mode", "screen=chat")
+    expect(host.locator(".px-chat-modemenu .px-chat-menu-name")).to_have_text(
+        ["Default", "Accept edits", "Plan", "Bypass permissions"]
+    )
+    expect(host.locator(".px-chat-modemenu .is-current")).to_contain_text("Default")
+    design_state.load("chat-bypass", "screen=chat")
+    expect(page.get_by_role("dialog", name="Switch to Bypass permissions?")).to_be_visible()
+    expect(host.locator(".px-chat-modemenu")).to_be_visible()
 
 
 def test_the_report_renders_the_served_page(design_state, page):
@@ -213,7 +285,9 @@ def test_the_report_renders_the_served_page(design_state, page):
     def text() -> str:
         return " ".join(page.locator("#app").inner_text().split())
 
-    screens = {name: next(s for s in SCREENS if s.state == name) for name in states.STATES}
+    # Each state a screen is compared in; the chat's v0.7 states wait for their screens (CHAT_STATES).
+    mapped = {name for name in states.STATES if name not in CHAT_STATES.values()}
+    screens = {name: next(s for s in SCREENS if s.state == name) for name in mapped}
     by_test = {}
     for name, screen in screens.items():
         design_state.load(name, screen.url_query("dark"))

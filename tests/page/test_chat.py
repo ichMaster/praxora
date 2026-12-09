@@ -10,6 +10,7 @@ timeout (Playwright's `expect`, `fake_sdk.wait`). Two tests watch for a while th
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.request
 from collections.abc import Callable
@@ -94,6 +95,23 @@ def until(page: Page, condition: Callable[[], bool], timeout: float = 5.0) -> No
     while not condition():
         assert time.monotonic() < deadline, "the condition did not hold in time"
         page.wait_for_timeout(20)
+
+
+def frames_sent(page: Page, kind: str, event: str = "framesent") -> list[dict]:
+    """Record each frame of type `kind` the page sends on its chat sockets from now on (`framereceived`: each
+    one it gets)."""
+    sent: list[dict] = []
+
+    def watch(ws: WebSocket) -> None:
+        def frame(payload: str | bytes) -> None:
+            message = json.loads(payload)
+            if message.get("type") == kind:
+                sent.append(message)
+
+        ws.on(event, frame)
+
+    page.on("websocket", watch)
+    return sent
 
 
 def prompts_sent(page: Page) -> list[str]:
@@ -347,6 +365,8 @@ document.addEventListener('securitypolicyviolation',
 def test_the_chat_runs_under_the_csp_with_nothing_outside(
     open_page, page, projects_dir, fake_sdk, live_server
 ):
+    """The chat, with a reply's highlighted code, tool cards and a waiting prompt, runs under the server's CSP
+    with no violation, and asks for nothing outside the page's own files and the server."""
     req = urllib.request.Request(f"{live_server.url}/")
     with urllib.request.urlopen(req, timeout=5) as res:
         assert "connect-src 'self'" in res.headers["Content-Security-Policy"]
@@ -355,11 +375,19 @@ def test_the_chat_runs_under_the_csp_with_nothing_outside(
     page.on("websocket", lambda ws: sockets.append(ws.url))
     requests: list[str] = []
     page.on("request", lambda r: requests.append(r.url))
-    fake_sdk.script("markdown")
+    # The mocks' first turn (v0.7): a reply with highlighted code, tool cards with their results, and an Edit
+    # whose diff and prompt wait for the owner.
+    fake_sdk.script("design_ended")
     loaded = open_stoa(open_page, page, projects_dir)
     send(page, "How does the watcher work?")
+    expect(waiting(page)).to_have_count(1)
+    expect(page.locator(f"{CHAT} .px-md-codeblock .hljs-keyword").first).to_have_text("class")
+    head(card(page, "toolu_read")).click()
+    expect(card(page, "toolu_read").locator(".px-chat-result")).to_have_count(1)
+    expect(waiting(page).locator(".px-chat-dl.is-add")).to_have_count(7)
+    assert page.evaluate("() => window.__violations") == []
+    waiting(page).locator(".px-chat-perm-allow").click()
     expect(chat(page)).to_have_attribute("data-view", "ended")
-    expect(page.locator(f"{CHAT} .px-md-codeblock .hljs-keyword").first).to_have_text("def")
     assert page.evaluate("() => window.__violations") == []
     # One socket, the server's own, with the token in its subprotocols and never in an address.
     assert sockets == [f"ws://127.0.0.1:{live_server.port}/ws/chat"]
@@ -501,6 +529,455 @@ def test_a_chat_another_page_opened_is_not_reconnected(open_page, page, projects
     assert not loaded.errors
 
 
+# ── UC-05 and UC-06: tool calls, subagents and permission prompts (v0.7, PRAX-026) ───────────────────
+
+
+def card(page: Page, tool_use_id: str) -> Locator:
+    """The last card of the call `tool_use_id` (a replayed script repeats its ids)."""
+    return page.locator(f'{CHAT} .px-chat-tool[data-tool="{tool_use_id}"]').last
+
+
+def agent_card(page: Page, tool_use_id: str) -> Locator:
+    return page.locator(f'{CHAT} .px-chat-agent[data-tool="{tool_use_id}"]')
+
+
+NOTE = "Note for Claude with the denial (optional)"  # the name of a prompt's note
+
+
+def waiting(page: Page) -> Locator:
+    return page.locator(f"{CHAT} .px-chat-tool.is-waiting")
+
+
+def head(of: Locator) -> Locator:
+    return of.locator(".px-chat-tool-head, .px-chat-agent-head").first
+
+
+def test_a_tool_call_is_a_card_with_its_result_collapsed(open_page, page, projects_dir, fake_sdk):
+    """UC-05 steps 1–3, over the mocks' conversation (`design_ended`): each call is a card with the tool's
+    name and the short form of its input; its result is collapsed, opened by a click or the keyboard; the
+    Edit and the Write show their change as a diff."""
+    fake_sdk.script("design_ended")
+    loaded = open_stoa(open_page, page, projects_dir)
+    send(page, "Start from app/server/files.py.")
+    expect(waiting(page)).to_have_count(1)
+    read, grep, edit = card(page, "toolu_read"), card(page, "toolu_grep"), card(page, "toolu_edit")
+    expect(read.locator(".px-chat-tool-name")).to_have_text("Read")
+    expect(read.locator(".px-chat-tool-input")).to_have_text("app/server/files.py")
+    expect(grep.locator(".px-chat-tool-input")).to_have_text("def list_tree|list_tree\\(")
+    # A result is collapsed; a click opens it and closes it again; Enter and Space do the same.
+    expect(read.locator(".px-chat-result")).to_have_count(0)
+    expect(head(read)).to_have_attribute("aria-expanded", "false")
+    head(read).click()
+    first = load("design_ended")["turns"][0]
+    result = next(step["tool_result"]["content"] for step in first if "tool_result" in step)
+    expect(read.locator(".px-chat-result")).to_have_text(result)
+    expect(head(read)).to_have_attribute("aria-expanded", "true")
+    head(read).click()
+    expect(read.locator(".px-chat-result")).to_have_count(0)
+    head(grep).focus()
+    page.keyboard.press("Enter")
+    expect(grep.locator(".px-chat-result")).to_contain_text("app/server/routes.py:88:")
+    page.keyboard.press("Space")
+    expect(grep.locator(".px-chat-result")).to_have_count(0)
+    # The Edit waits with its diff, its file lines left out; allowed, the diff stays on its card.
+    expect(edit.locator(".px-chat-stat")).to_have_text("+7 −2")
+    expect(edit.locator(".px-chat-dl.is-add")).to_have_count(7)
+    expect(edit.locator(".px-chat-dl.is-del")).to_have_count(2)
+    expect(edit.locator(".px-chat-dl.is-hunk")).to_have_text(["@@ -1,6 +1,11 @@"])
+    edit.locator(".px-chat-perm-allow").click()
+    expect(edit.locator(".px-chat-answer")).to_have_text("Allowed by you, once")
+    expect(edit.locator(".px-chat-perm")).to_have_count(0)
+    expect(edit.locator(".px-chat-dl.is-add")).to_have_count(7)
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    # The Write of the next turn, asked about by no prompt, keeps its diff behind its header until opened.
+    send(page, "Run the server tests.")
+    expect(waiting(page)).to_have_count(1)
+    card(page, "toolu_tests").locator(".px-chat-perm-allow").click()
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    write = card(page, "toolu_report")
+    expect(write.locator(".px-chat-tool-input")).to_have_text("specification/reports/v0.7-files-execution.md")
+    expect(write.locator(".px-chat-stat")).to_have_text("+48 −0")
+    expect(write.locator(".px-chat-diff")).to_have_count(0)
+    head(write).focus()
+    page.keyboard.press("Enter")
+    expect(write.locator(".px-chat-dl.is-add")).to_have_count(48)
+    expect(write.locator(".px-chat-dl.is-hunk")).to_have_text(["@@ -0,0 +1,48 @@"])
+    # Every card of the main agent is in the conversation; a subagent's are in its Agent card.
+    thread = page.locator(f"{CHAT} .px-chat-thread")
+    expect(thread.locator(":scope > .px-chat-tool")).to_have_count(5)
+    expect(thread.locator(":scope > .px-chat-agent")).to_have_count(2)
+    assert not loaded.errors and not loaded.outside_requests
+
+
+def test_a_subagents_cards_are_inside_its_agent_card(open_page, page, projects_dir, fake_sdk):
+    """UC-05 step 4 (`subagents`): two Agent calls at once, each card holding its subagent's calls in the
+    order they happen, open while they run or wait, closed once done."""
+    fake_sdk.script("subagents")
+    loaded = open_stoa(open_page, page, projects_dir)
+    send(page, "Ask two helpers.")
+    expect(waiting(page)).to_have_count(2)
+    docs, tests = agent_card(page, "toolu_agent_docs"), agent_card(page, "toolu_agent_tests")
+    thread = page.locator(f"{CHAT} .px-chat-thread")
+    expect(thread.locator(":scope > .px-chat-agent")).to_have_count(2)
+    expect(thread.locator(":scope > .px-chat-tool")).to_have_count(0)
+    expect(docs.locator(".px-chat-agent-title")).to_have_text("Search the docs")
+    expect(docs.locator(".px-chat-agent-kind")).to_have_text("general-purpose")
+    expect(docs.locator(".px-chat-agent-calls")).to_have_text("2 calls")
+    expect(docs.locator(".px-chat-tool-name")).to_have_text(["Grep", "Bash"])
+    expect(docs.locator(".px-chat-tool-input")).to_have_text(["permission", "ls docs"])
+    expect(tests.locator(".px-chat-agent-calls")).to_have_text("1 call")
+    expect(tests.locator(".px-chat-tool-input")).to_have_text(["uv run pytest -q"])
+    # Each waits for the owner, its prompt under its call's card inside the Agent card.
+    for each in (docs, tests):
+        expect(each).to_have_class(re.compile(r"\bis-waiting\b"))
+        expect(each.locator(".px-chat-tool.is-waiting .px-chat-perm")).to_have_count(1)
+    for each in (tests, docs):
+        each.locator(".px-chat-perm-allow").click()
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    # Done, each card closes; opened, it shows its calls and the subagent's answer.
+    for each, answer in ((docs, "The guide describes them."), (tests, "The tests pass.")):
+        expect(each.locator(".px-chat-status-s")).to_have_text("done")
+        expect(each.locator(".px-chat-agent-body")).to_have_count(0)
+        head(each).click()
+        expect(each.locator(".px-chat-agent-result")).to_have_text(answer)
+    expect(docs.locator(".px-chat-tool-name")).to_have_text(["Grep", "Bash"])
+    assert not loaded.errors and not loaded.outside_requests
+
+
+@pytest.mark.parametrize("flow", ["a command", "an edit"])
+def test_a_permission_prompt_offers_allow_each_rule_and_deny(open_page, page, projects_dir, fake_sdk, flow):
+    """UC-06 steps 1–4 and the project-rule variation: the prompt under the call's card shows the tool, its
+    input (a command, or an edit's diff), Allow, one button per suggested rule with where it is kept, and Deny
+    with a note; each answer is sent as the owner gave it, closes the prompt and stays on the card."""
+    answers = frames_sent(page, "permission_response")
+    asked = frames_sent(page, "permission_request", "framereceived")
+    if flow == "a command":
+        fake_sdk.script("bash_rules")
+    else:
+        fake_sdk.script("edit_permission")
+    loaded = open_stoa(open_page, page, projects_dir)
+    send(page, "Go on.")
+    expect(waiting(page)).to_have_count(1)
+    prompt = waiting(page).locator(".px-chat-perm")
+    note = prompt.get_by_role("textbox", name="Note for Claude with the denial (optional)")
+    rules = prompt.locator(".px-chat-perm-rule")
+    expect(prompt.get_by_role("button", name="Allow", exact=True)).to_be_visible()
+    expect(prompt.get_by_role("button", name="Deny", exact=True)).to_be_visible()
+    expect(note).to_be_visible()
+    if flow == "a command":
+        expect(prompt.locator(".px-chat-perm-ask")).to_have_text("Allow this command?")
+        expect(prompt.locator(".px-chat-perm-detail")).to_have_text(re.compile(r"^runs in \S+/stoa$"))
+        expect(prompt.locator(".px-chat-perm-cmd")).to_have_text("$ npm test")
+        # The rule kept in the shared .claude/settings.json is not offered.
+        expect(rules).to_have_text([
+            "Allow with ruleBash(npm test:*)· this session",
+            "Allow with ruleBash(npm test:*)· this project, in .claude/settings.local.json",
+        ])
+        rules.nth(0).click()
+        expect(card(page, "toolu_test").locator(".px-chat-answer")).to_have_text(
+            "Allowed by you · rule Bash(npm test:*) kept for this session"
+        )
+        expect(chat(page)).to_have_attribute("data-view", "ended")
+        # The same call again (the script plays its turn again): kept for the project.
+        send(page, "Again.")
+        expect(waiting(page)).to_have_count(1)
+        rules.nth(1).click()
+        expect(card(page, "toolu_test").locator(".px-chat-answer")).to_have_text(
+            "Allowed by you · rule Bash(npm test:*) kept for this project, in .claude/settings.local.json"
+        )
+        expect(chat(page)).to_have_attribute("data-view", "ended")
+        # Once more, denied with a note.
+        send(page, "Once more.")
+        expect(waiting(page)).to_have_count(1)
+        note.fill("Not now: the suite is slow.")
+        prompt.get_by_role("button", name="Deny", exact=True).click()
+        expect(card(page, "toolu_test").locator(".px-chat-answer")).to_have_text(
+            "Denied by you · Not now: the suite is slow."
+        )
+        expect(chat(page)).to_have_attribute("data-view", "ended")
+        expect(page.locator(f"{CHAT} .px-chat-answer")).to_have_count(3)
+        # Each rule goes back as the server sent it, unchanged.
+        assert [(a["decision"], a.get("rule"), a.get("note")) for a in answers] == [
+            ("allow_rule", asked[0]["suggestions"][0]["rule"], None),
+            ("allow_rule", asked[1]["suggestions"][1]["rule"], None),
+            ("deny", None, "Not now: the suite is slow."),
+        ]
+        assert [a["request_id"] for a in answers] == [r["request_id"] for r in asked]
+        results = [p["result"] for p in fake_sdk.permissions()]
+        assert [type(r).__name__ for r in results] == ["PermissionResultAllow"] * 2 + ["PermissionResultDeny"]
+        assert results[2].message == "Not now: the suite is slow."
+    else:
+        edit = card(page, "toolu_edit")
+        expect(prompt.locator(".px-chat-perm-ask")).to_have_text("Allow this edit?")
+        expect(prompt.locator(".px-chat-perm-detail")).to_have_text("README.md")
+        expect(edit.locator(".px-chat-dl.is-del .px-chat-dl-text")).to_have_text(["# stoa"])
+        expect(edit.locator(".px-chat-dl.is-add .px-chat-dl-text")).to_have_text(["# Stoa"])
+        expect(rules).to_have_text(["Allow with rulemode acceptEdits· this session"])
+        prompt.get_by_role("button", name="Allow", exact=True).click()
+        expect(edit.locator(".px-chat-answer")).to_have_text("Allowed by you, once")
+        expect(edit.locator(".px-chat-perm")).to_have_count(0)
+        expect(edit.locator(".px-chat-dl.is-add .px-chat-dl-text")).to_have_text(["# Stoa"])
+        # The Write's prompt shows its file as new; its rule sets the session's mode.
+        write = card(page, "toolu_write")
+        expect(write).to_have_class(re.compile(r"\bis-waiting\b"))
+        expect(write.locator(".px-chat-dl.is-add .px-chat-dl-text")).to_have_text(["# Plan", "", "Step one."])
+        write.locator(".px-chat-perm-rule").click()
+        expect(write.locator(".px-chat-answer")).to_have_text(
+            "Allowed by you · rule mode acceptEdits kept for this session"
+        )
+        expect(chat(page)).to_have_attribute("data-view", "ended")
+        expect(page.locator(f"{CHAT} .px-chat-chip-mode")).to_have_text("Accept edits")
+        expect(page.locator(".px-header .px-chip-mode")).to_have_text("Accept edits")
+        assert [a["decision"] for a in answers] == ["allow", "allow_rule"]
+    assert not loaded.errors and not loaded.outside_requests
+
+
+def test_an_allowed_call_shows_its_result_and_a_denied_one_shows_denied(
+    open_page, page, projects_dir, fake_sdk
+):
+    """UC-06 step 5 (`bash_rules`, its turn played twice): the allowed call runs and its card holds its
+    result; the denied call shows as denied, its result the denial the agent read."""
+    fake_sdk.script("bash_rules")
+    loaded = open_stoa(open_page, page, projects_dir)
+    send(page, "Run the tests.")
+    expect(waiting(page)).to_have_count(1)
+    calls = page.locator(f'{CHAT} .px-chat-tool[data-tool="toolu_test"]')
+    allowed, refused = calls.nth(0), calls.nth(1)
+    allowed.locator(".px-chat-perm-allow").click()
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    expect(allowed.locator(".px-chat-status-s i")).to_have_class(re.compile(r"\bph-check\b"))
+    head(allowed).click()
+    expect(allowed.locator(".px-chat-result")).to_have_text("3 passing")
+    expect(allowed.locator(".px-chat-result")).not_to_have_class(re.compile(r"\bis-error\b"))
+    send(page, "Run them again.")
+    expect(waiting(page)).to_have_count(1)
+    refused.locator(".px-chat-deny").click()
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    expect(refused.locator(".px-chat-status-s")).to_have_text("denied")
+    expect(refused.locator(".px-chat-answer")).to_have_text("Denied by you")
+    head(refused).click()
+    denial = fake_sdk.permissions()[1]["result"].message
+    expect(refused.locator(".px-chat-result")).to_have_text(denial)
+    expect(refused.locator(".px-chat-result")).to_have_class(re.compile(r"\bis-error\b"))
+    # Each call has its own card, the first still as it was.
+    expect(calls).to_have_count(2)
+    expect(allowed.locator(".px-chat-answer")).to_have_text("Allowed by you, once")
+    assert not loaded.errors and not loaded.outside_requests
+
+
+def test_several_prompts_are_answered_in_any_order(open_page, page, projects_dir, fake_sdk):
+    """UC-06 variation (`subagents`): two prompts wait at once, each under its own card in its own Agent card;
+    the second is answered first, and each call gets its own answer."""
+    fake_sdk.script("subagents")
+    answers = frames_sent(page, "permission_response")
+    loaded = open_stoa(open_page, page, projects_dir)
+    send(page, "Ask two helpers.")
+    expect(waiting(page)).to_have_count(2)
+    expect(page.locator(f"{CHAT} .px-chat-status-wait")).to_have_text("Waiting for you · 2 prompts")
+    docs, tests = card(page, "toolu_docs_ls"), card(page, "toolu_tests_run")
+    # The one asked last first, denied; then the first, allowed.
+    tests.locator(".px-chat-deny").click()
+    expect(tests.locator(".px-chat-answer")).to_have_text("Denied by you")
+    expect(waiting(page)).to_have_count(1)
+    expect(page.locator(f"{CHAT} .px-chat-status-wait")).to_have_text("Waiting for you · 1 prompt")
+    expect(docs).to_have_class(re.compile(r"\bis-waiting\b"))
+    docs.locator(".px-chat-perm-allow").click()
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    expect(page.locator(f"{CHAT} .px-chat-status-wait")).to_have_count(0)
+    # The subagents are done, their cards closed; opened, each call holds its own answer.
+    for agent in ("toolu_agent_docs", "toolu_agent_tests"):
+        head(agent_card(page, agent)).click()
+    expect(docs.locator(".px-chat-answer")).to_have_text("Allowed by you, once")
+    expect(tests.locator(".px-chat-answer")).to_have_text("Denied by you")
+    expect(tests.locator(".px-chat-status-s")).to_have_text("denied")
+    asked = {p["tool_use_id"]: p["result"] for p in fake_sdk.permissions()}
+    assert type(asked["toolu_tests_run"]).__name__ == "PermissionResultDeny"
+    assert type(asked["toolu_docs_ls"]).__name__ == "PermissionResultAllow"
+    assert [a["decision"] for a in answers] == ["deny", "allow"]
+    assert answers[0]["request_id"] != answers[1]["request_id"]
+    assert not loaded.errors and not loaded.outside_requests
+
+
+def test_a_reload_shows_a_waiting_prompt_again(open_page, page, projects_dir, fake_sdk):
+    """UC-06 variation (`bash_rules`): the page reloads while a prompt waits; the prompt is shown again under
+    its card, the call still waits, and the answer given after the reload lets it run."""
+    fake_sdk.script("bash_rules")
+    loaded = open_stoa(open_page, page, projects_dir)
+    send(page, "Run the tests.")
+    expect(waiting(page)).to_have_count(1)
+    page.reload()
+    page.wait_for_selector(".px-window")
+    expect(chat(page)).to_have_attribute("data-view", "running")
+    expect(waiting(page)).to_have_count(1)
+    call = card(page, "toolu_test")
+    expect(call.locator(".px-chat-perm-cmd")).to_have_text("$ npm test")
+    expect(call.locator(".px-chat-perm-rule")).to_have_count(2)
+    assert [p["result"] for p in fake_sdk.permissions()] == [None]
+    call.locator(".px-chat-perm-allow").click()
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    expect(call.locator(".px-chat-answer")).to_have_text("Allowed by you, once")
+    assert type(fake_sdk.permissions()[0]["result"]).__name__ == "PermissionResultAllow"
+    assert not loaded.errors and not loaded.outside_requests
+
+
+# ── UC-07: the permission mode ───────────────────────────────────────────────────────────────────────
+
+
+def mode_chip(page: Page) -> Locator:
+    return page.locator(CHAT).get_by_role("button", name=re.compile(r"^Permission mode: "))
+
+
+def mode_menu(page: Page) -> Locator:
+    return page.locator(f"{CHAT} .px-chat-modemenu")
+
+
+def bypass_dialog(page: Page) -> Locator:
+    return page.get_by_role("dialog", name="Switch to Bypass permissions?")
+
+
+def test_the_mode_selector_sets_the_mode_and_bypass_asks_first(open_page, page, projects_dir, fake_sdk):
+    """UC-07 steps 1–3: the selector shows the four modes and the current one; a choice is sent as
+    `set_mode`, and the session's mode applies; Bypass permissions is confirmed first, then the header shows
+    it on every panel."""
+    modes = frames_sent(page, "set_mode")
+    loaded = open_stoa(open_page, page, projects_dir)
+    expect(mode_chip(page)).to_have_text("Default")
+    mode_chip(page).click()
+    expect(mode_menu(page).locator(".px-chat-menu-name")).to_have_text(
+        ["Default", "Accept edits", "Plan", "Bypass permissions"]
+    )
+    expect(mode_menu(page).locator(".is-current")).to_contain_text("Default")
+    expect(mode_menu(page).locator(".is-current")).to_be_focused()
+    mode_menu(page).get_by_role("button", name=re.compile("^Accept edits")).click()
+    expect(mode_menu(page)).to_have_count(0)
+    expect(mode_chip(page)).to_have_text("Accept edits")
+    expect(page.locator(".px-header .px-chip-mode")).to_have_text("Accept edits")
+    assert modes == [{"type": "set_mode", "mode": "acceptEdits", "confirmed": False}]
+    # The session's next client works in that mode.
+    send(page, "Hi.")
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    assert [o.permission_mode for o in fake_sdk.options] == ["acceptEdits"]
+    # Bypass permissions asks first, over the open menu; nothing is sent until the owner confirms.
+    mode_chip(page).click()
+    mode_menu(page).get_by_role("button", name=re.compile("^Bypass permissions")).click()
+    expect(bypass_dialog(page)).to_be_visible()
+    expect(mode_menu(page)).to_be_visible()
+    keep = bypass_dialog(page).get_by_role("button", name="Keep Accept edits")
+    expect(keep).to_be_focused()
+    assert len(modes) == 1
+    bypass_dialog(page).get_by_role("button", name="Bypass permissions").click()
+    expect(bypass_dialog(page)).to_have_count(0)
+    expect(mode_menu(page)).to_have_count(0)
+    expect(mode_chip(page)).to_have_text("Bypass permissions")
+    assert modes[1] == {"type": "set_mode", "mode": "bypassPermissions", "confirmed": True}
+    until(page, lambda: fake_sdk.modes() == ["bypassPermissions"])
+    # The header shows it on every panel, and its chip opens the chat's menu.
+    for panel in ("Files", "Commits", "Chat"):
+        page.locator(".px-rail").get_by_role("button", name=panel, exact=True).click()
+        expect(page.locator(".px-header .px-chip-bypass")).to_contain_text("Bypass permissions")
+        expect(page.locator(".px-bypass-line")).to_have_count(1)
+    page.locator(".px-rail").get_by_role("button", name="Files", exact=True).click()
+    page.locator(".px-header .px-chip-bypass").click()
+    expect(mode_menu(page)).to_be_visible()
+    expect(mode_menu(page).locator(".is-current")).to_contain_text("Bypass permissions")
+    # Back to Default, without a confirmation; Escape closes the menu.
+    mode_menu(page).get_by_role("button", name=re.compile("^Default")).click()
+    expect(mode_chip(page)).to_have_text("Default")
+    expect(page.locator(".px-bypass-line")).to_have_count(0)
+    assert modes[2] == {"type": "set_mode", "mode": "default", "confirmed": False}
+    mode_chip(page).click()
+    expect(mode_menu(page)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(mode_menu(page)).to_have_count(0)
+    expect(mode_chip(page)).to_be_focused()
+    assert len(modes) == 3
+    assert not loaded.errors and not loaded.outside_requests
+
+
+def test_cancelling_bypass_keeps_the_mode(open_page, page, projects_dir, fake_sdk):
+    """UC-07 variation: Keep, or Escape, closes the confirmation, sends nothing, and the mode stays."""
+    modes = frames_sent(page, "set_mode")
+    loaded = open_stoa(open_page, page, projects_dir)
+    mode_chip(page).click()
+    mode_menu(page).get_by_role("button", name=re.compile("^Bypass permissions")).click()
+    bypass_dialog(page).get_by_role("button", name="Keep Default").click()
+    expect(bypass_dialog(page)).to_have_count(0)
+    # The menu stays open on the mode as it was.
+    expect(mode_menu(page).locator(".is-current")).to_contain_text("Default")
+    mode_menu(page).get_by_role("button", name=re.compile("^Bypass permissions")).click()
+    expect(bypass_dialog(page)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(bypass_dialog(page)).to_have_count(0)
+    expect(mode_chip(page)).to_have_text("Default")
+    expect(page.locator(".px-header .px-chip-mode")).to_have_text("Default")
+    expect(page.locator(".px-bypass-line")).to_have_count(0)
+    send(page, "Hi.")
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    assert modes == []
+    assert [o.permission_mode for o in fake_sdk.options] == ["default"]
+    assert not loaded.errors and not loaded.outside_requests
+
+
+# ── hostile tool calls ───────────────────────────────────────────────────────────────────────────────
+
+MADE_ATTRS = """
+(sel) => [...document.querySelectorAll(sel + ' .px-chat-thread *')].map((e) => ({
+  tag: e.tagName.toLowerCase(), attrs: [...e.attributes].map((a) => [a.name.toLowerCase(), a.value]) }))
+"""
+
+
+def test_hostile_tool_input_result_and_diff_are_shown_as_text(
+    open_page, page, projects_dir, fake_sdk, live_server
+):
+    """A tool's name, input and result, an Edit's diff, a suggested rule and the owner's note with HTML
+    (`hostile_tools`) are shown as text: no element is made from them, no dialog opens, no request leaves."""
+    fake_sdk.script("hostile_tools")
+    dialogs: list[str] = []
+    page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+    loaded = open_stoa(open_page, page, projects_dir)
+    asked: list[str] = []
+    page.on("request", lambda r: asked.append(r.url))
+    send(page, "Look around.")
+    expect(waiting(page)).to_have_count(1)
+    bash, edit = card(page, "toolu_h_bash"), card(page, "toolu_h_edit")
+    # A failed call: its input and its result as text.
+    expect(bash.locator(".px-chat-tool-input")).to_have_text(hostile.AGENT)
+    expect(bash.locator(".px-chat-status-s")).to_have_text("failed")
+    head(bash).click()
+    expect(bash.locator(".px-chat-result")).to_have_text(hostile.AGENT)
+    expect(bash.locator(".px-chat-result")).to_have_class(re.compile(r"\bis-error\b"))
+    # The Edit's diff and its rule.
+    added = [line for line in hostile.CONTENT.split("\n") if line]
+    expect(edit.locator(".px-chat-dl.is-add .px-chat-dl-text")).to_have_text(added)
+    expect(edit.locator(".px-chat-perm-rulename")).to_have_text(f"Bash({hostile.AGENT})")
+    edit.locator(".px-chat-perm-allow").click()
+    # The MCP tool's prompt names it and shows its input; denied with a note.
+    mcp = card(page, "toolu_h_mcp")
+    expect(mcp).to_have_class(re.compile(r"\bis-waiting\b"))
+    expect(mcp.locator(".px-chat-tool-name")).to_have_text(hostile.TOOL)
+    expect(mcp.locator(".px-chat-perm-ask")).to_have_text(f"Allow this {hostile.TOOL} call?")
+    expect(mcp.locator(".px-chat-perm-cmd")).to_have_text(json.dumps({"query": hostile.AGENT}, indent=2))
+    mcp.get_by_role("textbox", name="Note for Claude with the denial (optional)").fill(hostile.NOTE)
+    mcp.locator(".px-chat-deny").click()
+    expect(chat(page)).to_have_attribute("data-view", "ended")
+    expect(mcp.locator(".px-chat-answer")).to_have_text(f"Denied by you · {hostile.NOTE}")
+    head(mcp).click()
+    expect(mcp.locator(".px-chat-result")).to_have_text(hostile.NOTE)
+    # No element was made from any of it: no link, image, script, frame or bold, no handler, no source, and
+    # no attribute holds any of it.
+    made = page.evaluate(MADE_ATTRS, CHAT)
+    assert not {e["tag"] for e in made} & NEVER_MADE, made
+    assert not [e for e in made if any(n.startswith("on") for n, _ in e["attrs"])], made
+    assert not [e for e in made if {"src", "srcdoc", "href"} & {n for n, _ in e["attrs"]}], made
+    assert not [e for e in made if any("<" in v or "alert" in v for _, v in e["attrs"])], made
+    page.wait_for_timeout(300)
+    assert dialogs == []
+    paths = [urlparse(url) for url in asked]
+    assert not [p for p in paths if p.hostname != "127.0.0.1"], asked
+    assert not [p for p in paths if not p.path.startswith(("/api/", "/vendor/fonts/"))], asked
+    assert not loaded.errors and not loaded.outside_requests
+
+
 # ── the states every screen has, and the keyboard ────────────────────────────────────────────────────
 
 
@@ -546,24 +1023,29 @@ def tab_to(page: Page, target: Locator, limit: int = 80) -> bool:
     return False
 
 
-@pytest.mark.parametrize("flow", ["a turn", "the errors"])
+@pytest.mark.parametrize("flow", ["a turn", "the errors", "tools and modes"])
 def test_every_chat_control_is_reachable_and_named(open_page, page, projects_dir, fake_sdk, flow):
-    """Each state v0.6 builds: a new session, a turn running and ended (`a turn`); an SDK failure and the
-    API-key refusal in the conversation (`the errors`: a session's client stays until it fails, so the
-    failures play on a session of their own)."""
+    """Each state v0.6 and v0.7 build: a new session, a turn running and ended (`a turn`); an SDK failure and
+    the API-key refusal in the conversation (`the errors`: a session's client stays until it fails, so the
+    failures play on a session of their own); tool cards, two prompts waiting inside their Agent cards, the
+    mode menu and the confirmation of Bypass permissions (`tools and modes`, D-045)."""
     page.add_init_script(MARK_LISTENERS)
     if flow == "the errors":
         fake_sdk.script("raises_mid_turn", "api_key")
+    elif flow == "tools and modes":
+        fake_sdk.script("subagents")
     loaded = open_stoa(open_page, page, projects_dir)
 
     def check(state: str) -> None:
-        box, button = prompt_box(page), send_button(page)
+        box, chip, button = prompt_box(page), mode_chip(page), send_button(page)
         expect(box).to_have_count(1)
         expect(button).to_have_count(1)
         assert tab_to(page, box), f"{state}: the prompt box is not reached with Tab"
         page.keyboard.press("Tab")
+        assert chip.evaluate("(el) => el === document.activeElement"), f"{state}: the mode follows the box"
+        page.keyboard.press("Tab")
         focused = button.evaluate("(el) => el === document.activeElement")
-        assert focused, f"{state}: Send does not follow the box"
+        assert focused, f"{state}: Send does not follow the mode"
         assert page.evaluate(UNREACHABLE, CHAT) == [], state
 
     check("empty")
@@ -576,7 +1058,7 @@ def test_every_chat_control_is_reachable_and_named(open_page, page, projects_dir
         fake_sdk.release("before_result")
         expect(chat(page)).to_have_attribute("data-view", "ended")
         check("ended")
-    else:
+    elif flow == "the errors":
         send(page, "First.")
         expect(page.locator(f"{CHAT} .px-chat-errbox")).to_have_count(1)
         expect(chat(page)).to_have_attribute("data-view", "ended")
@@ -585,4 +1067,45 @@ def test_every_chat_control_is_reachable_and_named(open_page, page, projects_dir
         expect(page.locator(f"{CHAT} .px-chat-errbox")).to_have_count(2)
         expect(chat(page)).to_have_attribute("data-view", "ended")
         check("refusal")
+    else:
+        send(page, "Ask two helpers.")
+        expect(waiting(page)).to_have_count(2)
+        check("prompts")
+        # A card's header, each prompt's buttons and note are reached with Tab, and answer from the keyboard.
+        grep = card(page, "toolu_docs_grep")
+        assert tab_to(page, head(grep)), "a card's header is not reached with Tab"
+        page.keyboard.press("Enter")
+        expect(grep.locator(".px-chat-result")).to_have_text("README.md")
+        for target in ("toolu_docs_ls", "toolu_tests_run"):
+            allow = card(page, target).get_by_role("button", name="Allow", exact=True)
+            assert tab_to(page, allow), f"{target}: Allow is not reached with Tab"
+            note = card(page, target).get_by_role("textbox", name=NOTE)
+            assert tab_to(page, note), f"{target}: the note is not reached with Tab"
+        allow = card(page, "toolu_tests_run").get_by_role("button", name="Allow", exact=True)
+        assert tab_to(page, allow)
+        page.keyboard.press("Enter")
+        expect(waiting(page)).to_have_count(1)
+        allow = card(page, "toolu_docs_ls").get_by_role("button", name="Allow", exact=True)
+        assert tab_to(page, allow)
+        page.keyboard.press("Space")
+        expect(chat(page)).to_have_attribute("data-view", "ended")
+        check("tool cards")
+        # The mode menu, opened and answered from the keyboard.
+        assert tab_to(page, mode_chip(page))
+        page.keyboard.press("Enter")
+        expect(mode_menu(page)).to_be_visible()
+        assert page.evaluate(UNREACHABLE, CHAT) == [], "the mode menu"
+        for name in ("Default", "Accept edits", "Plan", "Bypass permissions"):
+            assert tab_to(page, mode_menu(page).get_by_role("button", name=re.compile("^" + name))), name
+        page.keyboard.press("Enter")
+        expect(bypass_dialog(page)).to_be_visible()
+        keep = bypass_dialog(page).get_by_role("button", name="Keep Default")
+        expect(keep).to_be_focused()
+        assert page.evaluate(UNREACHABLE, ".px-scrim") == [], "the confirmation"
+        page.keyboard.press("Tab")
+        expect(bypass_dialog(page).get_by_role("button", name="Bypass permissions")).to_be_focused()
+        page.keyboard.press("Shift+Tab")
+        page.keyboard.press("Enter")
+        expect(bypass_dialog(page)).to_have_count(0)
+        expect(mode_chip(page)).to_have_text("Default")
     assert not loaded.errors

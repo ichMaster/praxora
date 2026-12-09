@@ -43,6 +43,14 @@ TERMINAL = "\x1b]0;<img src=x onerror=alert(6)>\x07\x1b]8;;javascript:alert(7)\x
 #: An agent reply, a tool input and a tool result with HTML (v0.6, v0.7).
 AGENT = "<script>alert(8)</script><iframe srcdoc='<script>alert(9)</script>'></iframe>"
 
+#: A tool's name with HTML: an MCP server's tool, named by whoever wrote the server (v0.7). The chat's
+#: `hostile_tools` script calls it, runs a Bash command that is `AGENT`, whose result is `AGENT` too, and asks
+#: for an Edit whose new text is `CONTENT`, with a rule whose content is `AGENT`.
+TOOL = "mcp__notes__<img src=x onerror=alert(10)>"
+
+#: A note the owner types with a denial: shown back as text on the card and in the denied call's result.
+NOTE = "<b onmouseover=alert(11)>not now</b>"
+
 #: An agent reply with images from outside the page: a Markdown image and an HTML one with a remote source,
 #: each a request to another host if it became an element (v0.6).
 REMOTE_IMAGE = (
@@ -55,4 +63,4 @@ REMOTE_IMAGE = (
 REPLY = (AGENT, "\n\n", MARKDOWN, "\n", REMOTE_IMAGE)
 
 #: Every string, for a test that renders them all.
-ALL = (NAME, CONTENT, MARKDOWN, COMMIT, AUTHOR, BRANCH, TAG, TERMINAL, AGENT, REMOTE_IMAGE)
+ALL = (NAME, CONTENT, MARKDOWN, COMMIT, AUTHOR, BRANCH, TAG, TERMINAL, AGENT, TOOL, NOTE, REMOTE_IMAGE)

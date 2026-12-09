@@ -1,0 +1,307 @@
+{
+  "description": "The mocks' permission prompts (02-chat-02): the first turn as in design_running, then the second turn's Bash call and the second subagent's Edit, both waiting for the owner, until the client is closed.",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_read"
+      },
+      {
+        "delta": "I'll read the tree code and the update rule first."
+      },
+      {
+        "tool_use": {
+          "id": "toolu_read",
+          "name": "Read",
+          "input": {
+            "file_path": "{cwd}/app/server/files.py"
+          }
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_read",
+          "content": "    1  from __future__ import annotations\n    2  \n    3  from pathlib import Path\n  …\n   41  def list_tree(root: Path) -> list[Entry]:\n   42      return [Entry.from_path(p) for p in sorted(root.iterdir())]"
+        }
+      },
+      {
+        "tool_use": {
+          "id": "toolu_grep",
+          "name": "Grep",
+          "input": {
+            "pattern": "def list_tree|list_tree\\(",
+            "path": "{cwd}/app"
+          }
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_grep",
+          "content": "app/server/files.py:41:  def list_tree(root: Path) -> list[Entry]:\napp/server/routes.py:88:      entries = list_tree(project.root)\napp/server/routes.py:131:     return list_tree(project.root / sub)"
+        }
+      },
+      {
+        "message": "msg_plan"
+      },
+      {
+        "delta": "The tree is rebuilt on every request in `list_tree()` and nothing watches the folder. I'll add a `ProjectWatcher` that only collects changes and raises the update notice, while `app/server/files.py` keeps serving the last snapshot until **Update** is pressed:\n\n```python\nclass ProjectWatcher:\n    def __init__(self, root: Path, notify: Callable[[Pending], None]):\n        self.root = root\n        self.pending = Pending()\n        self._notify = notify\n\n    async def run(self) -> None:\n        async for changes in awatch(self.root, watch_filter=ignore_git):\n            self.pending.add(changes)\n            self._notify(self.pending)  # the header shows it; views keep theirs\n```\n"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_edit",
+          "name": "Edit",
+          "input": {
+            "file_path": "{cwd}/app/server/files.py",
+            "old_string": "\ndef list_tree(root: Path) -> list[Entry]:\n    return [Entry.from_path(p) for p in sorted(root.iterdir())]\n\n\nclass ProjectWatcher:",
+            "new_string": "\ndef list_tree(root: Path, snapshot: Snapshot) -> list[Entry]:\n    \"\"\"Serve the snapshot taken at the last Update, never the live folder.\"\"\"\n    return snapshot.entries(root)\n\n\ndef take_snapshot(root: Path) -> Snapshot:\n    return Snapshot.read(root, ignore=ignore_git)\n\n\nclass ProjectWatcher:"
+          }
+        }
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_edit",
+          "suggestions": [
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Edit",
+                  "ruleContent": "app/server/**"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "session"
+            },
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Edit",
+                  "ruleContent": "app/server/**"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "localSettings"
+            }
+          ]
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_edit",
+          "content": "The file {cwd}/app/server/files.py has been updated successfully."
+        }
+      },
+      {
+        "result": {
+          "result": "The edit is in."
+        }
+      }
+    ],
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_lead"
+      },
+      {
+        "delta": "Running the tests while two agents look at the spec and at the callers."
+      },
+      {
+        "tool_use": {
+          "id": "toolu_tests",
+          "name": "Bash",
+          "input": {
+            "command": "uv run pytest tests/server -q",
+            "description": "Run the server tests"
+          }
+        }
+      },
+      {
+        "tool_use": [
+          {
+            "id": "toolu_agent_ux",
+            "name": "Agent",
+            "input": {
+              "description": "Check the update rule in specification/UX.md",
+              "prompt": "Compare the update rule in specification/UX.md with the issue PRAX-012.",
+              "subagent_type": "Explore"
+            }
+          },
+          {
+            "id": "toolu_agent_callers",
+            "name": "Agent",
+            "input": {
+              "description": "Find every caller of list_tree and pass the snapshot",
+              "prompt": "Find every caller of list_tree and pass it the snapshot.",
+              "subagent_type": "general-purpose"
+            }
+          }
+        ]
+      },
+      {
+        "tool_use": {
+          "id": "toolu_ux_read",
+          "name": "Read",
+          "input": {
+            "file_path": "{cwd}/specification/UX.md"
+          }
+        },
+        "parent": "toolu_agent_ux"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_ux_read",
+          "content": "     1\t# UX"
+        },
+        "parent": "toolu_agent_ux"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_ux_grep",
+          "name": "Grep",
+          "input": {
+            "pattern": "nothing changes under",
+            "path": "{cwd}/specification"
+          }
+        },
+        "parent": "toolu_agent_ux"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_ux_grep",
+          "content": "specification/UX.md:212: Nothing changes under the owner's eyes: a view keeps what it shows\nspecification/issues/PRAX-012.md:9: …until the owner presses Update."
+        },
+        "parent": "toolu_agent_ux"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_ux_issue",
+          "name": "Read",
+          "input": {
+            "file_path": "{cwd}/specification/issues/PRAX-012.md"
+          }
+        },
+        "parent": "toolu_agent_ux"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_callers_grep",
+          "name": "Grep",
+          "input": {
+            "pattern": "list_tree\\(",
+            "path": "{cwd}"
+          }
+        },
+        "parent": "toolu_agent_callers"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_callers_grep",
+          "content": "app/server/files.py:41\napp/server/routes.py:88\napp/server/routes.py:131\ntests/server/test_files.py:12"
+        },
+        "parent": "toolu_agent_callers"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_callers_read",
+          "name": "Read",
+          "input": {
+            "file_path": "{cwd}/app/server/routes.py"
+          }
+        },
+        "parent": "toolu_agent_callers"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_callers_read",
+          "content": "    84  async def tree(request: Request) -> JSONResponse:"
+        },
+        "parent": "toolu_agent_callers"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_callers_edit",
+          "name": "Edit",
+          "input": {
+            "file_path": "{cwd}/app/server/routes.py",
+            "old_string": "    project = request.app.state.project\n    entries = list_tree(project.root)\n    return JSONResponse([e.to_json() for e in entries])",
+            "new_string": "    project = request.app.state.project\n    snapshot = project.snapshot  # replaced only by POST /update\n    entries = list_tree(project.root, snapshot)\n    return JSONResponse([e.to_json() for e in entries])"
+          }
+        },
+        "parent": "toolu_agent_callers"
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_tests",
+          "suggestions": [
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Bash",
+                  "ruleContent": "uv run pytest:*"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "session"
+            },
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Bash",
+                  "ruleContent": "uv run pytest:*"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "localSettings"
+            }
+          ]
+        },
+        "wait": false
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_callers_edit",
+          "agent_id": "agent_callers",
+          "suggestions": [
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Edit",
+                  "ruleContent": "app/server/**"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "session"
+            },
+            {
+              "type": "addRules",
+              "rules": [
+                {
+                  "toolName": "Edit",
+                  "ruleContent": "app/server/**"
+                }
+              ],
+              "behavior": "allow",
+              "destination": "localSettings"
+            }
+          ]
+        },
+        "wait": false
+      },
+      {
+        "stall": true
+      }
+    ]
+  ]
+}

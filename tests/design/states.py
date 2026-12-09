@@ -4,7 +4,10 @@ The design checks render those screens from the server (ROADMAP §v0.5 DoD), so 
 server (`tests.conftest.LiveServer`): the projects folder with the mocks' repositories and branches, an
 empty or a missing folder, an answer held or failed, a clone the page asks for, or the project open; from
 v0.6 the chat of the open project (PRAX-023): a new session, its socket held (Loading), or a session that
-cannot start, through the server's fake Agent SDK client (`LiveServer.fake`) and a prompt the page sends.
+cannot start, through the server's fake Agent SDK client (`LiveServer.fake`) and a prompt the page sends; from
+v0.7 (PRAX-026) the mocks' conversation with its tool calls, subagents and permission prompts, played by the
+fake's `design_*` scripts and answered by the page's own steps, and the permission mode's menu and its
+confirmation.
 `design_state` (`tests/page/conftest.py`) puts `live_server` into one before a screen is loaded, and
 `tests.design.report` its own server, both through `load`, so the drift test and the report render the
 same page. `tests/design/screens.py` names each screen's state.
@@ -67,6 +70,54 @@ def shown(view: str, panel: str = "projects") -> str:
     return f"() => !!document.querySelector('.px-panel-host[data-panel=\"{panel}\"][data-view=\"{view}\"]')"
 
 
+#: The mocks' two messages of the chat (PraxoraChat.dc.html), each the start of a turn of the fake's
+#: `design_*` scripts (v0.7, PRAX-026).
+FIRST_ASK = (
+    "PRAX-012: the file tree should notice changes made outside Praxora, but nothing may refresh until I "
+    "press Update. Start from app/server/files.py."
+)
+SECOND_ASK = (
+    "Run the server tests, and have two agents check the UX rule and every caller of list_tree in parallel."
+)
+
+#: A prompt waits for the owner under its card; two wait (02-chat-02).
+WAITING = "() => !!document.querySelector('.px-chat-tool.is-waiting')"
+TWO_WAITING = "() => document.querySelectorAll('.px-chat-tool.is-waiting').length === 2"
+ALLOW = ".px-chat-tool.is-waiting .px-chat-perm-allow"
+ALLOW_FOR_SESSION = ".px-chat-tool.is-waiting .px-chat-perm-rule"  # the first rule: kept for this session
+MODE_CHIP = ".px-chat-chip-mode"
+AGENT_HEAD = ".px-chat-agent-head"  # the first Agent card's header
+BYPASS_ROW = ".px-chat-modemenu .px-chat-menu-danger"
+
+#: The page's steps of the first turn: the message, then Allow on its Edit's prompt (02-chat-04's "Allowed by
+#: you, once"), until the turn ends.
+FIRST_TURN: tuple[tuple[str, str], ...] = (
+    ("send", FIRST_ASK),
+    ("wait", WAITING),
+    ("click", ALLOW),
+    ("wait", shown("ended", "chat")),
+)
+#: The second message, then its Bash call allowed with the rule kept for this session.
+SECOND_TURN: tuple[tuple[str, str], ...] = (
+    ("send", SECOND_ASK),
+    ("wait", WAITING),
+    ("click", ALLOW_FOR_SESSION),
+)
+#: What each chat state shows once its steps are taken.
+RUNNING_READY = (
+    "() => !document.querySelector('.px-chat-tool.is-waiting')"
+    " && (document.querySelector('.px-chat-thread') || {}).textContent.includes('through HEAD')"
+)
+PERMISSION_READY = (
+    "() => document.querySelectorAll('.px-chat-tool.is-waiting').length === 2"
+    " && document.querySelector('.px-chat-agent-head').getAttribute('aria-expanded') === 'false'"
+)
+ENDED_READY = (
+    "() => !!document.querySelector('.px-panel-host[data-panel=\"chat\"][data-view=\"ended\"]')"
+    " && document.querySelectorAll('.px-chat-you').length === 2"
+)
+
+
 @dataclass(frozen=True)
 class State:
     name: str
@@ -80,6 +131,9 @@ class State:
     answered: tuple[int, ...] = ()  # the error statuses the page is answered with, which the browser logs
     script: str = ""  # the fake Agent SDK client's script for the chat's next session
     prompt: str = ""  # a message typed into the chat's prompt box and sent once the page has loaded
+    # the chat's steps once the page has loaded, in order (v0.7): ("send", text) types a message into the
+    # prompt box and sends it, ("click", selector) clicks an element, ("wait", function) waits until it holds
+    steps: tuple[tuple[str, str], ...] = ()
 
     def expected(self, error: str) -> bool:
         """Whether `error`, a console line the page's load collected, is the browser's log of an error answer
@@ -121,6 +175,48 @@ STATES: dict[str, State] = {
         State("chat-empty", "list", shown("empty", "chat"), open="stoa"),
         State("chat-loading", "list", shown("loading", "chat"), hold=(CHAT_SOCKET,), open="stoa"),
         State("chat-error", "list", shown("error", "chat"), open="stoa", script="no_cli", prompt=CHAT_PROMPT),
+        # v0.7 (PRAX-026): the mocks' conversation, its tool calls, prompts and permission mode.
+        State(
+            "chat-running",
+            "list",
+            RUNNING_READY,
+            open="stoa",
+            script="design_running",
+            steps=(*FIRST_TURN, *SECOND_TURN),
+        ),
+        State(
+            "chat-permission",
+            "list",
+            PERMISSION_READY,
+            open="stoa",
+            script="design_permission",
+            # The first subagent's card is closed, as the mock shows it; the second waits, so it stays open.
+            steps=(*FIRST_TURN, ("send", SECOND_ASK), ("wait", TWO_WAITING), ("click", AGENT_HEAD)),
+        ),
+        State(
+            "chat-ended",
+            "list",
+            ENDED_READY,
+            open="stoa",
+            script="design_ended",
+            steps=(*FIRST_TURN, *SECOND_TURN),
+        ),
+        State(
+            "chat-mode",
+            "list",
+            "() => !!document.querySelector('.px-chat-modemenu')",
+            open="stoa",
+            script="design_ended",
+            steps=(*FIRST_TURN, ("click", MODE_CHIP)),
+        ),
+        State(
+            "chat-bypass",
+            "list",
+            "() => !!document.querySelector('.px-bypass-keep')",
+            open="stoa",
+            script="design_ended",
+            steps=(*FIRST_TURN, ("click", MODE_CHIP), ("click", BYPASS_ROW)),
+        ),
     )
 }
 
@@ -210,8 +306,9 @@ def post(server: LiveServer, path: str, body: dict) -> Any:
 
 
 def finish(page: Page, state: State) -> None:
-    """The state's steps once the page has loaded: the clone it asks for, the message it sends; then wait
-    until the page shows it. The pointer leaves the controls, so no hover is drawn."""
+    """The state's steps once the page has loaded: the clone it asks for, the message it sends, the chat's
+    steps (its messages and the owner's answers); then wait until the page shows it. The pointer leaves the
+    controls, so no hover is drawn."""
     if state.clone:
         page.wait_for_function(shown("list"))
         page.fill(".px-projects-url", state.clone)
@@ -220,6 +317,16 @@ def finish(page: Page, state: State) -> None:
         page.wait_for_function(shown("empty", "chat"))
         page.fill(".px-chat-textarea", state.prompt)
         page.click(".px-chat-send")
+    if state.steps:
+        page.wait_for_function(shown("empty", "chat"))
+    for kind, value in state.steps:
+        if kind == "send":
+            page.fill(".px-chat-textarea", value)
+            page.click(".px-chat-send")
+        elif kind == "click":
+            page.click(value)
+        else:
+            page.wait_for_function(value, timeout=10000)
     page.mouse.move(0, 0)
     page.wait_for_function(state.ready, timeout=10000)
 
