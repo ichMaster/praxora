@@ -117,8 +117,8 @@ The owner's procedures, each a numbered list of steps (decided 2026-12-06, D-027
 4. **A bug in Stable blocks the work** (from `v0.7.0`).
    1. Write it in the bug log of the release in use, with the steps that reproduce it.
    2. If the previous release does not have the bug, return to it (procedure 1).
-   3. The fix reaches Stable as the open question of VISION.md on fixes to Stable decides; until it is
-      decided, the fix comes with the next phase's release.
+   3. The fix reaches Stable only between phases (D-050): with the next phase's release, or as a patch of
+      the latest release made when no phase is half built.
 
 ## The run monitor (v0.4)
 

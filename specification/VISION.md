@@ -82,9 +82,10 @@ These rules hold in every version. A design that breaks one of them is wrong.
 - [x] Whether the server checks the `Host` and `Origin` headers besides the launch token. **Decided
   (2026-12-07, D-049): it checks them**, from v0.5, so that a leaked token alone does not let a page of
   another site in (ARCHITECTURE.md §Security and access).
-- [ ] How a fix reaches Stable while the next phase is half built on the default branch: only between phases,
-  or from a branch made from the release tag. To decide before v0.7's issues are generated, since a bug in
-  Stable needs it (ARCHITECTURE.md §Testing and CI, the bug log). Open: D-050, due v0.7.
+- [x] How a fix reaches Stable while the next phase is half built on the default branch. **Decided
+  (2026-12-09, D-050): only between phases**, as the next phase's release or a patch right after it, every
+  release made on the default branch in order; until then the owner can return to the previous release
+  (ARCHITECTURE.md §Testing and CI, the bug log).
 - [x] Whether GitHub is required or the offline flow is the default. **Decided (2026-12-04, D-003): GitHub
   only** — the delivery pipeline runs through GitHub Issues, and there is no offline flow
   (ARCHITECTURE.md §Delivery pipeline).
