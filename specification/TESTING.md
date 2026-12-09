@@ -106,11 +106,21 @@ its tests give it the same input twice and compare the two results:
     | `odd_tool_input` | A tool call whose input the page cannot show in short form: empty, very long, not JSON-like | v0.7 |
     | `stop_while_pending` | The owner stops the turn while a tool call or a permission request is pending | v0.11 |
 
-  - **Recorded scripts** (from v0.7). A recording command, run by the owner and never by a gate, starts a
-    real session on a small sample project kept for it (never Stoa, so no project's content enters this
-    repository) and writes the SDK messages it receives to a script file, with absolute paths replaced by a
-    placeholder and the session id dropped. The owner reads the file before it is committed. The scripts are
-    recorded again on each SDK upgrade.
+  - **Recorded scripts** (from v0.7). The recording command, `uv run python -m tests.fakes.record <name>
+    --prompt <text>` (`tests/fakes/record.py`), run by the owner and never by a gate, copies the small sample
+    project kept for it (`tests/fakes/sample/`, never Stoa, so no project's content enters this repository) to
+    a temporary folder outside any repository and runs one real session there, with the server's own session
+    options, on the subscription: the environment cleared of `ANTHROPIC_*` and `CLAUDE_CODE_USE_*`, the
+    settings files checked, and nothing written unless `system/init` reports `apiKeySource == "none"`. The
+    owner answers each tool-approval call in the terminal. It writes `tests/fakes/scripts/recorded/<name>.json`
+    in the fake's script format: each SDK message the fake can play as a step (a subagent's with its
+    `parent`), each tool-approval call as a `permission` step with the owner's answer under `answer`, in the
+    shape of a `permission_response`, and the prompt as the script's `prompt`; the session id is dropped, and
+    the absolute paths of the copy, the temporary folder and the home folder are replaced by `{cwd}`, `{tmp}`
+    and `{home}`. A test loads it by name, `recorded/<name>`, through `fake_sdk`. The command takes the client
+    factory as a parameter, so `tests/contract/test_sdk_fake.py` drives it with the fake client; no test runs
+    it with the real one. The owner reads the file before it is committed. The scripts are recorded again on
+    each SDK upgrade.
   - **Regressions from real use** (from v0.7). When a chat failure seen in daily use is written as a
     bug (`vA.B-bugs.md`), its fix adds the session's messages as a script and a test that replays it.
 - **GitHub** (from v0.5): a local bare repository stands in for the clone source. The test's own git

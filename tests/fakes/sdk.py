@@ -11,6 +11,10 @@ A script is data, `tests/fakes/scripts/<name>.json`, loaded by name:
 
     {"description": "…", "connect": {"raise": "…"} or {"hold": "point"}, "turns": [[step, …], …]}
 
+A script the owner recorded (`tests/fakes/record.py`) is `tests/fakes/scripts/recorded/<name>.json`, loaded as
+`recorded/<name>`; it also holds the `prompt` it was recorded with, and each `permission` step the owner's
+`answer` (a `permission_response` without its `request_id`), which a test sends back; the fake reads neither.
+
 `connect` raises `CLIConnectionError` with its `raise`, or waits at its `hold` point while the test holds it
 (Claude Code starts slowly); a cancellation ends that wait.
 
@@ -22,6 +26,7 @@ step's text is the session's working directory (the test's project root). A step
   (`msg_01-1` for the first);
 - `{"delta": "text"}`: a stream event `content_block_delta` with a text delta;
 - `{"assistant": "text", "error": "rate_limit", "id": "msg_01"}`: a whole `AssistantMessage`;
+- each of these three with `"parent": "toolu_0"` is the subagent's that the Agent call `parent` started;
 - `{"tool_use": {"id": "toolu_1", "name": "Read", "input": {…}} or [ … ], "parent": "toolu_0"}`: an
   `AssistantMessage` with those tool-use blocks, of the subagent the Agent call `parent` started (`null`, or
   none, for the main agent);
@@ -404,14 +409,15 @@ class FakeClient:
             return SystemMessage(subtype="init", data=data)
         if "message" in step:
             started = {"id": self.mid(step["message"]), "type": "message", "role": "assistant", "content": []}
-            return self.event({"type": "message_start", "message": started})
+            return self.event({"type": "message_start", "message": started}, step.get("parent"))
         if "delta" in step:
             delta = {"type": "text_delta", "text": step["delta"]}
-            return self.event({"type": "content_block_delta", "index": 0, "delta": delta})
+            return self.event({"type": "content_block_delta", "index": 0, "delta": delta}, step.get("parent"))
         if "assistant" in step:
             return AssistantMessage(
                 content=[TextBlock(text=step["assistant"])],
                 model="fake-model",
+                parent_tool_use_id=step.get("parent"),
                 error=step.get("error"),
                 message_id=self.mid(step["id"]) if step.get("id") else None,
                 session_id=self.session_id,
@@ -461,5 +467,7 @@ class FakeClient:
         """A message id of the script, made unique for each query it answers."""
         return f"{name}-{len(self.queries)}"
 
-    def event(self, event: dict[str, Any]) -> StreamEvent:
-        return StreamEvent(uuid=str(uuid.uuid4()), session_id=self.session_id, event=event)
+    def event(self, event: dict[str, Any], parent: str | None = None) -> StreamEvent:
+        return StreamEvent(
+            uuid=str(uuid.uuid4()), session_id=self.session_id, event=event, parent_tool_use_id=parent
+        )
