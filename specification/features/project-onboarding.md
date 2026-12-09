@@ -89,7 +89,7 @@ the run monitor's log (CONTRACTS.md §The event log, a specification skill's run
 - **Input:** the readiness table and the path.
 - **Does:** one decision table, with a recommendation in every row: each adaptation step (do it, skip it, or
   leave it to the owner), and each choice that has alternatives: the specification's paths, the issue
-  prefix, the gate commands, the trial project, and what happens to each conflicting skill. The owner answers
+  prefix, the gate commands, and what happens to each conflicting skill. The owner answers
   once (§Records).
 - **Output:** the plan the owner approved.
 
@@ -225,8 +225,9 @@ links this document.
 - [ ] A specification from code, for a project with code and no specification: write that feature now, or
   when a project needs it? Open: D-053.
 - [ ] Can a skill run `/init` inside a Praxora chat? It can be answered once v0.13 shows the `/` list. Open: D-054, due v1.1.
-- [ ] A full run on an existing project happens on a trial worktree, as the owner's trial does on Stoa. Which
-  project, and which branch? To decide when v1.1 is written in full. Open: D-055, due v1.1.
-- [ ] Which trial project does a project other than Praxora use for the owner's trial: a separate project,
-  as Stoa is for Praxora, or a trial branch of the project itself? The configuration's `trial` assumes a
-  separate one. To decide when v1.1 is written in full. Open: D-056, due v1.1.
+- [ ] A full run on an existing project happens on a trial worktree. Which project, and which branch? To
+  decide when v1.1 is written in full. Open: D-055, due v1.1.
+- [x] Which trial project does a project other than Praxora use for the owner's trial: a separate project,
+  as Stoa is for Praxora, or a trial branch of the project itself? **Decided (2026-12-08, D-075): neither: the
+  pipeline's skills run from the root of the project being built, and the owner tries that project's own
+  build; the configuration names no trial project.**

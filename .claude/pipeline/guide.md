@@ -94,10 +94,10 @@ How `generate-issues` splits a phase.
   the roadmap parser.
 - **The access table:** an issue that adds a route or socket, or a new write or git operation, updates
   `specification/ACCESS.md`, `app/server/access.toml` and the test that pins them, in the same issue.
-- **Owner-run steps:** the mocks in Claude Design; a trial of Dev on a Stoa trial branch.
+- **Owner-run steps:** the mocks in Claude Design; the owner's trial of Dev.
 - **"Not an issue"** in a phase's Tasks marks a step of the run, not work to build: a measure of a plugin
   (v0.3, taken by the session that runs the phase and given to the owner with the trial's checklist), a
-  plugin's check before the review (v0.6, v0.7, v0.11–v0.13, when
+  plugin's check before the review (v0.6, v0.7, v0.11–v0.13, when its entry of
   `ship_phase_steps.plugin_checks_before_phase_review` is on for the phase; §Review, the plugins' checks). It
   becomes no issue; the scope notes name it.
 - **Fences:** no tool cards in v0.6; no git writes from the interface in any phase; nothing from v0's
@@ -167,11 +167,13 @@ The invariants every issue, fix and review keeps.
 What `review-and-fix-issues` looks for, highest risk first.
 
 **The plugins' checks** (docs/ANTHROPIC-ENGINEERING-SKILLS.md P10, P13). Before the review of a phase whose
-Tasks name one ("Not an issue"), when `ship_phase_steps.plugin_checks_before_phase_review` in
-`.claude/pipeline/config.yaml` is on for the phase, run it and take its findings as inputs, each checked
-against the code and ranked like the review's own, with the plugin's name and version:
-- `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code: v0.6, v0.7, v0.11, v0.12, v0.13;
-- `claude-security`'s threat model and scan over the whole tree: v0.7, before the first Stable.
+Tasks name one ("Not an issue"), run it when its entry of `ship_phase_steps.plugin_checks_before_phase_review`
+in `.claude/pipeline/config.yaml` is on for the phase, and take its findings as inputs, each checked against the
+code and ranked like the review's own, with the plugin's name and version. Each check, by its entry (D-074):
+- `agent_sdk_verifier_on_chat_code`: `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code:
+  v0.6, v0.7, v0.11, v0.12, v0.13;
+- `security_scan_of_whole_repository`: `claude-security`'s threat model and scan over the whole tree: v0.7,
+  before the first Stable.
 
 A plugin the session does not list is named in the review document as not run; the review goes on without it.
 
@@ -305,23 +307,23 @@ its home (D-068). A finding's severity is its impact on Praxora and its owner, n
 
 ## Owner trial
 
-Where the owner tries each phase (its Manual (owner) DoD says the same).
+What the owner tries each phase with (its Manual (owner) DoD says the same). The build is always this
+repository at the commit `owner-trial` names; the skills run from the root of the project being built, and
+the pipeline makes no trial branch or worktree of another project.
 
+- **How the build starts** (from v0.5): Dev, `uv run praxora` from this repository. The owner opens in it the
+  project they choose for the checks.
 - **v0.1:** the static page, opened from the file in a browser next to the design handoff.
 - **v0.2–v0.4:** no application to try: the owner checks TESTING.md and the testing skills (v0.2), the
   decision log (v0.3) and the run monitor's dashboard (v0.4).
-- **v0.5–v0.16:** Dev (`uv run praxora` from this repository) on a Stoa trial branch, in its own worktree in
-  the projects folder; `owner-trial` makes and removes it. Before v0.5 there is no Dev to open in it.
-- **v0.17:** this repository open in Dev.
-- **v0.18:** Dev on a Stoa trial branch, as v0.5–v0.16.
-- **v0.19:** this repository open in Dev: the skill writes v1's first phase in full.
-- **v0.20:** Dev on a Stoa trial branch made from the commit that holds only Stoa's concept
-  (`owner-trial v0.20 --base <that commit>`); the specification, and from it the code, are generated there
-  from scratch, and the branch is deleted after the trial.
+- **v0.5–v0.16, v0.18:** Dev with a project of the owner's choice open.
+- **v0.17, v0.19:** Dev with this repository open (v0.19: the skill writes v1's first phase in full).
+- **v0.20:** Dev with a project that holds only its concept: the specification, and from it the code, are
+  generated there from scratch.
 - **The design report** for a phase that changes the page (v0.1, and from v0.5 each phase that connects a
   panel): Claude runs `uv run python -m tests.design.report` and gives the owner the report's path as a check
   of the list; the owner looks at its highest screens next to the handoff.
-- **Never touched:** Stoa's main branch, and Stable (`uv tool install …`).
+- **Never touched:** Stable (`uv tool install …`).
 - **Read-only checks around a trial** (from v0.5, when there is a build to start; TESTING.md §The owner's
   checks and the trial): before the owner starts Dev, record the `praxora` and `claude` processes and the
   listening ports (`pgrep -fl praxora`, `pgrep -fl claude`, `lsof -nP -iTCP -sTCP:LISTEN`); after the window
@@ -330,8 +332,8 @@ Where the owner tries each phase (its Manual (owner) DoD says the same).
 
 ## Release
 
-- From v0.7.0 every release, a patch included, is the new Stable: the version the owner uses for real work on
-  Stoa (DEPLOYMENT.md).
+- Every release, a patch included, is the new Stable: the version the owner uses for real work
+  (DEPLOYMENT.md).
 - From v6.1, when Praxora runs on the Linux box, the owner moves Stable with `praxora-deploy stable v<version>`
   on the box instead of the install command (DEPLOYMENT.md §v6.1).
 

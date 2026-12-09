@@ -1,6 +1,6 @@
 ---
 name: ship-phase
-description: Full GitHub-backed delivery pipeline over roadmap phases. Takes one selector or a comma-separated list of phases, versions or ranges (vA.B, vA, vA.B-vA.D) as targets - missing earlier phases are added, the set is sorted into roadmap order, and released phases are skipped. Per phase - test-plan, generate-issues (with reconcile), upload-issues, execute-issues (parallel waves, each issue in a forked subagent in its own worktree), the owner tries the build (owner-trial, for the configured phases), test-audit, review-and-fix-issues vA.B (the phase's code review and fixes), in the last phase of each version in the plan also review-and-fix-issues vA (every phase of the version so far reviewed again), then release-version A.B.0; each check on or off, from a given phase on, as set in ship_phase_steps. Gated; stops on failure; pauses only for the owner. Use it for requests such as "ship vA.B", "deliver vA.B end to end", "run the whole pipeline on vA". Project values come from .claude/pipeline/config.yaml.
+description: Full GitHub-backed delivery pipeline over roadmap phases. Takes one selector or a comma-separated list of phases, versions or ranges (vA.B, vA, vA.B-vA.D) as targets - missing earlier phases are added, the set is sorted into roadmap order, and released phases are skipped. Per phase - test-plan, generate-issues (with reconcile), upload-issues, execute-issues (parallel waves, each issue in a forked subagent in its own worktree), the owner tries the build (owner-trial), test-audit, review-and-fix-issues vA.B (the phase's code review and fixes), in the last phase of each version in the plan also review-and-fix-issues vA (every phase of the version so far reviewed again), then release-version A.B.0; each check on or off as set in ship_phase_steps. Gated; stops on failure; pauses only for the owner. Use it for requests such as "ship vA.B", "deliver vA.B end to end", "run the whole pipeline on vA". Project values come from .claude/pipeline/config.yaml.
 ---
 
 # Skill: Ship Phase — the full delivery pipeline
@@ -21,7 +21,7 @@ that made them.
 
 **What a phase runs is the owner's trade of run time against thoroughness**, set in the configuration, never
 chosen by this skill: `ship_phase_steps` turns each check (the test plan, the test audit, the plugins'
-checks, the phase's review, the version's review) on or off, or on from a phase, and names the severities each
+checks, the phase's review, the version's review) on or off, and names the severities each
 review fixes; `execute_issues` sets how `execute-issues` runs the issues. A check that is off for a phase is not
 run, and its step is `step.skipped` (§The run's events). The building, the owner's trial and the release always
 run.
@@ -38,10 +38,9 @@ command:
 | the roadmap, the architecture, the testing strategy | `spec.roadmap`, `spec.architecture`, `spec.testing` |
 | the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the gates | every command in `gates` |
-| the checks a phase runs | `ship_phase_steps`: `test_plan_before_issues` (step 0b), `test_audit_after_owner_trial` (4b), `plugin_checks_before_phase_review` (the start of 5), `phase_code_review_and_fixes` (5) and `whole_version_code_review_and_fixes` (5b), each with `enabled` and an optional `from_phase`; the two reviews' `fix_severities` |
-| "a step is on for vA.B" | its `enabled` is `true`, and vA.B is at or after its `from_phase` in roadmap order when it has one; for the version's review, vA.B is the phase it would run in |
-| the phases tried on a trial branch | `trial.phases`, on the trial project `trial.project` |
-| the installed release | `release.installed`: its `name`, the first release that becomes it (`from`) and its `install` command |
+| the checks a phase runs | `ship_phase_steps`: `test_plan_before_issues` (step 0b), `test_audit_after_owner_trial` (4b), `plugin_checks_before_phase_review` (the start of 5: one entry per plugin's check, which the guide's **Review** section names), `phase_code_review_and_fixes` (5) and `whole_version_code_review_and_fixes` (5b), each step, and each entry of the plugins' checks, with `enabled`; the two reviews' `fix_severities` |
+| "a step is on for vA.B" | its `enabled` is `true`: a step runs in every phase or in none; the plugins' checks in the phases the guide's **Review** section names |
+| the installed release | `release.installed`: its `name`, which every release becomes, and its `install` command |
 | the fork count, and how the issues are run | `execute_issues.max_parallel_forks`; `execute-issues` reads the rest of `execute_issues` itself |
 | `{run}` | `runs.run`: the run context's command (`pending`, `start`, `resume`, `new`, `finish`) |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
@@ -65,8 +64,8 @@ for each PHASE vA.B in PLAN (in order):
                                      context in its own worktree → merge one commit per issue → gates on
                                      the merged result → push → close the code issues)
     4. OWNER TRIES it               ← the owner's pause: the Manual (owner) DoD, confirmed or waived
-                                      (plus any owner step agreed at the start of step 3);
-                                      owner-trial vA.B for the phases in trial.phases
+                                      (plus any owner step agreed at the start of step 3):
+                                      owner-trial vA.B on this repository's build
    4b. test-audit vA.B              (when test_audit_after_owner_trial is on for vA.B: the tests against
                                      the strategy and the plan)
     5. review-and-fix-issues vA.B   ← THE PHASE'S REVIEW, when phase_code_review_and_fixes is on for vA.B:
@@ -79,8 +78,7 @@ for each PHASE vA.B in PLAN (in order):
                                       reviewed again as one whole, vA.B-version-code-review.md, the earlier
                                       reviews' open findings included → the severities of its
                                       fix_severities fixed; the fixes ship in A.B.0
-    6. release-version A.B.0        ← RELEASE PER PHASE (tag vA.B.0); from release.installed.from the new
-                                      installed release
+    6. release-version A.B.0        ← RELEASE PER PHASE (tag vA.B.0), the new installed release
     → REPORT the phase to chat, with {reconcile}'s report so far
 → END OF RUN: {run} finish, {reconcile} <run-id> → overall summary to chat
 ```
@@ -97,15 +95,14 @@ phase; each sub-skill keeps its own discipline.
 > **The order** (a build that behaves well in the owner's trial is tagged and becomes the installed release):
 > 1. the phase's code is built (its code issues closed, gates green);
 > 2. **the owner tries it** where the phase's Manual (owner) DoD and the guide's **Owner trial** section say —
->    for the phases in `trial.phases`, on a trial branch of the trial project in a separate worktree, deleted
->    afterwards — and confirms or waives the phase's Manual (owner) DoD;
+>    with the build of this repository — and confirms or waives the phase's Manual (owner) DoD;
 > 3. **the phase's code review and fixes** (`review-and-fix-issues vA.B`);
 > 4. **in the last phase of a version in the plan, the version's code review and fixes**
 >    (`review-and-fix-issues vA --at vA.B`): the code of every phase of the version so far reviewed again as one
 >    whole, every finding ranked, those of the severities its `fix_severities` lists fixed, each with its
 >    regression test;
-> 5. **release** — the tag, which from `release.installed.from` on is the new installed release (the owner
->    moves it with `release.installed.install`).
+> 5. **release** — the tag, which is the new installed release (the owner moves it with
+>    `release.installed.install`).
 >
 > A fix found in the owner's trial ships in the phase's own `A.B.0`. A failure found in daily use is a bug in
 > the bug log of the release in use and becomes an issue of a following phase; a function the owner misses
@@ -202,8 +199,7 @@ skipped   : … vA.A                   ← already released
 ordered   : vA.B → vA.C → vA.D     (vA.D was listed first; roadmap order is required)
 
 PLAN: vA.B → vA.C → vA.D, each with its review; vA.D also with the review of version vA → summary
-Owner pauses: each phase's Manual (owner) DoD (on a trial branch of the trial project for the phases in
-trial.phases)
+Owner pauses: each phase's Manual (owner) DoD, tried with the build of this repository
 ```
 
 ### The run's events
@@ -217,9 +213,9 @@ level needs. Each event is one call:
 ```
 
 - **The scope:** `version` is `vA`, `phase` is `vA.B`, and `step` is the name of the sub-skill the step runs:
-  `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (step 4, on a trial branch
-  or not), `test-audit`, `review-and-fix-issues` (the phase's review), `review-version` (the version's review,
-  `review-and-fix-issues vA`, in the last phase of the version in the plan) or `release-version`.
+  `test-plan`, `generate-issues`, `upload-issues`, `execute-issues`, `owner-trial` (step 4), `test-audit`,
+  `review-and-fix-issues` (the phase's review), `review-version` (the version's review, `review-and-fix-issues
+  vA`, in the last phase of the version in the plan) or `release-version`.
 - **An event never stops a step.** `{emit}` and `{run}` always exit 0, and with no active run they write
   nothing. Whatever they print, the step goes on; an event the command refuses is noted in the runs folder.
 - **The sub-skills write their own events** (`phase.decomposed`, `issue.*`, `wave.*`, `finding.*`,
@@ -279,10 +275,8 @@ its events (§The run's events): `phase.start` before step 0b, `step.start` and 
    its Steps 3 and 5 say: close each issue whose checks are confirmed or waived, the `ops` issues included,
    and write, commit and push `vA.B-execution-report.md`.
 
-   For the phases in `trial.phases`, the trial is **`owner-trial vA.B`**:
-   - it creates the trial branch and its worktree in the projects folder;
-   - it hands the checklist over and records each answer in the testing document;
-   - it removes the worktree and the branch.
+   The trial is **`owner-trial vA.B`**: it hands the checklist over with the commit and how to start the
+   build, and records each answer in the testing document.
 4b. **`test-audit vA.B`** (when `ship_phase_steps.test_audit_after_owner_trial` is on for vA.B) writes the
    Audit section of the testing document: the phase's tests against the testing strategy and the plan, with
    ranked findings.
@@ -300,11 +294,12 @@ its events (§The run's events): `phase.start` before step 0b, `step.start` and 
     fix now is held, as an open record. Its fixes ship in this phase's `A.B.0`, never as a patch of their own.
     Its step in the run's log is `review-version`. When the owner skips it, the skip is a decision record, and
     the step is `step.skipped` with the decision in its reason.
-
-**A step that is off for the phase** (`ship_phase_steps`) is not run: write its `step.skipped` with the key in
-its reason, and go on to the next step. Its hand-off below is then the next check's, or the release's.
 6. **`release-version A.B.0`** bumps the version, updates the phase's Status in the roadmap, tags `vA.B.0`
    and pushes.
+
+**A step that is off for the phase** (`ship_phase_steps`) is not run: write its `step.skipped` with the key in
+its reason, and go on to the next step. Its hand-off below is then the next check's, or the release's. A
+plugin's check that is off is no step of its own: the phase's review names it in its document as not run.
 
 **Gate the hand-offs:**
 
@@ -379,7 +374,7 @@ the issues closed (§The run's events), reconcile the whole run with `{reconcile
 - **Resume or new is the owner's choice.** When `{run} pending` names an unfinished run, ask; never choose.
 - **Every transition is an event, and no event stops a step** (§The run's events).
 - **Pause for the owner** only for their trial and owner-run steps: manual DoD checks are confirmed (or
-  waived) by the owner, never assumed. Never touch the trial project's base branch or the installed release.
+  waived) by the owner, never assumed. Never touch the installed release.
 - **Pause for real decisions:** an id or tag collision, an overwrite-or-append prompt, a held review
   finding, a failure. Routine confirmations run straight through. What the owner decides at a pause is a
   record, through `/decision`; an open decision due at a phase stops that phase's `generate-issues`.

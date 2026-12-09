@@ -64,7 +64,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the bug logs | every `vA.B-bugs.md` in `{impl}` |
 | the version file | `release.version_file` |
 | the severities each review fixes | `ship_phase_steps.phase_code_review_and_fixes.fix_severities`, `ship_phase_steps.whole_version_code_review_and_fixes.fix_severities` (a component's or the branch's review: the phase's) |
-| the phases with a test audit, and with the plugins' checks | `ship_phase_steps.test_audit_after_owner_trial`, `ship_phase_steps.plugin_checks_before_phase_review`: each `enabled` (`true` or `false`) and an optional `from_phase` (`vA.B`, the first phase it runs in) |
+| the phases with a test audit, and with each plugin's check | `ship_phase_steps.test_audit_after_owner_trial`, and each entry of `ship_phase_steps.plugin_checks_before_phase_review` (one per plugin's check): each `enabled`: `true`, every phase; `false`, none |
 | the decisions | the `decision` skill, over `decisions.log` |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 
@@ -108,9 +108,10 @@ A component's or the branch's review follows the phase's column of the fix rule.
    with the audit's severity unless the review has a reason to change it. Under `/ship-phase`, a missing audit
    stops the review: run `/test-audit vA.B` first. A phase the audit is off for is reviewed without it; the
    document's header says so.
-5. **The plugins' checks** (a phase target, when they are on for the phase): run the checks the guide's
-   **Review** section names for the phase, and take their findings as inputs. When it is off, the document's
-   header names the checks the guide gives the phase as not run, off in the configuration.
+5. **The plugins' checks** (a phase target): of the checks the guide's **Review** section names for the
+   phase, run each whose entry of `ship_phase_steps.plugin_checks_before_phase_review` is on for the phase, and
+   take its findings as inputs. The document's header names each check whose entry is off as not run, off in
+   the configuration.
 6. **The earlier reviews** (a version target): read every review document of the version's phases so far,
    `{impl}vA.*-code-review.md` and `{impl}vA.*-version-code-review.md`, this phase's review included. Check each
    finding whose Status is not `✅ FIXED` against the code:

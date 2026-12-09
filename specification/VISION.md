@@ -133,8 +133,9 @@ These rules hold in every version. A design that breaks one of them is wrong.
   `uv tool install` and used for daily work; Dev is the working tree, run with `uv run praxora` for the
   owner's trial. From v6.1 each is a Docker container on the Linux box with an application on the Mac
   (DEPLOYMENT.md).
-- **Trial branch** — a temporary Stoa branch, in a separate worktree, on which Dev is tried; it is deleted
-  after the trial and not merged.
+- **Trial branch** — a branch of a project onto which Dev's pipeline install may write its unreleased skills
+  (v0.13, v0.18), so that they never reach the project's main branch; which branches count is open (D-076).
+  The owner's trial makes none (D-075).
 - **Run monitor** — the tracker, the hooks and the dashboard that record and show every run of the delivery
   pipeline (v0.4; adopted from agent-arena-sandbox); Praxora's Run panel shows them from v0.17.
 - **Bug log** — `specification/implementation/vA.B-bugs.md`, one file per release in use: each failure found

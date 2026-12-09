@@ -36,9 +36,8 @@ The guide (`project.guide`), section **Tests**, has the project's own test rules
 
 - `/test-plan vA.B`: plan the tests of phase vA.B.
 
-Under `/ship-phase` it runs before `/generate-issues` for each phase
-`ship_phase_steps.test_plan_before_issues` turns it on for: its `enabled` (`true` or `false`) and an optional
-`from_phase` (`vA.B`, the first phase it runs in).
+Under `/ship-phase` it runs before `/generate-issues` in every phase when
+`ship_phase_steps.test_plan_before_issues` has `enabled: true`, and in none when it is `false`.
 
 ## Instructions
 

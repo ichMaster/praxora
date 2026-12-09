@@ -108,13 +108,13 @@ record in the decision log; both reach a following phase. Every phase generates 
 - Search across the project, and a settings screen.
 
 **Development on Stoa** (ARCHITECTURE §Testing and CI): Stoa is the only test project: it is in the projects
-folder, with its concept, from v0.2, when `owner-trial` is built, and the application opens it from
-v0.5. From v0.5 on, each phase's Manual (owner) checks run Dev on a Stoa trial branch in a separate worktree,
-deleted afterwards ([DEPLOYMENT.md](DEPLOYMENT.md)). Until v0.7 is released, development happens in VS Code;
-from `v0.7.0` on, Stable is the daily tool. The application phases, v0.5–v0.16, are accepted on Stoa; v0.17 is
-accepted on this repository's own runs, because Stoa records none before v1. v0.18 is accepted on Stoa,
-v0.19 on this repository, whose v1 phases it writes, and v0.20 on a Stoa branch made from the commit that
-holds only the concept.
+folder, with its concept, from v0.2, when `owner-trial` is built, and the application opens it from v0.5. From
+v0.5 on, each phase's Manual (owner) checks run Dev with a project of the owner's choice open in it; the
+pipeline makes no trial branch (D-075, [DEPLOYMENT.md](DEPLOYMENT.md)). Until v0.7 is released, development
+happens in VS Code; from `v0.7.0` on, Stable is the daily tool. The application phases, v0.5–v0.16, are
+accepted on Stoa; v0.17 is accepted on this repository's own runs, because Stoa records none before v1. v0.18
+is accepted on Stoa, v0.19 on this repository, whose v1 phases it writes, and v0.20 on a Stoa branch made from
+the commit that holds only the concept.
 
 Two steps on Stoa are the owner's and are not phases
 ([features/spec-from-concept.md](features/spec-from-concept.md) §Stoa):
@@ -504,9 +504,9 @@ and session state; stopping the server disconnects the client and ends the runni
 
 **Goal:** the agent can do real work from the application.
 
-After this phase is released, `v0.7.0` is the first **Stable**, installed with `uv tool install` from its
-tag ([DEPLOYMENT.md](DEPLOYMENT.md)): real work on Stoa moves into Praxora, later versions run as Dev
-(`uv run praxora`) and are tried on a Stoa trial branch, and the bug log starts.
+After this phase is released, `v0.7.0` is the first **Stable**, installed with `uv tool install` from its tag
+([DEPLOYMENT.md](DEPLOYMENT.md)): real work on Stoa moves into Praxora, later versions run as Dev (`uv run
+praxora`) and are tried with a project of the owner's choice open in it, and the bug log starts.
 
 **Tasks:**
 - Tool cards from `tool_use` and `tool_result`: tool name, a short form of its input, a collapsible
@@ -534,10 +534,10 @@ tag ([DEPLOYMENT.md](DEPLOYMENT.md)): real work on Stoa moves into Praxora, late
   (docs/ANTHROPIC-ENGINEERING-SKILLS.md P13).
 
 **DoD:**
-- (Manual, owner) On a Stoa trial branch, the agent's edit shows its diff first; Allow writes it, Deny
+- (Manual, owner) With a project open in Dev, the agent's edit shows its diff first; Allow writes it, Deny
   leaves the file untouched, and Deny's note reaches the agent.
 - (Manual, owner) A call covered by a rule allowed for the session is not asked again in that session; a
-  rule kept for the project appears in Stoa's `.claude/settings.local.json`.
+  rule kept for the project appears in the project's `.claude/settings.local.json`.
 - (Manual, owner) In plan mode the agent makes no edit; in bypass permissions mode no prompt appears and
   the page shows the mode.
 - (Manual, owner) A subagent's tool calls appear under its Agent card.
@@ -722,26 +722,27 @@ command puts the delivery pipeline's skills into a project, so that the list off
 - The page: the `/` list, the Attach button, the drop target and the attachment chips above the prompt box,
   as the design adoption (v0.1) draws them; the attachments shown with the message in the conversation.
 - `praxora pipeline status <path>` and `praxora pipeline install <path>`
-  ([features/pipeline-install.md](features/pipeline-install.md), decided 2026-12-06, D-030): the delivery skills,
-  the testing skills and the `decision` skill, the configuration's and the guide's templates (written only
-  when absent) and the manifest `.claude/pipeline/installed.json`, copied from the running Praxora into a
+  ([features/pipeline-install.md](features/pipeline-install.md), decided 2026-12-06, D-030): the delivery
+  skills, the testing skills and the `decision` skill, the configuration's and the guide's templates (written
+  only when absent) and the manifest `.claude/pipeline/installed.json`, copied from the running Praxora into a
   project's `.claude/`. The plan is printed first; a skill file the owner changed is kept unless the owner
-  takes the release's; Dev writes only into a trial worktree. It reads git and never changes the repository
-  or commits. The skills and the templates become package data of the `praxora` package, and the decision log
-  and the run monitor's emitter (`tracking/decisions/`, `tracking/tracker/`) modules of it with their
-  commands, so that Stable installs them and the skills can call them in any project.
+  takes the release's; Dev writes only onto a trial branch (which branches count is open, D-076). It reads git
+  and never changes the repository or commits. The skills and the templates become package data of the
+  `praxora` package, and the decision log and the run monitor's emitter (`tracking/decisions/`,
+  `tracking/tracker/`) modules of it with their commands, so that Stable installs them and the skills can call
+  them in any project.
 - The manifest's format in ARCHITECTURE §Contracts and CONTRACTS.md, pinned by a test; the command's line in
   ACCESS.md, beside the writes outside a project; the command in CLAUDE.md §Delivery workflow.
 - Not an issue: before the review, `agent-sdk-verifier-py` over the chat code, as in v0.6 (P10).
 
 **DoD:**
-- (Manual, owner) On the Stoa trial branch, `praxora pipeline install` from Dev prints its plan and writes the
-  skills, the templates and the manifest.
+- (Manual, owner) On a Stoa trial branch (D-076), `praxora pipeline install` from Dev prints its plan and
+  writes the skills, the templates and the manifest.
 - (Manual, owner) `/` lists Claude Code's commands and Stoa's skills; a skill chosen from the list runs.
 - (Manual, owner) A screenshot pasted into the prompt box reaches the agent, which describes it.
 - (Manual, owner) A PDF from outside the project, attached, is read by the agent.
-- An install leaves the project's HEAD, index and branches as they were; Dev refuses a target that is not a
-  trial worktree.
+- An install leaves the project's HEAD, index and branches as they were; Dev refuses a target that is not on a
+  trial branch.
 
 **Tests:** unit — with the fake SDK client: `commands` from a canned server info; the `/` filter over plain
 data; the upload's kinds and limits and where it is kept, under a temporary home folder; a prompt with an
@@ -935,8 +936,8 @@ panel, and v1.3 turns Install into the plugin's installation.
   UX.md settled.
 - (Manual, owner) On a Stoa trial branch, Install shows the plan and writes the skills, the templates and the
   manifest; the `/` list then shows the skills.
-- (Manual, owner) After a skill file is changed by hand in the trial worktree, Update offers Keep, Take and
-  Diff, and keeps the owner's file on Keep.
+- (Manual, owner) After a skill file is changed by hand on that branch, Update offers Keep, Take and Diff, and
+  keeps the owner's file on Keep.
 - The routes write only what ACCESS.md lists, and an install leaves HEAD, the index and the branches as they
   were; `uv run ruff check .` and `uv run pytest` run green.
 
@@ -1018,7 +1019,7 @@ The `spec-from-concept` skill ([features/spec-from-concept.md](features/spec-fro
 decision tables answered at once. It is written from two runs on Stoa: the proof of concept before v0.5 and
 the owner's run after v0.13 (§Development on Stoa). The owner tries it on a Stoa branch made from the commit
 that holds only the concept: the specification, and from it the code, are generated there from scratch, and
-the branch is deleted after the trial.
+the owner makes the branch and deletes it after the trial (`owner-trial` makes none, D-075).
 
 **Tasks:**
 - `.claude/skills/spec-from-concept/SKILL.md`, project-independent; it reads the method and the dependency
@@ -1036,8 +1037,6 @@ the branch is deleted after the trial.
   to the chat; the steps as they happen, each with its commit; the open table with every row's
   recommendation, Accept all, and a change per row.
 - ARCHITECTURE §Specification flow takes the skill's steps; v2's Spec panel extends this one.
-- `owner-trial` takes `--base <ref>`: the trial branch is made from that ref instead of the configuration's
-  base branch.
 - The skill file and its evals written with `skill-creator`, as in v0.19 (P12).
 
 **DoD:**
@@ -1048,11 +1047,11 @@ the branch is deleted after the trial.
   guide; the concept is in the frozen folder; `/test-plan` runs on the first phase and `/generate-issues`
   decomposes it.
 - (Manual, owner) The first phase is the static page, as v0.1 here: made from the adopted handoff in the
-  page's folder of the generated repository layout (as `app/web/` here), every first-version screen and
-  state on sample data, no server and no request, in its DoD the owner's check of the page opened from the
-  file next to the handoff, and in its Tests the design checks against the project's handoff (TESTING.md
-  §The design checks). The page itself is built when the owner's run ships Stoa's first phase
-  (§Development on Stoa): the trial branch is never pushed, so `ship-phase` does not run on it.
+  page's folder of the generated repository layout (as `app/web/` here), every first-version screen and state
+  on sample data, no server and no request, in its DoD the owner's check of the page opened from the file next
+  to the handoff, and in its Tests the design checks against the project's handoff (TESTING.md §The design
+  checks). The page itself is built when the owner's run ships Stoa's first phase (§Development on Stoa): the
+  branch of the trial is never pushed, so `ship-phase` does not run on it.
 - (Manual, owner) Outside Step 1's constraints, every question was a row of a decision table, and Accept
   all answered a whole table at once.
 - (Manual, owner) The check of Step 4 ran before the roadmap was written, and the dependency check before
@@ -1088,10 +1087,9 @@ plugin, with no skill file edited for either project.
   log of v0.3 (`tracking/decisions/`), the specification skills (`design-options` of v0.19,
   `spec-from-concept` of v0.20, `onboard-project` of v1.1), and the run monitor of v0.4 (the tracker, the
   hooks and the dashboard).
-- The project configuration of v0.2 as the plugin's contract (issue prefix, gate commands, source
-  directories, spec paths, the implementation folder, the decision log's paths and command, the runs folder,
-  the trial project for the owner's checks, the number of forks `execute-issues` runs at once), with what the
-  plugin adds to it.
+- The project configuration of v0.2 as the plugin's contract (issue prefix, gate commands, source directories,
+  spec paths, the implementation folder, the decision log's paths and command, the runs folder, the checks a
+  phase runs (`ship_phase_steps`) and how its issues run (`execute_issues`)), with what the plugin adds to it.
 - Praxora's and Stoa's own `.claude/skills/` replaced by the plugin and one configuration file each.
 - The pipeline started from Praxora's chat as a slash command; its results show in the Documents (v0.14)
   and Roadmap (v0.16) panels from files and tags, and its runs in the Run panel (v0.17), from the runs

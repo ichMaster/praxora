@@ -132,8 +132,9 @@ git services run against a temporary git repository.
 - **No paid calls in tests.** The chat is tested against a fake SDK client.
 - **Page libraries are vendored** in `app/web/vendor/`: no framework, no bundler, no CDN. Agent replies,
   files and diffs are never rendered as raw HTML.
-- **Praxora and Stoa import nothing from each other.** A trial runs on a Stoa trial branch in a separate
-  worktree, never on Stoa's main branch, and never touches Stable.
+- **Praxora and Stoa import nothing from each other.** The owner's trial is of this repository's build (Dev),
+  with a project of the owner's choice open in it; the pipeline makes no trial branch of another project, and
+  a trial never touches Stable.
 - **The project's hooks** (`.claude/hooks/project_hooks.py`, registered in `.claude/settings.json`): before
   an Edit or Write, `protect` refuses `specification/history/`, a design handoff folder
   (`specification/design/design_handoff_*/`), `uv.lock`, which only `uv lock` changes, and
@@ -176,7 +177,7 @@ v1 packages the skills as a plugin (ROADMAP §v1).
 - **Testing:** [specification/TESTING.md](specification/TESTING.md) is the strategy. Three skills write one
   document per phase, `specification/implementation/vA.B-testing.md`, from v0.3 on:
   - `/test-plan` maps every DoD item to a test or an owner check before the issues;
-  - `/owner-trial` runs the owner's trial on a Stoa trial branch in a worktree it creates and removes;
+  - `/owner-trial` hands the owner the phase's checklist for this repository's build and records the answers;
   - `/test-audit` checks the tests before the review.
 - **Decisions** (from v0.3): every decision of the project is a record of `.praxora/decisions.jsonl`, and
   `specification/DECISIONS.md` is generated from it, never edited by hand. `/decision` opens, answers,
@@ -191,16 +192,16 @@ v1 packages the skills as a plugin (ROADMAP §v1).
   `.claude/pipeline/config.yaml`, when the owner names it, or for work no project skill covers. Anthropic's
   `engineering` plugin is optional: a step uses it where the configuration names it and the session lists it,
   and runs the same without it.
-- **GitHub only.** `/ship-phase <selector>` (a phase `vA.B`, a version `vA`, or a range) runs
-  `/test-plan` → `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build**
-  (`/owner-trial` on Stoa for the application phases) → `/test-audit` → `/review-and-fix-issues vA.B` →
-  (in the last phase of each version in the plan) `/review-and-fix-issues vA` → `/release-version` for each
-  phase. So every phase is reviewed (`vA.B-code-review.md`), and every version of the plan once more, as one
-  whole, before its last phase's release (`vA.B-version-code-review.md`, only HIGH and MEDIUM fixed); the fixes
-  ship in that phase's release (D-064). Which of these checks a phase runs, and how thoroughly the issues are
-  run, is the owner's setting in `.claude/pipeline/config.yaml` (`ship_phase_steps`: each check on or off, or
-  on from a phase, and the severities each review fixes; `execute_issues`: forks, attempts, a fork's tests, the
-  gates on the merged result; D-071). `/harden-findings` runs only on its own. There is no offline flow: the
-  work needs `gh` logged in and the GitHub remote.
+- **GitHub only.** `/ship-phase <selector>` (a phase `vA.B`, a version `vA`, or a range) runs `/test-plan` →
+  `/generate-issues` → `/upload-issues` → `/execute-issues` → **the owner tries the build** (`/owner-trial`) →
+  `/test-audit` → `/review-and-fix-issues vA.B` → (in the last phase of each version in the plan)
+  `/review-and-fix-issues vA` → `/release-version` for each phase. So every phase is reviewed
+  (`vA.B-code-review.md`), and every version of the plan once more, as one whole, before its last phase's
+  release (`vA.B-version-code-review.md`, only HIGH and MEDIUM fixed); the fixes ship in that phase's release
+  (D-064). Which of these checks a phase runs, and how thoroughly the issues are run, is the owner's setting
+  in `.claude/pipeline/config.yaml` (`ship_phase_steps`: each check on or off, and the severities each review
+  fixes; `execute_issues`: forks, attempts, a fork's tests, the gates on the merged result; D-073).
+  `/harden-findings` runs only on its own. There is no offline flow: the work needs `gh` logged in and the
+  GitHub remote.
 - **Who releases:** versions are bumped and tagged only by `/release-version`, `/ship-phase` or
   `/harden-findings --release`.

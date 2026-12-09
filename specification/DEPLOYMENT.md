@@ -52,8 +52,8 @@ Each launch is one process:
 - the launch token lives in the process's memory only, and on the clipboard when the owner uses Copy
   browser link.
 
-Both copies read `~/.praxora/config.toml` and see the same projects folder, so the trial worktree sits
-inside the projects folder beside Stoa. Each launch has its own token and its own chat session.
+Both copies read `~/.praxora/config.toml` and see the same projects folder. Each launch has its own token and
+its own chat session.
 
 ### Open in VS Code
 
@@ -65,10 +65,10 @@ opens a VS Code Remote-SSH window on the box instead.
 
 Every trial, from v0.5 on:
 
-1. `owner-trial` creates a trial branch of Stoa in a separate worktree inside the projects folder;
-2. Dev opens that worktree;
+1. `owner-trial` gives the owner the phase's checklist and the commit of this repository to try;
+2. the owner starts Dev (`uv run praxora`) and opens in it the project they choose;
 3. the owner runs the phase's Manual (owner) checks;
-4. `owner-trial` removes the worktree and deletes the trial branch; it is never merged.
+4. `owner-trial` records each answer; it makes no branch or worktree of another project.
 
 Before `v0.7.0` there is no Stable, and Stoa's main branch is worked on in VS Code; from `v0.7.0` on, only
 from Stable.
@@ -143,7 +143,7 @@ containers authenticate to GitHub) are settled when the phase is written in full
 
 **On the box:**
 - this repository, with its builds;
-- the projects folder, with Stoa and its trial worktrees, on the box's own disk;
+- the projects folder, with Stoa, on the box's own disk;
 - Docker, with `praxora-stable` and `praxora-dev`;
 - the Claude and `gh` logins, in the containers' home volumes;
 - the run monitor.

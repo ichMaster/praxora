@@ -509,7 +509,8 @@ The open project's copy of the delivery pipeline (ARCHITECTURE §Delivery pipeli
   own skills that have a pipeline skill's name.
 - **`config_missing`, `guide_missing`:** the configuration's keys and the guide's sections the skills read
   and the project lacks; both empty when the files are complete, and every item when a file is absent.
-- **`trial`:** the project's current branch is a trial branch; Dev installs only when it is.
+- **`trial`:** the project's current branch is a trial branch (which branches count is open, D-076); Dev
+  installs only when it is.
 
 **`POST /api/pipeline/plan`:** no request body. Writes nothing.
 
@@ -1079,25 +1080,19 @@ placeholder the skill fills in.
 | `gates` | A map from each gate's name to its command; all must be green to commit. |
 | `commands.test_one` | Runs some tests only: `{test}` is one or more test ids. |
 | `commands.tests_report` | The test run that lists the skipped and expected-failure tests. |
-| `ship_phase_steps` | (D-071) The steps of `ship-phase` that can be turned off; building the issues, the owner's trial and the release always run. Each has `enabled` (`true` or `false`) and an optional `from_phase` (`vA.B`, the first phase it runs in, in roadmap order); a step that is off for a phase is a `step.skipped` naming its key. |
+| `ship_phase_steps` | The steps of `ship-phase` that can be turned off; building the issues, the owner's trial and the release always run. Each has `enabled`: `true`, it runs in every phase; `false`, in none (D-073); a step that is off for a phase is a `step.skipped` naming its key, and a plugin's check that is off is named in the phase's review document as not run. |
 | `ship_phase_steps.test_plan_before_issues` | Step 0b, `test-plan`: each DoD item mapped to a test or an owner check before the issues. A phase without it has its issues' tests from the DoD. |
 | `ship_phase_steps.test_audit_after_owner_trial` | Step 4b, `test-audit`: the phase's tests against the strategy and the plan. Its `run_suite_twice_in_parallel` (`true` or `false`) is its check 8, the whole suite twice at once in two worktrees. |
-| `ship_phase_steps.plugin_checks_before_phase_review` | The start of step 5: the plugins' checks the guide's §Review names for the phase, as inputs of its review. |
+| `ship_phase_steps.plugin_checks_before_phase_review` | (D-074) The start of step 5: the plugins' checks whose findings are inputs of the phase's review, one entry per check, each with `enabled`; the guide's §Review names each entry's check and its phases. `agent_sdk_verifier_on_chat_code`: `agent-sdk-verifier-py` (the `agent-sdk-dev` plugin) over the chat code. `security_scan_of_whole_repository`: `claude-security`'s threat model and scan of the whole repository. |
 | `ship_phase_steps.phase_code_review_and_fixes` | Step 5, `review-and-fix-issues vA.B`. Its `fix_severities` lists the severities it fixes, out of `HIGH` and `MEDIUM`, at least one; a LOW finding is never fixed (D-068). |
-| `ship_phase_steps.whole_version_code_review_and_fixes` | Step 5b, `review-and-fix-issues vA`, in the last phase of the version in the plan, which its `from_phase` is compared with; its `fix_severities` as above. |
+| `ship_phase_steps.whole_version_code_review_and_fixes` | Step 5b, `review-and-fix-issues vA`, in the last phase of the version in the plan; its `fix_severities` as above. |
 | `execute_issues.max_parallel_forks` | Step 3, `execute-issues`: at most this many forks at once. |
 | `execute_issues.max_attempts_per_issue` | The attempts an issue gets, at least 1: a conflict or a red gate after its merge sends it back until it has had this many, then it fails. |
 | `execute_issues.tests_in_each_fork` | The tests a fork runs before its commit: `all` (the `gates.tests` command) or `changed_files` (the tests of the files it changed, through `commands.test_one`). An issue `execute-issues` runs itself always runs every gate. |
 | `execute_issues.gates_on_merged_result` | When the gates run on the merged result: `after_each_issue` (after every merge) or `once_per_batch` (once after the batch's merges; on red, the batch is merged again one issue at a time). |
 | `release.version_file`, `.notes_file` | The version file and the release notes `release-version` writes. |
 | `release.manifest`, `.lock` | The build file whose project version is bumped, and the command run after it. |
-| `release.installed` | The owner's installed release: its `name`, the first release that becomes it (`from`), and the `install` command with `{version}`. |
-| `trial.project` | The project the owner tries a build on, a folder in the projects folder. |
-| `trial.base_branch` | The branch the trial branch is made from; only ever read. |
-| `trial.branch`, `trial.worktree` | The trial branch with `{phase}`, and the trial worktree's folder with `{project}` and `{phase}`. |
-| `trial.projects_dir` | Where the projects folder is set: the TOML `file`, its `key`, and the `default` folder. |
-| `trial.phases` | The phases whose owner checks run on a trial branch: ranges `vA.B-vA.D` and phases `vA.B`, separated by commas. |
-| `trial.start` | How the owner starts the build to try. |
+| `release.installed` | The owner's installed release, which every release becomes: its `name`, and the `install` command with `{version}`. |
 | `runs.dir` | The run monitor's logs: the tracker's own folder, `tracking/runs`, of the main working tree (§The event log). |
 | `runs.emit` | The command that appends one event to the active run, `python -m <module>` through uv or not: `<type> --emitter skill:<name> [--scope k=v,…] [--status S] [--data '<JSON object>']`. It always exits 0 and prints nothing; with no active run it writes nothing. |
 | `runs.reconcile` | The reconcile command, the same form: `[<run-id>] [--repo <path>]` writes the run's `reconcile.md` (the active run, else the newest) and prints its path; it reads git, writes nothing else and always exits 0. `ship-phase` runs it after each phase's release and, with the run's id, after `run finish` (decided 2026-12-07, D-059). |

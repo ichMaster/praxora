@@ -17,7 +17,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the version file | `release.version_file` |
 | the release notes | `release.notes_file` |
 | the build file, and its lock | `release.manifest`, whose project version is bumped; `release.lock`, run after it |
-| the installed release | `release.installed`: its `name`, the first release that becomes it (`from`), and the `install` command with `{version}` |
+| the installed release | `release.installed`: its `name`, which every release becomes, and the `install` command with `{version}` |
 | the roadmap, the execution reports | `spec.roadmap`; `vA.B-execution-report.md` in the folder `spec.implementation` |
 | the bug logs | every `vA.B-bugs.md` in the folder `spec.implementation` |
 | the branch releases are made on | `project.default_branch` |
@@ -173,13 +173,13 @@ goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is wri
 
 ### Step 7: The installed release
 
-From `release.installed.from` on, every release, a patch included, is the new installed release
-(`release.installed.name`): the version the owner uses for real work. Say so in the report. Moving the owner's
+Every release, a patch included, is the new installed release (`release.installed.name`): the version the
+owner uses for real work. Say so in the report. Moving the owner's
 installed copy to the new tag is the owner's step; never run it yourself. Print `release.installed.install`
 for the owner, with `{version}` filled in, and any note of the guide's **Release** section. When an earlier
 release was already installed, print the same command with that release's version too, as the way back,
-with the `Format change:` bullets of this release next to it. Before `release.installed.from` there is no
-installed release; without a `release.installed` entry there is none at all.
+with the `Format change:` bullets of this release next to it. Without a `release.installed` entry there is no
+installed release at all.
 
 ### Step 8: Report
 
@@ -189,8 +189,8 @@ Released v<version>
   Commit:    <short hash>
   Tag:       v<version>
   Pushed:    yes / no (no remote)
-  Installed: v<version> is the new {installed name} / none yet
-  Way back:  <the install command with the previous installed version> / none (first installed release)
+  Installed: v<version> is the new {installed name} / none (no release.installed entry)
+  Way back:  <the install command with the previous release's version> / none (the first release)
   Files updated:
     - the version file
     - the build file, its lock

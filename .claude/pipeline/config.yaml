@@ -22,7 +22,7 @@ issues:
     config: "pyproject.toml, .gitignore, .github/workflows/"
     tests: "tests/"
     docs: "the specification/ files, README.md, CLAUDE.md, docs/"
-    ops: "steps the owner performs: the mocks in Claude Design, a trial on a trial branch"
+    ops: "steps the owner performs: the mocks in Claude Design, the trial of a build"
 
 spec:
   vision: specification/VISION.md               # the principles and the non-goals
@@ -64,22 +64,27 @@ commands:
 # Run time against what reaches a release. The values below are the thorough ones: a lighter value shortens
 # a /ship-phase run and lets more defects through to the owner's trial and the release; a step turned on
 # again makes the run longer and catches more. /ship-phase shows at the plan's confirmation which of these
-# steps each phase of the plan runs (D-071).
+# steps each phase of the plan runs (D-073).
 #
 # The steps of /ship-phase that can be turned off; building the issues (steps 1-3), the owner's trial (4)
-# and the release (6) always run. Each step has `enabled` (true or false) and, optionally, `from_phase`
-# (vA.B): the first phase it runs in, so a step can stay off now and start from a later version. A step that
-# is off for a phase is a `step.skipped` of the run, naming its key.
+# and the release (6) always run. Each step has `enabled`: true, it runs in every phase; false, in none. A
+# step that is off is a `step.skipped` of the run, naming its key; a plugin's check that is off is named in
+# the phase's review document as not run.
 ship_phase_steps:
   test_plan_before_issues:              # step 0b, /test-plan vA.B: maps each DoD item to a test or an
     enabled: true                       # owner check before /generate-issues; off, each issue takes its
-    from_phase: v0.3                    # tests from the DoD directly
+                                        # tests from the DoD directly
   test_audit_after_owner_trial:         # step 4b, /test-audit vA.B: checks the phase's tests against the
     enabled: true                       # testing strategy and the plan; its findings go into the phase's
-    from_phase: v0.3                    # code review
+                                        # code review
     run_suite_twice_in_parallel: true   # its check 8: the whole suite twice at once, in two worktrees
-  plugin_checks_before_phase_review:    # step 5, first: the plugins' checks the guide's §Review names for
-    enabled: true                       # the phase (the Agent SDK verifier, the security scan)
+  plugin_checks_before_phase_review:    # step 5, first: a plugin's check whose findings go into the phase's
+                                        # code review; one entry per check, each with `enabled`, run in the
+                                        # phases the guide's §Review names (D-074)
+    agent_sdk_verifier_on_chat_code:    # agent-sdk-verifier-py (the agent-sdk-dev plugin): the chat code
+      enabled: true                     # against the Agent SDK's documentation; v0.6, v0.7, v0.11-v0.13
+    security_scan_of_whole_repository:  # claude-security: the threat model and the vulnerability scan of
+      enabled: true                     # the whole repository; v0.7, before the first Stable
   phase_code_review_and_fixes:          # step 5, /review-and-fix-issues vA.B: reviews the phase's code and
     enabled: true                       # fixes the findings of these severities, each with its test
     fix_severities: [HIGH, MEDIUM]      # the others go to their homes; LOW is never fixed (D-068)
@@ -104,22 +109,9 @@ release:
   notes_file: RELEASE.txt
   manifest: pyproject.toml      # its [project] version is bumped with each release
   lock: uv lock                 # run after the bump, so the lock records the new version
-  installed:                    # the owner's installed release; moving it is always the owner's step
-    name: Stable
-    from: 0.7.0                 # the first release that becomes it
+  installed:                    # the owner's installed release: every release becomes it; moving it is
+    name: Stable                # always the owner's step
     install: uv tool install --force git+ssh://git@github.com/ichMaster/praxora@v{version}
-
-trial:                          # the owner's trial of a build: a throwaway branch of the trial project
-  project: stoa                 # a folder in the projects folder
-  base_branch: main             # the trial branch is made from it; it is only ever read
-  branch: trial/{phase}         # the trial branch
-  worktree: "{project}-trial-{phase}"   # the trial worktree's folder, in the projects folder
-  projects_dir:                 # where the projects folder is set, and the folder when it is not
-    file: ~/.praxora/config.toml
-    key: projects_dir
-    default: ~/praxora-projects
-  phases: v0.5-v0.16, v0.18, v0.20   # the phases whose owner checks run on a trial branch of the trial project
-  start: uv run praxora         # how the owner starts the build to try, then opens the trial worktree in it
 
 runs:                           # the run monitor (CONTRACTS.md §The event log), from v0.4
   dir: tracking/runs            # its logs, gitignored: the tracker's own folder, of the main working tree

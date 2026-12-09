@@ -133,7 +133,7 @@ Summarize:
 - **Only HIGH and MEDIUM.** LOW findings stay deferred to their documented homes.
 - **Invocation is consent**, at whatever level the invocation happened. The **release** is never
   implicit: a patch needs `--release` or an explicit confirmation, and only on an already-released phase.
-  From `release.installed.from` on, the patch becomes the new installed release (`/release-version` Step 7).
+  The patch becomes the new installed release (`/release-version` Step 7).
 - **One finding = one focused commit**, each with a regression test. No test calls the network or a paid
   API.
 - **Green before, green after.** Start green, commit only passing code, and end with a full green run.

@@ -41,7 +41,6 @@ KEYS = {
         "max_parallel_forks", "max_attempts_per_issue", "tests_in_each_fork", "gates_on_merged_result",
     },
     "release": {"version_file", "notes_file", "manifest", "lock", "installed"},
-    "trial": {"project", "base_branch", "branch", "worktree", "projects_dir", "phases", "start"},
     "runs": {"dir", "emit", "run", "reconcile"},
     "decisions": {"log", "document", "command"},
 }
@@ -62,6 +61,12 @@ SETTING_READERS = {
     "execute_issues.tests_in_each_fork": {"execute-issues"},
     "execute_issues.gates_on_merged_result": {"execute-issues"},
 }
+
+# The keys a step of `ship_phase_steps`, or an entry of its plugins' checks, may have.
+STEP_KEYS = {"enabled", "fix_severities", "run_suite_twice_in_parallel"}
+
+# The step whose entries are the plugins' checks, one per check.
+PLUGIN_CHECKS = "plugin_checks_before_phase_review"
 
 # The reviews whose `fix_severities` say what they fix.
 REVIEW_STEPS = ("phase_code_review_and_fixes", "whole_version_code_review_and_fixes")
@@ -105,10 +110,14 @@ def test_the_values_have_their_shapes():
         assert isinstance(execute[key], int) and not isinstance(execute[key], bool) and execute[key] >= 1, key
     assert execute["tests_in_each_fork"] in ("all", "changed_files"), execute["tests_in_each_fork"]
     assert execute["gates_on_merged_result"] in ("after_each_issue", "once_per_batch")
-    for step, setting in config["ship_phase_steps"].items():
+    steps = dict(config["ship_phase_steps"])
+    plugin_checks = steps.pop(PLUGIN_CHECKS)
+    assert isinstance(plugin_checks, dict) and plugin_checks, "one entry per plugin's check"
+    entries = [(f"{PLUGIN_CHECKS}.{key}", value) for key, value in plugin_checks.items()]
+    for step, setting in [*steps.items(), *entries]:
         assert isinstance(setting["enabled"], bool), f"{step}.enabled is {setting['enabled']!r}"
-        first = setting.get("from_phase")
-        assert first is None or (isinstance(first, str) and re.fullmatch(r"v\d+\.\d+", first)), first
+        # A step runs in every phase or in none: no first phase, no list of phases (D-073).
+        assert set(setting) <= STEP_KEYS, f"{step} has {sorted(set(setting) - STEP_KEYS)}"
     for step in REVIEW_STEPS:
         fix = config["ship_phase_steps"][step]["fix_severities"]
         assert isinstance(fix, list) and fix and set(fix) <= {"HIGH", "MEDIUM"}, (
@@ -116,15 +125,12 @@ def test_the_values_have_their_shapes():
         assert len(fix) == len(set(fix)), fix
     audit = config["ship_phase_steps"]["test_audit_after_owner_trial"]
     assert isinstance(audit["run_suite_twice_in_parallel"], bool)
-    item = r"v\d+\.\d+(-v\d+\.\d+)?"
-    assert re.fullmatch(rf"{item}(, {item})*", config["trial"]["phases"])
     assert "{test}" in config["commands"]["test_one"]
-    assert "{phase}" in config["trial"]["branch"]
-    assert {"{project}", "{phase}"} <= set(re.findall(r"\{\w+\}", config["trial"]["worktree"]))
-    assert {"file", "key", "default"} <= config["trial"]["projects_dir"].keys()
+    # The skills run from the root of the project being built, and the owner tries that project's build: the
+    # configuration names no trial project (D-075), and every release is the installed release.
+    assert "trial" not in config, "the pipeline names no trial project"
     installed = config["release"]["installed"]
-    assert {"name", "from", "install"} <= installed.keys()
-    assert re.fullmatch(r"\d+\.\d+\.\d+", str(installed["from"]))
+    assert set(installed) == {"name", "install"}, sorted(installed)
     assert "{version}" in installed["install"]
     optional = config.get("optional_skills") or {}
     assert isinstance(optional, dict), optional
@@ -209,7 +215,6 @@ def project_values(config: dict) -> list[tuple[str, str, bool]]:
     names = [
         ("project.name", config["project"]["name"]),
         ("issues.prefix", config["issues"]["prefix"]),
-        ("trial.project", config["trial"]["project"]),
         ("release.installed.name", config["release"]["installed"]["name"]),
     ]
     owner = re.search(r"github\.com[/:]([\w.-]+)/", config["release"]["installed"]["install"])
@@ -217,11 +222,7 @@ def project_values(config: dict) -> list[tuple[str, str, bool]]:
         names.append(("the GitHub owner", owner.group(1)))
     exact = [
         ("project.default_branch", config["project"]["default_branch"]),
-        ("trial.base_branch", config["trial"]["base_branch"]),
         ("project.guide", config["project"]["guide"]),
-        ("trial.projects_dir.file", config["trial"]["projects_dir"]["file"]),
-        ("trial.projects_dir.default", config["trial"]["projects_dir"]["default"]),
-        ("trial.start", config["trial"]["start"]),
         ("release.lock", config["release"]["lock"]),
         ("runs.dir", config["runs"]["dir"]),
         ("runs.emit", config["runs"]["emit"]),
@@ -327,6 +328,21 @@ def test_each_setting_is_read_by_its_skills(key: str):
     for name in SETTING_READERS[key]:
         text = (ROOT / ".claude" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
         assert re.search(rf"`{re.escape(key)}(?:[.`])", text), f"{name} does not read {key}"
+
+
+def test_each_plugin_check_is_named_in_the_guide_with_its_phases():
+    """The guide's §Review says what each entry of the plugins' checks runs and in which phases; the skills
+    read the entries, never a check's name."""
+    config = load()
+    guide = (ROOT / config["project"]["guide"]).read_text(encoding="utf-8")
+    review = guide.split("\n## Review\n", 1)[1].split("\n## ", 1)[0]
+    for entry in config["ship_phase_steps"][PLUGIN_CHECKS]:
+        line = re.search(rf"^- `{entry}`: (.+(?:\n  .+)*)", review, re.MULTILINE)
+        assert line, f"the guide's §Review does not name {entry}"
+        assert PHASE_NUMBER.search(line.group(1)), f"the guide gives {entry} no phase"
+    skills = "\n".join(path.read_text(encoding="utf-8") for path in SKILLS)
+    named = [entry for entry in config["ship_phase_steps"][PLUGIN_CHECKS] if entry in skills]
+    assert not named, f"a skill names a plugin's check of this project: {named}"
 
 
 def test_the_pattern_finds_a_value_and_skips_a_longer_word():

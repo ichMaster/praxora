@@ -567,8 +567,9 @@ is logged in. There is no offline flow.
   are never in one wave, so `generate-issues` names each issue's files and makes such issues dependent.
 - **The testing skills** (built in v0.2, used from v0.3, [TESTING.md](TESTING.md)):
   - `test-plan` runs before step 1, and `generate-issues` gives each issue its tests from the plan;
-  - `owner-trial` is the owner's trial between steps 3 and 4, on a trial branch of the trial project (Stoa,
-    for Praxora) in a worktree it creates and removes;
+  - `owner-trial` is the owner's trial between steps 3 and 4: it hands the owner the phase's checklist for
+    the build of the project being built, and records the answers (the skills run from that project's root,
+    so it makes no trial branch of another project; D-075);
   - `test-audit` runs before step 4, and `review-and-fix-issues` takes its findings as input.
 
   All three write one document per phase, `vA.B-testing.md`, in the structure TESTING.md gives it.
@@ -823,19 +824,19 @@ in [CONTRACTS.md](CONTRACTS.md):
   project-specific name, branch, path, command and phase number the delivery skills use, and the guide it
   names, `.claude/pipeline/guide.md`, with the project's rules for them. No skill names a value the
   configuration holds. Its optional `optional_skills` names a skill of a plugin outside the repository that a
-  step may use when the session lists it; the pipeline never needs one (decided 2026-12-06, D-026). Each skill's
-  description names the requests it owns, so a request in plain words reaches it before a plugin's skill
-  (decided 2026-12-07, D-043). Its `decisions` section names the decision log, its document and its command, which
-  the `decision` skill runs (v0.3), and the guide's **Decisions** section says which steps of the skills are
-  records. Its `runs` section (v0.4) names the run monitor's folder, the emit command the skills write their
-  events with, the run context's command `ship-phase` starts, resumes and ends a run with, and the reconcile
-  command it runs after each phase's release and at the end of the run (D-059). Its `ship_phase_steps`
-  and `execute_issues` sections are the owner's trade of a run's time against its thoroughness (decided
-  2026-12-08, D-071): `ship_phase_steps` turns each step of a phase that can be left out (the test plan, the
-  test audit, the plugins' checks, the phase's review, the version's review) on or off, or on from a phase, and
-  lists the severities each review fixes; `execute_issues` sets the forks, the attempts an issue gets, the tests
-  a fork runs and when the gates run on the merged result. A check that is off is a
-  `step.skipped` of the run, and the run monitor counts no time for it. Pinned by
+  step may use when the session lists it; the pipeline never needs one (decided 2026-12-06, D-026). Each
+  skill's description names the requests it owns, so a request in plain words reaches it before a plugin's
+  skill (decided 2026-12-07, D-043). Its `decisions` section names the decision log, its document and its
+  command, which the `decision` skill runs (v0.3), and the guide's **Decisions** section says which steps of
+  the skills are records. Its `runs` section (v0.4) names the run monitor's folder, the emit command the
+  skills write their events with, the run context's command `ship-phase` starts, resumes and ends a run with,
+  and the reconcile command it runs after each phase's release and at the end of the run (D-059). Its
+  `ship_phase_steps` and `execute_issues` sections are the owner's trade of a run's time against its
+  thoroughness (decided 2026-12-08, D-073): `ship_phase_steps` turns each step of a phase that can be left out
+  (the test plan, the test audit, each plugin's check (D-074), the phase's review, the version's review) on or
+  off, and lists the severities each review fixes; `execute_issues` sets the forks, the
+  attempts an issue gets, the tests a fork runs and when the gates run on the merged result. A check that is
+  off is a `step.skipped` of the run, and the run monitor counts no time for it. Pinned by
   `tests/contract/test_pipeline_config.py`, and the skills' events by `tests/contract/test_event_log.py`.
 
 ## Data and state files
@@ -1036,14 +1037,13 @@ the fakes, the fixtures, the owner's trial, the per-phase testing document and t
   `owner-trial` is built, and the application opens it from v0.5. It starts with a specification written for
   this process: mission, architecture and a roadmap with phases in the Lumi format. Until the application can
   do real work (v0.7), development happens in VS Code and there is no Stable. From then on **Stable** (the
-  last tagged release) is the daily tool and real work on Stoa happens on its main branch only with it;
-  from v0.5 on **Dev** is tried on a temporary Stoa **trial branch** in a separate worktree, deleted after the
-  trial and never merged. A build that
-  behaves well on its trial branch is tagged and becomes Stable.
+  last tagged release) is the daily tool and real work on Stoa happens on its main branch only with it; from
+  v0.5 on the owner tries **Dev** with a project of their choice open in it, and a build that behaves well in
+  the trial is tagged and becomes Stable.
 - **The two copies, Stable and Dev** (decided 2026-12-04, D-007). Stable is installed with
   `uv tool install git+ssh://git@github.com/ichMaster/praxora@vA.B.C` and runs as `praxora`; moving it to
   a new tag is the same command with `--force`. Dev runs from this repository with `uv run praxora`. Both
-  read the same `~/.praxora/config.toml`, so the trial worktree is created inside the projects folder.
+  read the same `~/.praxora/config.toml`, so both list the same projects.
   From v6.1 each becomes a Docker container on the Linux box with an application on the Mac
   ([DEPLOYMENT.md](DEPLOYMENT.md)); a Docker build needs the network, so it is never an acceptance gate.
 - **Bug log** (from v0.7, decided 2026-12-06, D-025). A failure found in daily use of a release is a bug in

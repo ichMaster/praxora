@@ -25,7 +25,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the gates | every command in `gates` |
 | some tests only | `commands.test_one` |
 | the skipped and expected-failure tests | `commands.tests_report` |
-| the phases audited, under `/ship-phase` | `ship_phase_steps.test_audit_after_owner_trial`: `enabled` (`true` or `false`) and an optional `from_phase` (`vA.B`, the first phase it runs in) |
+| the phases audited, under `/ship-phase` | `ship_phase_steps.test_audit_after_owner_trial`: `enabled`: `true`, every phase; `false`, none |
 | the two-worktree run of check 8 | `ship_phase_steps.test_audit_after_owner_trial.run_suite_twice_in_parallel` |
 
 The guide (`project.guide`), section **Test audit**, adds the project's own checks to Step 1.

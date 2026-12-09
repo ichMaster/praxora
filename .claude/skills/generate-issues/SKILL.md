@@ -24,7 +24,7 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | the bug logs | every `vA.B-bugs.md` in the folder `spec.implementation` |
 | the frozen folders | `spec.frozen`: never read as a source of truth |
 | the real code | `sources` |
-| the phases with a test plan | `ship_phase_steps.test_plan_before_issues`: `enabled` (`true` or `false`) and an optional `from_phase` (`vA.B`, the first phase it runs in) |
+| the phases with a test plan | `ship_phase_steps.test_plan_before_issues`: `enabled`: `true`, every phase; `false`, none |
 | the decisions | the `decision` skill, over `decisions.log` |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
 

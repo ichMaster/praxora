@@ -46,7 +46,7 @@ testing skills write. ARCHITECTURE.md §Testing and CI is the summary of this do
 | Contract | The seams of ARCHITECTURE.md §Contracts: each route's and socket message's shape against its example in CONTRACTS.md, the launch token rule, the access table (`access.toml` = ACCESS.md = the real routes), the file formats, the pipeline configuration (v0.2), the fake SDK client against the real one (v0.6) | The server in-process (FastAPI's `TestClient`); a file read against its format | v0.2 |
 | Integration | The server against a temporary git repository and a temporary projects folder: a route end to end, the file index and the change set, the terminals, the chat over the fake SDK client | `TestClient`, or uvicorn on port 0 where a real socket or process matters (`app/main.py`, the terminals) | v0.5 |
 | Page | The page in a real browser: every screen and state renders without an error; what the page does on a click; every control reachable with the keyboard and named (v0.5); what it must never do: raw HTML from data, a request outside its own files or the server; the look against the design handoff (§The design checks) | Playwright (pytest-playwright) in the installed Chrome; the static page from the file now, the page served on port 0 from v0.5 | v0.2 |
-| Owner | What needs the running application, a real Claude session or Stoa, and the look where a measure cannot judge it: the design report's screens next to the handoff (§The design checks) | The owner, on a Stoa trial branch (§The owner's checks and the trial) | v0.1 |
+| Owner | What needs the running application, a real Claude session or Stoa, and the look where a measure cannot judge it: the design report's screens next to the handoff (§The design checks) | The owner, in Dev with a project of the owner's choice open (§The owner's checks and the trial) | v0.1 |
 
 The tracking code (`tracking/`) is tested in the same layers: unit tests for the decision log (v0.3) and
 for the event schema, the redaction and the reducer (v0.4), and integration tests for the hooks and the
@@ -309,29 +309,25 @@ confirmed by the owner, and recorded as `confirmed`, `failed` or `waived`, never
 **Nothing left behind.** Before the owner starts the build, Claude records the running `praxora` and `claude`
 processes and the listening ports (`pgrep -fl`, `lsof -nP -iTCP -sTCP:LISTEN`); after the window closes it
 checks, read-only, that no new one is left. The `claude` processes of the session running the trial are in the
-first list, so only a new one counts. The result goes into the trial's Cleanup line.
+first list, so only a new one counts. The result goes into the trial's Left behind line.
 
 | Phases | Where the owner tries the build |
 |---|---|
 | v0.1 | The static page, opened from the file in a browser, next to the handoff. |
 | v0.2–v0.4 | No application to try: the owner checks TESTING.md and the testing skills (v0.2), the decision log (v0.3) and the run monitor's dashboard (v0.4). |
-| v0.5–v0.16 | Dev (`uv run praxora`) on a Stoa trial branch. |
+| v0.5–v0.16 | Dev (`uv run praxora`) with a project of the owner's choice open. |
 | v0.17 | Dev with this repository open, on its own pipeline runs. |
-| v0.18 | Dev on a Stoa trial branch. |
+| v0.18 | Dev with a project of the owner's choice open. |
 | v0.19 | Dev with this repository open: `design-options` writes v1's first phase in full. |
-| v0.20 | Dev on a Stoa trial branch made from the commit that holds only the concept (`owner-trial --base`). |
+| v0.20 | Dev with a project that holds only its concept. |
 
-**The trial on Stoa** (v0.5–v0.16, v0.18, v0.20), run by `owner-trial`. The skill takes the trial project, its
-branches, the projects folder and the phases from the `trial` section of `.claude/pipeline/config.yaml`, so it
-tries a build on any project of the projects folder (`--project`); for Praxora the values are these:
-1. Stoa is in the projects folder (`projects_dir` in `~/.praxora/config.toml`; on the owner's Mac,
-   `~/development`).
-2. `owner-trial vA.B` creates the branch `trial/vA.B` from Stoa's main branch, in a new worktree
-   `<projects_dir>/stoa-trial-vA.B`.
-3. The owner starts Dev from this repository, opens the trial worktree and runs the checks.
-4. `owner-trial` records each answer.
-5. `owner-trial` removes the worktree and deletes the branch. The branch is never merged or pushed, and
-   Stoa's main branch is never checked out, committed to or reset.
+**The trial** (from v0.5), run by `owner-trial`. The pipeline's skills run from the root of the project being
+built, so the build tried is this repository at the commit `owner-trial` names (D-075):
+1. `owner-trial vA.B` gives the owner the checklist, the commit and how to start the build.
+2. The owner starts Dev from this repository, opens the project they choose, and runs the checks.
+3. `owner-trial` records each answer, and what the read-only checks after the trial found.
+
+The pipeline makes no trial branch or worktree of another project; what the owner opens in Dev is theirs.
 
 **A phase that changes the page** (v0.1, and from v0.5 each phase that connects a panel): the owner's
 checklist includes the design report (§The design checks), and the owner looks at its highest screens next to
@@ -381,8 +377,7 @@ _Written by `test-plan` on {date}._
 
 _Written by `owner-trial` on {date}._
 
-- **Build:** {project} at {commit}. **Trial project:** {trial project}, branch {trial branch} from
-  {base branch} at {sha}, worktree {path}.
+- **Build:** {project} at {commit}. **Tried with:** {what the owner tried it with, in their words}.
 
 | # | Check | Result | Note |
 |---|-------|--------|------|
@@ -395,13 +390,12 @@ _Written by `owner-trial` on {date}._
 - **Found:** {date}; trial check 2
 - **Expected:** closing the window stops the server, the session and the terminals
 - **Actual:** the port stayed open; the owner saw `praxora` in the process list
-- **Steps:** start Dev, open the trial worktree, close the window, run `lsof -nP -iTCP -sTCP:LISTEN`
+- **Steps:** start Dev, open a project, close the window, run `lsof -nP -iTCP -sTCP:LISTEN`
 - **Cause:** {the root cause, checked against the code}
 - **Fix:** a1b2c3d
 - **Test:** `tests/test_main.py::test_closing_the_window_stops_the_server`
 
-- **Cleanup:** worktree removed, branch deleted; {base branch} at {sha} before and after; no process or port
-  left behind (or what was found).
+- **Left behind:** no process or port (or what the read-only checks after the trial found).
 
 ## Audit
 

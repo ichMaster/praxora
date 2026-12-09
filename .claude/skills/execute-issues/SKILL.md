@@ -33,7 +33,6 @@ Read `.claude/pipeline/config.yaml` before anything else. This skill names no pr
 | when the gates run on the merged result | `execute_issues.gates_on_merged_result`: `after_each_issue`, after every pick; or `once_per_batch`, once after the batch's picks |
 | the run monitor's log | `runs.dir`, in the orchestrator's working tree, which a fork's events reach too |
 | `{emit}` | `runs.emit`: the command that appends one event to the active run's log |
-| the phases tried on a trial branch | `trial.phases` |
 | the release files | `release.version_file`, `release.notes_file`, `release.manifest` |
 | the optional skill for a failure | `optional_skills.failure`, when it is set and the session lists the skill |
 | the decisions | the `decision` skill, over `decisions.log`; this session only |
@@ -357,11 +356,10 @@ Collect the Manual (owner) checks of every `awaiting owner` issue and the steps 
 one numbered checklist, with the commit to try. When `ship-phase` runs this skill, this step is its step
 4 (the owner tries it): hand the list over and continue there.
 
-- **Where:** as the phase's Manual (owner) DoD and the guide's **Owner trial** section say. For a phase in
-  `trial.phases`, **run `/owner-trial vA.B`**: it makes the trial branch and its worktree in the projects
-  folder, hands the checklist over, records each answer in the Owner trial section of `{impl}vA.B-testing.md`,
-  and removes the worktree with its branch. Never touch the trial project's base branch or the installed
-  release.
+- **Where:** with the build of this repository, as the phase's Manual (owner) DoD and the guide's **Owner
+  trial** section say. **Run `/owner-trial vA.B`**: it hands the checklist over with the commit and how to
+  start the build, and records each answer in the Owner trial section of `{impl}vA.B-testing.md`. Never touch
+  the installed release.
 - **Recording:** each check is `confirmed by owner`, `waived` or `pending owner`. A waived check is also a
   record, `/decision record` with its reason, which goes into the execution report's commit (Step 5).
 - **Confirmed or waived:** close the issue with the summary of 2c, and write its `issue.closed`.
