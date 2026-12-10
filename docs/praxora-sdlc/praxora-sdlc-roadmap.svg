@@ -1,0 +1,262 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1495" viewBox="0 0 1600 1495" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>What remains in Praxora&#x27;s SDLC</title>
+<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.13"/></filter><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2ff"/></linearGradient><linearGradient id="fac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2559"/><stop offset="1" stop-color="#3b2f8f"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="m-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="m-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1098ad"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker><marker id="m-mon" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0c8599"/></marker><marker id="m-ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b5bdb"/></marker><marker id="m-white" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><marker id="m-PO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8590c"/></marker><marker id="m-SA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7048e8"/></marker><marker id="m-ENG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1c7ed6"/></marker><marker id="m-QE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d6336c"/></marker><marker id="m-OWN" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#343a40"/></marker></defs>
+<rect x="0" y="0" width="1600" height="1495" rx="0" fill="url(#bg)" stroke="none" stroke-width="0"/>
+<text x="40" y="50" font-size="30" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">What remains: the roadmap&#x27;s versions, and what no version covers yet</tspan></text>
+<text x="40" y="80" font-size="14.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="40" dy="0">What Praxora&#x27;s SDLC has today; then each version of ROADMAP.md with what it brings to the SDLC; on the right, the parts of the target no version covers, each with the decision or the fact behind it.</tspan></text>
+<rect x="40" y="104" width="1520" height="104" rx="16" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="104" width="6" height="104" rx="3" fill="#2f9e44" stroke="none" stroke-width="0"/>
+<text x="64" y="132" font-size="12" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="64" dy="0">BUILT AND IN USE · 2026-12-10 · v0.6.0 RELEASED, v0.7 IN ITS TRIAL</tspan></text>
+<rect x="64" y="146" width="229" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="76" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M73,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="86" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="86" dy="0">/ship-phase and its three presets</tspan></text>
+<rect x="301" y="146" width="139" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="313" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M310,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="323" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="323" dy="0">3 Issues on GitHub</tspan></text>
+<rect x="448" y="146" width="97" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="460" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M457,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="470" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="470" dy="0">4 Test plan</tspan></text>
+<rect x="553" y="146" width="169" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="565" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M562,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="575" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="575" dy="0">5 Build: waves of forks</tspan></text>
+<rect x="730" y="146" width="175" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="742" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M739,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="752" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="752" dy="0">6 Phase review and fixes</tspan></text>
+<rect x="913" y="146" width="151" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="925" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M922,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="935" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="935" dy="0">7 Owner&#x27;s trial · G7</tspan></text>
+<rect x="1072" y="146" width="85" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="1084" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M1081,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1094" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1094" dy="0">8 Release</tspan></text>
+<rect x="1165" y="146" width="145" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="1177" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M1174,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1187" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1187" dy="0">decision log · v0.3</tspan></text>
+<rect x="1318" y="146" width="139" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="1330" cy="156.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M1327,156.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1340" y="159.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1340" dy="0">run monitor · v0.4</tspan></text>
+<rect x="64" y="174" width="169" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="76" cy="184.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M73,184.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="86" y="187.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="86" dy="0">event log and reconcile</tspan></text>
+<rect x="241" y="174" width="73" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="253" cy="184.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M250,184.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="263" y="187.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="263" dy="0">bug log</tspan></text>
+<text x="40" y="230" font-size="12" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">IN THE ROADMAP · PLANNED, IN ORDER</tspan></text>
+<rect x="40" y="244" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="244" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="272" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v0.7–v0.13</tspan></text>
+<text x="62" y="292" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">The window replaces VS</tspan><tspan x="62" dy="16">Code</tspan></text>
+<text x="250" y="266" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">the chat with tools and permissions (v0.7, in its trial), files (v0.8), commits (v0.9), the terminal (v0.10), the</tspan><tspan x="250" dy="16.5">chat&#x27;s comfort, model and effort (v0.11, v0.12), commands, files and images (v0.13)</tspan></text>
+<rect x="250" y="301.0" width="253" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="311.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,311.0 h5.5 M262.5,308.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="314.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">the work done in Praxora&#x27;s own window</tspan></text>
+<rect x="509" y="301.0" width="265" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="521" cy="311.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M518,311.0 h5.5 M521.5,308.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="531" y="314.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="531" dy="0">the pipeline put into a project (v0.13)</tspan></text>
+<rect x="40" y="347.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="347.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="375.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v0.14–v0.18</tspan></text>
+<text x="62" y="395.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">The SDLC in the window</tspan></text>
+<text x="250" y="369.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">Documents (v0.14), the decision tracker, simplified (v0.15), the execution tracker (v0.16), the Run panel (v0.17),</tspan><tspan x="250" dy="16.5">the Pipeline panel (v0.18)</tspan></text>
+<rect x="250" y="404.0" width="169" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="414.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,414.0 h5.5 M262.5,411.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="417.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">documents in two clicks</tspan></text>
+<rect x="425" y="404.0" width="109" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="437" cy="414.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M434,414.0 h5.5 M437.5,411.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="447" y="417.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="447" dy="0">Decisions tab</tspan></text>
+<rect x="540" y="404.0" width="145" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="552" cy="414.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M549,414.0 h5.5 M552.5,411.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="562" y="417.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="562" dy="0">issues and releases</tspan></text>
+<rect x="691" y="404.0" width="85" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="703" cy="414.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M700,414.0 h5.5 M703.5,411.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="713" y="417.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="713" dy="0">Run panel</tspan></text>
+<rect x="782" y="404.0" width="151" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="794" cy="414.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M791,414.0 h5.5 M794.5,411.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="804" y="417.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="804" dy="0">install the pipeline</tspan></text>
+<rect x="40" y="450.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="450.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="478.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v0.19</tspan></text>
+<text x="62" y="498.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Design options</tspan></text>
+<text x="250" y="472.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">one design question becomes two or three options, a comparison, a recommendation and the owner&#x27;s recorded choice,</tspan><tspan x="250" dy="16.5">from the Spec panel</tspan></text>
+<rect x="250" y="507.0" width="127" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="517.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,517.0 h5.5 M262.5,514.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="520.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">station 2 Design</tspan></text>
+<rect x="383" y="507.0" width="229" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="395" cy="517.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M392,517.0 h5.5 M395.5,514.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="405" y="520.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="405" dy="0">G2 as the owner&#x27;s recorded choice</tspan></text>
+<rect x="40" y="553.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="553.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="581.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v0.20</tspan></text>
+<text x="62" y="601.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Spec from concept</tspan></text>
+<text x="250" y="575.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">a concept, in any language, becomes the specification the pipeline builds from: six steps, from the vision to the</tspan><tspan x="250" dy="16.5">design brief</tspan></text>
+<rect x="250" y="610.0" width="193" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="620.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,620.0 h5.5 M262.5,617.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="623.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">the inputs of a new product</tspan></text>
+<rect x="40" y="656.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="656.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="684.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v1</tspan></text>
+<text x="62" y="704.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Pipeline plugin</tspan></text>
+<text x="250" y="678.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">onboarding of a project (v1.1), its configuration (v1.2), the skills as one plugin (v1.3), Stoa shipped on the</tspan><tspan x="250" dy="16.5">plugin (v1.4)</tspan></text>
+<rect x="250" y="713.0" width="283" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="723.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,723.0 h5.5 M262.5,720.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="726.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">another product built by the same pipeline</tspan></text>
+<rect x="40" y="759.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="759.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="787.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v2</tspan></text>
+<text x="62" y="807.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Specification flow,</tspan><tspan x="62" dy="16">visualized</tspan></text>
+<text x="250" y="781.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">the flow model from the project&#x27;s configuration (v2.1); the Spec panel: each step&#x27;s documents and their history</tspan><tspan x="250" dy="16.5">(v2.2)</tspan></text>
+<rect x="250" y="816.0" width="247" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="826.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,826.0 h5.5 M262.5,823.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="829.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">stations 1–4 as a flow in the window</tspan></text>
+<rect x="40" y="862.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="862.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="890.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v3</tspan></text>
+<text x="62" y="910.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Tracking</tspan></text>
+<text x="250" y="884.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">the Run panel in full: the charts, the history, the reconcile report (v3.1); live trackers (v3.2); the decision.*</tspan><tspan x="250" dy="16.5">and criterion.* events (v3.3)</tspan></text>
+<rect x="250" y="919.0" width="235" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="929.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,929.0 h5.5 M262.5,926.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="932.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">the monitor in the window, in full</tspan></text>
+<rect x="491" y="919.0" width="121" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="503" cy="929.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M500,929.0 h5.5 M503.5,926.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="513" y="932.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="513" dy="0">decision events</tspan></text>
+<rect x="40" y="965.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="965.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="993.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v4</tspan></text>
+<text x="62" y="1013.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Decisions and</tspan><tspan x="62" dy="16">validation</tspan></text>
+<text x="250" y="987.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">decision events and the queue (v4.1); criteria with evidence (v4.2); the release gate and waivers (v4.3); approvals,</tspan><tspan x="250" dy="16.5">the approval gate and change proposals (v4.4)</tspan></text>
+<rect x="250" y="1022.0" width="103" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="1032.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,1032.0 h5.5 M262.5,1029.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="1035.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">GATE records</tspan></text>
+<rect x="359" y="1022.0" width="151" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="371" cy="1032.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M368,1032.0 h5.5 M371.5,1029.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="381" y="1035.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="381" dy="0">G8 as a release gate</tspan></text>
+<rect x="516" y="1022.0" width="163" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="528" cy="1032.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M525,1032.0 h5.5 M528.5,1029.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="538" y="1035.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="538" dy="0">G1 and G2 as approvals</tspan></text>
+<rect x="40" y="1068.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="1068.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="1096.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v5</tspan></text>
+<text x="62" y="1116.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Farm</tspan></text>
+<text x="250" y="1090.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">worktrees and the session manager (v5.1); the scheduler and the merge queue (v5.2); agent identity, the independent</tspan><tspan x="250" dy="16.5">reviewer and blocking per issue (v5.3)</tspan></text>
+<rect x="250" y="1125.0" width="169" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="1135.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,1135.0 h5.5 M262.5,1132.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="1138.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">Review 1 for each issue</tspan></text>
+<rect x="425" y="1125.0" width="109" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="437" cy="1135.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M434,1135.0 h5.5 M437.5,1132.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="447" y="1138.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="447" dy="0">a merge queue</tspan></text>
+<rect x="40" y="1171.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="1171.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="1199.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v6</tspan></text>
+<text x="62" y="1219.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Server</tspan></text>
+<text x="250" y="1193.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">the Linux box and the containers (v6.1); several projects in one server (v6.2); other machines and users (v6.3);</tspan><tspan x="250" dy="16.5">isolation per user (v6.4)</tspan></text>
+<rect x="250" y="1228.0" width="295" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="1238.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,1238.0 h5.5 M262.5,1235.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="1241.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">several users, each with every right (D-004)</tspan></text>
+<rect x="40" y="1274.0" width="1010" height="91.0" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="1274.0" width="6" height="91.0" rx="3" fill="#1971c2" stroke="none" stroke-width="0"/>
+<text x="62" y="1302.0" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">v7</tspan></text>
+<text x="62" y="1322.0" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">Deployment</tspan></text>
+<text x="250" y="1296.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="250" dy="0">the deploy agent, the environments, green main to dev (v7.1); production with the owner&#x27;s confirmation, rollback and</tspan><tspan x="250" dy="16.5">the Deploy panel (v7.2)</tspan></text>
+<rect x="250" y="1331.0" width="127" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="262" cy="1341.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M259,1341.0 h5.5 M262.5,1338.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="272" y="1344.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="272" dy="0">station 9 Deploy</tspan></text>
+<rect x="383" y="1331.0" width="211" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="395" cy="1341.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M392,1341.0 h5.5 M395.5,1338.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="405" y="1344.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="405" dy="0">G9 as the owner&#x27;s confirmation</tspan></text>
+<text x="1074" y="230" font-size="12" fill="#495057" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1074" dy="0">NOT IN THE ROADMAP · A DECISION OR A NEW PHASE</tspan></text>
+<rect x="1074" y="244" width="486" height="685" rx="14" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="1074" y="244" width="6" height="685" rx="3" fill="#495057" stroke="none" stroke-width="0"/>
+<text x="1096" y="274" font-size="12.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1096" dy="0">The target&#x27;s parts Praxora has no phase for; each needs the</tspan><tspan x="1096" dy="16">owner&#x27;s decision first.</tspan></text>
+<circle cx="1108" cy="323" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,320.4 l5.2,5.2 M1110.6,320.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="328" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">1. Four roles, each with its gates</tspan></text>
+<text x="1126" y="346" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">D-004: every user can do everything; to reopen with several</tspan><tspan x="1126" dy="15">users (v6)</tspan></text>
+<circle cx="1108" cy="395" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,392.4 l5.2,5.2 M1110.6,392.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="400" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">2. G3–G6 as approvals with records</tspan></text>
+<text x="1126" y="418" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">no version names them; v4.4 covers the specification&#x27;s approvals</tspan></text>
+<circle cx="1108" cy="452" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,449.4 l5.2,5.2 M1110.6,449.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="457" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">3. Task agents inside an issue</tspan></text>
+<text x="1126" y="475" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">one fork writes an issue&#x27;s code, tests and documents</tspan></text>
+<circle cx="1108" cy="509" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,506.4 l5.2,5.2 M1110.6,506.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="514" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">4. Review 2 by a person</tspan></text>
+<text x="1126" y="532" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">no pull request per issue and no phase branch: issues merge to</tspan><tspan x="1126" dy="15">main</tspan></text>
+<circle cx="1108" cy="581" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,578.4 l5.2,5.2 M1110.6,578.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="586" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">5. The review before the owner&#x27;s trial</tspan></text>
+<text x="1126" y="604" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">Praxora runs the trial first, then the phase review</tspan></text>
+<circle cx="1108" cy="638" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,635.4 l5.2,5.2 M1110.6,635.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="643" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">6. The Impact agent and the triage</tspan></text>
+<text x="1126" y="661" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">a bug goes to the bug log, a missing function to the decision</tspan><tspan x="1126" dy="15">log</tspan></text>
+<circle cx="1108" cy="710" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,707.4 l5.2,5.2 M1110.6,707.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="715" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">7. A new story inside the phase being built</tspan></text>
+<text x="1126" y="733" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">a phase is fixed once its issues are generated</tspan></text>
+<circle cx="1108" cy="767" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,764.4 l5.2,5.2 M1110.6,764.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="772" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">8. Jira</tspan></text>
+<text x="1126" y="790" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">D-003: GitHub only</tspan></text>
+<circle cx="1108" cy="824" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,821.4 l5.2,5.2 M1110.6,821.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="829" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">9. Tests in an environment, the deploy report</tspan></text>
+<text x="1126" y="847" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">v7 names the deploy and the rollback, not these tests</tspan></text>
+<circle cx="1108" cy="881" r="8" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M1105.4,878.4 l5.2,5.2 M1110.6,878.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1126" y="886" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">10. L6 from the monitor&#x27;s figures</tspan></text>
+<text x="1126" y="904" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1126" dy="0">the rules change by the owner&#x27;s decisions (D-073, D-082)</tspan></text>
+<rect x="40" y="1441" width="61" height="22" rx="11.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="52" cy="1452.0" r="6.82" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M49,1452.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="62" y="1455.96" font-size="11" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="62" dy="0">built</tspan></text>
+<text x="108" y="1456.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="108" dy="0">built and in use</tspan></text>
+<rect x="237.0" y="1441" width="67" height="22" rx="11.0" fill="#fff4e6" stroke="#d9480f" stroke-width="1.3"/>
+<circle cx="249.0" cy="1452.0" r="6.82" fill="#ffffff" stroke="#d9480f" stroke-width="1.6"/>
+<path d="M249.0,1446.58 A5.42,5.42 0 0 1 249.0,1457.42 z" fill="#d9480f"/>
+<text x="259.0" y="1455.96" font-size="11" fill="#d9480f" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="259.0" dy="0">partly</tspan></text>
+<text x="311.0" y="1456.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="311.0" dy="0">partly built</tspan></text>
+<rect x="413.25" y="1441" width="61" height="22" rx="11.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="425.25" cy="1452.0" r="6.82" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M422.25,1452.0 h5.5 M425.75,1449.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="435.25" y="1455.96" font-size="11" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="435.25" dy="0">v0.19</tspan></text>
+<text x="481.25" y="1456.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="481.25" dy="0">planned: the roadmap phase</tspan></text>
+<rect x="677.125" y="1441" width="97" height="22" rx="11.0" fill="#f1f3f5" stroke="#495057" stroke-width="1.3"/>
+<circle cx="689.125" cy="1452.0" r="6.82" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
+<path d="M686.525,1449.4 l5.2,5.2 M691.725,1449.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="699.125" y="1455.96" font-size="11" fill="#495057" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="699.125" dy="0">not planned</tspan></text>
+<text x="781.125" y="1456.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="781.125" dy="0">not in the roadmap</tspan></text>
+</svg>

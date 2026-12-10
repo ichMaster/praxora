@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praxora's SDLC: a six-slide presentation</title>
+<!-- A presentation of PRAXORA-SDLC.md in six slides: the AI SDLC target of docs/ai-sdlc, and where Praxora
+     stands on each part of it. Each slide is drawn on a 1600 x 900 stage that is scaled to the window, so
+     nothing scrolls: the arrow keys, the buttons or the tabs at the bottom move between the slides. A click on
+     a diagram, a station or a card opens its details in a panel at the side of the slide (on slide 2, in the
+     block under the stations): what the target asks, what Praxora has today and what remains. It uses the
+     diagrams and screenshots in assets/ and loads nothing else. The clickable areas of the overview follow
+     overview_svg() in ../praxora_sdlc_svg.py, and those of the monitor follow its screenshots. -->
+<style>
+:root {
+  --po: #e8590c;
+  --sa: #7048e8;
+  --eng: #1c7ed6;
+  --qe: #d6336c;
+  --ai: #3b5bdb;
+  --ai-dark: #1b2559;
+  --ai-fill: #edf2ff;
+  --gate: #212529;
+  --gate-y: #fcc419;
+  --loop: #0b7285;
+  --loop-fill: #e3fafc;
+  --rel: #2f9e44;
+  --mon: #0c8599;
+  --ink: #0f172a;
+  --text: #1e293b;
+  --muted: #5b6474;
+  --line: #e2e8f0;
+  --soft: #f4f6f9;
+  --pick: #3b5bdb;
+  --bar-h: 60px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; font-family: var(--sans); }
+button { font-family: inherit; }
+code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+[data-role="PO"] { --rc: var(--po); }
+[data-role="SA"] { --rc: var(--sa); }
+[data-role="ENG"] { --rc: var(--eng); }
+[data-role="QE"] { --rc: var(--qe); }
+[data-band="design"] { --bc: var(--sa); }
+[data-band="factory"] { --bc: var(--ai); }
+[data-band="deploy"] { --bc: var(--rel); }
+
+/* ------------------------------------------------------------ the stage and its slides */
+
+.viewport { position: fixed; left: 0; right: 0; top: 0; bottom: var(--bar-h); overflow: hidden; }
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1600px;
+  height: 900px;
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 52px 72px 60px;
+  background: radial-gradient(1200px 600px at 100% 0%, #eef2ff 0%, rgba(238, 242, 255, 0) 60%), #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(48px);
+  transition: opacity 0.38s ease, transform 0.38s ease, visibility 0.38s;
+}
+.slide.before { transform: translateX(-48px); }
+.slide.active { opacity: 1; visibility: visible; transform: none; }
+.kicker {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ai);
+}
+.slide h2 { margin: 8px 0 0; font-size: 42px; line-height: 1.12; color: var(--ink); letter-spacing: -0.015em; }
+.hint { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--muted); }
+.hint::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 2px dashed var(--pick);
+  background: color-mix(in srgb, var(--pick) 10%, transparent);
+}
+.foot {
+  position: absolute;
+  left: 72px;
+  right: 72px;
+  bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #94a3b8;
+}
+.av {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--rc);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  flex: none;
+}
+.gate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--gate);
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 11px 4px 8px;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.gate-pill::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--gate-y);
+  transform: rotate(45deg);
+}
+.doc {
+  display: inline-block;
+  font: 600 14px/1.2 var(--mono);
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid #94a3b8;
+  border-radius: 6px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.doc.jira { color: #0052cc; border-color: #0052cc; background: #e9f2ff; font-family: var(--sans); }
+.loop {
+  display: inline-block;
+  background: var(--loop-fill);
+  color: var(--loop);
+  border: 1.5px solid var(--loop);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--ai-dark);
+  color: #fff;
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.ai-chip::before { content: "AI"; font-size: 10px; font-weight: 900; background: #748ffc; border-radius: 5px; padding: 1px 4px; }
+.btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 17px;
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
+  background: #fff;
+  color: var(--ai-dark);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.btn.primary { background: var(--ai); color: #fff; }
+.btn.ghost { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+
+/* what a click opens: hotspots on pictures, and clickable cards */
+.hs {
+  position: absolute;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.hs:hover, .hs:focus-visible, .reveal .hs {
+  background: color-mix(in srgb, var(--pick) 10%, transparent);
+  box-shadow: inset 0 0 0 2.5px var(--pick);
+  outline: none;
+}
+.hs.picked { background: color-mix(in srgb, var(--pick) 16%, transparent); box-shadow: inset 0 0 0 3.5px var(--pick); }
+.hs span {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 3px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  z-index: 3;
+}
+.hs:hover span, .hs:focus-visible span { opacity: 1; }
+.hs.below span { bottom: auto; top: calc(100% + 6px); }
+[data-info] { cursor: pointer; }
+.card-pick { transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s; }
+.card-pick:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pick) 45%, transparent); }
+.card-pick.picked { box-shadow: 0 0 0 3px var(--pick); }
+.reveal .card-pick { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pick) 45%, transparent); }
+
+/* the side panel */
+.drawer {
+  position: absolute;
+  top: 142px;
+  max-height: 690px;
+  width: 520px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  transition: transform 0.35s ease, opacity 0.35s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+.drawer.right { right: 44px; transform: translateX(110%); }
+.drawer.left { left: 44px; transform: translateX(-110%); }
+.drawer.open { transform: none; opacity: 1; pointer-events: auto; }
+.drawer.inline {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  right: auto;
+  width: auto;
+  height: 100%;
+  max-height: none;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  overflow: hidden;
+}
+.s1-main:not(.open) .drawer.inline { visibility: hidden; transition: visibility 0s 0.38s; }
+.dr-inner { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px 26px 18px; width: 100%; }
+.drawer.inline .dr-inner, .drawer.inline .dr-foot { width: 500px; }
+.dr-foot { flex: none; padding: 4px 26px 20px; }
+.dr-inner:has(+ .dr-foot) { padding-bottom: 4px; }
+.dr-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dr-close:hover { background: var(--line); color: var(--ink); }
+.dr-kicker { font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dc, var(--ai)); }
+.dr-inner h3 { margin: 6px 40px 0 0; font-size: 29px; line-height: 1.15; color: var(--ink); }
+.dr-docs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.dr-lead { margin: 14px 0 0; font-size: 18px; line-height: 1.45; color: var(--text); }
+.dr-rows { margin: 14px 0 0; display: grid; gap: 8px; }
+.dr-row { border-top: 1px solid var(--line); padding-top: 9px; }
+.dr-row dt { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.dr-row dd { margin: 4px 0 0; font-size: 16px; line-height: 1.42; color: var(--text); }
+
+/* ------------------------------------------------------------ 1. the overview */
+
+.s1 { display: flex; flex-direction: column; }
+.s1-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; }
+.s1 h1 { margin: 8px 0 0; font-size: 40px; line-height: 1.12; color: var(--ink); letter-spacing: -0.02em; }
+.s1 .lead { margin: 8px 0 0; font-size: 19px; color: var(--muted); }
+.s1 .lead b { color: var(--text); }
+.stats { display: flex; gap: 10px; flex: none; }
+.stat { background: var(--soft); border-radius: 14px; padding: 10px 14px; width: 132px; }
+.stat b { display: block; font-size: 34px; line-height: 1; color: var(--ai); letter-spacing: -0.02em; }
+.stat span { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.25; }
+.s1-main {
+  flex: 1;
+  min-height: 0;
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0px;
+  column-gap: 0;
+  transition: grid-template-columns 0.38s ease, column-gap 0.38s ease;
+}
+.s1-main.open { grid-template-columns: minmax(0, 1fr) 500px; column-gap: 24px; }
+.ov-area { container-type: size; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.pic { position: relative; aspect-ratio: 1600 / 880; width: min(100cqw, calc(100cqh * 1600 / 880)); }
+.pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+  background: #fff;
+}
+.enlarge {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 4;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: zoom-in;
+}
+.s1-foot { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+/* ------------------------------------------------------------ 2. the nine stations */
+
+.bands { display: flex; align-items: stretch; gap: 14px; margin-top: 24px; }
+.band { border-radius: 18px; padding: 12px 12px 14px; background: color-mix(in srgb, var(--bc) 7%, #fff); }
+.band-name {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc);
+  margin: 0 0 10px 6px;
+}
+.band.design { flex: 4; }
+.band.factory { flex: 2.15; background: linear-gradient(135deg, #1b2559, #3b2f8f); }
+.band.factory .band-name { color: #c5d0ff; }
+.band.deploy { flex: 3; }
+.band-arrow { align-self: center; font-size: 30px; color: #94a3b8; }
+.stations { display: flex; gap: 8px; }
+.st {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 6px 12px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.st:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--bc) 40%, transparent); }
+.st[aria-pressed="true"] { border-color: var(--bc); box-shadow: 0 8px 22px color-mix(in srgb, var(--bc) 30%, transparent); }
+.band.factory .st { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.band.factory .st[aria-pressed="true"] { border-color: #c5d0ff; background: rgba(255, 255, 255, 0.16); }
+.st-num {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bc);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+.band.factory .st-num { background: #748ffc; }
+.st-name { font-size: 17px; font-weight: 750; line-height: 1.2; min-height: 41px; display: grid; place-items: center; }
+.st-roles { display: flex; gap: 4px; }
+.st-roles .av { width: 24px; height: 24px; font-size: 8.5px; }
+.st .gate-pill { font-size: 12.5px; padding: 3px 9px 3px 7px; }
+.detail { margin-top: 18px; display: grid; grid-template-columns: 330px 1fr 470px; gap: 18px; height: 340px; }
+.d-card { border-radius: 18px; background: var(--soft); padding: 20px 22px; animation: rise 0.3s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.d-head { background: color-mix(in srgb, var(--bc) 10%, #fff); border: 2px solid var(--bc); }
+.d-num {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--bc);
+  color: #fff;
+  font-size: 32px;
+  font-weight: 800;
+}
+.d-band { margin-top: 16px; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc); }
+.d-name { margin-top: 4px; font-size: 32px; font-weight: 800; color: var(--ink); line-height: 1.1; }
+.d-head .ai-chip { margin-top: 14px; max-width: 100%; }
+.d-label { font-size: 12.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.d-does { margin-top: 10px; font-size: 24px; line-height: 1.42; color: var(--ink); }
+.d-writes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.d-who { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 16px; font-size: 17px; font-weight: 650; }
+.d-who span { display: inline-flex; align-items: center; gap: 8px; }
+.d-gate { margin-top: 8px; }
+.d-gate .gate-pill { font-size: 16px; padding: 6px 14px 6px 10px; }
+.d-fail { margin-top: 10px; font-size: 16px; color: var(--muted); line-height: 1.4; }
+.d-fail b { color: #c92a2a; }
+.s2-note { margin-top: 16px; display: flex; align-items: center; gap: 12px; font-size: 18px; color: var(--text); }
+
+/* ------------------------------------------------------------ 3. inside the factory */
+
+.s3-head { display: flex; justify-content: space-between; align-items: flex-end; }
+.s3-grid { display: grid; grid-template-columns: 560px 1fr; gap: 26px; margin-top: 20px; }
+.panel { border-radius: 18px; background: var(--soft); padding: 18px 22px 20px; }
+.panel h3 { margin: 0 0 4px; font-size: 22px; color: var(--ink); }
+.panel .note { margin: 0 0 14px; font-size: 15.5px; color: var(--muted); line-height: 1.4; }
+.waves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.wave { background: #fff; border-radius: 14px; padding: 10px; border: 1px solid var(--line); }
+.wave-name { font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ai); margin: 0 0 8px 2px; }
+.story {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 6px;
+  align-items: center;
+  padding: 7px 9px;
+  margin-bottom: 7px;
+  border-radius: 10px;
+  background: var(--ai-fill);
+  border-left: 4px solid var(--ai);
+  font-size: 13px;
+}
+.story b { font-size: 13.5px; color: var(--ink); }
+.story span { grid-column: 1; color: var(--muted); line-height: 1.25; }
+.story i { grid-row: 1 / span 2; grid-column: 2; font-style: normal; font-size: 16px; font-weight: 800; }
+.story.ok i { color: var(--rel); }
+.story.back { background: #fff5f5; border-left-color: #e03131; }
+.story.back i { color: #e03131; font-size: 12px; }
+.story.ask { background: #fff4e6; border-left-color: var(--po); }
+.story.ask i { color: var(--po); }
+.story.cr { border-left-color: var(--po); }
+.dots { display: flex; gap: 3px; grid-column: 1; margin-top: 2px; }
+.dots em { width: 8px; height: 8px; border-radius: 2px; background: #748ffc; }
+.waves-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 30px; }
+.step {
+  position: relative;
+  background: #fff;
+  border: 1.5px solid #c5d0ff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 128px;
+}
+.step::after {
+  content: "→";
+  position: absolute;
+  right: -25px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  color: #94a3b8;
+}
+.step.last-in-row::after { content: ""; }
+.step.eng { border-color: var(--eng); background: #e7f5ff; }
+.step.merge { border-color: var(--rel); background: #ebfbee; }
+.step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ai);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  margin-right: 6px;
+}
+.step.eng .step-n { background: var(--eng); }
+.step.merge .step-n { background: var(--rel); }
+.step b { font-size: 17px; color: var(--ink); }
+.step p { margin: 7px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.38; }
+.step .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.epic-band {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  border-radius: 18px;
+  padding: 16px 22px;
+  background: linear-gradient(135deg, #1b2559, #3b2f8f);
+  color: #e7ebff;
+}
+.epic-band h3 { margin: 0; font-size: 21px; color: #fff; white-space: nowrap; }
+.epic-band p { margin: 0; font-size: 16.5px; line-height: 1.45; flex: 1; }
+.epic-band p b { color: #fff; }
+.epic-band .loop { background: rgba(227, 250, 252, 0.12); color: #99e9f2; border-color: #99e9f2; }
+
+/* ------------------------------------------------------------ 4. people steer */
+
+.s4-grid { display: grid; grid-template-columns: 1fr 560px; gap: 26px; margin-top: 18px; }
+.roles4 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.role {
+  text-align: left;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  padding: 13px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, opacity 0.15s, box-shadow 0.15s;
+}
+.role:hover, .role.on { border-color: var(--rc); box-shadow: 0 8px 22px color-mix(in srgb, var(--rc) 22%, transparent); }
+.role.picked { border-color: var(--rc); box-shadow: 0 0 0 3px var(--rc); }
+.role.dim { opacity: 0.35; }
+.role-head { display: flex; align-items: center; gap: 10px; }
+.role-head .av { width: 40px; height: 40px; font-size: 13px; }
+.role-head b { font-size: 19px; color: var(--ink); }
+.role p { margin: 7px 0 0; font-size: 14.5px; line-height: 1.4; color: var(--text); }
+.role p span { color: var(--muted); font-weight: 700; }
+.gates9 { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; margin-top: 12px; }
+.g9 {
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 8px 4px 9px;
+  cursor: pointer;
+  text-align: center;
+  transition: opacity 0.15s, background 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.g9:hover, .g9.on { background: #fff3bf; transform: translateY(-2px); }
+.g9.picked { background: #fff3bf; box-shadow: 0 0 0 3px var(--gate); }
+.g9.dim { opacity: 0.3; }
+.g9 .gate-pill { font-size: 13px; padding: 3px 9px 3px 7px; }
+.g9 small { display: block; margin: 5px 0 5px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.g9 .st-roles { justify-content: center; }
+.g9 .av { width: 20px; height: 20px; font-size: 7px; }
+.tracker { border-radius: 18px; background: #0f172a; color: #e2e8f0; padding: 18px 22px; }
+.tracker h3 { margin: 0; font-size: 23px; color: #fff; }
+.tracker .files { display: flex; align-items: center; gap: 8px; margin: 10px 0; color: #94a3b8; font-size: 14px; }
+.tracker .doc { background: #1e293b; color: #e2e8f0; border-color: #475569; font-size: 13px; }
+.tracker > p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.45; color: #cbd5e1; }
+.tracker > p b { color: #fff; }
+.kinds { display: grid; gap: 5px; }
+.kind {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 4px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.kind:hover { background: #1e293b; }
+.kind.picked { background: #1e293b; box-shadow: inset 0 0 0 2px #91a7ff; }
+.kind b {
+  justify-self: start;
+  font: 750 11.5px/1 var(--mono);
+  letter-spacing: 0.04em;
+  border: 1.5px solid #64748b;
+  border-radius: 6px;
+  padding: 4px 7px;
+  color: #fff;
+}
+.kind span { color: #cbd5e1; }
+.tracker .rule { margin-top: 10px; font-size: 13.5px; color: #94a3b8; line-height: 1.4; }
+.routes { margin-top: 14px; display: grid; grid-template-columns: 250px repeat(4, 1fr); gap: 10px; }
+.route-lead {
+  border-radius: 14px;
+  background: #fff4e6;
+  border: 1.5px solid var(--po);
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.35;
+}
+.route-lead b { display: block; color: var(--po); font-size: 16px; margin-bottom: 2px; }
+.route { border-radius: 14px; background: var(--soft); padding: 10px 13px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.route b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+.route .tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  background: #ffe3e3;
+  color: #c92a2a;
+}
+.route .tag.story { background: #ebfbee; color: var(--rel); }
+
+/* ------------------------------------------------------------ 5. the monitor */
+
+.s5-grid { display: grid; grid-template-columns: 860px 1fr; gap: 28px; margin-top: 18px; }
+.tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.tab {
+  border: 1.5px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab[aria-selected="true"] { border-color: var(--mon); background: #e0f6f4; color: var(--mon); }
+.tabs .enlarge { position: static; margin-left: auto; }
+.shot {
+  position: relative;
+  width: 860px;
+  height: 538px;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+  background: #fafafa;
+}
+.shot img { display: block; width: 100%; height: auto; }
+.shot-cut { position: absolute; left: 0; right: 0; bottom: 0; background: #fafafa; }
+.shot-cap { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kpi { border: 0; text-align: left; border-radius: 16px; background: var(--soft); padding: 13px 16px; font-family: inherit; }
+.kpi small { display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.kpi b { display: block; margin-top: 6px; font-size: 33px; line-height: 1.05; color: var(--ink); letter-spacing: -0.01em; }
+.kpi span { display: block; margin-top: 5px; font-size: 14px; color: var(--muted); line-height: 1.3; }
+.kpi.good b { color: var(--rel); }
+.kpi.warn b { color: #e8590c; }
+.l6 {
+  margin-top: 14px;
+  border-radius: 16px;
+  padding: 13px 16px;
+  background: var(--loop-fill);
+  border: 1.5px solid var(--loop);
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.s5-bottom { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+.presets { display: flex; align-items: center; gap: 10px; flex: 1; font-size: 16px; color: var(--muted); }
+.preset { border-radius: 999px; padding: 6px 14px; font-weight: 750; font-size: 15px; background: var(--soft); color: var(--ink); }
+
+/* ------------------------------------------------------------ the bar, the enlarged picture */
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bar-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  color: #cbd5e1;
+  background: #0b1020;
+  border-top: 1px solid #1e2740;
+}
+.bar a { color: #91a7ff; text-decoration: none; font-weight: 650; font-size: 14px; white-space: nowrap; }
+.bar a:hover { text-decoration: underline; }
+.tabsbar { flex: 1; display: flex; justify-content: center; gap: 4px; min-width: 0; }
+.goto {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.goto b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1e2740; margin-right: 7px; font-size: 11px; }
+.goto:hover { color: #fff; background: #151d33; }
+.goto[aria-current="true"] { color: #fff; background: #1e2740; }
+.goto[aria-current="true"] b { background: var(--ai); }
+.nav-btn {
+  border: 1px solid #2a3553;
+  background: #151d33;
+  color: #e2e8f0;
+  border-radius: 9px;
+  min-width: 38px;
+  height: 36px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.nav-btn:hover:not(:disabled) { background: #1e2740; }
+.nav-btn:disabled { opacity: 0.35; cursor: default; }
+.count { font-size: 13.5px; font-variant-numeric: tabular-nums; min-width: 42px; text-align: center; }
+#progress { position: fixed; left: 0; bottom: var(--bar-h); height: 3px; background: var(--ai); transition: width 0.3s; z-index: 5; }
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(9, 12, 18, 0.96);
+  overflow: auto;
+  cursor: zoom-in;
+  display: grid;
+  place-items: center;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img { background: #fff; border-radius: 8px; max-width: 96vw; max-height: 92vh; }
+.lightbox.full { place-items: start; cursor: zoom-out; }
+.lightbox.full img { max-width: none; max-height: none; margin: 24px; }
+.lightbox-help {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  color: #adb5bd;
+  font-size: 13px;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 6px 12px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.lightbox-close {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 22px;
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .goto span, .bar .full-doc { display: none; }
+}
+
+/* ------------------------------------------------------------ print: one slide a page */
+
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { overflow: visible; height: auto; background: #fff; }
+  .bar, #progress, .lightbox, .drawer:not(.inline), .enlarge { display: none !important; }
+  .s1-main { grid-template-columns: minmax(0, 1fr) 0px !important; column-gap: 0 !important; }
+  .viewport { position: static; }
+  .stage { position: static; transform: none; width: 1600px; height: auto; }
+  .slide {
+    position: relative;
+    height: 900px;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+}
+
+/* ------------------------------------------------------------ Praxora: the statuses */
+
+:root {
+  --st-done: #2b8a3e;
+  --st-done-fill: #ebfbee;
+  --st-part: #d9480f;
+  --st-part-fill: #fff4e6;
+  --st-plan: #1971c2;
+  --st-plan-fill: #e7f5ff;
+  --st-none: #495057;
+  --st-none-fill: #f1f3f5;
+  --own: #343a40;
+}
+[data-role="OWN"] { --rc: var(--own); }
+.sb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1;
+  color: var(--sc);
+  background: var(--sc-fill);
+  border: 1.5px solid color-mix(in srgb, var(--sc) 50%, transparent);
+  border-radius: 999px;
+  padding: 3px 9px 3px 4px;
+}
+.sb i {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--sc);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.sb.done { --sc: var(--st-done); --sc-fill: var(--st-done-fill); }
+.sb.part { --sc: var(--st-part); --sc-fill: var(--st-part-fill); }
+.sb.plan { --sc: var(--st-plan); --sc-fill: var(--st-plan-fill); }
+.sb.none { --sc: var(--st-none); --sc-fill: var(--st-none-fill); }
+.key { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 14px; color: var(--muted); }
+.key span.k { display: inline-flex; align-items: center; gap: 7px; }
+.dr-status { margin-top: 10px; }
+.dr-status .sb { font-size: 14px; padding: 4px 11px 4px 5px; }
+.skill {
+  display: inline-block;
+  font: 650 14px/1.25 var(--mono);
+  color: #fff;
+  background: var(--ai-dark);
+  border-radius: 10px;
+  padding: 6px 11px;
+}
+
+/* slide 1 */
+.pic { aspect-ratio: 1600 / 880; width: min(100cqw, calc(100cqh * 1600 / 880)); }
+.stat b { font-size: 31px; }
+.stat b small { font-size: 17px; color: var(--muted); font-weight: 700; }
+.stat { width: 150px; }
+
+/* slide 2 */
+.st.pending { opacity: 0.62; }
+.st.pending[aria-pressed="true"] { opacity: 1; }
+.st .sb { font-size: 11.5px; padding: 2px 7px 2px 3px; }
+.st .sb i { width: 14px; height: 14px; font-size: 9px; }
+.st .gates { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.band.factory .sb { background: #fff; }
+.st-skill { font: 600 11.5px/1.2 var(--mono); color: var(--muted); min-height: 28px; display: grid; place-items: center; }
+.band.factory .st-skill { color: #c5d0ff; }
+.detail { grid-template-columns: 300px 1fr 1fr; height: 330px; }
+.bands { margin-top: 18px; }
+.band.design { flex: 3.9; }
+.band.factory { flex: 2.4; }
+.d-head .sb { margin-top: 12px; font-size: 14px; }
+.d-head .skill { margin-top: 12px; max-width: 100%; }
+.d-text { margin-top: 8px; font-size: 18px; line-height: 1.42; color: var(--ink); }
+.d-text.small { font-size: 16px; color: var(--text); }
+.d-card .d-label + .d-text { margin-bottom: 14px; }
+.d-gate { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.d-today { background: #fff; border: 1.5px solid var(--line); }
+.d-remains { margin-top: 4px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
+.s2-note .order { display: inline-flex; gap: 6px; align-items: center; }
+.s2-note .order em { font-style: normal; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--soft); border: 1.5px solid #94a3b8; font-size: 13px; font-weight: 800; color: var(--ink); }
+
+/* slide 3 */
+.story.own { background: #f1f3f5; border-left-color: var(--own); }
+.story.own i { color: var(--own); font-size: 12px; }
+.story.wait i { color: var(--po); font-size: 12px; }
+.story.faded { opacity: 0.5; }
+.step.faded { opacity: 0.5; border-style: dashed; }
+.step .sb { font-size: 11.5px; padding: 2px 7px 2px 3px; }
+.step .sb i { width: 14px; height: 14px; font-size: 9px; }
+.step-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.epic-band .sb { background: #fff; }
+.steps { gap: 16px 30px; }
+.step { min-height: 118px; }
+
+/* slide 4 */
+.owner-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 16px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  border: 2px solid var(--own);
+  border-radius: 16px;
+  background: #f8f9fa;
+  padding: 12px 18px;
+  font-family: inherit;
+}
+.owner-card .av { width: 52px; height: 52px; font-size: 12px; }
+.owner-card b { display: block; font-size: 21px; color: var(--ink); }
+.owner-card .oc-text span { display: block; margin-top: 3px; font-size: 15px; color: var(--text); line-height: 1.4; }
+.roles4.target { grid-template-columns: repeat(4, 1fr); margin-top: 10px; gap: 10px; }
+.roles4.target .role { padding: 10px 12px; }
+.roles4.target .role-head .av { width: 32px; height: 32px; font-size: 11px; }
+.roles4.target .role-head b { font-size: 15.5px; line-height: 1.15; }
+.roles4.target .role p { font-size: 13px; margin-top: 6px; }
+.roles4.target .role .sb { margin-top: 7px; font-size: 11.5px; }
+.g9 .sb { margin-top: 5px; font-size: 10.5px; padding: 2px 6px 2px 2px; }
+.g9 .sb i { width: 13px; height: 13px; font-size: 8.5px; }
+.g9 small { margin: 5px 0 0; }
+.kind { grid-template-columns: 128px 1fr auto; }
+.kind span.sb { font-size: 11px; padding: 2px 7px 2px 3px; color: var(--sc); }
+.tracker code { background: #1e293b; border-color: #475569; color: #e2e8f0; }
+.g9 .st-roles { margin-top: 6px; opacity: 0.55; }
+.g-sum { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; color: var(--muted); }
+.g-sum b { color: var(--ink); }
+.kind .sb i { width: 13px; height: 13px; font-size: 8.5px; }
+.route .sb { margin-top: 6px; font-size: 11.5px; }
+.routes { grid-template-columns: 300px repeat(4, 1fr); }
+
+/* slide 5 */
+.l6 .sb { vertical-align: 1px; margin-right: 4px; }
+.preset { font-family: var(--mono); font-size: 14px; }
+
+/* slide 6 */
+.s6-built {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--st-done-fill);
+  border: 1.5px solid color-mix(in srgb, var(--st-done) 40%, transparent);
+}
+.s6-built > b { font-size: 12.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--st-done); margin-right: 6px; }
+.s6-built .sb { background: #fff; }
+.s6-grid { display: grid; grid-template-columns: 1fr 560px; gap: 24px; margin-top: 14px; }
+.s6-col h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+.s6-col.plan h3 { color: var(--st-plan); }
+.s6-col.none h3 { color: var(--st-none); }
+.vers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ver {
+  text-align: left;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--st-plan);
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 14px 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.ver b { font-size: 15.5px; color: var(--ink); }
+.ver small { margin-left: 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.ver .brings { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ver .brings span { font-size: 11.5px; font-weight: 700; color: var(--st-plan); background: var(--st-plan-fill); border-radius: 999px; padding: 2px 8px; }
+.gaps { display: grid; gap: 5px; }
+.gap {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 1px 9px;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  padding: 5px 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.gap i {
+  grid-row: 1 / span 2;
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--st-none);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+.gap b { font-size: 14px; color: var(--ink); }
+.gap span { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
+.s6-tools { display: flex; gap: 10px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="viewport" id="viewport">
+<div class="stage" id="stage">
+
+<!-- ======================================================= 1 -->
+<section class="slide s1" data-title="Overview" aria-label="Slide 1: Overview">
+  <div class="s1-head">
+    <div>
+      <div class="kicker">Praxora's SDLC</div>
+      <h1>Where Praxora stands on the AI SDLC</h1>
+      <p class="lead"><b>The target: AI agents do the work, four roles approve it at nine gates.</b>
+        Praxora today: the skills of <code>/ship-phase</code> do the work, and one owner steers it.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>5 <small>of 9</small></b><span>stations built; 2 partly, 2 planned</span></div>
+      <div class="stat"><b>1 <small>of 9</small></b><span>gates built (G7); G1 and G8 partly</span></div>
+      <div class="stat"><b>1</b><span>owner in every role (D-004)</span></div>
+      <div class="stat"><b>86</b><span>decisions in the log</span></div>
+    </div>
+  </div>
+  <div class="s1-main" id="s1-main">
+    <div class="ov-area">
+      <div class="pic" id="ov-pic">
+        <img src="assets/praxora-sdlc-overview.svg" alt="Praxora's SDLC at a glance: the target's blocks, each part
+          marked built, partly, planned with its phase, or not planned">
+        <button type="button" class="enlarge" data-zoom="assets/praxora-sdlc-overview.svg">⤢ Enlarge</button>
+      </div>
+    </div>
+    <aside class="drawer inline" id="s1-drawer" aria-live="polite"></aside>
+  </div>
+  <div class="s1-foot"><span class="hint">Click a part of the diagram: the target, Praxora today and what
+    remains open beside it.</span><span class="key" id="key1"></span></div>
+  <div class="foot"><span>Praxora's SDLC · the target and where Praxora stands</span><span>1 / 6</span></div>
+</section>
+
+<!-- ======================================================= 2 -->
+<section class="slide s2" data-title="Nine stations" aria-label="Slide 2: Nine stations">
+  <div class="kicker">The flow</div>
+  <h2>Nine stations: which Praxora has, and which skill runs each</h2>
+  <div class="bands" id="bands"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+  <div class="s2-note"><span class="order">Praxora runs them in the order
+    <em>1</em>→<em>4</em>→<em>3</em>→<em>5</em>→<em>7</em>→<em>6</em>→<em>8</em></span><span>: the test plan
+    before the issues, the owner's trial before the review.</span> <span class="hint">Click a station.</span></div>
+  <div class="foot"><span>Praxora's SDLC · the stations</span><span>2 / 6</span></div>
+</section>
+
+<!-- ======================================================= 3 -->
+<section class="slide s3" data-title="The factory" aria-label="Slide 3: The factory">
+  <div class="s3-head">
+    <div><div class="kicker">Stations 5 and 6</div><h2>The factory: one fork per issue, merged to main</h2></div>
+    <span class="hint">Click an issue or a step.</span>
+  </div>
+  <div class="s3-grid">
+    <div class="panel">
+      <h3>Phase v0.7, as it ran</h3>
+      <p class="note">The issues of a wave run at once, at most 3 forks, each in its own git worktree, and merge
+        into main one at a time; lint and tests run again after each merge.</p>
+      <div class="waves">
+        <div class="wave"><div class="wave-name">Wave 1</div>
+          <div class="story ok card-pick" data-info="i024"><b>PRAX-024</b><span>Tool calls and permissions</span><i>✓</i><div class="dots"><em></em></div></div>
+        </div>
+        <div class="wave"><div class="wave-name">Wave 2</div>
+          <div class="story wait card-pick" data-info="i025"><b>PRAX-025</b><span>Permission modes</span><i>owner</i><div class="dots"><em></em></div></div>
+          <div class="story ok card-pick" data-info="i027"><b>PRAX-027</b><span>Recording, bug log</span><i>✓</i><div class="dots"><em></em></div></div>
+        </div>
+        <div class="wave"><div class="wave-name">Wave 3</div>
+          <div class="story wait card-pick" data-info="i026"><b>PRAX-026</b><span>Tool cards, prompts</span><i>owner</i><div class="dots"><em></em></div></div>
+          <div class="story own card-pick" data-info="i028"><b>PRAX-028</b><span>the owner's step</span><i>ops</i></div>
+          <div class="story faded card-pick" data-info="i029"><b>PRAX-029</b><span>after the trial</span><i>…</i></div>
+        </div>
+      </div>
+      <div class="waves-legend"><span><b style="color:var(--rel)">✓</b> merged</span><span><b
+        style="color:var(--po)">owner</b> merged; its owner checks wait for the trial</span><span>▪ one fork,
+        no task agents</span></div>
+    </div>
+    <div class="panel">
+      <h3>One issue, step by step</h3>
+      <p class="note">Each issue is one commit with its own tests. The target's two reviews of each story are
+        not there yet: Review 1 comes in v5.3, Review 2 is not planned.</p>
+      <div class="steps">
+        <div class="step card-pick" data-info="step1"><div class="step-top"><b><span class="step-n">1</span>Fork</b><span class="sb done"><i>✓</i>built</span></div><p>A fork of the session in its own worktree.</p></div>
+        <div class="step card-pick" data-info="step2"><div class="step-top"><b><span class="step-n">2</span>Write</b><span class="sb part"><i>◐</i>partly</span></div><p>Code, tests, documents: one fork, no task agents.</p></div>
+        <div class="step card-pick" data-info="step3"><div class="step-top"><b><span class="step-n">3</span>Commit</b><span class="sb done"><i>✓</i>built</span></div><p><code>PRAX-###: title</code></p></div>
+        <div class="step card-pick last-in-row" data-info="step4"><div class="step-top"><b><span class="step-n">4</span>Lint, tests</b><span class="sb done"><i>✓</i>built</span></div><p>In the fork.</p><div class="tags"><span class="loop">L1 · red → back</span></div></div>
+        <div class="step faded card-pick" data-info="step5"><div class="step-top"><b><span class="step-n">5</span>Review 1</b><span class="sb plan"><i>→</i>v5.3</span></div><p>By an agent that did not write it.</p></div>
+        <div class="step eng faded card-pick" data-info="step6"><div class="step-top"><b><span class="step-n">6</span>Review 2</b><span class="sb none"><i>✕</i>no</span></div><p>By a person; G5.</p></div>
+        <div class="step merge card-pick" data-info="step7"><div class="step-top"><b><span class="step-n">7</span>Merge</b><span class="sb done"><i>✓</i>built</span></div><p>Into main, one at a time; lint and tests again.</p></div>
+        <div class="step card-pick last-in-row" data-info="step8"><div class="step-top"><b><span class="step-n">?</span>Question</b><span class="sb done"><i>✓</i>built</span></div><p>Asks the owner; only its issue waits.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="epic-band card-pick" data-info="epic">
+    <h3>After the last wave</h3>
+    <p><b>The owner's trial comes first</b> (G7), then the phase's review: every HIGH and MEDIUM finding fixed
+      with a regression test, as a commit on main <span class="loop">L3</span>; a LOW one deferred (D-068). In
+      v0.6: 18 findings, 2 HIGH and 7 MEDIUM fixed. <b>No person approves the review</b>
+      <span class="sb none"><i>✕</i>G6 not planned</span></p>
+    <button type="button" class="btn" data-zoom="assets/praxora-software-factory.svg">⤢ Phase v0.6 as it ran</button>
+  </div>
+  <div class="foot"><span>Praxora's SDLC · the factory</span><span>3 / 6</span></div>
+</section>
+
+<!-- ======================================================= 4 -->
+<section class="slide s4" data-title="The owner steers" aria-label="Slide 4: The owner steers">
+  <div class="s3-head">
+    <div><div class="kicker">Who steers</div><h2>One owner, nine gates, one decision log</h2></div>
+    <span class="hint">Click the owner, a role, a gate, a kind of record or a route.</span>
+  </div>
+  <div class="s4-grid">
+    <div>
+      <button type="button" class="owner-card card-pick" data-info="owner">
+        <span class="av" data-role="OWN">OWNER</span>
+        <span class="oc-text"><b>The owner holds every role</b><span>Every user can do everything, for now
+          (D-004): no roles and no permissions until they are needed.</span></span>
+        <span class="sb done"><i>✓</i>built</span>
+      </button>
+      <div class="roles4 target">
+        <button type="button" class="role" data-role="PO" data-info="rolePO">
+          <div class="role-head"><span class="av">PO</span><b>Product Owner</b></div>
+          <p><span>Gates</span> G1, G3, G7, G8</p>
+          <span class="sb none"><i>✕</i>not planned</span></button>
+        <button type="button" class="role" data-role="SA" data-info="roleSA">
+          <div class="role-head"><span class="av">SA</span><b>Solution Architect</b></div>
+          <p><span>Gates</span> G2, G3, G6</p>
+          <span class="sb none"><i>✕</i>not planned</span></button>
+        <button type="button" class="role" data-role="ENG" data-info="roleENG">
+          <div class="role-head"><span class="av">ENG</span><b>Engineer</b></div>
+          <p><span>Gates</span> G5, G8, G9</p>
+          <span class="sb none"><i>✕</i>not planned</span></button>
+        <button type="button" class="role" data-role="QE" data-info="roleQE">
+          <div class="role-head"><span class="av">QE</span><b>Quality Engineer</b></div>
+          <p><span>Gates</span> G4, G6, G7, G9</p>
+          <span class="sb none"><i>✕</i>not planned</span></button>
+      </div>
+      <div class="gates9" id="gates9"></div>
+      <div class="g-sum"><span><b>1 built:</b> G7</span><span><b>2 partly:</b> G1, G8</span><span><b>2
+        planned:</b> G2 in v0.19, G9 in v7.2</span><span><b>4 not planned:</b> G3–G6</span><span>Faded: who would
+        pass each gate in the target.</span></div>
+    </div>
+    <div class="tracker">
+      <h3>The decision log</h3>
+      <div class="files"><span class="doc">.praxora/decisions.jsonl</span>→<span class="doc">DECISIONS.md</span>
+        generated, never edited</div>
+      <p><b>Built in v0.3: 86 decisions, written only by <code>/decision</code>.</b> The run waits on an open
+        decision, and the skills read each answer.</p>
+      <div class="kinds">
+        <button type="button" class="kind" data-info="kindGate"><b>GATE</b><span>a gate passed, with its reason</span><span class="sb plan"><i>→</i>v4.4</span></button>
+        <button type="button" class="kind" data-info="kindQuestion"><b>QUESTION</b><span>a fork's or a step's answer</span><span class="sb done"><i>✓</i>built</span></button>
+        <button type="button" class="kind" data-info="kindTriage"><b>TRIAGE</b><span>a change request's route</span><span class="sb none"><i>✕</i>no</span></button>
+        <button type="button" class="kind" data-info="kindWaiver"><b>WAIVER</b><span>a check waived or turned off</span><span class="sb done"><i>✓</i>built</span></button>
+        <button type="button" class="kind" data-info="kindHeld"><b>HELD FINDING</b><span>a finding moved to its phase</span><span class="sb done"><i>✓</i>built</span></button>
+        <button type="button" class="kind" data-info="kindRun"><b>RUN PLAN</b><span>what a run builds; resume or not</span><span class="sb done"><i>✓</i>built</span></button>
+        <button type="button" class="kind" data-info="kindFactory"><b>FACTORY</b><span>a rule or a preset changed (L6)</span><span class="sb done"><i>✓</i>built</span></button>
+      </div>
+      <div class="rule">Append-only: a changed decision supersedes the old one, which stays. Claude opens a
+        decision; only the owner answers it.</div>
+    </div>
+  </div>
+  <div class="routes">
+    <div class="route-lead card-pick" data-info="changes"><b>Change requests: two doors</b>the bug log and the
+      decision log; no Impact agent and no triage</div>
+    <div class="route card-pick" data-info="route1"><b><span class="tag">BUG</span>In the phase</b>fixed at once
+      in the trial, with its test<br><span class="sb part"><i>◐</i>partly</span></div>
+    <div class="route card-pick" data-info="route2"><b><span class="tag">BUG</span>In a release</b>the bug log,
+      then the next phase<br><span class="sb part"><i>◐</i>partly</span></div>
+    <div class="route card-pick" data-info="route3"><b><span class="tag story">STORY</span>Now</b>a new issue in
+      the phase being built<br><span class="sb none"><i>✕</i>not planned</span></div>
+    <div class="route card-pick" data-info="route4"><b><span class="tag story">STORY</span>Later</b>an open
+      decision, due at a phase<br><span class="sb part"><i>◐</i>partly</span></div>
+  </div>
+  <div class="foot"><span>Praxora's SDLC · who steers</span><span>4 / 6</span></div>
+</section>
+
+<!-- ======================================================= 5 -->
+<section class="slide s5" data-title="The monitor" aria-label="Slide 5: The run monitor">
+  <div class="s3-head">
+    <div><div class="kicker">Built in v0.4 · real runs</div><h2>The run monitor: v0.5, v0.6 and v0.7 as they ran</h2></div>
+    <span class="hint">Click a part of the monitor or a figure.</span>
+  </div>
+  <div class="s5-grid">
+    <div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab" role="tab" aria-selected="true" data-shot="run">v0.7, live</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-shot="charts">v0.6: the charts</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-shot="cost">Tests, findings, cost</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-shot="history">Tokens, history</button>
+        <button type="button" class="enlarge" id="shot-zoom" data-zoom="assets/praxora-monitor-run.png">⤢
+          Enlarge</button>
+      </div>
+      <div class="shot" id="shot"><img id="shot-img" src="assets/praxora-monitor-run.png"
+        alt="The run monitor on the real runs of this repository"></div>
+      <div class="shot-cap">It reads the run's event log and Claude Code's transcripts, and writes nothing.
+        <code>tracking/dashboard/</code>, on 127.0.0.1:8420.</div>
+    </div>
+    <div>
+      <div class="kpis">
+        <button type="button" class="kpi card-pick" data-info="kpiFirst"><small>First-pass rate</small>
+          <b>67%</b><span>v0.6: PRAX-022 took two attempts; 100% in v0.5 and v0.7</span></button>
+        <button type="button" class="kpi card-pick" data-info="kpiTime"><small>Time per issue</small>
+          <b>39m 19s</b><span>the mean in v0.6; 30m 25s in v0.7 so far</span></button>
+        <button type="button" class="kpi warn card-pick" data-info="kpiWait"><small>Waiting for the owner</small>
+          <b>11m 47s</b><span>the trial of v0.6, apart from the working time</span></button>
+        <button type="button" class="kpi good card-pick" data-info="kpiBack"><small>Sent back</small><b>0</b>
+          <span>in all three runs: no conflict, no red gate on a merge</span></button>
+        <button type="button" class="kpi card-pick" data-info="kpiFindings"><small>Review findings fixed</small>
+          <b>10 of 18</b><span>v0.6: 2 HIGH, 7 MEDIUM, 1 LOW; 8 LOW deferred</span></button>
+        <button type="button" class="kpi card-pick" data-info="kpiCost"><small>At API list prices</small>
+          <b>$76.13</b><span>the v0.6 run, 201 M tokens, paid by the subscription</span></button>
+      </div>
+      <div class="l6"><span class="loop">L6</span> <span class="sb part"><i>◐</i>partly</span> The owner reads
+        these figures and changes the pipeline by a decision (D-073, D-082, D-084); the figures do not change
+        it by themselves.</div>
+    </div>
+  </div>
+  <div class="s5-bottom">
+    <div class="presets">How thorough a run is:<span class="preset">/ship-phase-fastest</span><span
+      class="preset">/ship-phase</span><span class="preset">/ship-phase-full-check</span>the owner's trial and
+      every gate before a release run in all three.</div>
+  </div>
+  <div class="foot"><span>Praxora's SDLC · the run monitor</span><span>5 / 6</span></div>
+</section>
+
+<!-- ======================================================= 6 -->
+<section class="slide s6" data-title="What remains" aria-label="Slide 6: What remains to be done">
+  <div class="s3-head">
+    <div><div class="kicker">What remains to be done</div><h2>Eleven steps of the roadmap, ten gaps with no phase</h2></div>
+    <div class="s6-tools"><button type="button" class="btn ghost" data-zoom="assets/praxora-sdlc-roadmap.svg">⤢
+      The roadmap diagram</button><a class="btn primary" href="index.html#18-what-remains-to-be-done">Read the
+      full document →</a></div>
+  </div>
+  <div class="s6-built" id="built"><b>Built and in use</b></div>
+  <div class="s6-grid">
+    <div class="s6-col plan"><h3>In the roadmap · planned, in order</h3><div class="vers" id="vers"></div></div>
+    <div class="s6-col none"><h3>Not in the roadmap · a decision first</h3><div class="gaps" id="gaps"></div></div>
+  </div>
+  <div class="foot"><span>Praxora's SDLC · what remains</span><span>6 / 6</span></div>
+</section>
+
+</div>
+</div>
+
+<div id="progress"></div>
+<nav class="bar" aria-label="Slides">
+  <a class="full-doc" href="index.html" title="The whole document, with every table">Full document</a>
+  <div class="tabsbar" id="tabsbar"></div>
+  <button type="button" class="nav-btn" id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count">1 / 6</span>
+  <button type="button" class="nav-btn" id="next" aria-label="Next slide">→</button>
+  <button type="button" class="nav-btn" id="full" aria-label="Full screen" title="Full screen (F)">⛶</button>
+</nav>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Picture">
+  <img id="lightbox-img" alt="">
+  <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">×</button>
+  <div class="lightbox-help">Click to see it at full size and scroll it; Esc closes.</div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const ROLE_NAME = { PO: "Product Owner", SA: "Solution Architect", ENG: "Engineer", QE: "Quality Engineer" };
+  const esc = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const avatars = (roles) => roles.map((r) => `<span class="av" data-role="${r}">${r}</span>`).join("");
+  const doc = (name) => `<span class="doc">${name}</span>`;
+  const SB = { done: ["✓", "built"], part: ["◐", "partly"], plan: ["→", "planned"], none: ["✕", "not planned"] };
+  const sb = (key, text) => `<span class="sb ${key}"><i>${SB[key][0]}</i>${text || SB[key][1]}</span>`;
+  const tri = (target, today, remains) => [["The target", target], ["Praxora today", today], ["What remains", remains]];
+
+  /* ---------------------------------------------------------- what each click shows
+     kicker, title, its status, the documents, a lead, rows of [label, text], and the slide to go on to. The
+     texts are PRAXORA-SDLC.md's own, shortened. */
+
+  const INFO = {
+    // slide 1: the overview
+    roadmap: { kicker: "The project's input", title: "Roadmap", status: ["done"], docs: ["specification/ROADMAP.md"],
+      rows: tri("<code>ROADMAP.md</code>: the epics in order, each with its stories; the factory takes the next epic from it.",
+        "Eight versions, v0–v7: the phases of v0 in full (Goal, Tasks, DoD, Tests), the later ones in outline, each written in full before its version starts. <code>/ship-phase</code> takes the phases in order; <code>/release-version</code> sets each phase's Status.",
+        "Nothing for the roadmap itself.") },
+    architecture: { kicker: "The project's input", title: "Architecture", status: ["done"], docs: ["ARCHITECTURE.md", "CONTRACTS.md", "ACCESS.md", "UX.md"],
+      rows: tri("<code>ARCHITECTURE.md</code> and the contracts say how to build; <code>factory-rules.md</code> holds the agents' rules.",
+        "The specification in <code>specification/</code>, with the testing strategy and the design handoff; the pipeline's rules in <code>.claude/pipeline/config.yaml</code> and <code>guide.md</code>. A contract change updates them with the test that pins it.",
+        "The design station that updates them through <code>/design-options</code>: v0.19.") },
+    backlog: { kicker: "The project's input", title: "Backlog", status: ["part"], docs: ["GitHub issues", "vA.B-bugs.md", "features/"],
+      rows: tri("The backlog in Jira: the epics, stories, bugs and change requests, in the PO's order.",
+        "No one ordered list. GitHub holds each phase's issues (D-003); the work waiting is in the outlines of later phases, the bug logs, the open decisions and <code>specification/features/</code>.",
+        "Jira is not planned (D-003); no phase names one ordered backlog.") },
+    monitor: { kicker: "Watching", title: "The run monitor", status: ["done", "built · v0.4"], docs: ["tracking/runs/{run-id}/events.jsonl"], go: 5,
+      rows: tri("The factory monitor follows every run live from its event log, and opens every earlier run.",
+        "<code>tracking/dashboard/</code> on 127.0.0.1:8420: the working time, what waits for the owner, the run tree, burn-down, velocity, time, failures, tests, findings, tokens and history. It writes nothing.",
+        "In Praxora's window: the Run panel in v0.17; in full, with reconcile, in v3.1; live trackers in v3.2.") },
+    design: { kicker: "Stations 1–4", title: "Specification Design", status: ["part", "partly · 2 of 4 built"], go: 2, color: "var(--sa)",
+      docs: ["ROADMAP.md § vA.B", "vA.B-testing.md", "vA.B-issues.md"],
+      rows: tri("An agent drafts <code>epic.md</code>, <code>design.md</code>, <code>stories.md</code> and <code>testing.md</code>; the PO, the SA and the QE approve them at G1–G4.",
+        "3 Issues and 4 Test plan are built (<code>/generate-issues</code>, <code>/upload-issues</code>, <code>/test-plan</code>), the test plan first. 1 Plan is the owner's work with Claude; G1 is partly there: the run's plan and the decisions due.",
+        "2 Design in v0.19, G2 as an approval in v4.4; G3 and G4 as approvals: not planned.") },
+    factory: { kicker: "Stations 5–6", title: "The factory", status: ["part", "partly · 1 of 2 built"], go: 3,
+      docs: ["PRAX-###: title", "vA.B-execution-report.md", "vA.B-code-review.md"],
+      rows: tri("Stories in parallel waves, tasks by agents inside each, two reviews per story (G5), and the epic's review (G6).",
+        "Waves of forks, at most 3 at once, one worktree each; one commit per issue; lint and tests in the fork and after each merge into main. The phase's review fixes every HIGH and MEDIUM finding.",
+        "Review 1 per issue in v5.3, the merge queue in v5.2. Task agents, Review 2 by a person, G5 and G6: not planned.") },
+    deploy: { kicker: "Stations 7–9", title: "Deploy & Test", status: ["part", "partly · 2 of 3 built"], go: 2, color: "var(--rel)",
+      docs: ["vA.B-testing.md § Owner trial", "RELEASE.txt", "tag vA.B.0"],
+      rows: tri("Acceptance (G7), the release (G8), the deploy and its tests in the environment (G9), before the next epic.",
+        "<code>/owner-trial</code>: the owner answers each check (G7, built), before the review. <code>/release-version</code>: every gate, the version, <code>RELEASE.txt</code>, the tag; the owner installs it as Stable.",
+        "G8 as a release gate in v4.3; the deploy in v7, G9 in v7.2; tests in the environment and the deploy report: not planned.") },
+    tracker: { kicker: "Steering", title: "The decision log", status: ["done", "built · v0.3"], go: 4, color: "var(--gate)",
+      docs: [".praxora/decisions.jsonl", "DECISIONS.md"],
+      rows: tri("Every gate, answer, triage, waiver and held finding is a record; all four roles steer there.",
+        "86 decisions, D-001 to D-086, written only by <code>/decision</code>: the run's plan, the decisions due, the forks' questions, waivers, held findings. <code>/generate-issues</code> waits while a decision due at the phase is open.",
+        "The Decisions tab in the window: v0.15; decision events and the queue: v4.1; gates as records: v4.4; triage records: not planned.") },
+    loop5: { kicker: "Feedback loop L5", title: "Back to the backlog", status: ["part"], color: "var(--loop)",
+      rows: tri("What the tests in the environment and the users find comes back as the next epics: a rollback, a patch, a bug, a backlog item.",
+        "A failure in daily use is a bug in <code>vA.B-bugs.md</code> of the release in use and becomes an issue of the next phase (D-025); a missing function is an open decision.",
+        "Tests in an environment: not planned; the rollback: v7.2.") },
+    changes: { kicker: "At any time", title: "Change requests", status: ["part"], docs: ["vA.B-bugs.md", "decisions.jsonl"], color: "var(--po)",
+      rows: tri("The Impact agent analyses each request; the PO and the SA triage it into one of four routes.",
+        "Two doors and no triage: the bug log for a failure, the decision log for a missing function. A failed check of the trial is fixed at once, with its test.",
+        "The Impact agent, the triage, and a new story inside the phase being built: not planned.") },
+    trace: { kicker: "Logging", title: "Every step leaves a trace", status: ["done"], docs: ["events.jsonl", "reconcile.md"],
+      rows: tri("A document per step, a Jira status, an event per step and per tool call, a record at each gate; reconcile with git and Jira.",
+        "A document per step in git, an issue on GitHub, an event per step and per Bash, Write and Edit call, a decision record per answer; <code>reconcile.md</code> compares the events with git after each release (D-059).",
+        "Reconcile against the GitHub issues; the decision events of v3.3.") },
+
+    // slide 3: the issues of v0.7
+    i024: { kicker: "v0.7 · wave 1", title: "PRAX-024", status: ["done", "merged at the first attempt"],
+      lead: "Tool calls and the permission round-trip behind the fake SDK client. L · server.",
+      rows: [["Fork", "Its own worktree; 25m 15s from start to merge."], ["Merged", "<code>4293321</code>, then lint and tests on main."]] },
+    i025: { kicker: "v0.7 · wave 2", title: "PRAX-025", status: ["done", "merged; owner checks wait"], color: "var(--po)",
+      lead: "The permission modes and the rules kept for the project (the <code>local</code> setting source). L · server.",
+      rows: [["Merged", "<code>4d65137</code>, 26m 03s."], ["Still open", "On GitHub, awaiting the owner's checks of the trial."]] },
+    i027: { kicker: "v0.7 · wave 2", title: "PRAX-027", status: ["done", "merged at the first attempt"],
+      lead: "The recording command and the bug log. M · tests.",
+      rows: [["Merged", "<code>b73cce9</code>, 26m 04s."], ["Beside it", "PRAX-025 ran at the same time, in its own fork and worktree."]] },
+    i026: { kicker: "v0.7 · wave 3", title: "PRAX-026", status: ["done", "merged; owner checks wait"], color: "var(--po)",
+      lead: "The Chat tab's tool cards, permission prompts and mode selector. L · web.",
+      rows: [["Merged", "<code>9cbe315</code>: the build the owner tries in the trial."], ["Still open", "On GitHub, awaiting the owner's checks."]] },
+    i028: { kicker: "v0.7 · the owner's step", title: "PRAX-028", status: ["done", "an ops issue"], color: "var(--own)",
+      lead: "The owner records the first script on the sample project. PRAX-029 needs it.",
+      rows: [["Decided", "D-086: with the trial, in one pause after the last code wave; PRAX-029 runs right after the trial, before the review."]] },
+    i029: { kicker: "v0.7 · after the trial", title: "PRAX-029", status: ["plan", "waits for PRAX-028"],
+      lead: "A script recorded from a real session replays through the fake SDK client.",
+      rows: [["When", "Right after the trial, before the phase's review (D-086)."]] },
+
+    // slide 3: one issue
+    step1: { kicker: "One issue · step 1", title: "Fork", status: ["done"],
+      rows: tri("The story lead reads the story, the design and its planned tests.",
+        "<code>/execute-issues</code> starts a fork of the session with the full context, in its own git worktree from main as merged so far (<code>issue.start</code>).",
+        "Nothing.") },
+    step2: { kicker: "One issue · step 2", title: "Write", status: ["part"],
+      rows: tri("Task agents write the code, the tests and the documents at the same time, one Jira sub-task each.",
+        "One fork writes the code, the test plan's tests and the documents itself (<code>issue.implement.end</code>).",
+        "Task agents inside an issue: not planned.") },
+    step3: { kicker: "One issue · step 3", title: "Commit", status: ["done"], docs: ["PRAX-###: title"],
+      rows: tri("The story lead integrates the tasks into one commit <code>KEY-123: title</code>.",
+        "The fork makes the issue's one commit; its message starts with the issue's id (<code>issue.commit</code>).",
+        "Nothing.") },
+    step4: { kicker: "One issue · step 4", title: "Lint and tests", status: ["done"], color: "var(--loop)",
+      rows: tri("Lint, types and tests; a red check goes back to the agents (L1), at most N tries.",
+        "<code>uv run ruff check .</code> and <code>uv run pytest</code> in the fork (<code>issue.validate.end</code>); a red run goes back to the fork, at most 2 attempts. PRAX-022 of v0.6 merged at its second.",
+        "Types are not checked.") },
+    step5: { kicker: "One issue · step 5", title: "Review 1, by AI", status: ["plan", "v5.3"],
+      rows: tri("A fresh agent reviews the story against its criteria, the design and security (L2).",
+        "No review of each issue; the phase is reviewed as a whole.",
+        "v5.3: agent identity, the independent reviewer and blocking per issue.") },
+    step6: { kicker: "One issue · step 6", title: "Review 2, by a person", status: ["none"], color: "var(--eng)",
+      rows: tri("The Engineer reviews the pull request and passes G5.",
+        "No pull request per issue and no phase branch: the issues merge to main.",
+        "Not planned: it needs a pull request per issue, and the owner's decision.") },
+    step7: { kicker: "One issue · step 7", title: "Merge", status: ["done"], color: "var(--rel)",
+      rows: tri("Merged into the epic branch one at a time; the checks again; Done in Jira.",
+        "Merged into main one at a time; lint and tests on the merged result (<code>issue.merged</code>); the GitHub issue closed with a comment, or left open until the trial when it has owner checks.",
+        "A merge queue: v5.2.") },
+    step8: { kicker: "One issue · a question", title: "A fork asks", status: ["done"], color: "var(--po)",
+      rows: tri("A blocked story's question goes to the Engineer, the SA or the PO; the answer is a record.",
+        "The fork stops and asks the owner (<code>issue.question</code>); only its issue and those after it wait; the answer is a decision record.",
+        "Nothing.") },
+    epic: { kicker: "After the last wave", title: "The trial, then the review", status: ["done"], docs: ["vA.B-testing.md", "vA.B-code-review.md"],
+      rows: tri("The epic reviewed and its tests audited first; HIGH and MEDIUM become fix stories; the SA and the QE pass G6; then acceptance.",
+        "The owner's trial first; then, with the full check, the test audit and the plugins' checks; then <code>/review-and-fix-issues vA.B</code>: each HIGH and MEDIUM fixed with a regression test on main, LOW deferred (D-068). v0.6: 18 findings in 1h 18m.",
+        "The review before the trial, and G6 as an approval: not planned.") },
+
+    // slide 4
+    owner: { kicker: "Who steers", title: "The owner", status: ["done"], color: "var(--own)",
+      lead: "One owner holds every role of the target; every user can do everything, for now (D-004).",
+      rows: [["Starts", "<code>/ship-phase</code>, <code>/ship-phase-full-check</code> or <code>/ship-phase-fastest</code>; confirms the run's plan."],
+        ["Answers", "The decisions due at a phase, a fork's question, an owner step, a failed issue, a held finding."],
+        ["Tries", "Each build in Dev, check by check: confirmed, failed or waived."],
+        ["Installs", "A release as Stable, when they choose."]] },
+    rolePO: { kicker: "Role of the target", title: "Product Owner (PO)", status: ["none", "not planned · D-004"], color: "var(--po)",
+      rows: tri("The value: the backlog, the roadmap's order, the acceptance; G1, G3, G7, G8.",
+        "The owner writes the phases with Claude, starts the run, confirms its plan, tries the build and waives a check.",
+        "Reopen D-004 when several users share a project (v6.3).") },
+    roleSA: { kicker: "Role of the target", title: "Solution Architect (SA)", status: ["none", "not planned · D-004"], color: "var(--sa)",
+      rows: tri("The design: <code>ARCHITECTURE.md</code>, the contracts; G2, G3, G6.",
+        "The owner, with Claude, keeps the specification and answers the design decisions.",
+        "Reopen D-004 when several users share a project (v6.3).") },
+    roleENG: { kicker: "Role of the target", title: "Engineer (ENG)", status: ["none", "not planned · D-004"], color: "var(--eng)",
+      rows: tri("The code: each story's quality, the tooling, the deployment; G5, G8, G9.",
+        "The forks write the code; the owner answers a fork's question, decides a failed issue and a held finding, and installs Stable.",
+        "Reopen D-004 when several users share a project (v6.3).") },
+    roleQE: { kicker: "Role of the target", title: "Quality Engineer (QE)", status: ["none", "not planned · D-004"], color: "var(--qe)",
+      rows: tri("The tests: the plan, the audit, the acceptance, the tests in the environment; G4, G6, G7, G9.",
+        "<code>/test-plan</code> and <code>/test-audit</code> draft; the owner runs the trial's checks.",
+        "Reopen D-004 when several users share a project (v6.3).") },
+    kindGate: { kicker: "Decision record", title: "Gate", status: ["plan", "v4.4"], color: "var(--gate)",
+      rows: tri("Opened by the station's agent when its document is ready; answered by the gate's role.",
+        "No gate record: the trial's answers live in <code>vA.B-testing.md</code>.",
+        "v4.4: approvals and the approval gate; v4.3: the release gate.") },
+    kindQuestion: { kicker: "Decision record", title: "Question", status: ["done"], color: "var(--gate)",
+      rows: tri("A blocked story's question; the story waits, the others go on.",
+        "A fork's question, an owner step another issue needs, a task the roadmap leaves unclear. D-086: PRAX-028, the owner's step, runs with the trial.",
+        "Nothing.") },
+    kindTriage: { kicker: "Decision record", title: "Triage", status: ["none"], color: "var(--gate)",
+      rows: tri("The Impact agent's analysis; the PO and the SA choose the route.", "No triage: two doors (§6).", "Not planned.") },
+    kindWaiver: { kicker: "Decision record", title: "Waiver", status: ["done"], color: "var(--gate)",
+      rows: tri("A check waived for a release, named in the changelog.",
+        "A check of the trial waived, named in <code>RELEASE.txt</code>; a check of the run turned off. D-069: the owner skipped the whole version's review at v0.6.",
+        "Nothing.") },
+    kindHeld: { kicker: "Decision record", title: "Held finding", status: ["done"], color: "var(--gate)",
+      rows: tri("A review finding moved on, with its reason; G6 waits.",
+        "A HIGH or MEDIUM finding that cannot be fixed now is an open record, due at its home phase.",
+        "Nothing.") },
+    kindRun: { kicker: "Decision record", title: "Run plan", status: ["done"], color: "var(--gate)",
+      rows: tri("The Orchestrator's plan at the run's start; the PO approves it.",
+        "Step 0 of <code>/ship-phase</code>: the phases, the preset, the checks and the pauses. D-085: the plan of <code>/ship-phase v0.7</code>.",
+        "Nothing.") },
+    kindFactory: { kicker: "Decision record", title: "Factory change (L6)", status: ["done"], color: "var(--gate)",
+      rows: tri("A change of the factory's rules, prompts or presets, from the monitor's figures.",
+        "The owner's decisions that change the pipeline: D-073 (the checks per phase), D-082 (the plain <code>/ship-phase</code>), D-084 (the tests before a release).",
+        "The figures do not propose a change by themselves.") },
+    route1: { kicker: "Change request · route 1", title: "A bug in the phase being built", status: ["part"], color: "var(--po)",
+      rows: tri("A fix story in the next wave, with a regression test.",
+        "A failed check of the trial: a failure record <code>F{n}</code>, its fix commit and its test; the owner tries the check again.",
+        "A bug found in the build outside the trial has no route of its own.") },
+    route2: { kicker: "Change request · route 2", title: "A bug in a released version", status: ["part"], color: "var(--po)",
+      rows: tri("A patch <code>X.Y.Z</code>, deployed and tested.",
+        "A bug in <code>vA.B-bugs.md</code> of the release in use; the next phase's <code>/generate-issues</code> makes it an issue. A fix reaches Stable only between phases (D-050).",
+        "Tests in an environment: not planned.") },
+    route3: { kicker: "Change request · route 3", title: "A new story now", status: ["none"], color: "var(--po)",
+      rows: tri("A scope change: G1, G3 and G4 again; the story joins the next wave.",
+        "A phase is fixed once its issues are generated; a new need goes to a later phase.",
+        "Proposal: <code>/generate-issues --append</code> for the phase in progress.") },
+    route4: { kicker: "Change request · route 4", title: "A new story for later", status: ["part"], color: "var(--po)",
+      rows: tri("To the backlog, in the PO's order.",
+        "An open decision record due at a phase, or a feature in <code>specification/features/</code>; the owner places it in the roadmap.",
+        "One ordered backlog: no phase names it.") },
+
+    // slide 5: the parts of the monitor
+    mRun: { kicker: "Monitor", title: "The run menu", status: ["done"], color: "var(--mon)",
+      lead: "Follow the active run live, or open an earlier run from the runs folder.", rows: [] },
+    mElapsed: { kicker: "Monitor · v0.7, live", title: "Elapsed working time", status: ["done"], color: "var(--mon)",
+      lead: "2:00:10 of working time; the 20h 29m the run waited for the owner are shown apart and not counted.",
+      rows: [["Answers", "How long has the pipeline itself worked?"]] },
+    mNow: { kicker: "Monitor · v0.7, live", title: "Now, and the estimate", status: ["done"], color: "var(--mon)",
+      lead: "v0 › v0.7 › owner-trial, waiting: the owner tries build 9cbe315 in Dev (checks 1–8) and records the first script (PRAX-028). Estimated to finish: about 93–147 minutes.",
+      rows: [["Answers", "Where is the run, what waits for the owner, and when will it end?"]] },
+    mKpis: { kicker: "Monitor · v0.7, live", title: "Key figures", status: ["done"], color: "var(--mon)",
+      lead: "0 of 1 phase done, 4 issues done of 6 known, 0 sent back, 1149 tests passed, 30m 25s per issue, 212.8 M tokens ($99.85 at API prices).",
+      rows: [["Answers", "Is the run healthy as a whole?"]] },
+    mTree: { kicker: "Monitor · v0.7, live", title: "Run tree", status: ["done"], color: "var(--mon)",
+      lead: "The steps, the three waves and each issue with its fork, size, area, merge commit and time; PRAX-025 and PRAX-026 await the owner's checks.",
+      rows: [["Answers", "What happened, node by node?"]] },
+    mBurn: { kicker: "Monitor · v0.7, live", title: "Burn-down", status: ["done"], color: "var(--mon)",
+      lead: "Issues left and done over time; 2 left, the owner's step and the one after the trial.",
+      rows: [["Answers", "Does the work left shrink at the expected pace?"]] },
+    mBurnDone: { kicker: "Monitor · v0.6", title: "Burn-down", status: ["done"], color: "var(--mon)",
+      lead: "3 issues left until wave 1 merged at minute 53; none left at minute 97.", rows: [] },
+    mVelocity: { kicker: "Monitor · v0.6", title: "Velocity", status: ["done"], color: "var(--mon)",
+      lead: "Each issue done, in the order it finished: a mean of 39m 19s; PRAX-022, in orange, needed two attempts.",
+      rows: [["Answers", "Which issues are hard, and is the split right?"]] },
+    mTime: { kicker: "Monitor · v0.6", title: "Where the time went", status: ["done"], color: "var(--mon)",
+      lead: "execute-issues 1h 25m, review-and-fix-issues 1h 18m, the owner's trial 11m 47s of waiting, test-audit 8m 21s; the review split into reviewing, each fix and the rest.",
+      rows: [["Answers", "Does the time go to the forks, the review or the owner?"]] },
+    mFailures: { kicker: "Monitor · v0.6", title: "Failure surface", status: ["done"], color: "var(--mon)",
+      lead: "What did not go through on the first try: nothing sent back, no red gate, no question.", rows: [] },
+    mTests: { kicker: "Monitor · v0.6", title: "Tests by phase", status: ["done"], color: "var(--mon)",
+      lead: "4 green gate runs and no red one; 85 green and 4 red test commands the session ran.",
+      rows: [["Answers", "Does the quality hold, and does a fix go red before it goes green?"]] },
+    mFindings: { kicker: "Monitor · v0.6", title: "Review findings", status: ["done"], color: "var(--mon)",
+      lead: "2 HIGH and 7 MEDIUM fixed now; of 9 LOW, 8 deferred to their phases (D-068).", rows: [] },
+    mCalc: { kicker: "Monitor · v0.6", title: "Token calculator", status: ["done"], color: "var(--mon)",
+      lead: "201,052,216 tokens in 815 messages of 2 sessions: $76.13 at the API's list price.",
+      rows: [["Note", "The runs use the subscription: this is what the same tokens would cost on the API, not what was paid."]] },
+    mTokens: { kicker: "Monitor · v0.6", title: "Where the tokens went", status: ["done"], color: "var(--mon)",
+      lead: "By step: execute-issues $27.46, the review $22.11; by fork: PRAX-021 $8.58, PRAX-022 $4.92, PRAX-023 $11.61; the HIGH fix v0.6-1 alone $9.02.",
+      rows: [["Answers", "What does each step and each issue cost?"]] },
+    mHistory: { kicker: "Monitor", title: "History", status: ["done"], color: "var(--mon)",
+      lead: "v0.5: 5h 41m, 4 of 4 issues, 100% first pass, 898 tests, 2 of 10 findings open. v0.6: 3h 57m, 3 of 3, 67%, 964 tests, 8 of 18. v0.7: running.",
+      rows: [["Answers", "Does the pipeline get better from run to run?"]] },
+
+    // slide 5: the figures
+    kpiFirst: { kicker: "A figure for L6", title: "First-pass rate", color: "var(--rel)",
+      rows: [["Computed", "Issues merged at their first attempt, of the issues done."], ["In the runs", "v0.5 100%, v0.6 67%, v0.7 100% so far."],
+        ["A poor value points to", "Issues too big, or a specification with gaps."]] },
+    kpiTime: { kicker: "A figure for L6", title: "Time per issue", color: "var(--rel)",
+      rows: [["Computed", "The mean time of an issue done, from its start to its merge."], ["In the runs", "v0.6 39m 19s; v0.7 30m 25s so far."],
+        ["A poor value points to", "Issues too big for one fork."]] },
+    kpiWait: { kicker: "A figure for L6", title: "Waiting for the owner", color: "var(--po)",
+      rows: [["Computed", "The time the run was held for the owner: the trial, a question."], ["In the runs", "v0.6: the trial, 11m 47s. v0.7: 20h 29m so far, the trial left overnight."],
+        ["A poor value points to", "The owner is the slowest step: one pause for the trial and the owner's steps (D-086)."]] },
+    kpiBack: { kicker: "A figure for L6", title: "Sent back", color: "var(--rel)",
+      rows: [["Computed", "Issues run again after a conflict or a red gate on the merged result."], ["In the runs", "0 in v0.5, v0.6 and v0.7."],
+        ["A poor value points to", "Issues of one wave that touch the same files."]] },
+    kpiFindings: { kicker: "A figure for L6", title: "Findings by severity", color: "var(--rel)",
+      rows: [["Computed", "The phase review's findings, and what became of them."], ["In v0.6", "18 raised: 2 HIGH and 7 MEDIUM fixed, 1 LOW fixed, 8 LOW deferred."],
+        ["A poor value points to", "The forks let defects through; the guide's review checklist needs a rule."]] },
+    kpiCost: { kicker: "A figure for L6", title: "Cost at API list prices", color: "var(--rel)",
+      rows: [["Computed", "The tokens of the run's sessions, at the API's list price."], ["In the runs", "v0.6 $76.13; v0.7 $99.85 so far."],
+        ["A poor value points to", "Too much context for a fork, or a larger model than the step needs."]] },
+  };
+
+  function infoHtml(info) {
+    const status = info.status ? `<div class="dr-status">${sb(info.status[0], info.status[1])}</div>` : "";
+    const docs = info.docs ? `<div class="dr-docs">${info.docs.map(doc).join("")}</div>` : "";
+    const lead = info.lead ? `<p class="dr-lead">${info.lead}</p>` : "";
+    const rows = info.rows && info.rows.length
+      ? `<dl class="dr-rows">${info.rows.map(([k, v]) => `<div class="dr-row"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`
+      : "";
+    const go = info.go
+      ? `<div class="dr-foot"><button type="button" class="btn primary dr-go" data-goto="${info.go - 1}">Slide ${info.go}: ${esc(slideTitle(info.go - 1))} →</button></div>`
+      : "";
+    return `<div class="dr-inner"><div class="dr-kicker">${info.kicker}</div><h3>${info.title}</h3>${status}${docs}${lead}${rows}</div>${go}`;
+  }
+
+  /* ---------------------------------------------------------- the side panels */
+
+  const slides = $$(".slide");
+  const slideTitle = (i) => slides[i].dataset.title;
+  const drawers = new Map(); // a slide -> its floating panel
+
+  function drawerOf(slide) {
+    if (slide.classList.contains("s1")) return $("#s1-drawer");
+    if (!drawers.has(slide)) {
+      const aside = document.createElement("aside");
+      aside.className = "drawer right";
+      aside.setAttribute("aria-live", "polite");
+      slide.append(aside);
+      drawers.set(slide, aside);
+    }
+    return drawers.get(slide);
+  }
+  function openInfo(id, source) {
+    const info = INFO[id];
+    if (!info) return;
+    const slide = source.closest(".slide");
+    const drawer = drawerOf(slide);
+    for (const node of $$(".picked", slide)) node.classList.remove("picked");
+    source.classList.add("picked");
+    drawer.style.setProperty("--dc", info.color || "var(--ai)");
+    drawer.innerHTML = `<button type="button" class="dr-close" aria-label="Close the details">×</button>${infoHtml(info)}`;
+    if (slide.classList.contains("s1")) {
+      $("#s1-main").classList.add("open");
+      return;
+    }
+    // the panel opens on the side away from what was clicked, so that stays in view
+    const box = source.getBoundingClientRect();
+    const frame = slide.getBoundingClientRect();
+    const onRight = box.left + box.width / 2 > frame.left + frame.width / 2;
+    drawer.classList.toggle("left", onRight);
+    drawer.classList.toggle("right", !onRight);
+    requestAnimationFrame(() => drawer.classList.add("open"));
+  }
+  function closeInfo(slide) {
+    if (!slide) return false;
+    const wasOpen = slide.classList.contains("s1")
+      ? $("#s1-main").classList.contains("open")
+      : Boolean(drawers.get(slide) && drawers.get(slide).classList.contains("open"));
+    if (slide.classList.contains("s1")) $("#s1-main").classList.remove("open");
+    else if (drawers.get(slide)) drawers.get(slide).classList.remove("open");
+    for (const node of $$(".picked", slide)) node.classList.remove("picked");
+    if (slide.classList.contains("s4")) { pinnedRole = null; pinnedGate = null; restore(); }
+    return wasOpen;
+  }
+
+  document.addEventListener("click", (event) => {
+    if (event.target.closest(".dr-close")) return closeInfo(event.target.closest(".slide"));
+    const go = event.target.closest("[data-goto]");
+    if (go) return show(Number(go.dataset.goto));
+    const zoom = event.target.closest("[data-zoom]");
+    if (zoom) return openPicture(zoom.dataset.zoom);
+    const source = event.target.closest("[data-info]");
+    if (source) return openInfo(source.dataset.info, source);
+    // a click on an empty place of the slide closes its panel
+    if (!event.target.closest(".drawer, button, a, .lightbox, .bar")) closeInfo(event.target.closest(".slide"));
+  });
+
+  /* ---------------------------------------------------------- the clickable areas of the pictures */
+
+  // the overview, in the units of its 1600 x 880 drawing (overview_svg() in praxora_sdlc_svg.py)
+  const OVERVIEW = [
+    ["roadmap", "Roadmap", 40, 214, 250, 88],
+    ["architecture", "Architecture", 40, 323, 250, 88],
+    ["backlog", "Backlog", 40, 432, 250, 88],
+    ["monitor", "The run monitor", 330, 112, 1230, 76],
+    ["design", "Specification Design", 330, 214, 390, 306],
+    ["factory", "The factory", 760, 214, 390, 306],
+    ["deploy", "Deploy & Test", 1190, 214, 370, 306],
+    ["tracker", "The decision log", 330, 560, 1230, 74],
+    ["loop5", "L5: back to the backlog", 548, 655, 704, 26],
+    ["changes", "Change requests", 40, 706, 560, 68],
+    ["trace", "Every step leaves a trace", 40, 796, 1520, 44],
+  ];
+  // the monitor's screenshots, in the units of a 1440-wide page
+  const SHOTS = {
+    run: {
+      src: "assets/praxora-monitor-run.png",
+      spots: [
+        ["mRun", "The run menu", 982, 20, 308, 29],
+        ["mElapsed", "Elapsed working time", 100, 63, 245, 162],
+        ["mNow", "Now, and the estimate", 345, 63, 995, 162],
+        ["mKpis", "Key figures", 100, 239, 1240, 133],
+        ["mTree", "Run tree", 100, 387, 612, 513],
+        ["mBurn", "Burn-down", 727, 387, 613, 513],
+      ],
+    },
+    // the charts page is 2387 high: the frame shows 900 of it, from the top of the part each tab names
+    charts: {
+      src: "assets/praxora-monitor-charts.png",
+      top: 0,
+      end: 838,
+      spots: [
+        ["mBurnDone", "Burn-down", 100, 16, 610, 332],
+        ["mVelocity", "Velocity", 725, 16, 611, 332],
+        ["mTime", "Where the time went", 100, 365, 610, 464],
+        ["mFailures", "Failure surface", 725, 365, 611, 464],
+      ],
+    },
+    cost: {
+      src: "assets/praxora-monitor-charts.png",
+      top: 838,
+      end: 1492,
+      spots: [
+        ["mTests", "Tests by phase", 100, 846, 610, 638],
+        ["mFindings", "Review findings", 725, 846, 611, 217],
+        ["mCalc", "Token calculator", 725, 1080, 611, 404],
+      ],
+    },
+    history: {
+      src: "assets/praxora-monitor-charts.png",
+      top: 1492,
+      spots: [
+        ["mTokens", "Where the tokens went", 100, 1500, 610, 654],
+        ["mHistory", "History", 100, 2170, 1236, 203],
+      ],
+    },
+  };
+  function spotButton(id, label, style, below) {
+    return `<button type="button" class="hs${below ? " below" : ""}" data-info="${id}" style="${style}"` +
+      ` aria-label="${esc(label)}"><span>${esc(label)}</span></button>`;
+  }
+  $("#ov-pic").insertAdjacentHTML("beforeend", OVERVIEW.map(([id, label, x, y, w, h]) =>
+    spotButton(id, label, `left:${(100 * x) / 1600}%;top:${(100 * y) / 880}%;width:${(100 * w) / 1600}%;height:${(100 * h) / 880}%`, y < 130)).join(""));
+  $("#key1").innerHTML = ["done", "part", "plan", "none"].map((k) => `<span class="k">${sb(k)}</span>`).join("");
+
+  const shot = $("#shot");
+  function showShot(name) {
+    const { src, spots, top = 0, end = 0 } = SHOTS[name];
+    const k = 860 / 1440;
+    $("#shot-img").src = src;
+    $("#shot-img").style.marginTop = `${-top * k}px`;
+    $("#shot-zoom").dataset.zoom = src;
+    for (const old of $$(".hs, .shot-cut", shot)) old.remove();
+    if (end) shot.insertAdjacentHTML("beforeend", `<div class="shot-cut" style="top:${(end - top) * k}px"></div>`);
+    shot.insertAdjacentHTML("beforeend", spots.map(([id, label, x, y, w, h]) =>
+      spotButton(id, label, `left:${x * k}px;top:${(y - top) * k}px;width:${w * k}px;height:${h * k}px`, (y - top) * k < 40)).join(""));
+    for (const tab of $$(".tab")) tab.setAttribute("aria-selected", String(tab.dataset.shot === name));
+    closeInfo(shot.closest(".slide"));
+  }
+  for (const tab of $$(".tab")) tab.addEventListener("click", () => showShot(tab.dataset.shot));
+  showShot("run");
+
+  /* ---------------------------------------------------------- the stations of slide 2 */
+
+  const BANDS = [
+    { id: "design", name: "Specification Design · 1–4" },
+    { id: "factory", name: "The factory · 5–6" },
+    { id: "deploy", name: "Deploy & Test · 7–9" },
+  ];
+  const STATIONS = [
+    { n: 1, band: "design", name: "Plan", skill: "the owner, with Claude", status: ["part", "partly"],
+      target: "The Planning agent drafts the roadmap's next epic: the goal, the acceptance criteria, the Definition of Done.",
+      roles: ["PO"], gate: "G1", gateName: "Scope", gateStatus: ["part", "partly"],
+      today: "No skill: the owner writes the phase in ROADMAP.md with Claude (Goal, Tasks, DoD, Tests). /decision due vA.B lists the decisions due, and /generate-issues does not start while one is open.",
+      remains: "spec-from-concept (v0.20) for a new product's specification; G1 as an approval in v4.4." },
+    { n: 2, band: "design", name: "Design", skill: "/design-options · v0.19", status: ["plan", "v0.19"],
+      target: "The Design agent reconciles the epic with ARCHITECTURE.md and the code, and drafts the components, the contract changes and the risks.",
+      roles: ["SA"], gate: "G2", gateName: "Design", gateStatus: ["plan", "v0.19, v4.4"],
+      today: "No design station: a design question is a decision record, answered by the owner.",
+      remains: "v0.19: two or three options, a comparison, a recommendation and the owner's recorded choice; v4.4 makes G2 an approval." },
+    { n: 3, band: "design", name: "Issues", skill: "/generate-issues · /upload-issues", status: ["done", "built"],
+      target: "The Story agent splits the epic into stories and each story into tasks, sets the waves and syncs them to Jira.",
+      roles: ["PO", "SA"], gate: "G3", gateName: "Story map", gateStatus: ["none", "not planned"],
+      today: "vA.B-issues.md from the real code, with the dependency table and the waves; the GitHub issues with their labels and vA.B-github-report.md.",
+      remains: "Tasks inside an issue, and G3 as an approval: not planned." },
+    { n: 4, band: "design", name: "Test plan", skill: "/test-plan", status: ["done", "built · first"],
+      target: "The Test-plan agent maps every acceptance criterion to a test or to a check for a person.",
+      roles: ["QE"], gate: "G4", gateName: "Test plan", gateStatus: ["none", "not planned"],
+      today: "Every DoD item and Tests line mapped to a test (layer, file, name, fixtures) or an owner check, in vA.B-testing.md; it runs before the issues.",
+      remains: "G4 as an approval: not planned." },
+    { n: 5, band: "factory", name: "Build", skill: "/execute-issues", status: ["part", "partly"],
+      target: "Stories in parallel waves, task agents at once inside each, the checks, Review 1 by AI and Review 2 by the Engineer (G5).",
+      roles: ["ENG"], gate: "G5", gateName: "Story", gateStatus: ["none", "not planned"],
+      today: "Waves of forks, at most 3 at once, each in its own worktree; one fork writes an issue's code, tests and documents in one commit; lint and tests in the fork and after each merge into main.",
+      remains: "Review 1 per issue in v5.3, the merge queue in v5.2; task agents and Review 2 by a person: not planned." },
+    { n: 6, band: "factory", name: "Phase review", skill: "/review-and-fix-issues", status: ["done", "built"],
+      target: "The whole epic reviewed and its tests audited; HIGH and MEDIUM become fix stories; the SA and the QE pass G6.",
+      roles: ["SA", "QE"], gate: "G6", gateName: "Epic", gateStatus: ["none", "not planned"],
+      today: "After the owner's trial: the test audit and the plugins' checks with the full check, then the phase's review; each HIGH and MEDIUM fixed with a regression test on main, LOW deferred (D-068).",
+      remains: "The review before the trial, and G6 as an approval: not planned." },
+    { n: 7, band: "deploy", name: "Owner's trial", skill: "/owner-trial", status: ["done", "built · before 6"],
+      target: "The PO and the QE try the build, check by check: confirmed, failed or waived (G7).",
+      roles: ["PO", "QE"], gate: "G7", gateName: "Accepted", gateStatus: ["done", "built"],
+      today: "The owner starts Dev at the commit named and answers each check; a failed check is fixed at once with a test (L4); the run waits for every answer.",
+      remains: "Nothing for G7: the trial runs before the review, not after it." },
+    { n: 8, band: "deploy", name: "Release", skill: "/release-version", status: ["done", "built"],
+      target: "Every check on the release commit; the version, the changelog and the tag (G8: the PO and the ENG).",
+      roles: ["PO", "ENG"], gate: "G8", gateName: "Release", gateStatus: ["part", "partly · v4.3"],
+      today: "Every gate on the commit to be released (D-084); VERSION, pyproject.toml, uv.lock, RELEASE.txt, CLAUDE.md and the roadmap's Status; the tag vA.B.0, pushed; the owner installs it as Stable.",
+      remains: "v4.3: the release gate and waivers." },
+    { n: 9, band: "deploy", name: "Deploy & Test", skill: "Deploy agent · v7", status: ["plan", "v7"],
+      target: "The tag deployed to its environment; smoke, end-to-end and regression tests there (G9: the ENG and the QE).",
+      roles: ["ENG", "QE"], gate: "G9", gateName: "Verified", gateStatus: ["plan", "v7.2"],
+      today: "No deploy: the owner installs a release when they choose, with uv tool install.",
+      remains: "v7.1: the deploy agent, the environments, green main to dev; v7.2: production with the owner's confirmation and the rollback. Tests in the environment and a deploy report: not planned." },
+  ];
+
+  const bands = $("#bands");
+  BANDS.forEach((band, i) => {
+    if (i) bands.insertAdjacentHTML("beforeend", '<div class="band-arrow">→</div>');
+    const members = STATIONS.filter((s) => s.band === band.id);
+    bands.insertAdjacentHTML("beforeend", `
+      <div class="band ${band.id}" data-band="${band.id}"><div class="band-name">${band.name}</div>
+        <div class="stations">${members.map((s) => `
+          <button type="button" class="st${["plan", "none"].includes(s.status[0]) ? " pending" : ""}" data-n="${s.n}" aria-pressed="false">
+            <span class="st-num">${s.n}</span><span class="st-name">${esc(s.name)}</span>
+            ${sb(s.status[0], s.status[1])}
+            <span class="st-skill">${esc(s.skill)}</span>
+            <span class="gates"><span class="gate-pill">${s.gate} · ${esc(s.gateName)}</span>${sb(s.gateStatus[0], s.gateStatus[1])}</span>
+          </button>`).join("")}</div></div>`);
+  });
+  const detail = $("#detail");
+  function showStation(n) {
+    const s = STATIONS.find((st) => st.n === n);
+    const band = BANDS.find((b) => b.id === s.band);
+    for (const button of $$(".st", bands)) button.setAttribute("aria-pressed", String(Number(button.dataset.n) === n));
+    detail.innerHTML = `
+      <div class="d-card d-head" data-band="${s.band}">
+        <div class="d-num">${s.n}</div>
+        <div class="d-band">${esc(band.name)}</div>
+        <div class="d-name">${esc(s.name)}</div>
+        ${sb(s.status[0], s.status[1])}<br>
+        <span class="skill">${esc(s.skill)}</span>
+      </div>
+      <div class="d-card">
+        <div class="d-label">The target</div><div class="d-text">${esc(s.target)}</div>
+        <div class="d-label">A person approves</div>
+        <div class="d-who">${s.roles.map((r) => `<span data-role="${r}"><span class="av">${r}</span>${ROLE_NAME[r]}</span>`).join("")}</div>
+        <div class="d-gate"><span class="gate-pill">${s.gate} · ${esc(s.gateName)}</span></div>
+      </div>
+      <div class="d-card d-today">
+        <div class="d-label">Praxora today</div>
+        <div class="d-gate" style="margin-top:8px"><span class="gate-pill">${s.gate}</span>${sb(s.gateStatus[0], s.gateStatus[1])}</div>
+        <div class="d-text small">${esc(s.today)}</div>
+        <div class="d-remains"><div class="d-label">What remains</div><div class="d-text small">${esc(s.remains)}</div></div>
+      </div>`;
+  }
+  bands.addEventListener("click", (event) => {
+    const button = event.target.closest(".st");
+    if (button) showStation(Number(button.dataset.n));
+  });
+  showStation(1);
+
+  /* ---------------------------------------------------------- the roles and gates of slide 4 */
+
+  for (const s of STATIONS) {
+    INFO["gate" + s.gate] = { kicker: `Quality gate · station ${s.n}`, title: `${s.gate} · ${s.gateName}`, color: "var(--gate)",
+      status: s.gateStatus,
+      rows: tri(`Passed by the ${s.roles.map((r) => ROLE_NAME[r]).join(" and the ")}, at station ${s.n} ${esc(s.name)}, when its work is done.`,
+        esc(s.today), esc(s.remains)) };
+  }
+  const gates9 = $("#gates9");
+  gates9.innerHTML = STATIONS.map((s) => `
+    <button type="button" class="g9" data-gate="${s.gate}" data-info="gate${s.gate}" data-roles="${s.roles.join(" ")}">
+      <span class="gate-pill">${s.gate}</span><small>${esc(s.gateName)}</small>
+      ${sb(s.gateStatus[0], s.gateStatus[0] === "plan" ? s.gateStatus[1].split(",")[0] : SB[s.gateStatus[0]][1].replace("not planned", "no"))}
+      <span class="st-roles">${avatars(s.roles)}</span>
+    </button>`).join("");
+  const roleCards = $$(".role");
+  const gateCards = $$(".g9");
+  let pinnedRole = null;
+  let pinnedGate = null;
+  const gateRoles = (gate) => STATIONS.find((s) => s.gate === gate).roles;
+  function highlight(role, gate) {
+    const any = Boolean(role || gate);
+    for (const card of roleCards) {
+      const on = role ? card.dataset.role === role : gate ? gateRoles(gate).includes(card.dataset.role) : false;
+      card.classList.toggle("on", on);
+      card.classList.toggle("dim", any && !on);
+    }
+    for (const card of gateCards) {
+      const on = role ? card.dataset.roles.split(" ").includes(role) : card.dataset.gate === gate;
+      card.classList.toggle("on", any && on);
+      card.classList.toggle("dim", any && !on);
+    }
+  }
+  const restore = () => highlight(pinnedRole, pinnedGate);
+  for (const card of roleCards) {
+    card.addEventListener("mouseenter", () => highlight(card.dataset.role, null));
+    card.addEventListener("mouseleave", restore);
+    card.addEventListener("click", () => { pinnedRole = card.dataset.role; pinnedGate = null; restore(); });
+  }
+  for (const card of gateCards) {
+    card.addEventListener("mouseenter", () => highlight(null, card.dataset.gate));
+    card.addEventListener("mouseleave", restore);
+    card.addEventListener("click", () => { pinnedGate = card.dataset.gate; pinnedRole = null; restore(); });
+  }
+
+  /* ---------------------------------------------------------- what remains, slide 6 */
+
+  const BUILT = ["/ship-phase and three presets", "3 Issues on GitHub", "4 Test plan", "5 Waves of forks",
+    "6 Phase review and fixes", "7 Owner's trial · G7", "8 Release", "decision log · v0.3", "run monitor · v0.4",
+    "event log and reconcile", "bug log"];
+  $("#built").insertAdjacentHTML("beforeend", BUILT.map((b) => sb("done", esc(b))).join(""));
+  const VERSIONS = [
+    ["v0.7–v0.13", "The window replaces VS Code", "The chat with tools and permissions (v0.7, in its trial), files (v0.8), commits (v0.9), the terminal (v0.10), the chat's comfort, model and effort (v0.11, v0.12), commands, files and images (v0.13).", ["work in Praxora's window", "pipeline in a project"]],
+    ["v0.14–v0.18", "The SDLC in the window", "Documents (v0.14), the decision tracker, simplified (v0.15), the execution tracker (v0.16), the Run panel (v0.17), the Pipeline panel (v0.18).", ["Decisions tab", "Run panel", "install the pipeline"]],
+    ["v0.19", "Design options", "One design question becomes two or three options, a comparison, a recommendation and the owner's recorded choice, from the Spec panel.", ["station 2 Design", "G2 recorded"]],
+    ["v0.20", "Spec from concept", "A concept, in any language, becomes the specification the pipeline builds from: six steps, from the vision to the design brief.", ["a new product's inputs"]],
+    ["v1", "Pipeline plugin", "Onboarding of a project (v1.1), its configuration (v1.2), the skills as one plugin (v1.3), Stoa shipped on the plugin (v1.4).", ["another product, same pipeline"]],
+    ["v2", "Specification flow", "The flow model from the project's configuration (v2.1); the Spec panel: each step's documents and their history (v2.2).", ["stations 1–4 as a flow"]],
+    ["v3", "Tracking", "The Run panel in full: the charts, the history, the reconcile report (v3.1); live trackers (v3.2); the decision.* and criterion.* events (v3.3).", ["the monitor in the window", "decision events"]],
+    ["v4", "Decisions and validation", "Decision events and the queue (v4.1); criteria with evidence (v4.2); the release gate and waivers (v4.3); approvals, the approval gate and change proposals (v4.4).", ["gate records", "G8", "G1, G2 approvals"]],
+    ["v5", "Farm", "Worktrees and the session manager (v5.1); the scheduler and the merge queue (v5.2); agent identity, the independent reviewer and blocking per issue (v5.3).", ["Review 1 per issue", "merge queue"]],
+    ["v6", "Server", "The Linux box and the containers (v6.1); several projects in one server (v6.2); other machines and users (v6.3); isolation per user (v6.4).", ["several users (D-004)"]],
+    ["v7", "Deployment", "The deploy agent, the environments, green main to dev (v7.1); production with the owner's confirmation, the rollback and the Deploy panel (v7.2).", ["station 9", "G9"]],
+  ];
+  const GAPS = [
+    ["Four roles, each with its gates", "D-004: every user can do everything, for now", "Reopen D-004 when v6.3 brings other users: a role as a setting of the decision log, naming who may answer which kind of record."],
+    ["G3–G6 as approvals with records", "No version names them; v4.4 covers the specification's approvals", "A gate record opened by the skill that writes the document: /upload-issues waits for G3, /execute-issues for G4; a switch in ship_phase_steps, off by default."],
+    ["Task agents inside an issue", "One fork writes an issue's code, tests and documents", "The fork starts the Agent SDK's subagents for the code, the tests and the documents, and integrates them into the one commit; a setting of execute_issues."],
+    ["Review 2 by a person", "No pull request per issue and no phase branch", "A pull request per issue into a phase branch, merged after the owner's approval; it changes how /execute-issues merges."],
+    ["The review before the owner's trial", "Praxora runs the trial first, then the review", "Swap the two steps in /ship-phase, so that the owner tries reviewed code."],
+    ["The Impact agent and the triage", "A bug goes to the bug log, a missing function to the decision log", "A skill that reads a bug or a request against the code and the specification and proposes its route; the owner's triage as a decision record."],
+    ["A new story inside the phase being built", "A phase is fixed once its issues are generated", "/generate-issues --append for the phase in progress, its issues joining the next wave of /execute-issues."],
+    ["Jira", "D-003: GitHub only", "None: GitHub stays."],
+    ["Tests in an environment, the deploy report", "v7 names the deploy and the rollback, not these tests", "Smoke and end-to-end tests after each deploy in v7.1, and a deploy-report.md, as tasks of v7 when it is written in full."],
+    ["L6 from the monitor's figures", "The rules change by the owner's decisions (D-073, D-082)", "At the end of each run, a report of the History's figures across runs, with a proposed change of config.yaml as an open decision."],
+  ];
+  VERSIONS.forEach(([id, name, phases, brings], i) => {
+    INFO["ver" + i] = { kicker: "In the roadmap", title: `${id} · ${name}`, status: ["plan", id], color: "var(--st-plan)",
+      rows: [["Its phases", esc(phases)], ["What it brings to the SDLC", brings.map(esc).join("; ")]] };
+  });
+  GAPS.forEach(([title, why, proposal], i) => {
+    INFO["gap" + i] = { kicker: "Not in the roadmap", title: esc(title), status: ["none"], color: "var(--st-none)",
+      rows: [["Why it is not planned", esc(why)], ["What would cover it: a proposal, not a decision", esc(proposal)]] };
+  });
+  $("#vers").innerHTML = VERSIONS.map(([id, name, , brings], i) => `
+    <button type="button" class="ver card-pick" data-info="ver${i}"><b>${id}</b><small>${esc(name)}</small>
+      <div class="brings">${brings.map((b) => `<span>${esc(b)}</span>`).join("")}</div></button>`).join("");
+  $("#gaps").innerHTML = GAPS.map(([title, why], i) => `
+    <button type="button" class="gap card-pick" data-info="gap${i}"><i>✕</i><b>${i + 1}. ${esc(title)}</b><span>${esc(why)}</span></button>`).join("");
+
+  /* ---------------------------------------------------------- the enlarged picture */
+
+  const lightbox = $("#lightbox");
+  const lightboxImg = $("#lightbox-img");
+  let returnFocus = null;
+  function openPicture(src) {
+    returnFocus = document.activeElement;
+    lightboxImg.src = src;
+    lightbox.classList.remove("full");
+    lightbox.hidden = false;
+    $("#lightbox-close").focus();
+  }
+  function closePicture() {
+    lightbox.hidden = true;
+    if (returnFocus) returnFocus.focus();
+  }
+  lightbox.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (event.target.closest("#lightbox-close")) return closePicture();
+    lightbox.classList.toggle("full");
+  });
+
+  /* ---------------------------------------------------------- the slides */
+
+  const tabsbar = $("#tabsbar");
+  tabsbar.innerHTML = slides.map((s, i) =>
+    `<button type="button" class="goto" data-i="${i}"><b>${i + 1}</b><span>${esc(s.dataset.title)}</span></button>`).join("");
+  const gotos = $$(".goto", tabsbar);
+  let current = 0;
+  let revealTimer = 0;
+  function show(i, push = true) {
+    const next = Math.max(0, Math.min(slides.length - 1, i));
+    if (next !== current) closeInfo(slides[current]);
+    current = next;
+    slides.forEach((slide, k) => {
+      slide.classList.toggle("active", k === current);
+      slide.classList.toggle("before", k < current);
+      slide.setAttribute("aria-hidden", String(k !== current));
+      slide.inert = k !== current;
+      slide.classList.remove("reveal");
+    });
+    // show, for a moment, what can be clicked on the slide
+    clearTimeout(revealTimer);
+    const slide = slides[current];
+    setTimeout(() => slide.classList.add("reveal"), 450);
+    revealTimer = setTimeout(() => slide.classList.remove("reveal"), 1700);
+    gotos.forEach((g, k) => g.setAttribute("aria-current", String(k === current)));
+    $("#count").textContent = `${current + 1} / ${slides.length}`;
+    $("#prev").disabled = current === 0;
+    $("#next").disabled = current === slides.length - 1;
+    $("#progress").style.width = `${(100 * (current + 1)) / slides.length}%`;
+    if (push) history.replaceState(null, "", `#${current + 1}`);
+  }
+  tabsbar.addEventListener("click", (event) => {
+    const button = event.target.closest(".goto");
+    if (button) show(Number(button.dataset.i));
+  });
+  $("#prev").addEventListener("click", () => show(current - 1));
+  $("#next").addEventListener("click", () => show(current + 1));
+  $("#full").addEventListener("click", toggleFullScreen);
+  function toggleFullScreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  }
+  document.addEventListener("keydown", (event) => {
+    if (!lightbox.hidden) {
+      if (event.key === "Escape") closePicture();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key;
+    if (key === "Escape") closeInfo(slides[current]);
+    else if (["ArrowRight", "ArrowDown", "PageDown"].includes(key)) show(current + 1);
+    else if (key === " " && !event.target.closest("button")) show(current + 1);
+    else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(key)) show(current - 1);
+    else if (key === "Home") show(0);
+    else if (key === "End") show(slides.length - 1);
+    else if (/^[1-9]$/.test(key) && Number(key) <= slides.length) show(Number(key) - 1);
+    else if (key === "f" || key === "F") toggleFullScreen();
+    else return;
+    event.preventDefault();
+  });
+
+  // a swipe moves between the slides on a touch screen
+  let touch = null;
+  const viewport = $("#viewport");
+  viewport.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch") touch = [event.clientX, event.clientY];
+  });
+  viewport.addEventListener("pointerup", (event) => {
+    if (!touch || event.pointerType !== "touch") return;
+    const dx = event.clientX - touch[0];
+    const dy = event.clientY - touch[1];
+    touch = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) show(current + (dx < 0 ? 1 : -1));
+  });
+
+  // the stage keeps its 1600 x 900 drawing and is scaled to the window
+  const stage = $("#stage");
+  function fit() {
+    const scale = Math.min((viewport.clientWidth - 32) / 1600, (viewport.clientHeight - 32) / 900);
+    stage.style.setProperty("--scale", String(Math.max(scale, 0.1)));
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("hashchange", () => {
+    const n = Number(location.hash.slice(1));
+    if (n >= 1 && n <= slides.length && n - 1 !== current) show(n - 1, false);
+  });
+  fit();
+  const start = Number(location.hash.slice(1));
+  current = -1;
+  show(start >= 1 && start <= slides.length ? start - 1 : 0, false);
+})();
+</script>
+</body>
+</html>
