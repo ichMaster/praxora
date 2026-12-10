@@ -1,0 +1,689 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="4603" viewBox="0 0 1560 4603" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>AI SDLC: the process in detail</title>
+<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.13"/></filter><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2ff"/></linearGradient><linearGradient id="fac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2559"/><stop offset="1" stop-color="#3b2f8f"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="m-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="m-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1098ad"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker><marker id="m-mon" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0c8599"/></marker><marker id="m-ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b5bdb"/></marker><marker id="m-white" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><marker id="m-PO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8590c"/></marker><marker id="m-SA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7048e8"/></marker><marker id="m-ENG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1c7ed6"/></marker><marker id="m-QE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d6336c"/></marker></defs>
+<rect x="0" y="0" width="1560" height="4603" rx="0" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="20" y="44" font-size="26" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="20" dy="0">AI SDLC: the process in detail</tspan></text>
+<text x="20" y="72" font-size="13.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="20" dy="0">One epic is shown; the frame repeats for each epic of the plan. Work items and statuses are in Jira; code, documents and tags in git; every step appends to the event log.</tspan></text>
+<rect x="20" y="110" width="270" height="4247.0" rx="12" fill="#fff9f2" stroke="#dee2e6" stroke-width="1"/>
+<text x="155.0" y="136" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="155.0" dy="0">PEOPLE</tspan></text>
+<text x="155.0" y="154" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="155.0" dy="0">the role, and the gate it passes</tspan></text>
+<rect x="305" y="110" width="440" height="4247.0" rx="12" fill="#f4f6fe" stroke="#dee2e6" stroke-width="1"/>
+<text x="525.0" y="136" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="525.0" dy="0">AI FACTORY</tspan></text>
+<text x="525.0" y="154" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="525.0" dy="0">the steps of one run</tspan></text>
+<rect x="760" y="110" width="350" height="4247.0" rx="12" fill="#f6f7f9" stroke="#dee2e6" stroke-width="1"/>
+<text x="935.0" y="136" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="935.0" dy="0">DOCUMENTS AND GIT</tspan></text>
+<text x="935.0" y="154" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="935.0" dy="0">what each step writes</tspan></text>
+<rect x="1125" y="110" width="240" height="4247.0" rx="12" fill="#eef4ff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1245.0" y="136" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1245.0" dy="0">JIRA</tspan></text>
+<text x="1245.0" y="154" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="1245.0" dy="0">work items and statuses</tspan></text>
+<rect x="1380" y="110" width="160" height="4247.0" rx="12" fill="#f1f3f5" stroke="#dee2e6" stroke-width="1"/>
+<text x="1460.0" y="136" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1460.0" dy="0">EVENT LOG</tspan></text>
+<text x="1460.0" y="154" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="1460.0" dy="0">what each step appends</tspan></text>
+<line x1="20" y1="166" x2="1540" y2="166" stroke="#dee2e6"/>
+<rect x="28" y="553" width="1504" height="2352.0" rx="14" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-dasharray="10 6"/>
+<rect x="40" y="563" width="250" height="44" rx="10" fill="#3b5bdb" stroke="none" stroke-width="0"/>
+<text x="52" y="581" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="52" dy="0">FOR EACH EPIC OF THE PLAN</tspan></text>
+<text x="52" y="599" font-size="11.5" fill="#ffffff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">the next starts after this one ships</tspan></text>
+<rect x="28" y="3235.0" width="1504" height="417.0" rx="14" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="10 6"/>
+<rect x="40" y="3245.0" width="250" height="44" rx="10" fill="#e8590c" stroke="none" stroke-width="0"/>
+<text x="52" y="3263.0" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="52" dy="0">CHANGE REQUESTS</tspan></text>
+<text x="52" y="3281.0" font-size="11.5" fill="#ffffff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">at any time: a bug or a whole story</tspan></text>
+<rect x="28" y="3682.0" width="1504" height="241.0" rx="14" fill="none" stroke="#212529" stroke-width="2" stroke-dasharray="10 6"/>
+<rect x="40" y="3692.0" width="250" height="44" rx="10" fill="#212529" stroke="none" stroke-width="0"/>
+<text x="52" y="3710.0" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="52" dy="0">THE DECISION TRACKER</tspan></text>
+<text x="52" y="3728.0" font-size="11.5" fill="#ffffff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">every user steers the process here</tspan></text>
+<rect x="28" y="3953.0" width="1504" height="394.0" rx="14" fill="none" stroke="#0c8599" stroke-width="2" stroke-dasharray="10 6"/>
+<rect x="40" y="3963.0" width="250" height="44" rx="10" fill="#0c8599" stroke="none" stroke-width="0"/>
+<text x="52" y="3981.0" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="52" dy="0">THE FACTORY MONITOR</tspan></text>
+<text x="52" y="3999.0" font-size="11.5" fill="#ffffff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">reads the event log, writes nothing</tspan></text>
+<rect x="345" y="186" width="360" height="149" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="195" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,206.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="209.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Orchestrator</tspan></text>
+<text x="357" y="213" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">0 · Intake</tspan></text>
+<text x="357" y="236.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Selects the epics, adds the earlier ones not yet</tspan><tspan x="357" dy="16.5">released, orders them, skips the released ones;</tspan><tspan x="357" dy="16.5">checks that the tree is clean, every gate green</tspan><tspan x="357" dy="16.5">and Jira reachable.</tspan></text>
+<text x="357" y="308.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: ROADMAP.md, the backlog, settings and preset,</tspan><tspan x="357" dy="15">git tags, an unfinished run</tspan></text>
+<rect x="34" y="186" width="242" height="118" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="198" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="209.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,208.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="212.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<text x="46" y="238" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Orders the backlog; starts the</tspan><tspan x="46" dy="16.5">run: one epic, several, or a</tspan><tspan x="46" dy="16.5">whole milestone; chooses the</tspan><tspan x="46" dy="16.5">preset.</tspan></text>
+<path d="M276,245.0 H343" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)"/>
+<rect x="1137" y="186" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="207" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Backlog read</tspan></text>
+<text x="1149" y="223" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">the Epics, Bugs and change</tspan><tspan x="1149" dy="15">requests, in the PO&#x27;s order</tspan></text>
+<rect x="1392" y="186" width="136" height="31" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="206" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">run.pending</tspan></text>
+<path d="M525,335 V366" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="369" width="360" height="100" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="378" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,389.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="392.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Orchestrator</tspan></text>
+<text x="357" y="396" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Run plan recorded, run</tspan><tspan x="357" dy="19.5">log opened</tspan></text>
+<text x="357" y="439.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">The approved plan is a decision record; the run&#x27;s</tspan><tspan x="357" dy="16.5">log starts with its estimate.</tspan></text>
+<rect x="34" y="369" width="242" height="156" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="381" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="392.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,391.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="395.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<text x="46" y="421" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Approves the run&#x27;s plan: the</tspan><tspan x="46" dy="16.5">epics, the checks each runs, the</tspan><tspan x="46" dy="16.5">pauses to expect; resumes an</tspan><tspan x="46" dy="16.5">unfinished run or starts a new</tspan><tspan x="46" dy="16.5">one.</tspan></text>
+<rect x="46" y="499.5" width="3.5" height="12" fill="#e8590c"/><rect x="52" y="499.5" width="3.5" height="12" fill="#e8590c"/>
+<text x="60" y="509.5" font-size="11.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The run waits</tspan></text>
+<path d="M279,419.0 H342" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<path d="M790,369 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,369 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="390" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">decision log</tspan></text>
+<text x="802" y="406" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">the run&#x27;s plan, as a record</tspan></text>
+<path d="M705,393.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="369" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="390" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Fix Version X.Y.0</tspan></text>
+<text x="1149" y="406" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">created for each epic of the</tspan><tspan x="1149" dy="15">plan</tspan></text>
+<rect x="1392" y="369" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="389" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">run.start</tspan><tspan x="1402" dy="15">run.estimate</tspan></text>
+<path d="M525,469 V616" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="619" width="360" height="149" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="565" y="628" width="128" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(580,639.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="593" y="642.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="593" dy="0">Planning agent</tspan></text>
+<text x="357" y="646" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">1 · Plan the epic</tspan></text>
+<text x="357" y="669.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Drafts the roadmap&#x27;s next epic, with the backlog&#x27;s</tspan><tspan x="357" dy="16.5">items: its goal, acceptance criteria and</tspan><tspan x="357" dy="16.5">Definition of Done; lists the open decisions due</tspan><tspan x="357" dy="16.5">at it and the bugs it takes in.</tspan></text>
+<text x="357" y="741.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: ROADMAP.md, decision log, open Jira bugs, the</tspan><tspan x="357" dy="15">last release&#x27;s reports</tspan></text>
+<rect x="34" y="619" width="242" height="140" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="631" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="642.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,641.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="645.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<rect x="217" y="631" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,641.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="645.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G1</tspan></text>
+<text x="46" y="671" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Approves the epic&#x27;s scope: the</tspan><tspan x="46" dy="16.5">goal, the acceptance criteria,</tspan><tspan x="46" dy="16.5">what is left out; answers the</tspan><tspan x="46" dy="16.5">decisions due at it.</tspan></text>
+<rect x="46" y="733.0" width="3.5" height="12" fill="#e8590c"/><rect x="52" y="733.0" width="3.5" height="12" fill="#e8590c"/>
+<text x="60" y="743.0" font-size="11.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The epic waits for G1</tspan></text>
+<path d="M279,689.0 H342" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<path d="M790,619 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,619 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="640" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/epic.md</tspan></text>
+<text x="802" y="656" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">goal, criteria, Definition of Done</tspan></text>
+<path d="M705,643.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<path d="M790,676 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,676 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="697" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">decision log</tspan></text>
+<text x="802" y="713" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">the gate and the answers</tspan></text>
+<path d="M705,700.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="619" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="640" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Epic: Planned</tspan></text>
+<text x="1149" y="656" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">the criteria copied into the</tspan><tspan x="1149" dy="15">Epic</tspan></text>
+<rect x="1392" y="619" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="639" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">epic.start</tspan><tspan x="1402" dy="15">gate.passed G1</tspan></text>
+<path d="M525,768 V799" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="802" width="360" height="149" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="811" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,822.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="825.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Design agent</tspan></text>
+<text x="357" y="829" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">2 · Design</tspan></text>
+<text x="357" y="852.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Reconciles the epic with the real code; drafts the</tspan><tspan x="357" dy="16.5">design: the components, the contract changes with</tspan><tspan x="357" dy="16.5">the tests that pin them, the risks, the decisions</tspan><tspan x="357" dy="16.5">to record.</tspan></text>
+<text x="357" y="924.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: epic.md, ARCHITECTURE.md, contracts, the code,</tspan><tspan x="357" dy="15">earlier reviews</tspan></text>
+<rect x="34" y="802" width="242" height="123" rx="16" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.8"/>
+<rect x="46" y="814" width="48" height="22" rx="11.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<circle cx="57.0" cy="825.0" r="12.0" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,824.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="828.96" font-size="11" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">SA</tspan></text>
+<rect x="217" y="814" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,824.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="828.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G2</tspan></text>
+<text x="46" y="854" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Approves the design: the</tspan><tspan x="46" dy="16.5">components touched, the contract</tspan><tspan x="46" dy="16.5">changes, the decisions it needs.</tspan></text>
+<rect x="46" y="899.5" width="3.5" height="12" fill="#7048e8"/><rect x="52" y="899.5" width="3.5" height="12" fill="#7048e8"/>
+<text x="60" y="909.5" font-size="11.5" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The epic waits for G2</tspan></text>
+<path d="M279,863.5 H342" fill="none" stroke="#7048e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-SA)" marker-start="url(#m-SA)"/>
+<path d="M790,802 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,802 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="823" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/design.md</tspan></text>
+<text x="802" y="839" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">components, contracts, risks</tspan></text>
+<path d="M705,826.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<path d="M790,859 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,859 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="880" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">ARCHITECTURE.md, contracts</tspan></text>
+<text x="802" y="896" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">updated with the design</tspan></text>
+<path d="M705,883.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1392" y="802" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="822" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">step.end</tspan><tspan x="1402" dy="15">gate.passed G2</tspan></text>
+<path d="M525,951 V982" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="985" width="360" height="149" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="584" y="994" width="109" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(599,1005.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="612" y="1008.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="612" dy="0">Story agent</tspan></text>
+<text x="357" y="1012" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">3 · Stories and tasks</tspan></text>
+<text x="357" y="1035.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Splits the epic into 2-5 stories and each story</tspan><tspan x="357" dy="16.5">into tasks one agent can do; exact dependencies</tspan><tspan x="357" dy="16.5">and parallel waves; each open bug becomes a story;</tspan><tspan x="357" dy="16.5">syncs it all to Jira.</tspan></text>
+<text x="357" y="1107.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: epic.md, design.md, the roadmap&#x27;s stories, the</tspan><tspan x="357" dy="15">code, the open Jira bugs</tspan></text>
+<rect x="34" y="985" width="242" height="140" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="997" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="1008.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,1007.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="1011.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<rect x="99" y="997" width="48" height="22" rx="11.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<circle cx="110.0" cy="1008.0" r="12.0" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(110.0,1007.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="126" y="1011.96" font-size="11" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="126" dy="0">SA</tspan></text>
+<rect x="217" y="997" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,1007.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="1011.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G3</tspan></text>
+<text x="46" y="1037" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Approve the story map: each</tspan><tspan x="46" dy="16.5">story small, valuable and</tspan><tspan x="46" dy="16.5">testable; the dependencies and</tspan><tspan x="46" dy="16.5">the waves right.</tspan></text>
+<rect x="46" y="1099.0" width="3.5" height="12" fill="#e8590c"/><rect x="52" y="1099.0" width="3.5" height="12" fill="#e8590c"/>
+<text x="60" y="1109.0" font-size="11.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The epic waits for G3</tspan></text>
+<path d="M279,1055.0 H342" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<path d="M790,985 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,985 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="1006" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/stories.md</tspan></text>
+<text x="802" y="1022" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">stories, tasks, dependencies, waves</tspan></text>
+<path d="M705,1009.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<path d="M790,1042 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,1042 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="1063" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/jira-report.md</tspan></text>
+<text x="802" y="1079" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">each story and task → its Jira key</tspan></text>
+<path d="M705,1066.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="985" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="1006" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Stories and Sub-tasks</tspan></text>
+<text x="1149" y="1022" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">created under the Epic, To Do,</tspan><tspan x="1149" dy="15">with &#x27;blocks&#x27; links</tspan></text>
+<rect x="1392" y="985" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="1005" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">epic.decomposed</tspan><tspan x="1402" dy="15">story.synced</tspan></text>
+<path d="M525,1134 V1165" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="1168" width="360" height="149" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="559" y="1177" width="134" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(574,1188.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="587" y="1191.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="587" dy="0">Test-plan agent</tspan></text>
+<text x="357" y="1195" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">4 · Test plan</tspan></text>
+<text x="357" y="1218.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Maps every acceptance criterion and</tspan><tspan x="357" dy="16.5">Definition-of-Done item to an automated test</tspan><tspan x="357" dy="16.5">(layer, file, name) or to a numbered check for a</tspan><tspan x="357" dy="16.5">person.</tspan></text>
+<text x="357" y="1290.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: epic.md, design.md, stories.md, testing</tspan><tspan x="357" dy="15">strategy, existing tests</tspan></text>
+<rect x="34" y="1168" width="242" height="140" rx="16" fill="#fff0f6" stroke="#d6336c" stroke-width="1.8"/>
+<rect x="46" y="1180" width="48" height="22" rx="11.0" fill="#fff0f6" stroke="#d6336c" stroke-width="1.4"/>
+<circle cx="57.0" cy="1191.0" r="12.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,1190.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="1194.96" font-size="11" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">QE</tspan></text>
+<rect x="217" y="1180" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,1190.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="1194.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G4</tspan></text>
+<text x="46" y="1220" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Approves the test plan: every</tspan><tspan x="46" dy="16.5">criterion covered, the right</tspan><tspan x="46" dy="16.5">layer for each test, the checks</tspan><tspan x="46" dy="16.5">a person makes.</tspan></text>
+<rect x="46" y="1282.0" width="3.5" height="12" fill="#d6336c"/><rect x="52" y="1282.0" width="3.5" height="12" fill="#d6336c"/>
+<text x="60" y="1292.0" font-size="11.5" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The epic waits for G4</tspan></text>
+<path d="M279,1238.0 H342" fill="none" stroke="#d6336c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-QE)" marker-start="url(#m-QE)"/>
+<path d="M790,1168 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,1168 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="1189" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/testing.md § Test plan</tspan></text>
+<text x="802" y="1205" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">tests, fixtures, checks</tspan></text>
+<path d="M705,1192.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="1168" width="216" height="34" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="1189" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Epic: Ready</tspan></text>
+<rect x="1392" y="1168" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="1188" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">step.end</tspan><tspan x="1402" dy="15">gate.passed G4</tspan></text>
+<path d="M525,1317 V1348" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="1351" width="360" height="185" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="1360" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,1371.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="1374.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Orchestrator</tspan></text>
+<text x="357" y="1378" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">5 · Build the stories</tspan><tspan x="357" dy="19.5">(diagram 2)</tspan></text>
+<text x="357" y="1421.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Waves of stories in parallel, each in its own</tspan><tspan x="357" dy="16.5">worktree; each story&#x27;s tasks run by agents at</tspan><tspan x="357" dy="16.5">once; checks; Review 1 by an AI agent, Review 2 by</tspan><tspan x="357" dy="16.5">the Engineer; merged one at a time, with the</tspan><tspan x="357" dy="16.5">checks again.</tspan></text>
+<text x="357" y="1509.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: stories, tasks, design, test plan,</tspan><tspan x="357" dy="15">ARCHITECTURE.md, the factory&#x27;s rules</tspan></text>
+<rect x="34" y="1351" width="242" height="173" rx="16" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.8"/>
+<rect x="46" y="1363" width="55" height="22" rx="11.0" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.4"/>
+<circle cx="57.0" cy="1374.0" r="12.0" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,1373.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="1377.96" font-size="11" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">ENG</tspan></text>
+<rect x="217" y="1363" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,1373.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="1377.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G5</tspan></text>
+<text x="46" y="1403" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Reviews each story&#x27;s pull</tspan><tspan x="46" dy="16.5">request after the AI review:</tspan><tspan x="46" dy="16.5">approves or asks for changes.</tspan><tspan x="46" dy="16.5">Answers a blocked story&#x27;s</tspan><tspan x="46" dy="16.5">question, or passes it to the SA</tspan><tspan x="46" dy="16.5">or the PO.</tspan></text>
+<rect x="46" y="1498.0" width="3.5" height="12" fill="#1c7ed6"/><rect x="52" y="1498.0" width="3.5" height="12" fill="#1c7ed6"/>
+<text x="60" y="1508.0" font-size="11.5" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">Each story waits for its review</tspan></text>
+<path d="M279,1437.5 H342" fill="none" stroke="#1c7ed6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-ENG)" marker-start="url(#m-ENG)"/>
+<rect x="790" y="1351" width="305" height="49" rx="14" fill="#ebf8ef" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="802" y="1372" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">git: one commit per story</tspan></text>
+<text x="802" y="1388" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">KEY-123: title</tspan></text>
+<path d="M705,1375.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<path d="M790,1408 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,1408 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="1429" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/execution-report.md</tspan></text>
+<text x="802" y="1445" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">commits, checks, reviews, attempts</tspan></text>
+<path d="M705,1432.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="1351" width="216" height="80" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="1372" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Story: In Progress → AI</tspan><tspan x="1149" dy="16">review → Code review → Done</tspan></text>
+<text x="1149" y="1404" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">the Sub-tasks move as their</tspan><tspan x="1149" dy="15">agents work</tspan></text>
+<rect x="1137" y="1439" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="1460" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Blocked</tspan></text>
+<text x="1149" y="1476" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">a question, or the tries used</tspan><tspan x="1149" dy="15">up</tspan></text>
+<rect x="1392" y="1351" width="136" height="91" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="1371" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">wave.*</tspan><tspan x="1402" dy="15">story.*</tspan><tspan x="1402" dy="15">task.*</tspan><tspan x="1402" dy="15">review.*</tspan><tspan x="1402" dy="15">tool.used</tspan></text>
+<path d="M525,1536 V1567" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="1570" width="360" height="169" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="572" y="1579" width="121" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(587,1590.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="600" y="1593.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="600" dy="0">Epic reviewer</tspan></text>
+<text x="357" y="1597" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">6 · Epic review and</tspan><tspan x="357" dy="19.5">test audit</tspan></text>
+<text x="357" y="1640.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Reviews the whole epic as one, with a security</tspan><tspan x="357" dy="16.5">scan; audits the tests against the plan; fixes</tspan><tspan x="357" dy="16.5">every high and medium finding with a regression</tspan><tspan x="357" dy="16.5">test through a fix story; defers a low one.</tspan></text>
+<text x="357" y="1712.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: the epic&#x27;s commits and files, design.md,</tspan><tspan x="357" dy="15">testing.md, the review checklist</tspan></text>
+<rect x="34" y="1570" width="242" height="156" rx="16" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.8"/>
+<rect x="46" y="1582" width="48" height="22" rx="11.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<circle cx="57.0" cy="1593.0" r="12.0" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,1592.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="1596.96" font-size="11" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">SA</tspan></text>
+<rect x="99" y="1582" width="48" height="22" rx="11.0" fill="#fff0f6" stroke="#d6336c" stroke-width="1.4"/>
+<circle cx="110.0" cy="1593.0" r="12.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(110.0,1592.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="126" y="1596.96" font-size="11" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="126" dy="0">QE</tspan></text>
+<rect x="217" y="1582" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,1592.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="1596.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G6</tspan></text>
+<text x="46" y="1622" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">The SA approves the epic&#x27;s code</tspan><tspan x="46" dy="16.5">against the design; the QE the</tspan><tspan x="46" dy="16.5">tests and the audit. A finding</tspan><tspan x="46" dy="16.5">that cannot be fixed now is held</tspan><tspan x="46" dy="16.5">as a decision.</tspan></text>
+<rect x="46" y="1700.5" width="3.5" height="12" fill="#7048e8"/><rect x="52" y="1700.5" width="3.5" height="12" fill="#7048e8"/>
+<text x="60" y="1710.5" font-size="11.5" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The epic waits for G6</tspan></text>
+<path d="M279,1648.0 H342" fill="none" stroke="#7048e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-SA)" marker-start="url(#m-SA)"/>
+<path d="M790,1570 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,1570 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="1591" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/code-review.md</tspan></text>
+<text x="802" y="1607" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">findings, fixes, architecture impact</tspan></text>
+<path d="M705,1594.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<path d="M790,1627 h291 l14,14 v20 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,1627 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="1648" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/testing.md § Audit</tspan></text>
+<path d="M705,1644.0 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="790" y="1669" width="305" height="34" rx="17.0" fill="#ebf8ef" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="802" y="1690" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">git: fix(area): … (epic review #N)</tspan></text>
+<path d="M705,1686.0 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="1570" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="1591" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Epic: In review</tspan></text>
+<text x="1149" y="1607" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">a deferred finding: a backlog</tspan><tspan x="1149" dy="15">Task</tspan></text>
+<rect x="1392" y="1570" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="1590" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">finding.*</tspan><tspan x="1402" dy="15">gate.passed G6</tspan></text>
+<path d="M525,1739 V1764.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<path d="M525,1767.0 L670.0,1802.0 L525,1837.0 L380.0,1802.0 z" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+<text x="525" y="1798.0" font-size="12.5" fill="#1e293b" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="525" dy="0">Last epic of its milestone in</tspan><tspan x="525" dy="16">the plan?</tspan></text>
+<text x="533" y="1855.0" font-size="12" fill="#1e293b" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="533" dy="0">yes</tspan></text>
+<path d="M525,1837.0 V1876.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="1879.0" width="360" height="133" rx="10" fill="#f1f3f5" stroke="#495057" stroke-width="1.8"/>
+<rect x="572" y="1888.0" width="121" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(587,1899.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="600" y="1902.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="600" dy="0">Epic reviewer</tspan></text>
+<rect x="357" y="1869.0" width="106" height="20" rx="10" fill="#495057" stroke="#495057" stroke-width="1"/>
+<text x="410" y="1883.0" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="410" dy="0">full check only</tspan></text>
+<text x="357" y="1906.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">6b · Milestone review</tspan></text>
+<text x="357" y="1929.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Reviews every epic of the milestone built so far</tspan><tspan x="357" dy="16.5">as one whole, with the earlier reviews&#x27; open</tspan><tspan x="357" dy="16.5">findings; fixes high and medium.</tspan></text>
+<text x="357" y="1985.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: every review of the milestone, the code of its</tspan><tspan x="357" dy="15">epics</tspan></text>
+<path d="M790,1879.0 h291 l14,14 v20 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,1879.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="1900.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">MILESTONE-review.md</tspan></text>
+<path d="M705,1896.0 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1392" y="1879.0" width="136" height="31" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="1899.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">finding.*</tspan></text>
+<path d="M525,2012.0 V2043.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="2046.0" width="360" height="134" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="552" y="2055.0" width="141" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(567,2066.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="580" y="2069.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="580" dy="0">Acceptance agent</tspan></text>
+<text x="357" y="2073.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">7 · Acceptance</tspan></text>
+<text x="357" y="2096.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Hands over the numbered checklist with the commit</tspan><tspan x="357" dy="16.5">to try; a failed check gets a failure record, a</tspan><tspan x="357" dy="16.5">Jira Bug and a fix story through the factory, then</tspan><tspan x="357" dy="16.5">the person tries again.</tspan></text>
+<text x="357" y="2168.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: the test plan&#x27;s checks, the Definition of Done</tspan></text>
+<rect x="34" y="2046.0" width="242" height="156" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="2.6"/>
+<rect x="46" y="2058.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="2069.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,2068.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="2072.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<rect x="99" y="2058.0" width="48" height="22" rx="11.0" fill="#fff0f6" stroke="#d6336c" stroke-width="1.4"/>
+<circle cx="110.0" cy="2069.0" r="12.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(110.0,2068.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="126" y="2072.96" font-size="11" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="126" dy="0">QE</tspan></text>
+<rect x="217" y="2058.0" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,2068.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="2072.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G7</tspan></text>
+<text x="46" y="2098.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Start the build at the named</tspan><tspan x="46" dy="16.5">commit and run each check;</tspan><tspan x="46" dy="16.5">answer confirmed, failed (what</tspan><tspan x="46" dy="16.5">happened) or waived (why); try</tspan><tspan x="46" dy="16.5">again after a fix.</tspan></text>
+<rect x="46" y="2176.5" width="3.5" height="12" fill="#e8590c"/><rect x="52" y="2176.5" width="3.5" height="12" fill="#e8590c"/>
+<text x="60" y="2186.5" font-size="11.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The run waits for every answer</tspan></text>
+<path d="M279,2113.0 H342" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<path d="M790,2046.0 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,2046.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="2067.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/testing.md § Acceptance</tspan></text>
+<text x="802" y="2083.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">answers, failure records</tspan></text>
+<path d="M705,2070.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="790" y="2103.0" width="305" height="34" rx="17.0" fill="#ebf8ef" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="802" y="2124.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">git: fix(area): … (acceptance)</tspan></text>
+<path d="M705,2120.0 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="2046.0" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="2067.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Epic: Accepted</tspan></text>
+<text x="1149" y="2083.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">a failed check: a Bug linked to</tspan><tspan x="1149" dy="15">its story</tspan></text>
+<rect x="1392" y="2046.0" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="2066.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">step.held</tspan><tspan x="1402" dy="15">gate.passed G7</tspan></text>
+<path d="M525,2180.0 V2233.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="2236.0" width="360" height="149" rx="10" fill="#e6f6ea" stroke="#2f9e44" stroke-width="1.8"/>
+<rect x="572" y="2245.0" width="121" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(587,2256.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="600" y="2259.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="600" dy="0">Release agent</tspan></text>
+<text x="357" y="2263.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">8 · Release X.Y.0</tspan></text>
+<text x="357" y="2286.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Runs every gate on the release commit; bumps the</tspan><tspan x="357" dy="16.5">version; writes the changelog entry from the</tspan><tspan x="357" dy="16.5">commits and the Jira stories and bugs; commits,</tspan><tspan x="357" dy="16.5">tags vX.Y.0 and pushes.</tspan></text>
+<text x="357" y="2358.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: execution report, git log since the last tag,</tspan><tspan x="357" dy="15">the Fix Version&#x27;s stories and bugs</tspan></text>
+<rect x="34" y="2236.0" width="242" height="140" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="2248.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="2259.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,2258.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="2262.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<rect x="99" y="2248.0" width="55" height="22" rx="11.0" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.4"/>
+<circle cx="110.0" cy="2259.0" r="12.0" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(110.0,2258.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="126" y="2262.96" font-size="11" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="126" dy="0">ENG</tspan></text>
+<rect x="217" y="2248.0" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,2258.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="2262.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G8</tspan></text>
+<text x="46" y="2288.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">The PO approves the release and</tspan><tspan x="46" dy="16.5">its changelog, with any waiver;</tspan><tspan x="46" dy="16.5">the Engineer approves the</tspan><tspan x="46" dy="16.5">release commit and its checks.</tspan></text>
+<rect x="46" y="2350.0" width="3.5" height="12" fill="#e8590c"/><rect x="52" y="2350.0" width="3.5" height="12" fill="#e8590c"/>
+<text x="60" y="2360.0" font-size="11.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">Waits for the approval</tspan></text>
+<path d="M279,2306.0 H342" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<rect x="790" y="2236.0" width="305" height="132" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="802" y="2256.0" font-size="12" fill="#93c5fd" font-weight="bold" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="802" dy="0">CHANGELOG.md</tspan></text>
+<text x="802" y="2274.0" font-size="11.5" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="802" dy="0">## 2.4.0 — 2026-12-10</tspan></text>
+<text x="802" y="2289.0" font-size="11.5" fill="#e2e8f0" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="802" dy="0">Epic PAY-120 · Refunds</tspan></text>
+<text x="802" y="2304.0" font-size="11.5" fill="#93c5fd" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="802" dy="0">Added</tspan></text>
+<text x="802" y="2319.0" font-size="11.5" fill="#e2e8f0" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="802" dy="0">- PAY-121 Refund API</tspan></text>
+<text x="802" y="2334.0" font-size="11.5" fill="#93c5fd" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="802" dy="0">Fixed</tspan></text>
+<text x="802" y="2349.0" font-size="11.5" fill="#e2e8f0" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="802" dy="0">- PAY-118 Double refund</tspan></text>
+<path d="M705,2302.0 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="790" y="2376.0" width="305" height="49" rx="14" fill="#ebf8ef" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="802" y="2397.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">git: Release 2.4.0, tag v2.4.0</tspan></text>
+<text x="802" y="2413.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">VERSION bumped; pushed</tspan></text>
+<path d="M705,2371.0 H750 V2400.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="2236.0" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="2257.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Fix Version released</tspan></text>
+<text x="1149" y="2273.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">with the release notes from the</tspan><tspan x="1149" dy="15">changelog</tspan></text>
+<rect x="1137" y="2308.0" width="216" height="34" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="2329.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Fixed Bugs → Done</tspan></text>
+<rect x="1392" y="2236.0" width="136" height="61" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="2256.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">release.version</tspan><tspan x="1402" dy="15">release.tagged</tspan><tspan x="1402" dy="15">gate.passed G8</tspan></text>
+<path d="M525,2385.0 V2456.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="2459.0" width="360" height="149" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="2468.0" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,2479.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="2482.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Deploy agent</tspan></text>
+<text x="357" y="2486.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">9 · Deploy &amp; Test</tspan></text>
+<text x="357" y="2509.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Deploys the tagged release to the target</tspan><tspan x="357" dy="16.5">environment; runs the smoke, end-to-end and</tspan><tspan x="357" dy="16.5">regression tests there; checks health and logs;</tspan><tspan x="357" dy="16.5">rolls back on a red check.</tspan></text>
+<text x="357" y="2581.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: the tag vX.Y.0, the deployment configuration,</tspan><tspan x="357" dy="15">the test plan&#x27;s environment checks</tspan></text>
+<rect x="34" y="2459.0" width="242" height="156" rx="16" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.8"/>
+<rect x="46" y="2471.0" width="55" height="22" rx="11.0" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.4"/>
+<circle cx="57.0" cy="2482.0" r="12.0" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,2481.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="2485.96" font-size="11" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">ENG</tspan></text>
+<rect x="106" y="2471.0" width="48" height="22" rx="11.0" fill="#fff0f6" stroke="#d6336c" stroke-width="1.4"/>
+<circle cx="117.0" cy="2482.0" r="12.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(117.0,2481.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="133" y="2485.96" font-size="11" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="133" dy="0">QE</tspan></text>
+<rect x="217" y="2471.0" width="47" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(230,2481.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="241" y="2485.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="241" dy="0">G9</tspan></text>
+<text x="46" y="2511.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">The ENG approves the deployment</tspan><tspan x="46" dy="16.5">and its health; the QE confirms</tspan><tspan x="46" dy="16.5">the tests in the environment. A</tspan><tspan x="46" dy="16.5">failure: a Bug, a rollback, a</tspan><tspan x="46" dy="16.5">patch.</tspan></text>
+<rect x="46" y="2589.5" width="3.5" height="12" fill="#1c7ed6"/><rect x="52" y="2589.5" width="3.5" height="12" fill="#1c7ed6"/>
+<text x="60" y="2599.5" font-size="11.5" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The epic waits for G9</tspan></text>
+<path d="M279,2533.5 H342" fill="none" stroke="#1c7ed6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-ENG)" marker-start="url(#m-ENG)"/>
+<path d="M790,2459.0 h291 l14,14 v50 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,2459.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="2480.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/deploy-report.md</tspan></text>
+<text x="802" y="2496.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">environment, version, tests and results,</tspan><tspan x="802" dy="15">rollback</tspan></text>
+<path d="M705,2491.0 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="2459.0" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="2480.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Epic: Verified</tspan></text>
+<text x="1149" y="2496.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">a failure: a Bug, Affects</tspan><tspan x="1149" dy="15">Version X.Y.0</tspan></text>
+<rect x="1392" y="2459.0" width="136" height="61" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="2479.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">deploy.*</tspan><tspan x="1402" dy="15">test.*</tspan><tspan x="1402" dy="15">gate.passed G9</tspan></text>
+<path d="M525,2608.0 V2646.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="2649.0" width="360" height="118" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="2658.0" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,2669.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="2672.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Orchestrator</tspan></text>
+<text x="357" y="2676.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Report and reconcile</tspan></text>
+<text x="357" y="2699.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Compares what the steps claimed with git and Jira:</tspan><tspan x="357" dy="16.5">commits, tags, statuses, gates. A report, never a</tspan><tspan x="357" dy="16.5">gate.</tspan></text>
+<text x="357" y="2755.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: the event log, git, Jira</tspan></text>
+<rect x="34" y="2649.0" width="242" height="101" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="2661.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="2672.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,2671.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="2675.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<text x="46" y="2701.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Reads the epic&#x27;s report:</tspan><tspan x="46" dy="16.5">stories, commits, gates,</tspan><tspan x="46" dy="16.5">findings, version, reconcile.</tspan></text>
+<path d="M345,2699.5 H278" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)"/>
+<rect x="790" y="2649.0" width="305" height="34" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="802" y="2670.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">runs/RUN/reconcile.md</tspan></text>
+<path d="M705,2666.0 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="2649.0" width="216" height="49" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="2670.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Statuses read</tspan></text>
+<text x="1149" y="2686.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">against the run&#x27;s claims</tspan></text>
+<rect x="1392" y="2649.0" width="136" height="31" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="2669.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">epic.end</tspan></text>
+<path d="M525,2767.0 V2792.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<path d="M525,2795.0 L670.0,2830.0 L525,2865.0 L380.0,2830.0 z" fill="#ffffff" stroke="#1e293b" stroke-width="1.6"/>
+<text x="525" y="2834.0" font-size="12.5" fill="#1e293b" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="525" dy="0">Another epic in the plan?</tspan></text>
+<text x="533" y="2883.0" font-size="12" fill="#1e293b" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="533" dy="0">no</tspan></text>
+<path d="M670.0,1802.0 H725 V2030.0 H525" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="678.0" y="1794.0" font-size="12" fill="#1e293b" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="678.0" dy="0">no</tspan></text>
+<path d="M380.0,2830.0 H325 V603 H525" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 4"/>
+<text x="333" y="2822.0" font-size="12" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="333" dy="0">yes</tspan></text>
+<path d="M276,1710 H300 V1945.5 H342" fill="none" stroke="#7048e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-SA)"/>
+<path d="M525,2865.0 V2932.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="2935.0" width="360" height="118" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="2944.0" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,2955.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="2958.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Orchestrator</tspan></text>
+<text x="357" y="2962.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">End of the run</tspan></text>
+<text x="357" y="2985.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Closes the run log; reconciles the whole run; the</tspan><tspan x="357" dy="16.5">summary: epics released, gates passed, findings</tspan><tspan x="357" dy="16.5">fixed and held, what is next.</tspan></text>
+<text x="357" y="3041.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: the event log, git, Jira</tspan></text>
+<rect x="34" y="2935.0" width="242" height="101" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="2947.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="2958.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,2957.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="2961.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<text x="46" y="2987.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Reads the run&#x27;s summary: the</tspan><tspan x="46" dy="16.5">epics released, the findings</tspan><tspan x="46" dy="16.5">fixed and held, what is next.</tspan></text>
+<path d="M345,2985.5 H278" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)"/>
+<rect x="790" y="2935.0" width="305" height="49" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="802" y="2956.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">runs/RUN/events.jsonl</tspan></text>
+<text x="802" y="2972.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">run.end; reconcile.md</tspan></text>
+<path d="M705,2959.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1392" y="2935.0" width="136" height="31" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="2955.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">run.end</tspan></text>
+<path d="M525,3053.0 V3084.0" fill="none" stroke="#868e96" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 4" marker-end="url(#m-gray)"/>
+<rect x="345" y="3087.0" width="360" height="97" rx="10" fill="#ffffff" stroke="#3b5bdb" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="357" y="3114.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">The next run</tspan></text>
+<text x="357" y="3137.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Its Plan takes in the backlog: each open Bug</tspan><tspan x="357" dy="16.5">becomes a story with a regression test that</tspan><tspan x="357" dy="16.5">follows the bug&#x27;s steps (L5).</tspan></text>
+<rect x="34" y="3087.0" width="242" height="118" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="3099.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="3110.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,3109.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="3113.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<text x="46" y="3139.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Orders the backlog again: the</tspan><tspan x="46" dy="16.5">Bugs from G7 and G9, the change</tspan><tspan x="46" dy="16.5">requests for later, the new</tspan><tspan x="46" dy="16.5">needs.</tspan></text>
+<path d="M276,3135.5 H343" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)"/>
+<path d="M790,3087.0 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,3087.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="3108.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">decision log</tspan></text>
+<text x="802" y="3124.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">the open decisions</tspan></text>
+<path d="M705,3111.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="3087.0" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="3108.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Backlog</tspan></text>
+<text x="1149" y="3124.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Bugs, change requests, new</tspan><tspan x="1149" dy="15">needs: the next epic&#x27;s input</tspan></text>
+<rect x="345" y="3305.0" width="360" height="149" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="3314.0" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,3325.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="3328.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Impact agent</tspan></text>
+<text x="357" y="3332.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">CR · Impact analysis</tspan></text>
+<text x="357" y="3355.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Reads the request against the code and the</tspan><tspan x="357" dy="16.5">documents: the stories, design, contracts and</tspan><tspan x="357" dy="16.5">tests it touches, its size, and whether it is a</tspan><tspan x="357" dy="16.5">bug or a new story; proposes a route.</tspan></text>
+<text x="357" y="3427.5" font-size="11.5" fill="#475569" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="357" dy="0">Reads: the request, the epic in progress, design.md,</tspan><tspan x="357" dy="15">stories.md, the code, the releases</tspan></text>
+<rect x="34" y="3305.0" width="242" height="118" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="3317.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="3328.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,3327.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="3331.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<text x="46" y="3357.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Files the request in Jira, or</tspan><tspan x="46" dy="16.5">takes it in from a stakeholder,</tspan><tspan x="46" dy="16.5">a user, the QE or operations: a</tspan><tspan x="46" dy="16.5">bug, or a whole new story.</tspan></text>
+<path d="M276,3364.0 H343" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)"/>
+<path d="M790,3305.0 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,3305.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="3326.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/changes.md</tspan></text>
+<text x="802" y="3342.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">each request: its impact and its route</tspan></text>
+<path d="M705,3329.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="3305.0" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="3326.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Change Request</tspan></text>
+<text x="1149" y="3342.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">filed; the impact added as a</tspan><tspan x="1149" dy="15">comment</tspan></text>
+<rect x="1392" y="3305.0" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="3325.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">change.filed</tspan><tspan x="1402" dy="15">change.analysed</tspan></text>
+<path d="M525,3454.0 V3485.0" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="345" y="3488.0" width="360" height="130" rx="10" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.8"/>
+<rect x="578" y="3497.0" width="115" height="22" rx="11.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(593,3508.5) scale(0.3142857142857143)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="606" y="3511.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="606" dy="0">Orchestrator</tspan></text>
+<text x="357" y="3515.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">CR · Route</tspan></text>
+<text x="357" y="3538.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">A bug in the epic being built: a fix story in the</tspan><tspan x="357" dy="16.5">next wave. A bug in a release: a patch X.Y.Z. A</tspan><tspan x="357" dy="16.5">story inside the epic: the story map and the test</tspan><tspan x="357" dy="16.5">plan updated, then the next wave. A story for</tspan><tspan x="357" dy="16.5">later: the backlog.</tspan></text>
+<rect x="34" y="3488.0" width="242" height="140" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="3500.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="3511.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,3510.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="3514.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<rect x="99" y="3500.0" width="48" height="22" rx="11.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<circle cx="110.0" cy="3511.0" r="12.0" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(110.0,3510.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="126" y="3514.96" font-size="11" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="126" dy="0">SA</tspan></text>
+<text x="46" y="3540.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Triage: choose the route. A</tspan><tspan x="46" dy="16.5">story inside the epic passes G1</tspan><tspan x="46" dy="16.5">and G3 again, and the QE updates</tspan><tspan x="46" dy="16.5">the test plan (G4).</tspan></text>
+<rect x="46" y="3602.0" width="3.5" height="12" fill="#e8590c"/><rect x="52" y="3602.0" width="3.5" height="12" fill="#e8590c"/>
+<text x="60" y="3612.0" font-size="11.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="60" dy="0">The request waits for triage</tspan></text>
+<path d="M279,3553.0 H342" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<path d="M790,3488.0 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,3488.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="3509.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">decision log</tspan></text>
+<text x="802" y="3525.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">the route and its reason</tspan></text>
+<path d="M705,3512.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<path d="M790,3545.0 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,3545.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="3566.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">EPIC/stories.md</tspan></text>
+<text x="802" y="3582.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">the fix story or the new story</tspan></text>
+<path d="M705,3569.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="3488.0" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="3509.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">→ Bug or Story</tspan></text>
+<text x="1149" y="3525.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">linked to the request; the Fix</tspan><tspan x="1149" dy="15">Version set by the route</tspan></text>
+<rect x="1392" y="3488.0" width="136" height="46" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="3508.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">change.triaged</tspan><tspan x="1402" dy="15">change.routed</tspan></text>
+<rect x="345" y="3752.0" width="360" height="146" rx="10" fill="#f8f9fa" stroke="#212529" stroke-width="1.8"/>
+<text x="357" y="3779.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">The decision tracker</tspan></text>
+<text x="357" y="3802.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">Opens a decision for each gate, question and</tspan><tspan x="357" dy="16.5">change request; records each answer with its</tspan><tspan x="357" dy="16.5">reason and links. The run waits on an open</tspan><tspan x="357" dy="16.5">decision and goes on when it is answered; the</tspan><tspan x="357" dy="16.5">agents read the answers. Only its command writes</tspan><tspan x="357" dy="16.5">the log.</tspan></text>
+<rect x="34" y="3752.0" width="242" height="151" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="2.6"/>
+<rect x="46" y="3764.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="3775.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,3774.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="3778.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<rect x="99" y="3764.0" width="48" height="22" rx="11.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<circle cx="110.0" cy="3775.0" r="12.0" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(110.0,3774.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="126" y="3778.96" font-size="11" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="126" dy="0">SA</tspan></text>
+<rect x="152" y="3764.0" width="55" height="22" rx="11.0" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.4"/>
+<circle cx="163.0" cy="3775.0" r="12.0" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(163.0,3774.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="179" y="3778.96" font-size="11" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="179" dy="0">ENG</tspan></text>
+<rect x="212" y="3764.0" width="48" height="22" rx="11.0" fill="#fff0f6" stroke="#d6336c" stroke-width="1.4"/>
+<circle cx="223.0" cy="3775.0" r="12.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(223.0,3774.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="239" y="3778.96" font-size="11" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="239" dy="0">QE</tspan></text>
+<text x="46" y="3804.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Every user steers the run here:</tspan><tspan x="46" dy="16.5">passes a gate, answers a</tspan><tspan x="46" dy="16.5">question, triages a change</tspan><tspan x="46" dy="16.5">request, waives a check, holds a</tspan><tspan x="46" dy="16.5">finding, resumes a run or starts</tspan><tspan x="46" dy="16.5">a new one.</tspan></text>
+<path d="M279,3825.0 H342" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<path d="M790,3752.0 h291 l14,14 v50 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,3752.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="3773.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">decisions.jsonl</tspan></text>
+<text x="802" y="3789.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">append-only: question, answer, reason,</tspan><tspan x="802" dy="15">links</tspan></text>
+<path d="M705,3784.0 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<path d="M790,3824.0 h291 l14,14 v35 h-305 z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<path d="M1081,3824.0 v14 h14" fill="none" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="802" y="3845.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">DECISIONS.md</tspan></text>
+<text x="802" y="3861.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">generated from the log, never edited</tspan></text>
+<path d="M705,3848.5 H787" fill="none" stroke="#868e96" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-gray)"/>
+<rect x="1137" y="3752.0" width="216" height="64" rx="8" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1149" y="3773.0" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">Linked to its Epic or Story</tspan></text>
+<text x="1149" y="3789.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1149" dy="0">each decision names its work</tspan><tspan x="1149" dy="15">item</tspan></text>
+<rect x="1392" y="3752.0" width="136" height="61" rx="8" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="1402" y="3772.0" font-size="11" fill="#86efac" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1402" dy="0">decision.opened</tspan><tspan x="1402" dy="15">decision.answered</tspan><tspan x="1402" dy="15">gate.passed G#</tspan></text>
+<rect x="345" y="4023.0" width="360" height="97" rx="10" fill="#e0f6f4" stroke="#0c8599" stroke-width="1.8"/>
+<text x="357" y="4050.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="357" dy="0">The factory monitor</tspan></text>
+<text x="357" y="4073.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="357" dy="0">A local page that follows the active run live. It</tspan><tspan x="357" dy="16.5">reads the event log and the agents&#x27; token counts,</tspan><tspan x="357" dy="16.5">writes nothing, and never slows the run.</tspan></text>
+<rect x="34" y="4023.0" width="242" height="101" rx="16" fill="#fff4e6" stroke="#e8590c" stroke-width="1.8"/>
+<rect x="46" y="4035.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="57.0" cy="4046.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(57.0,4045.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="73" y="4049.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="73" dy="0">PO</tspan></text>
+<rect x="99" y="4035.0" width="48" height="22" rx="11.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<circle cx="110.0" cy="4046.0" r="12.0" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(110.0,4045.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="126" y="4049.96" font-size="11" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="126" dy="0">SA</tspan></text>
+<rect x="152" y="4035.0" width="55" height="22" rx="11.0" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.4"/>
+<circle cx="163.0" cy="4046.0" r="12.0" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(163.0,4045.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="179" y="4049.96" font-size="11" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="179" dy="0">ENG</tspan></text>
+<rect x="212" y="4035.0" width="48" height="22" rx="11.0" fill="#fff0f6" stroke="#d6336c" stroke-width="1.4"/>
+<circle cx="223.0" cy="4046.0" r="12.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(223.0,4045.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="239" y="4049.96" font-size="11" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="239" dy="0">QE</tspan></text>
+<text x="46" y="4075.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="46" dy="0">Anyone on the team watches the</tspan><tspan x="46" dy="16.5">run live, and opens an earlier</tspan><tspan x="46" dy="16.5">run from its history.</tspan></text>
+<path d="M279,4071.5 H342" fill="none" stroke="#e8590c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<rect x="790" y="4023.0" width="305" height="49" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="802" y="4044.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">runs/RUN/events.jsonl</tspan></text>
+<text x="802" y="4060.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">every step&#x27;s events, every tool call</tspan></text>
+<path d="M790,4047.5 H708" fill="none" stroke="#0c8599" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-mon)"/>
+<rect x="790" y="4080.0" width="305" height="49" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="802" y="4101.0" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="802" dy="0">agent session transcripts</tspan></text>
+<text x="802" y="4117.0" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="802" dy="0">tokens per step and per story</tspan></text>
+<path d="M790,4104.5 H708" fill="none" stroke="#0c8599" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-mon)"/>
+<path d="M525,4120.0 V4152.0" fill="none" stroke="#0c8599" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-mon)"/>
+<rect x="40" y="4155.0" width="1480" height="172" rx="10" fill="#ffffff" stroke="#0c8599" stroke-width="1.8"/>
+<text x="56" y="4183.0" font-size="15" fill="#0c8599" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="56" dy="0">What the monitor shows</tspan></text>
+<text x="54" y="4207.0" font-size="12.5" fill="#1e293b"><tspan font-weight="bold">1. Now:</tspan> the node running: milestone › epic › station › wave › story › task; the estimate to finish.</text>
+<text x="54" y="4231.5" font-size="12.5" fill="#1e293b"><tspan font-weight="bold">2. Waiting for people:</tspan> each open gate G1–G9, each blocked story and each change request waiting for</text>
+<text x="54" y="4248.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="54" dy="0">triage, with its role and how long it waits.</tspan></text>
+<text x="54" y="4272.5" font-size="12.5" fill="#1e293b"><tspan font-weight="bold">3. Time:</tspan> the working time, with the time waiting for people and between sessions shown apart.</text>
+<text x="54" y="4297.0" font-size="12.5" fill="#1e293b"><tspan font-weight="bold">4. Run tree:</tspan> every epic, station, wave, story and task with its status, agent, attempts and commit.</text>
+<text x="784" y="4207.0" font-size="12.5" fill="#1e293b"><tspan font-weight="bold">5. Burn-down and velocity:</tspan> stories left and done over time; time per story; first-pass rate of each</text>
+<text x="784" y="4223.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="784" dy="0">review.</tspan></text>
+<text x="784" y="4248.0" font-size="12.5" fill="#1e293b"><tspan font-weight="bold">6. Failure surface:</tspan> what was sent back, failed, blocked or asked, with where and why.</text>
+<text x="784" y="4272.5" font-size="12.5" fill="#1e293b"><tspan font-weight="bold">7. Quality:</tspan> tests per epic, red and green; findings of both story reviews and of the epic review.</text>
+<text x="784" y="4297.0" font-size="12.5" fill="#1e293b"><tspan font-weight="bold">8. Cost:</tspan> the tokens of each station, story, task and review, priced at the list price.</text>
+<path d="M1528,389 H1551 V4047.5 H1098" fill="none" stroke="#0c8599" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m-mon)"/>
+<rect x="20" y="4387.0" width="1520" height="196" rx="12" fill="#ffffff" stroke="#ced4da" stroke-width="1"/>
+<text x="40" y="4417.0" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">Legend</tspan></text>
+<rect x="40" y="4435.0" width="44" height="24" rx="12" fill="#fff4e6" stroke="#e8590c" stroke-width="1.6"/>
+<text x="94" y="4452.0" font-size="12.5" fill="#1e293b" xml:space="preserve">a role&#x27;s action, in its colour;</text>
+<rect x="288" y="4441.0" width="3.5" height="12" fill="#e8590c"/><rect x="294" y="4441.0" width="3.5" height="12" fill="#e8590c"/>
+<text x="302" y="4452.0" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="302" dy="0">waits</tspan></text>
+<rect x="415" y="4435.0" width="44" height="24" rx="6" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.6"/>
+<text x="469" y="4452.0" font-size="12.5" fill="#1e293b" xml:space="preserve">a step of the factory, with its agent</text>
+<rect x="790" y="4435.0" width="44" height="24" rx="6" fill="#f1f3f5" stroke="#495057" stroke-width="1.6"/>
+<text x="844" y="4452.0" font-size="12.5" fill="#1e293b" xml:space="preserve">a step only the full check runs</text>
+<rect x="1165" y="4435.0" width="44" height="24" rx="6" fill="#e6f6ea" stroke="#2f9e44" stroke-width="1.6"/>
+<text x="1219" y="4452.0" font-size="12.5" fill="#1e293b" xml:space="preserve">the release</text>
+<rect x="40" y="4473.0" width="44" height="24" rx="2" fill="#ffffff" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="94" y="4490.0" font-size="12.5" fill="#1e293b" xml:space="preserve">a document in the repository</text>
+<rect x="415" y="4473.0" width="44" height="24" rx="12" fill="#ebf8ef" stroke="#2f9e44" stroke-width="1.6"/>
+<text x="469" y="4490.0" font-size="12.5" fill="#1e293b" xml:space="preserve">git: commits and tags</text>
+<rect x="790" y="4473.0" width="44" height="24" rx="6" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.6"/>
+<text x="844" y="4490.0" font-size="12.5" fill="#1e293b" xml:space="preserve">Jira: work items and statuses</text>
+<rect x="1165" y="4473.0" width="44" height="24" rx="6" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/>
+<text x="1219" y="4490.0" font-size="12.5" fill="#1e293b" xml:space="preserve">event log lines; the changelog</text>
+<rect x="40" y="4511.0" width="48" height="22" rx="11.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="51.0" cy="4522.0" r="12.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(51.0,4521.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="67" y="4525.96" font-size="11" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="67" dy="0">PO</tspan></text>
+<text x="92" y="4526.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="92" dy="0">Product Owner</tspan></text>
+<rect x="200.9375" y="4511.0" width="48" height="22" rx="11.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<circle cx="211.9375" cy="4522.0" r="12.0" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(211.9375,4521.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="227.9375" y="4525.96" font-size="11" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="227.9375" dy="0">SA</tspan></text>
+<text x="252.9375" y="4526.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="252.9375" dy="0">Solution Architect</tspan></text>
+<rect x="395.3125" y="4511.0" width="55" height="22" rx="11.0" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.4"/>
+<circle cx="406.3125" cy="4522.0" r="12.0" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(406.3125,4521.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="422.3125" y="4525.96" font-size="11" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="422.3125" dy="0">ENG</tspan></text>
+<text x="454.3125" y="4526.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="454.3125" dy="0">Engineer</tspan></text>
+<rect x="529.8125" y="4511.0" width="48" height="22" rx="11.0" fill="#fff0f6" stroke="#d6336c" stroke-width="1.4"/>
+<circle cx="540.8125" cy="4522.0" r="12.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(540.8125,4521.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="556.8125" y="4525.96" font-size="11" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="556.8125" dy="0">QE</tspan></text>
+<text x="581.8125" y="4526.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="581.8125" dy="0">Quality Engineer</tspan></text>
+<rect x="710.8125" y="4511.0" width="66" height="22" rx="11.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(723.8125,4521.6) scale(0.3142857142857143)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="734.8125" y="4525.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="734.8125" dy="0">G1–G9</tspan></text>
+<text x="784.8125" y="4526.5" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="784.8125" dy="0">a quality gate: the role approves, or the work goes back to its step</tspan></text>
+<text x="40" y="4565.0" font-size="12.5" fill="#c92a2a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">A failed step or a red gate stops the run: nothing is released, the run log stays open, and at the next run the person chooses to resume it or to start a new one.</tspan></text>
+</svg>

@@ -1,0 +1,637 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2306" viewBox="0 0 1600 2306" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>AI SDLC: an epic&#x27;s way through the AI Software Factory</title>
+<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.13"/></filter><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2ff"/></linearGradient><linearGradient id="fac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2559"/><stop offset="1" stop-color="#3b2f8f"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="m-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="m-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1098ad"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker><marker id="m-mon" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0c8599"/></marker><marker id="m-ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b5bdb"/></marker><marker id="m-white" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><marker id="m-PO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8590c"/></marker><marker id="m-SA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7048e8"/></marker><marker id="m-ENG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1c7ed6"/></marker><marker id="m-QE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d6336c"/></marker></defs>
+<rect x="0" y="0" width="1600" height="2306" rx="0" fill="url(#bg)" stroke="none" stroke-width="0"/>
+<text x="40" y="52" font-size="30" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">AI SDLC: an epic&#x27;s way through the AI Software Factory</tspan></text>
+<text x="40" y="80" font-size="15" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="40" dy="0">At every station an AI agent drafts the result and a person approves it at a quality gate. Every failure feeds back, and every step leaves a trace.</tspan></text>
+<text x="40" y="117" font-size="13" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">Roles</tspan></text>
+<rect x="90" y="100" width="128" height="24" rx="12.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="102.0" cy="112.0" r="13.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(102.0,110.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="119" y="116.32" font-size="12" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="119" dy="0">Product Owner</tspan></text>
+<rect x="226" y="100" width="163" height="24" rx="12.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<circle cx="238.0" cy="112.0" r="13.0" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(238.0,110.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="255" y="116.32" font-size="12" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="255" dy="0">Solution Architect</tspan></text>
+<rect x="397" y="100" width="93" height="24" rx="12.0" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.4"/>
+<circle cx="409.0" cy="112.0" r="13.0" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(409.0,110.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="426" y="116.32" font-size="12" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="426" dy="0">Engineer</tspan></text>
+<rect x="498" y="100" width="149" height="24" rx="12.0" fill="#fff0f6" stroke="#d6336c" stroke-width="1.4"/>
+<circle cx="510.0" cy="112.0" r="13.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(510.0,110.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="527" y="116.32" font-size="12" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="527" dy="0">Quality Engineer</tspan></text>
+<rect x="667" y="100" width="101" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(682,112.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="695" y="116.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="695" dy="0">AI agents</tspan></text>
+<text x="780" y="117" font-size="13" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="780" dy="0">do the work; the people pass the quality gates G1–G9</tspan></text>
+<rect x="40" y="150" width="180" height="384" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="150" width="180" height="6" rx="3" fill="#495057" stroke="none" stroke-width="0"/>
+<circle cx="130.0" cy="202" r="28" fill="#ffffff" stroke="#495057" stroke-width="3.2" filter="url(#shadow)"/>
+<g transform="translate(130.0,202) scale(0.72)" fill="none" stroke="#495057" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M-18,-12 l11,-5 l12,5 l11,-5 v28 l-11,5 l-12,-5 l-11,5 z M-7,-17 v28 M5,-12 v28"/></g>
+<text x="130.0" y="254" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="130.0" dy="0">Roadmap</tspan></text>
+<rect x="79.45" y="266" width="101.1" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(94.45,278.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="107.45" y="281.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="107.45" dy="0">ROADMAP.md</tspan></text>
+<text x="130.0" y="316" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="130.0" dy="0">the order of the epics</tspan><tspan x="130.0" dy="15">and of each epic&#x27;s</tspan><tspan x="130.0" dy="15">stories: the sequence</tspan><tspan x="130.0" dy="15">the factory runs</tspan></text>
+<rect x="54" y="382" width="152" height="40" rx="8" fill="#ffffff" stroke="#dee2e6" stroke-width="1.2"/>
+<circle cx="70" cy="396" r="9" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="70" y="399.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="70" dy="0">1</tspan></text>
+<text x="86" y="400.5" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="86" dy="0">PAY-120 Refunds</tspan></text>
+<text x="86" y="415" font-size="11" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="86" dy="0">S1 · S2 · S3 · S4</tspan></text>
+<rect x="54" y="427" width="152" height="27" rx="8" fill="#ffffff" stroke="#dee2e6" stroke-width="1.2"/>
+<circle cx="70" cy="441" r="9" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="70" y="444.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="70" dy="0">2</tspan></text>
+<text x="86" y="445.5" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="86" dy="0">PAY-140 Invoices</tspan></text>
+<rect x="54" y="459" width="152" height="27" rx="8" fill="#ffffff" stroke="#dee2e6" stroke-width="1.2"/>
+<circle cx="70" cy="473" r="9" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="70" y="476.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="70" dy="0">3</tspan></text>
+<text x="86" y="477.5" font-size="12" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="86" dy="0">PAY-160 Payouts</tspan></text>
+<circle cx="70" cy="510" r="12" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(70,509.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<circle cx="96" cy="510" r="12" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(96,509.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="116" y="514.5" font-size="12" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="116" dy="0">keep its order</tspan></text>
+<rect x="40" y="586" width="180" height="318" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="586" width="180" height="6" rx="3" fill="#495057" stroke="none" stroke-width="0"/>
+<circle cx="130.0" cy="638" r="28" fill="#ffffff" stroke="#495057" stroke-width="3.2" filter="url(#shadow)"/>
+<g transform="translate(130.0,638) scale(0.72)" fill="none" stroke="#495057" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M-19,-17 h14 v10 h-14 z M5,-17 h14 v10 h-14 z M-7,7 h14 v10 h-14 z M-12,-7 v7 h24 v-7 M0,0 v7"/></g>
+<text x="130.0" y="690" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="130.0" dy="0">Architecture</tspan></text>
+<rect x="62.67500000000001" y="702" width="134.64999999999998" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(77.67500000000001,714.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="90.67500000000001" y="717.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="90.67500000000001" dy="0">ARCHITECTURE.md</tspan></text>
+<text x="130.0" y="752" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="130.0" dy="0">how to build the</tspan><tspan x="130.0" dy="15">system: the components,</tspan><tspan x="130.0" dy="15">the contracts, the</tspan><tspan x="130.0" dy="15">stack, the rules every</tspan><tspan x="130.0" dy="15">agent follows</tspan></text>
+<circle cx="63.32000000000001" cy="878" r="13" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(63.32000000000001,876.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="83.32000000000001" y="882.32" font-size="12" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="83.32000000000001" dy="0">Solution Architect</tspan></text>
+<path d="M222,745.0 H237" fill="none" stroke="#495057" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="40" y="956" width="180" height="384" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="956" width="180" height="6" rx="3" fill="#0052cc" stroke="none" stroke-width="0"/>
+<circle cx="130.0" cy="1008" r="28" fill="#ffffff" stroke="#0052cc" stroke-width="3.2" filter="url(#shadow)"/>
+<g transform="translate(130.0,1008) scale(0.72)" fill="none" stroke="#0052cc" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M-19,-16 h38 v32 h-38 z M-6,-16 v32 M7,-16 v32"/><rect x="-16" y="-12" width="7" height="6" rx="1" fill="#0052cc"/><rect x="-16" y="-3" width="7" height="6" rx="1" fill="#0052cc"/><rect x="-3" y="-12" width="7" height="6" rx="1" fill="#0052cc"/><rect x="10" y="-12" width="7" height="6" rx="1" fill="#0052cc"/><rect x="10" y="-3" width="7" height="6" rx="1" fill="#0052cc"/></g>
+<text x="130.0" y="1060" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="130.0" dy="0">Backlog</tspan></text>
+<text x="130.0" y="1080" font-size="12.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="130.0" dy="0">in Jira</tspan></text>
+<rect x="56" y="1098" width="148" height="28" rx="8" fill="#ffffff" stroke="#dee2e6" stroke-width="1.2"/>
+<rect x="56" y="1098" width="6" height="28" rx="3" fill="#7048e8" stroke="none" stroke-width="0"/>
+<text x="72" y="1117" font-size="12.5" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">Epics</tspan></text>
+<rect x="56" y="1133" width="148" height="28" rx="8" fill="#ffffff" stroke="#dee2e6" stroke-width="1.2"/>
+<rect x="56" y="1133" width="6" height="28" rx="3" fill="#2f9e44" stroke="none" stroke-width="0"/>
+<text x="72" y="1152" font-size="12.5" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">Stories</tspan></text>
+<rect x="56" y="1168" width="148" height="28" rx="8" fill="#ffffff" stroke="#dee2e6" stroke-width="1.2"/>
+<rect x="56" y="1168" width="6" height="28" rx="3" fill="#e03131" stroke="none" stroke-width="0"/>
+<text x="72" y="1187" font-size="12.5" fill="#e03131" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">Bugs</tspan></text>
+<rect x="56" y="1203" width="148" height="28" rx="8" fill="#ffffff" stroke="#dee2e6" stroke-width="1.2"/>
+<rect x="56" y="1203" width="6" height="28" rx="3" fill="#e8590c" stroke="none" stroke-width="0"/>
+<text x="72" y="1222" font-size="12.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">Change requests</tspan></text>
+<circle cx="78.96875" cy="1260" r="13" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(78.96875,1258.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="98.96875" y="1264.5" font-size="12.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="98.96875" dy="0">Product Owner</tspan></text>
+<text x="130.0" y="1292" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="130.0" dy="0">orders it, and plans</tspan><tspan x="130.0" dy="15">its items into the roadmap</tspan></text>
+<path d="M38,1026 H22 V450 H37" fill="none" stroke="#e8590c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#m-PO)"/>
+<g transform="rotate(-90 22 738.0)"><rect x="-82.5" y="726.0" width="209" height="24" rx="12.0" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/><text x="22" y="742.32" font-size="12" fill="#e8590c" font-weight="bold" text-anchor="middle">the PO plans the next epics</text></g>
+<rect x="240" y="150" width="1320" height="384" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<text x="264" y="180" font-size="12" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="264" dy="0">SPECIFICATION DESIGN  ·  STATIONS 1–4  ·  AN AGENT DRAFTS, A PERSON APPROVES</tspan></text>
+<path d="M222,242 H357" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<text x="292.5" y="232" font-size="12" fill="#475569" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="292.5" dy="0">the next epic</tspan></text>
+<text x="292.5" y="264" font-size="12" fill="#475569" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="292.5" dy="0">in order</tspan></text>
+<path d="M451,242 H687" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<path d="M781,242 H1017" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<path d="M1111,242 H1347" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="265" y="320" width="280" height="204" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
+<circle cx="405" cy="242" r="40" fill="#ffffff" stroke="#e8590c" stroke-width="4" filter="url(#shadow)"/>
+<g transform="translate(405,242) scale(0.9)" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-8,-20 h14 l6,6 v22 M-14,-14 h14 l6,6 v24 h-20 z M-9,-2 h10 M-9,4 h10 M-9,10 h7"/></g>
+<circle cx="435" cy="212" r="14" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<text x="435" y="217.04" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="435" dy="0">1</tspan></text>
+<text x="405" y="306" font-size="16" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="405" dy="0">Plan</tspan></text>
+<rect x="337.0" y="332" width="136" height="26" rx="13.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(352.0,345.5) scale(0.37142857142857144)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="365.0" y="349.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="365.0" dy="0">Planning agent</tspan></text>
+<path d="M405,360 V371" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="363.4475" y="374" width="83.10499999999999" height="26" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(378.4475,387.0) scale(0.43333333333333335)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="391.4475" y="391.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="391.4475" dy="0">epic.md</tspan></text>
+<path d="M405,402 V413" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<circle cx="353.96875" cy="448" r="13" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(353.96875,446.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="373.96875" y="452.5" font-size="12.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="373.96875" dy="0">Product Owner</tspan></text>
+<rect x="353.0" y="488" width="104" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(366.0,499.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="377.0" y="504.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="377.0" dy="0">G1 · Scope</tspan></text>
+<rect x="595" y="320" width="280" height="204" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
+<circle cx="735" cy="242" r="40" fill="#ffffff" stroke="#7048e8" stroke-width="4" filter="url(#shadow)"/>
+<g transform="translate(735,242) scale(0.9)" fill="none" stroke="#7048e8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-19,-17 h14 v10 h-14 z M5,-17 h14 v10 h-14 z M-7,7 h14 v10 h-14 z M-12,-7 v7 h24 v-7 M0,0 v7"/></g>
+<circle cx="765" cy="212" r="14" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<text x="765" y="217.04" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="765" dy="0">2</tspan></text>
+<text x="735" y="306" font-size="16" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="735" dy="0">Design</tspan></text>
+<rect x="674.0" y="332" width="122" height="26" rx="13.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(689.0,345.5) scale(0.37142857142857144)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="702.0" y="349.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="702.0" dy="0">Design agent</tspan></text>
+<path d="M735,360 V371" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="686.4325" y="374" width="97.13499999999999" height="26" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(701.4325,387.0) scale(0.43333333333333335)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="714.4325" y="391.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="714.4325" dy="0">design.md</tspan></text>
+<path d="M735,402 V413" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<circle cx="665.6875" cy="448" r="13" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(665.6875,446.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="685.6875" y="452.5" font-size="12.5" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="685.6875" dy="0">Solution Architect</tspan></text>
+<rect x="679.5" y="488" width="111" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(692.5,499.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="703.5" y="504.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="703.5" dy="0">G2 · Design</tspan></text>
+<rect x="925" y="320" width="280" height="204" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
+<circle cx="1065" cy="242" r="40" fill="#ffffff" stroke="#7048e8" stroke-width="4" filter="url(#shadow)"/>
+<g transform="translate(1065,242) scale(0.9)" fill="none" stroke="#7048e8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-6,-19 h12 v9 h-12 z M0,-10 v5 M-13,-5 h26 M-13,-5 v6 M0,-5 v6 M13,-5 v6 M-18,1 h10 v9 h-10 z M-5,1 h10 v9 h-10 z M8,1 h10 v9 h-10 z"/></g>
+<circle cx="1095" cy="212" r="14" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<text x="1095" y="217.04" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1095" dy="0">3</tspan></text>
+<text x="1065" y="306" font-size="16" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1065" dy="0">Stories and tasks</tspan></text>
+<rect x="1007.5" y="332" width="115" height="26" rx="13.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(1022.5,345.5) scale(0.37142857142857144)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="1035.5" y="349.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1035.5" dy="0">Story agent</tspan></text>
+<path d="M1065,360 V371" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="988.3725" y="374" width="153.255" height="26" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(1003.3725,387.0) scale(0.43333333333333335)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="1016.3725" y="391.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1016.3725" dy="0">stories.md · Jira</tspan></text>
+<path d="M1065,402 V413" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<circle cx="1013.96875" cy="432" r="13" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1013.96875,430.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1033.96875" y="436.5" font-size="12.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1033.96875" dy="0">Product Owner</tspan></text>
+<circle cx="995.6875" cy="464" r="13" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(995.6875,462.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1015.6875" y="468.5" font-size="12.5" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1015.6875" dy="0">Solution Architect</tspan></text>
+<rect x="999.0" y="488" width="132" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(1012.0,499.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="1023.0" y="504.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1023.0" dy="0">G3 · Story map</tspan></text>
+<rect x="1255" y="320" width="280" height="204" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
+<circle cx="1395" cy="242" r="40" fill="#ffffff" stroke="#d6336c" stroke-width="4" filter="url(#shadow)"/>
+<g transform="translate(1395,242) scale(0.9)" fill="none" stroke="#d6336c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-18 h28 v36 h-28 z M-9,-9 l3,3 l5,-6 M2,-8 h7 M-9,1 l3,3 l5,-6 M2,2 h7 M-9,11 h18"/></g>
+<circle cx="1425" cy="212" r="14" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<text x="1425" y="217.04" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1425" dy="0">4</tspan></text>
+<text x="1395" y="306" font-size="16" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1395" dy="0">Test plan</tspan></text>
+<rect x="1323.5" y="332" width="143" height="26" rx="13.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(1338.5,345.5) scale(0.37142857142857144)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="1351.5" y="349.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1351.5" dy="0">Test-plan agent</tspan></text>
+<path d="M1395,360 V371" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="1318.3725" y="374" width="153.255" height="26" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(1333.3725,387.0) scale(0.43333333333333335)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="1346.3725" y="391.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1346.3725" dy="0">testing.md § plan</tspan></text>
+<path d="M1395,402 V413" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<circle cx="1333.0" cy="448" r="13" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1333.0,446.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1353.0" y="452.5" font-size="12.5" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1353.0" dy="0">Quality Engineer</tspan></text>
+<rect x="1329.0" y="488" width="132" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(1342.0,499.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="1353.0" y="504.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1353.0" dy="0">G4 · Test plan</tspan></text>
+<path d="M1395,536 V582" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<text x="1383" y="565" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="1383" dy="0">approved: epic.md, design.md, stories.md, testing.md</tspan></text>
+<rect x="240" y="586" width="1320" height="318" rx="22" fill="url(#fac)" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<circle cx="288" cy="632" r="26" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<g transform="translate(288,634) scale(0.8)" fill="none" stroke="#1b2559" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#1b2559"/><circle cx="6" cy="1" r="2.6" fill="#1b2559"/><circle cx="0" cy="-17" r="2.6" fill="#1b2559"/></g>
+<text x="328" y="628" font-size="24" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="328" dy="0">AI Software Factory</tspan></text>
+<text x="328" y="650" font-size="13" fill="#c5d0ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="328" dy="0">Agents build, check and review the epic&#x27;s stories in parallel. The Engineer passes G5 on each story; the Architect and the QE pass G6 on the epic.</tspan></text>
+<text x="1536" y="628" font-size="13" fill="#c5d0ff" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="1536" dy="0">stations 5 and 6  ·  inside: diagram 2</tspan></text>
+<path d="M268,684 V678 H1315 V684" fill="none" stroke="#8c9eff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="791.5" y="672" font-size="11.5" fill="#c5d0ff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="791.5" dy="0">5 · BUILD EACH STORY, IN PARALLEL</tspan></text>
+<path d="M1343,684 V678 H1530 V684" fill="none" stroke="#8c9eff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1436.5" y="672" font-size="11.5" fill="#c5d0ff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1436.5" dy="0">6 · EPIC REVIEW</tspan></text>
+<rect x="264" y="690" width="195" height="128" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+<g transform="translate(290,718) scale(0.6)" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-6,-19 h12 v9 h-12 z M0,-10 v5 M-13,-5 h26 M-13,-5 v6 M0,-5 v6 M13,-5 v6 M-18,1 h10 v9 h-10 z M-5,1 h10 v9 h-10 z M8,1 h10 v9 h-10 z"/></g>
+<text x="312" y="723" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="312" dy="0">Waves</tspan></text>
+<text x="278" y="748" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="278" dy="0">stories with no open</tspan><tspan x="278" dy="15">dependency start at the</tspan><tspan x="278" dy="15">same time</tspan></text>
+<rect x="479" y="690" width="195" height="128" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+<g transform="translate(505,718) scale(0.6)" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="527" y="723" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="527" dy="0">Agents in parallel</tspan></text>
+<text x="493" y="748" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="493" dy="0">a story&#x27;s tasks at once:</tspan><tspan x="493" dy="15">code, tests, documents,</tspan><tspan x="493" dy="15">each agent in its own</tspan><tspan x="493" dy="15">sandbox</tspan></text>
+<path d="M466.0,747.0 L473.0,754.0 L466.0,761.0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="694" y="690" width="195" height="128" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+<g transform="translate(720,718) scale(0.6)" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-18 h28 v36 h-28 z M-9,-9 l3,3 l5,-6 M2,-8 h7 M-9,1 l3,3 l5,-6 M2,2 h7 M-9,11 h18"/></g>
+<text x="742" y="723" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="742" dy="0">Checks</tspan></text>
+<text x="708" y="748" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="708" dy="0">lint, types and tests on</tspan><tspan x="708" dy="15">every story and after</tspan><tspan x="708" dy="15">every merge</tspan></text>
+<path d="M681.0,747.0 L688.0,754.0 L681.0,761.0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="909" y="690" width="195" height="128" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+<g transform="translate(935,718) scale(0.6)" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15,15 l-8,-8 M-9,-3 l3.5,3.5 l6,-7"/><circle cx="-3" cy="-3" r="12" fill="none" stroke="#ffffff"/></g>
+<text x="957" y="723" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="957" dy="0">Review 1 · AI</tspan></text>
+<text x="923" y="748" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="923" dy="0">a fresh agent reviews the</tspan><tspan x="923" dy="15">story: criteria, design,</tspan><tspan x="923" dy="15">security, tests</tspan></text>
+<path d="M896.0,747.0 L903.0,754.0 L896.0,761.0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1124" y="690" width="195" height="128" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+<circle cx="1150" cy="718" r="14" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1150,716.88) scale(0.56)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1172" y="723" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1172" dy="0">Review 2 · Engineer</tspan></text>
+<text x="1138" y="748" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1138" dy="0">the pull request: approve</tspan><tspan x="1138" dy="15">or ask for changes</tspan></text>
+<rect x="1138" y="788" width="98" height="22" rx="11.0" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(1151,798.6) scale(0.3142857142857143)" fill="none" stroke="#e67700" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="1162" y="802.96" font-size="11" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1162" dy="0">G5 · Story</tspan></text>
+<path d="M1111.0,747.0 L1118.0,754.0 L1111.0,761.0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1339" y="690" width="195" height="128" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>
+<g transform="translate(1365,718) scale(0.6)" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-17 L18,-8 L0,1 L-18,-8 Z M-18,0 L0,9 L18,0 M-18,8 L0,17 L18,8"/></g>
+<text x="1387" y="723" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1387" dy="0">Epic review</tspan></text>
+<text x="1353" y="748" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1353" dy="0">AI reviews the whole epic</tspan><tspan x="1353" dy="15">and audits its tests</tspan></text>
+<rect x="1353" y="788" width="92" height="22" rx="11.0" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(1366,798.6) scale(0.3142857142857143)" fill="none" stroke="#e67700" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="1377" y="802.96" font-size="11" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1377" dy="0">G6 · Epic</tspan></text>
+<circle cx="1463" cy="799" r="12" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1463,798.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<circle cx="1489" cy="799" r="12" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1489,798.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<path d="M1326.0,747.0 L1333.0,754.0 L1326.0,761.0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="345.0" y="826" width="248" height="24" rx="12" fill="#fff4e6" stroke="#e8590c" stroke-width="1.4"/>
+<circle cx="358.0" cy="838" r="10" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(358.0,837.2) scale(0.4)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<circle cx="371.0" cy="838" r="10" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(371.0,837.2) scale(0.4)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<circle cx="384.0" cy="838" r="10" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(384.0,837.2) scale(0.4)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="397.0" y="842.3" font-size="12" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="397.0" dy="0">blocked → a person answers</tspan></text>
+<rect x="711.0" y="826" width="161" height="24" rx="12.0" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
+<text x="791.5" y="842.32" font-size="12" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="791.5" dy="0">L1 · red check → fix</tspan></text>
+<rect x="1002.5" y="826" width="223" height="24" rx="12.0" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
+<text x="1114.0" y="842.32" font-size="12" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1114.0" dy="0">L2 · review findings → rework</tspan></text>
+<rect x="1342.0" y="826" width="189" height="24" rx="12.0" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
+<text x="1436.5" y="842.32" font-size="12" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1436.5" dy="0">L3 · finding → fix story</tspan></text>
+<text x="264" y="878" font-size="11" fill="#c5d0ff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="264" dy="0">WRITES</tspan></text>
+<rect x="326" y="862" width="202.35999999999999" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(341,874.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="354" y="878.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="354" dy="0">commit KEY-123 per story</tspan></text>
+<rect x="538.36" y="862" width="118.17999999999999" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(553.36,874.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="566.36" y="878.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="566.36" dy="0">pull request</tspan></text>
+<rect x="666.54" y="862" width="167.285" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(681.54,874.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="694.54" y="878.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="694.54" dy="0">execution-report.md</tspan></text>
+<rect x="843.8249999999999" y="862" width="132.20999999999998" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(858.8249999999999,874.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="871.8249999999999" y="878.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="871.8249999999999" dy="0">code-review.md</tspan></text>
+<rect x="986.0349999999999" y="862" width="160.26999999999998" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(1001.0349999999999,874.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="1014.0349999999999" y="878.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1014.0349999999999" dy="0">testing.md § audit</tspan></text>
+<path d="M1320,906 V1000" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<text x="1308" y="935" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="1308" dy="0">the epic&#x27;s build, reviewed (G6)</tspan></text>
+<rect x="240" y="956" width="1320" height="384" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<text x="264" y="986" font-size="12" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="264" dy="0">DEPLOY &amp; TEST  ·  STATIONS 7–9  ·  AN AGENT PREPARES, A PERSON APPROVES</tspan></text>
+<path d="M1274,1048 H968" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<path d="M874,1048 H568" fill="none" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="1180" y="1126" width="280" height="204" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
+<circle cx="1320" cy="1048" r="40" fill="#ffffff" stroke="#e8590c" stroke-width="4" filter="url(#shadow)"/>
+<g transform="translate(1320,1048) scale(0.9)" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-18,19 a12,12 0 0 1 24,0 M7,-5 l5,5 l9,-10"/><circle cx="-6" cy="-6" r="7.5" fill="none" stroke="#e8590c"/></g>
+<circle cx="1350" cy="1018" r="14" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<text x="1350" y="1023.04" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1350" dy="0">7</tspan></text>
+<text x="1320" y="1112" font-size="16" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1320" dy="0">Acceptance</tspan></text>
+<rect x="1245.0" y="1138" width="150" height="26" rx="13.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(1260.0,1151.5) scale(0.37142857142857144)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="1273.0" y="1155.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1273.0" dy="0">Acceptance agent</tspan></text>
+<path d="M1320,1166 V1177" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="1222.3275" y="1180" width="195.345" height="26" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(1237.3275,1193.0) scale(0.43333333333333335)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="1250.3275" y="1197.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1250.3275" dy="0">testing.md § acceptance</tspan></text>
+<path d="M1320,1208 V1219" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<circle cx="1268.96875" cy="1238" r="13" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1268.96875,1236.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1288.96875" y="1242.5" font-size="12.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1288.96875" dy="0">Product Owner</tspan></text>
+<circle cx="1258.0" cy="1270" r="13" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1258.0,1268.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1278.0" y="1274.5" font-size="12.5" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1278.0" dy="0">Quality Engineer</tspan></text>
+<rect x="1257.5" y="1294" width="125" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(1270.5,1305.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="1281.5" y="1310.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1281.5" dy="0">G7 · Accepted</tspan></text>
+<rect x="780" y="1126" width="280" height="204" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
+<circle cx="920" cy="1048" r="40" fill="#ffffff" stroke="#2f9e44" stroke-width="4" filter="url(#shadow)"/>
+<g transform="translate(920,1048) scale(0.9)" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-2,-18 h15 a3,3 0 0 1 3,3 v15 l-18,18 l-16,-16 z"/><circle cx="7" cy="-9" r="3" fill="#2f9e44"/></g>
+<circle cx="950" cy="1018" r="14" fill="#2f9e44" stroke="#ffffff" stroke-width="2"/>
+<text x="950" y="1023.04" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="950" dy="0">8</tspan></text>
+<text x="920" y="1112" font-size="16" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="920" dy="0">Release</tspan></text>
+<rect x="855.5" y="1138" width="129" height="26" rx="13.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(870.5,1151.5) scale(0.37142857142857144)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="883.5" y="1155.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="883.5" dy="0">Release agent</tspan></text>
+<path d="M920,1166 V1177" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="829.3425" y="1180" width="181.315" height="26" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(844.3425,1193.0) scale(0.43333333333333335)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="857.3425" y="1197.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="857.3425" dy="0">CHANGELOG.md · v2.4.0</tspan></text>
+<path d="M920,1208 V1219" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<circle cx="868.96875" cy="1238" r="13" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(868.96875,1236.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="888.96875" y="1242.5" font-size="12.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="888.96875" dy="0">Product Owner</tspan></text>
+<circle cx="887.25" cy="1270" r="13" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(887.25,1268.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="907.25" y="1274.5" font-size="12.5" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="907.25" dy="0">Engineer</tspan></text>
+<rect x="861.0" y="1294" width="118" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(874.0,1305.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="885.0" y="1310.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="885.0" dy="0">G8 · Release</tspan></text>
+<rect x="380" y="1126" width="280" height="204" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
+<circle cx="520" cy="1048" r="40" fill="#ffffff" stroke="#0c8599" stroke-width="4" filter="url(#shadow)"/>
+<g transform="translate(520,1048) scale(0.9)" fill="none" stroke="#0c8599" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-20 C8,-13 9,-2 6,9 H-6 C-9,-2 -8,-13 0,-20 Z M-6,1 L-13,11 L-6,10 M6,1 L13,11 L6,10 M-3,13 L0,19 L3,13"/><circle cx="0" cy="-7" r="3.2" fill="none" stroke="#0c8599"/></g>
+<circle cx="550" cy="1018" r="14" fill="#0c8599" stroke="#ffffff" stroke-width="2"/>
+<text x="550" y="1023.04" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="550" dy="0">9</tspan></text>
+<text x="520" y="1112" font-size="16" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="520" dy="0">Deploy &amp; Test</tspan></text>
+<rect x="459.0" y="1138" width="122" height="26" rx="13.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(474.0,1151.5) scale(0.37142857142857144)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="487.0" y="1155.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="487.0" dy="0">Deploy agent</tspan></text>
+<path d="M520,1166 V1177" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="446.88" y="1180" width="146.24" height="26" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(461.88,1193.0) scale(0.43333333333333335)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="474.88" y="1197.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="474.88" dy="0">deploy-report.md</tspan></text>
+<path d="M520,1208 V1219" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<circle cx="487.25" cy="1238" r="13" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(487.25,1236.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="507.25" y="1242.5" font-size="12.5" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="507.25" dy="0">Engineer</tspan></text>
+<circle cx="458.0" cy="1270" r="13" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(458.0,1268.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="478.0" y="1274.5" font-size="12.5" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="478.0" dy="0">Quality Engineer</tspan></text>
+<rect x="457.5" y="1294" width="125" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(470.5,1305.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="481.5" y="1310.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="481.5" dy="0">G9 · Verified</tspan></text>
+<path d="M474,1048 H224" fill="none" stroke="#1098ad" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 6" marker-end="url(#m-loop)"/>
+<rect x="248" y="1004" width="182" height="24" rx="12.0" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
+<text x="339.0" y="1020.32" font-size="12" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="339.0" dy="0">L5 · bugs and new needs</tspan></text>
+<path d="M1364,1048 H1535 V909" fill="none" stroke="#1098ad" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 5" marker-end="url(#m-loop)"/>
+<rect x="1368" y="1058" width="182" height="24" rx="12.0" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
+<text x="1459.0" y="1074.32" font-size="12" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1459.0" dy="0">L4 · failed check → fix</tspan></text>
+<rect x="40" y="1364" width="1520" height="252" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<text x="64" y="1394" font-size="12" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="64" dy="0">CHANGE REQUESTS  ·  AT ANY TIME: A BUG OR A WHOLE STORY</tspan></text>
+<rect x="64" y="1444.0" width="210" height="124" rx="14" fill="#fff4e6" stroke="#e8590c" stroke-width="1.6" filter="url(#shadow)"/>
+<circle cx="86" cy="1472.0" r="12" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(86,1471.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<circle cx="101" cy="1472.0" r="12" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(101,1471.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<circle cx="116" cy="1472.0" r="12" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(116,1471.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="140" y="1477.0" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="140" dy="0">Change request</tspan></text>
+<text x="78" y="1504.0" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="78" dy="0">a bug or a whole new story,</tspan><tspan x="78" dy="15">from a stakeholder, a user,</tspan><tspan x="78" dy="15">QE or operations</tspan></text>
+<rect x="304" y="1444.0" width="210" height="124" rx="14" fill="url(#fac)" stroke="#1b2559" stroke-width="0" filter="url(#shadow)"/>
+<g transform="translate(330,1473.0) scale(0.55)" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="352" y="1477.0" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="352" dy="0">Impact agent</tspan></text>
+<text x="318" y="1504.0" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="318" dy="0">the stories, design,</tspan><tspan x="318" dy="15">contracts and tests it</tspan><tspan x="318" dy="15">touches; its size; a bug or</tspan><tspan x="318" dy="15">a new story</tspan></text>
+<rect x="544" y="1444.0" width="210" height="124" rx="14" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.6" filter="url(#shadow)"/>
+<circle cx="566" cy="1472.0" r="12" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(566,1471.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<circle cx="590" cy="1472.0" r="12" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(590,1471.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="612" y="1477.0" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="612" dy="0">Triage</tspan></text>
+<text x="558" y="1504.0" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="558" dy="0">choose the route; the choice</tspan><tspan x="558" dy="15">is a decision record in</tspan><tspan x="558" dy="15">changes.md</tspan></text>
+<path d="M274,1506 H301" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<path d="M514,1506 H541" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<path d="M64,1466.0 H52 V1342" fill="none" stroke="#e8590c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m-PO)"/>
+<path d="M754,1506 H776 V1434.0 H797" fill="none" stroke="#7048e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-SA)"/>
+<rect x="800" y="1414" width="736" height="40" rx="10" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.2"/>
+<rect x="810" y="1423" width="41" height="22" rx="11.0" fill="#fff5f5" stroke="#e03131" stroke-width="1.4"/>
+<text x="830.5" y="1437.96" font-size="11" fill="#e03131" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="830.5" dy="0">BUG</tspan></text>
+<text x="874" y="1431" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="874" dy="0">in the epic being built</tspan></text>
+<text x="874" y="1447" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="874" dy="0">a fix story in the factory&#x27;s next wave</tspan></text>
+<circle cx="1518" cy="1434.0" r="10" fill="#1b2559" stroke="#ffffff" stroke-width="2"/>
+<text x="1518" y="1437.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1518" dy="0">5</tspan></text>
+<path d="M754,1506 H776 V1482.0 H797" fill="none" stroke="#7048e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-SA)"/>
+<rect x="800" y="1462" width="736" height="40" rx="10" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.2"/>
+<rect x="810" y="1471" width="41" height="22" rx="11.0" fill="#fff5f5" stroke="#e03131" stroke-width="1.4"/>
+<text x="830.5" y="1485.96" font-size="11" fill="#e03131" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="830.5" dy="0">BUG</tspan></text>
+<text x="874" y="1479" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="874" dy="0">in a released version</tspan></text>
+<text x="874" y="1495" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="874" dy="0">a patch X.Y.Z: the fix story, its check, the release, the deploy</tspan></text>
+<circle cx="1518" cy="1482.0" r="10" fill="#0c8599" stroke="#ffffff" stroke-width="2"/>
+<text x="1518" y="1485.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1518" dy="0">9</tspan></text>
+<circle cx="1494" cy="1482.0" r="10" fill="#2f9e44" stroke="#ffffff" stroke-width="2"/>
+<text x="1494" y="1485.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1494" dy="0">8</tspan></text>
+<circle cx="1470" cy="1482.0" r="10" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<text x="1470" y="1485.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1470" dy="0">7</tspan></text>
+<circle cx="1446" cy="1482.0" r="10" fill="#1b2559" stroke="#ffffff" stroke-width="2"/>
+<text x="1446" y="1485.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1446" dy="0">5</tspan></text>
+<path d="M754,1506 H776 V1530.0 H797" fill="none" stroke="#7048e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-SA)"/>
+<rect x="800" y="1510" width="736" height="40" rx="10" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.2"/>
+<rect x="810" y="1519" width="53" height="22" rx="11.0" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="836.5" y="1533.96" font-size="11" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="836.5" dy="0">STORY</tspan></text>
+<text x="874" y="1527" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="874" dy="0">inside the current epic</tspan></text>
+<text x="874" y="1543" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="874" dy="0">G1 and G3 again, the test plan updated (G4), the next wave</tspan></text>
+<circle cx="1518" cy="1530.0" r="10" fill="#1b2559" stroke="#ffffff" stroke-width="2"/>
+<text x="1518" y="1533.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1518" dy="0">5</tspan></text>
+<circle cx="1494" cy="1530.0" r="10" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<text x="1494" y="1533.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1494" dy="0">4</tspan></text>
+<circle cx="1470" cy="1530.0" r="10" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<text x="1470" y="1533.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1470" dy="0">3</tspan></text>
+<circle cx="1446" cy="1530.0" r="10" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<text x="1446" y="1533.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1446" dy="0">1</tspan></text>
+<path d="M754,1506 H776 V1578.0 H797" fill="none" stroke="#7048e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-SA)"/>
+<rect x="800" y="1558" width="736" height="40" rx="10" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.2"/>
+<rect x="810" y="1567" width="53" height="22" rx="11.0" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="836.5" y="1581.96" font-size="11" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="836.5" dy="0">STORY</tspan></text>
+<text x="874" y="1575" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="874" dy="0">for a later epic</tspan></text>
+<text x="874" y="1591" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="874" dy="0">to the backlog, planned with a next epic</tspan></text>
+<rect x="1462" y="1567" width="66" height="22" rx="11.0" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1495.0" y="1581.96" font-size="11" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1495.0" dy="0">Backlog</tspan></text>
+<rect x="40" y="1640" width="750" height="268" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="1640" width="750" height="6" rx="3" fill="#212529" stroke="none" stroke-width="0"/>
+<text x="64" y="1672" font-size="12" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="64" dy="0">DECISION TRACKER  ·  ALL USERS STEER THE PROCESS HERE</tspan></text>
+<circle cx="80" cy="1716" r="14" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(80,1714.88) scale(0.56)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="102" y="1720.5" font-size="12.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="102" dy="0">Product Owner</tspan></text>
+<path d="M224,1716 H248" fill="none" stroke="#e8590c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m-PO)" marker-start="url(#m-PO)"/>
+<circle cx="80" cy="1756" r="14" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(80,1754.88) scale(0.56)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="102" y="1760.5" font-size="12.5" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="102" dy="0">Solution Architect</tspan></text>
+<path d="M224,1756 H248" fill="none" stroke="#7048e8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m-SA)" marker-start="url(#m-SA)"/>
+<circle cx="80" cy="1796" r="14" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(80,1794.88) scale(0.56)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="102" y="1800.5" font-size="12.5" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="102" dy="0">Engineer</tspan></text>
+<path d="M224,1796 H248" fill="none" stroke="#1c7ed6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m-ENG)" marker-start="url(#m-ENG)"/>
+<circle cx="80" cy="1836" r="14" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(80,1834.88) scale(0.56)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="102" y="1840.5" font-size="12.5" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="102" dy="0">Quality Engineer</tspan></text>
+<path d="M224,1836 H248" fill="none" stroke="#d6336c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" marker-end="url(#m-QE)" marker-start="url(#m-QE)"/>
+<rect x="252" y="1690" width="210" height="172" rx="14" fill="#212529" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<g transform="translate(280,1720) scale(0.55)" fill="none" stroke="#fcc419" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-18 h28 v36 h-28 z M-8,-8 h16 M-8,0 h16 M-8,8 h9"/></g>
+<text x="304" y="1725" font-size="15" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="304" dy="0">Decision tracker</tspan></text>
+<rect x="268" y="1746" width="134.64999999999998" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(283,1758.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="296" y="1761.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="296" dy="0">decisions.jsonl</tspan></text>
+<rect x="268" y="1778" width="114.52" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(283,1790.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="296" y="1793.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="296" dy="0">DECISIONS.md</tspan></text>
+<text x="268" y="1826" font-size="11.5" fill="#dee2e6" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="268" dy="0">append-only; only its</tspan><tspan x="268" dy="15">command writes it</tspan></text>
+<path d="M464,1776.0 H494" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="498" y="1694" width="268" height="27" rx="7" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.1"/>
+<rect x="504" y="1698" width="44" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
+<text x="526.0" y="1710.92" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="526.0" dy="0">GATE</tspan></text>
+<text x="582" y="1712" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="582" dy="0">a gate G1–G9 passed, and why</tspan></text>
+<rect x="498" y="1727" width="268" height="27" rx="7" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.1"/>
+<rect x="504" y="1731" width="66" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
+<text x="537.0" y="1743.92" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="537.0" dy="0">QUESTION</tspan></text>
+<text x="582" y="1745" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="582" dy="0">a blocked story&#x27;s answer</tspan></text>
+<rect x="498" y="1760" width="268" height="27" rx="7" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.1"/>
+<rect x="504" y="1764" width="55" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
+<text x="531.5" y="1776.92" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="531.5" dy="0">TRIAGE</tspan></text>
+<text x="582" y="1778" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="582" dy="0">a change request&#x27;s route</tspan></text>
+<rect x="498" y="1793" width="268" height="27" rx="7" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.1"/>
+<rect x="504" y="1797" width="55" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
+<text x="531.5" y="1809.92" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="531.5" dy="0">WAIVER</tspan></text>
+<text x="582" y="1811" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="582" dy="0">a waived check, a held finding</tspan></text>
+<rect x="498" y="1826" width="268" height="27" rx="7" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.1"/>
+<rect x="504" y="1830" width="38" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
+<text x="523.0" y="1842.92" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="523.0" dy="0">RUN</tspan></text>
+<text x="582" y="1844" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="582" dy="0">the run&#x27;s plan; resume or new</tspan></text>
+<text x="64" y="1890" font-size="12.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="64" dy="0">The run waits on an open decision; the agents read each answer and go on.</tspan></text>
+<rect x="810" y="1640" width="750" height="268" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="810" y="1640" width="750" height="6" rx="3" fill="#0c8599" stroke="none" stroke-width="0"/>
+<text x="834" y="1672" font-size="12" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="834" dy="0">FACTORY MONITOR  ·  READS THE EVENT LOG, WRITES NOTHING</tspan></text>
+<rect x="834" y="1706" width="114.52" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(849,1718.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="862" y="1721.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="862" dy="0">events.jsonl</tspan></text>
+<text x="834" y="1748" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="834" dy="0">every step&#x27;s events</tspan></text>
+<path d="M972,1718 H1006" fill="none" stroke="#0c8599" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-mon)"/>
+<rect x="834" y="1776" width="107.81" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(849,1788.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="862" y="1791.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="862" dy="0">transcripts</tspan></text>
+<text x="834" y="1818" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="834" dy="0">the tokens</tspan></text>
+<path d="M972,1788 H1006" fill="none" stroke="#0c8599" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-mon)"/>
+<rect x="1010" y="1688" width="526" height="178" rx="10" fill="#f8fafc" stroke="#0c8599" stroke-width="1.6"/>
+<text x="1022" y="1708" font-size="11.5" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1022" dy="0">Now: v2 › v2.5 › wave 2 › PAY-144</tspan></text>
+<text x="1524" y="1708" font-size="11.5" fill="#0c8599" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="1524" dy="0">4:29 working  ·  ~3 h to go</tspan></text>
+<rect x="1022.0" y="1718" width="95.6" height="38" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1030.0" y="1737" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1030.0" dy="0">8 / 12</tspan></text>
+<text x="1030.0" y="1750" font-size="10" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1030.0" dy="0">stories</tspan></text>
+<rect x="1123.6" y="1718" width="95.6" height="38" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1131.6" y="1737" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1131.6" dy="0">2</tspan></text>
+<text x="1131.6" y="1750" font-size="10" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1131.6" dy="0">sent back</tspan></text>
+<rect x="1225.2" y="1718" width="95.6" height="38" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1233.2" y="1737" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1233.2" dy="0">1630</tspan></text>
+<text x="1233.2" y="1750" font-size="10" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1233.2" dy="0">tests</tspan></text>
+<rect x="1326.8" y="1718" width="95.6" height="38" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1334.8" y="1737" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1334.8" dy="0">1 / 4</tspan></text>
+<text x="1334.8" y="1750" font-size="10" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1334.8" dy="0">findings</tspan></text>
+<rect x="1428.4" y="1718" width="95.6" height="38" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1436.4" y="1737" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1436.4" dy="0">$40.75</tspan></text>
+<text x="1436.4" y="1750" font-size="10" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1436.4" dy="0">tokens</tspan></text>
+<rect x="1022.0" y="1766" width="162.0" height="88" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1030.0" y="1781" font-size="10.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1030.0" dy="0">burn-down</tspan></text>
+<polyline points="1032.0,1797.2 1048.8,1795.4 1068.1,1795.4 1084.9,1804.4 1104.2,1817.0 1123.5,1820.6 1152.3,1820.6 1174.0,1827.8" fill="none" stroke="#1c7ed6" stroke-width="2"/>
+<polyline points="1032.0,1844.0 1068.1,1844.0 1084.9,1835.0 1104.2,1820.6 1123.5,1817.0 1152.3,1817.0 1174.0,1811.6" fill="none" stroke="#2f9e44" stroke-width="2"/>
+<rect x="1192.0" y="1766" width="162.0" height="88" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1200.0" y="1781" font-size="10.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1200.0" dy="0">velocity</tspan></text>
+<rect x="1203.5" y="1802.0" width="14.75" height="42.0" rx="1.5" fill="#1c7ed6" stroke="none" stroke-width="0"/>
+<rect x="1221.25" y="1800.5" width="14.75" height="43.5" rx="1.5" fill="#1c7ed6" stroke="none" stroke-width="0"/>
+<rect x="1239.0" y="1797.5" width="14.75" height="46.5" rx="1.5" fill="#1c7ed6" stroke="none" stroke-width="0"/>
+<rect x="1256.75" y="1793.0" width="14.75" height="51.0" rx="1.5" fill="#e8590c" stroke="none" stroke-width="0"/>
+<rect x="1274.5" y="1790.0" width="14.75" height="54.0" rx="1.5" fill="#e8590c" stroke="none" stroke-width="0"/>
+<rect x="1292.25" y="1799.0" width="14.75" height="45.0" rx="1.5" fill="#1c7ed6" stroke="none" stroke-width="0"/>
+<rect x="1310.0" y="1796.0" width="14.75" height="48.0" rx="1.5" fill="#1c7ed6" stroke="none" stroke-width="0"/>
+<rect x="1327.75" y="1805.0" width="14.75" height="39.0" rx="1.5" fill="#1c7ed6" stroke="none" stroke-width="0"/>
+<rect x="1362.0" y="1766" width="162.0" height="88" rx="6" fill="#ffffff" stroke="#dee2e6" stroke-width="1"/>
+<text x="1370.0" y="1781" font-size="10.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1370.0" dy="0">review findings</tspan></text>
+<text x="1370.0" y="1802" font-size="9.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1370.0" dy="0">HIGH</tspan></text>
+<rect x="1406.0" y="1792" width="51.0" height="12" rx="2" fill="#2f9e44" stroke="none" stroke-width="0"/>
+<text x="1370.0" y="1820" font-size="9.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1370.0" dy="0">MED</tspan></text>
+<rect x="1406.0" y="1810" width="102.0" height="12" rx="2" fill="#2f9e44" stroke="none" stroke-width="0"/>
+<text x="1370.0" y="1838" font-size="9.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1370.0" dy="0">LOW</tspan></text>
+<rect x="1406.0" y="1828" width="51.0" height="12" rx="2" fill="#f59f00" stroke="none" stroke-width="0"/>
+<text x="834" y="1890" font-size="12.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="834" dy="0">where the run is · what waits for whom · time · failures · tests · findings · tokens and cost · history</tspan></text>
+<rect x="40" y="1932" width="493" height="300" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40" y="1932" width="493" height="6" rx="3" fill="#0052cc" stroke="none" stroke-width="0"/>
+<circle cx="76" cy="1974" r="24" fill="#ffffff" stroke="#0052cc" stroke-width="2.2"/>
+<g transform="translate(76,1974) scale(0.72)" fill="none" stroke="#0052cc" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-19,-16 h38 v32 h-38 z M-6,-16 v32 M7,-16 v32"/><rect x="-16" y="-12" width="7" height="6" rx="1" fill="#0052cc"/><rect x="-16" y="-3" width="7" height="6" rx="1" fill="#0052cc"/><rect x="-3" y="-12" width="7" height="6" rx="1" fill="#0052cc"/><rect x="10" y="-12" width="7" height="6" rx="1" fill="#0052cc"/><rect x="10" y="-3" width="7" height="6" rx="1" fill="#0052cc"/></g>
+<text x="110" y="1970" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="110" dy="0">Jira: work items and statuses</tspan></text>
+<text x="110" y="1990" font-size="12.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="110" dy="0">Tasks and statuses in Jira, not in GitHub; code in git</tspan></text>
+<rect x="60" y="2010" width="48" height="26" rx="13.0" fill="#ffffff" stroke="#7048e8" stroke-width="1.4"/>
+<text x="84.0" y="2027.14" font-size="11.5" fill="#7048e8" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="84.0" dy="0">Epic</tspan></text>
+<rect x="114" y="2010" width="55" height="26" rx="13.0" fill="#ffffff" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="141.5" y="2027.14" font-size="11.5" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="141.5" dy="0">Story</tspan></text>
+<rect x="175" y="2010" width="75" height="26" rx="13.0" fill="#ffffff" stroke="#3b5bdb" stroke-width="1.4"/>
+<text x="212.5" y="2027.14" font-size="11.5" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="212.5" dy="0">Sub-task</tspan></text>
+<rect x="256" y="2010" width="42" height="26" rx="13.0" fill="#ffffff" stroke="#e03131" stroke-width="1.4"/>
+<text x="277.0" y="2027.14" font-size="11.5" fill="#e03131" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="277.0" dy="0">Bug</tspan></text>
+<rect x="304" y="2010" width="115" height="26" rx="13.0" fill="#ffffff" stroke="#e8590c" stroke-width="1.4"/>
+<text x="361.5" y="2027.14" font-size="11.5" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="361.5" dy="0">Change Request</tspan></text>
+<rect x="425" y="2010" width="95" height="26" rx="13.0" fill="#ffffff" stroke="#495057" stroke-width="1.4"/>
+<text x="472.5" y="2027.14" font-size="11.5" fill="#495057" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="472.5" dy="0">Fix Version</tspan></text>
+<rect x="60" y="2048" width="56" height="26" rx="13.0" fill="#f1f3f5" stroke="#495057" stroke-width="1.4"/>
+<text x="88.0" y="2065.32" font-size="12" fill="#495057" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="88.0" dy="0">To Do</tspan></text>
+<path d="M118,2061 h14" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="138" y="2048" width="98" height="26" rx="13.0" fill="#e9f2ff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="187.0" y="2065.32" font-size="12" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="187.0" dy="0">In Progress</tspan></text>
+<path d="M238,2061 h14" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="258" y="2048" width="84" height="26" rx="13.0" fill="#edf2ff" stroke="#1b2559" stroke-width="1.4"/>
+<text x="300.0" y="2065.32" font-size="12" fill="#1b2559" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="300.0" dy="0">AI review</tspan></text>
+<path d="M78,2095 h14" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="98" y="2082" width="98" height="26" rx="13.0" fill="#e7f5ff" stroke="#1c7ed6" stroke-width="1.4"/>
+<text x="147.0" y="2099.32" font-size="12" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="147.0" dy="0">Code review</tspan></text>
+<path d="M198,2095 h14" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-slate)"/>
+<rect x="218" y="2082" width="49" height="26" rx="13.0" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="242.5" y="2099.32" font-size="12" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="242.5" dy="0">Done</tspan></text>
+<rect x="287" y="2082" width="70" height="26" rx="13.0" fill="#fff5f5" stroke="#e03131" stroke-width="1.4"/>
+<text x="322.0" y="2099.32" font-size="12" fill="#e03131" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="322.0" dy="0">Blocked</tspan></text>
+<circle cx="70" cy="2132" r="10" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
+<text x="70" y="2135.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="70" dy="0">3</tspan></text>
+<text x="88" y="2136" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="88" dy="0">creates the stories and sub-tasks, with links and Fix Version</tspan></text>
+<circle cx="70" cy="2155" r="10" fill="#1b2559" stroke="#ffffff" stroke-width="2"/>
+<text x="70" y="2158.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="70" dy="0">5</tspan></text>
+<circle cx="94" cy="2155" r="10" fill="#3b2f8f" stroke="#ffffff" stroke-width="2"/>
+<text x="94" y="2158.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="94" dy="0">6</tspan></text>
+<text x="112" y="2159" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="112" dy="0">move each story and sub-task as its agents work</tspan></text>
+<circle cx="70" cy="2178" r="10" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<text x="70" y="2181.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="70" dy="0">7</tspan></text>
+<circle cx="94" cy="2178" r="10" fill="#0c8599" stroke="#ffffff" stroke-width="2"/>
+<text x="94" y="2181.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="94" dy="0">9</tspan></text>
+<text x="112" y="2182" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="112" dy="0">a failed check becomes a Bug linked to its story</tspan></text>
+<circle cx="70" cy="2201" r="10" fill="#2f9e44" stroke="#ffffff" stroke-width="2"/>
+<text x="70" y="2204.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="70" dy="0">8</tspan></text>
+<text x="88" y="2205" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="88" dy="0">releases the Fix Version, with the release notes</tspan></text>
+<rect x="553" y="1932" width="493" height="300" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="553" y="1932" width="493" height="6" rx="3" fill="#2f9e44" stroke="none" stroke-width="0"/>
+<circle cx="589" cy="1974" r="24" fill="#ffffff" stroke="#2f9e44" stroke-width="2.2"/>
+<g transform="translate(589,1974) scale(0.72)" fill="none" stroke="#2f9e44" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-2,-18 h15 a3,3 0 0 1 3,3 v15 l-18,18 l-16,-16 z"/><circle cx="7" cy="-9" r="3" fill="#2f9e44"/></g>
+<text x="623" y="1970" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="623" dy="0">Release: version and changelog</tspan></text>
+<text x="623" y="1990" font-size="12.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="623" dy="0">Every epic ships as its own version, after G8 and G9</tspan></text>
+<rect x="573" y="2010" width="105" height="26" rx="13.0" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="625.5" y="2027.32" font-size="12" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="625.5" dy="0">epic → 2.4.0</tspan></text>
+<rect x="686" y="2010" width="98" height="26" rx="13.0" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="735.0" y="2027.32" font-size="12" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="735.0" dy="0">fix → 2.4.1</tspan></text>
+<rect x="792" y="2010" width="140" height="26" rx="13.0" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="862.0" y="2027.32" font-size="12" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="862.0" dy="0">milestone → 3.0.0</tspan></text>
+<rect x="573" y="2048" width="453" height="132" rx="10" fill="#0f172a" stroke="none" stroke-width="0"/>
+<text x="587" y="2070" font-size="12" fill="#86efac" font-weight="bold" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="587" dy="0">## 2.4.0 — 2026-12-10</tspan></text>
+<text x="587" y="2086" font-size="12" fill="#e2e8f0" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="587" dy="0">Epic PAY-120 · Refunds</tspan></text>
+<text x="587" y="2102" font-size="12" fill="#93c5fd" font-weight="bold" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="587" dy="0">Added</tspan></text>
+<text x="587" y="2118" font-size="12" fill="#e2e8f0" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="587" dy="0">- PAY-121 Refund API for card payments</tspan></text>
+<text x="587" y="2134" font-size="12" fill="#e2e8f0" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="587" dy="0">- PAY-131 Partial refund limits (CR)</tspan></text>
+<text x="587" y="2150" font-size="12" fill="#93c5fd" font-weight="bold" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="587" dy="0">Fixed</tspan></text>
+<text x="587" y="2166" font-size="12" fill="#e2e8f0" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="587" dy="0">- PAY-118 Double refund on retry (2.3.1)</tspan></text>
+<g transform="translate(587,2206) scale(0.5)" fill="none" stroke="#2f9e44" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-8,-10 v20 M8,-6 c0,8 -16,6 -16,12"/><circle cx="-8" cy="-13" r="4" fill="none" stroke="#2f9e44"/><circle cx="-8" cy="13" r="4" fill="none" stroke="#2f9e44"/><circle cx="8" cy="-10" r="4" fill="none" stroke="#2f9e44"/></g>
+<text x="603" y="2210" font-size="12.5" fill="#1e293b" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="603" dy="0">git tag v2.4.0  ·  Jira version 2.4.0 released</tspan></text>
+<rect x="1066" y="1932" width="493" height="300" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="1066" y="1932" width="493" height="6" rx="3" fill="#0c8599" stroke="none" stroke-width="0"/>
+<circle cx="1102" cy="1974" r="24" fill="#ffffff" stroke="#0c8599" stroke-width="2.2"/>
+<g transform="translate(1102,1974) scale(0.72)" fill="none" stroke="#0c8599" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-16,-16 h32 v32 h-32 z M-10,-7 l5,4 l-5,4 M0,2 h9 M-10,9 h18"/></g>
+<text x="1136" y="1970" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1136" dy="0">Logging: every step leaves a trace</tspan></text>
+<text x="1136" y="1990" font-size="12.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1136" dy="0">The run can be followed live and checked afterwards</tspan></text>
+<circle cx="1148.1666666666667" cy="2044" r="28" fill="#e0f6f4" stroke="#0c8599" stroke-width="2"/>
+<g transform="translate(1148.1666666666667,2044) scale(0.7)" fill="none" stroke="#0c8599" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-16,-16 h32 v32 h-32 z M-10,-7 l5,4 l-5,4 M0,2 h9 M-10,9 h18"/></g>
+<text x="1148.1666666666667" y="2092" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1148.1666666666667" dy="0">event log</tspan></text>
+<text x="1148.1666666666667" y="2109" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="1148.1666666666667" dy="0">every step and</tspan><tspan x="1148.1666666666667" dy="14">every tool call</tspan></text>
+<circle cx="1312.5" cy="2044" r="28" fill="#e0f6f4" stroke="#0c8599" stroke-width="2"/>
+<g transform="translate(1312.5,2044) scale(0.7)" fill="none" stroke="#0c8599" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-18,-14 h36 v24 h-36 z M-6,16 h12 M0,10 v6 M-11,4 v-5 M-4,4 v-10 M3,4 v-7 M10,4 v-12"/></g>
+<path d="M1182.1666666666667,2044 H1276.5" fill="none" stroke="#0c8599" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-mon)"/>
+<text x="1312.5" y="2092" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1312.5" dy="0">live monitor</tspan></text>
+<text x="1312.5" y="2109" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="1312.5" dy="0">progress, waits,</tspan><tspan x="1312.5" dy="14">failures, cost</tspan></text>
+<circle cx="1476.8333333333333" cy="2044" r="28" fill="#e0f6f4" stroke="#0c8599" stroke-width="2"/>
+<g transform="translate(1476.8333333333333,2044) scale(0.7)" fill="none" stroke="#0c8599" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-15,-17 h13 v28 h-13 z M2,-11 h13 v28 h-13 z M-11,-9 h5 M-11,-3 h5 M6,-3 h5 M6,3 h5"/></g>
+<path d="M1346.5,2044 H1440.8333333333333" fill="none" stroke="#0c8599" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-mon)"/>
+<text x="1476.8333333333333" y="2092" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1476.8333333333333" dy="0">reconcile</tspan></text>
+<text x="1476.8333333333333" y="2109" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="1476.8333333333333" dy="0">claims vs git</tspan><tspan x="1476.8333333333333" dy="14">and Jira</tspan></text>
+<g transform="translate(1100,2158) scale(0.5)" fill="none" stroke="#0c8599" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-18 h28 v36 h-28 z M-8,-8 h16 M-8,0 h16 M-8,8 h9"/></g>
+<text x="1118" y="2163" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1118" dy="0">Decision log: every gate passed and every answer, with its reason</tspan></text>
+<rect x="1086" y="2182" width="453" height="32" rx="16" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
+<g transform="translate(1106,2198) scale(0.5)" fill="none" stroke="#1098ad" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11,-7 A13,13 0 1 0 13,4 M13,-14 v7 h-7"/></g>
+<text x="1122" y="2203" font-size="12.5" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1122" dy="0">L6 · factory loop: the metrics tune the rules and prompts</tspan></text>
+<circle cx="52" cy="2270" r="12" fill="#1b2559" stroke="#ffffff" stroke-width="2"/>
+<text x="52" y="2274.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="52" dy="0">1</tspan></text>
+<text x="70" y="2274.5" font-size="13" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="70" dy="0">a station</tspan></text>
+<rect x="150" y="2258" width="94" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(165,2270.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="178" y="2274.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="178" dy="0">AI agent</tspan></text>
+<text x="252" y="2274.5" font-size="13" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="252" dy="0">drafts and builds</tspan></text>
+<rect x="396.235" y="2258" width="104.14999999999999" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(411.235,2270.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="424.235" y="2274.14" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="424.235" dy="0">a document</tspan></text>
+<circle cx="539.385" cy="2270" r="13" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(539.385,2268.96) scale(0.52)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="558.385" y="2274.5" font-size="13" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="558.385" dy="0">a person, in the role&#x27;s colour</tspan></text>
+<rect x="793.035" y="2258" width="41" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(806.035,2269.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="817.035" y="2274.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="817.035" dy="0">G</tspan></text>
+<text x="842.035" y="2274.5" font-size="13" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="842.035" dy="0">a quality gate: approved, or back to its step</tspan></text>
+<rect x="1181.01" y="2258" width="28" height="24" rx="12.0" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
+<text x="1195.01" y="2274.32" font-size="12" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1195.01" dy="0">L</tspan></text>
+<text x="1217.01" y="2274.5" font-size="13" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1217.01" dy="0">a feedback loop</tspan></text>
+</svg>

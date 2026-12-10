@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI SDLC: a five-slide presentation</title>
+<!-- A presentation of AI-SDLC-FACTORY.md in five slides. Each slide is drawn on a 1600 x 900 stage that is
+     scaled to the window, so nothing scrolls: the arrow keys, the buttons or the tabs at the bottom move
+     between the slides. A click on a diagram or on a card opens its details in a panel at the side of the
+     slide (on slide 2, in the block under the stations). It uses the diagrams and screenshots in assets/
+     and loads nothing else. The clickable areas of the overview follow overview_svg() in
+     ../ai_sdlc_factory_svg.py, and those of the monitor follow its screenshots. -->
+<style>
+:root {
+  --po: #e8590c;
+  --sa: #7048e8;
+  --eng: #1c7ed6;
+  --qe: #d6336c;
+  --ai: #3b5bdb;
+  --ai-dark: #1b2559;
+  --ai-fill: #edf2ff;
+  --gate: #212529;
+  --gate-y: #fcc419;
+  --loop: #0b7285;
+  --loop-fill: #e3fafc;
+  --rel: #2f9e44;
+  --mon: #0c8599;
+  --ink: #0f172a;
+  --text: #1e293b;
+  --muted: #5b6474;
+  --line: #e2e8f0;
+  --soft: #f4f6f9;
+  --pick: #3b5bdb;
+  --bar-h: 60px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1020; font-family: var(--sans); }
+button { font-family: inherit; }
+code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; }
+[data-role="PO"] { --rc: var(--po); }
+[data-role="SA"] { --rc: var(--sa); }
+[data-role="ENG"] { --rc: var(--eng); }
+[data-role="QE"] { --rc: var(--qe); }
+[data-band="design"] { --bc: var(--sa); }
+[data-band="factory"] { --bc: var(--ai); }
+[data-band="deploy"] { --bc: var(--rel); }
+
+/* ------------------------------------------------------------ the stage and its slides */
+
+.viewport { position: fixed; left: 0; right: 0; top: 0; bottom: var(--bar-h); overflow: hidden; }
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1600px;
+  height: 900px;
+  transform: translate(-50%, -50%) scale(var(--scale, 1));
+}
+.slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 52px 72px 60px;
+  background: radial-gradient(1200px 600px at 100% 0%, #eef2ff 0%, rgba(238, 242, 255, 0) 60%), #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(48px);
+  transition: opacity 0.38s ease, transform 0.38s ease, visibility 0.38s;
+}
+.slide.before { transform: translateX(-48px); }
+.slide.active { opacity: 1; visibility: visible; transform: none; }
+.kicker {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ai);
+}
+.slide h2 { margin: 8px 0 0; font-size: 42px; line-height: 1.12; color: var(--ink); letter-spacing: -0.015em; }
+.hint { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--muted); }
+.hint::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 2px dashed var(--pick);
+  background: color-mix(in srgb, var(--pick) 10%, transparent);
+}
+.foot {
+  position: absolute;
+  left: 72px;
+  right: 72px;
+  bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  color: #94a3b8;
+}
+.av {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--rc);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  flex: none;
+}
+.gate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--gate);
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 11px 4px 8px;
+  font-size: 14px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.gate-pill::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--gate-y);
+  transform: rotate(45deg);
+}
+.doc {
+  display: inline-block;
+  font: 600 14px/1.2 var(--mono);
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid #94a3b8;
+  border-radius: 6px;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+.doc.jira { color: #0052cc; border-color: #0052cc; background: #e9f2ff; font-family: var(--sans); }
+.loop {
+  display: inline-block;
+  background: var(--loop-fill);
+  color: var(--loop);
+  border: 1.5px solid var(--loop);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--ai-dark);
+  color: #fff;
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.ai-chip::before { content: "AI"; font-size: 10px; font-weight: 900; background: #748ffc; border-radius: 5px; padding: 1px 4px; }
+.btn {
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 17px;
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
+  background: #fff;
+  color: var(--ai-dark);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.btn.primary { background: var(--ai); color: #fff; }
+.btn.ghost { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+
+/* what a click opens: hotspots on pictures, and clickable cards */
+.hs {
+  position: absolute;
+  border-radius: 12px;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.hs:hover, .hs:focus-visible, .reveal .hs {
+  background: color-mix(in srgb, var(--pick) 10%, transparent);
+  box-shadow: inset 0 0 0 2.5px var(--pick);
+  outline: none;
+}
+.hs.picked { background: color-mix(in srgb, var(--pick) 16%, transparent); box-shadow: inset 0 0 0 3.5px var(--pick); }
+.hs span {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  padding: 3px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  z-index: 3;
+}
+.hs:hover span, .hs:focus-visible span { opacity: 1; }
+.hs.below span { bottom: auto; top: calc(100% + 6px); }
+[data-info] { cursor: pointer; }
+.card-pick { transition: box-shadow 0.15s, transform 0.15s, border-color 0.15s; }
+.card-pick:hover { transform: translateY(-2px); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pick) 45%, transparent); }
+.card-pick.picked { box-shadow: 0 0 0 3px var(--pick); }
+.reveal .card-pick { box-shadow: 0 0 0 2px color-mix(in srgb, var(--pick) 45%, transparent); }
+
+/* the side panel */
+.drawer {
+  position: absolute;
+  top: 142px;
+  max-height: 690px;
+  width: 520px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  transition: transform 0.35s ease, opacity 0.35s ease;
+  opacity: 0;
+  pointer-events: none;
+}
+.drawer.right { right: 44px; transform: translateX(110%); }
+.drawer.left { left: 44px; transform: translateX(-110%); }
+.drawer.open { transform: none; opacity: 1; pointer-events: auto; }
+.drawer.inline {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  right: auto;
+  width: auto;
+  height: 100%;
+  max-height: none;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  overflow: hidden;
+}
+.s1-main:not(.open) .drawer.inline { visibility: hidden; transition: visibility 0s 0.38s; }
+.dr-inner { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px 26px 18px; width: 100%; }
+.drawer.inline .dr-inner, .drawer.inline .dr-foot { width: 500px; }
+.dr-foot { flex: none; padding: 4px 26px 20px; }
+.dr-inner:has(+ .dr-foot) { padding-bottom: 4px; }
+.dr-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dr-close:hover { background: var(--line); color: var(--ink); }
+.dr-kicker { font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dc, var(--ai)); }
+.dr-inner h3 { margin: 6px 40px 0 0; font-size: 29px; line-height: 1.15; color: var(--ink); }
+.dr-docs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.dr-lead { margin: 14px 0 0; font-size: 18px; line-height: 1.45; color: var(--text); }
+.dr-rows { margin: 14px 0 0; display: grid; gap: 8px; }
+.dr-row { border-top: 1px solid var(--line); padding-top: 9px; }
+.dr-row dt { font-size: 12px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.dr-row dd { margin: 4px 0 0; font-size: 16px; line-height: 1.42; color: var(--text); }
+
+/* ------------------------------------------------------------ 1. the overview */
+
+.s1 { display: flex; flex-direction: column; }
+.s1-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; }
+.s1 h1 { margin: 8px 0 0; font-size: 40px; line-height: 1.12; color: var(--ink); letter-spacing: -0.02em; }
+.s1 .lead { margin: 8px 0 0; font-size: 19px; color: var(--muted); }
+.s1 .lead b { color: var(--text); }
+.stats { display: flex; gap: 10px; flex: none; }
+.stat { background: var(--soft); border-radius: 14px; padding: 10px 14px; width: 132px; }
+.stat b { display: block; font-size: 34px; line-height: 1; color: var(--ai); letter-spacing: -0.02em; }
+.stat span { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.25; }
+.s1-main {
+  flex: 1;
+  min-height: 0;
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0px;
+  column-gap: 0;
+  transition: grid-template-columns 0.38s ease, column-gap 0.38s ease;
+}
+.s1-main.open { grid-template-columns: minmax(0, 1fr) 500px; column-gap: 24px; }
+.ov-area { container-type: size; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.pic { position: relative; aspect-ratio: 1600 / 816; width: min(100cqw, calc(100cqh * 1600 / 816)); }
+.pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+  background: #fff;
+}
+.enlarge {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 4;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: zoom-in;
+}
+.s1-foot { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+/* ------------------------------------------------------------ 2. the nine stations */
+
+.bands { display: flex; align-items: stretch; gap: 14px; margin-top: 24px; }
+.band { border-radius: 18px; padding: 12px 12px 14px; background: color-mix(in srgb, var(--bc) 7%, #fff); }
+.band-name {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bc);
+  margin: 0 0 10px 6px;
+}
+.band.design { flex: 4; }
+.band.factory { flex: 2.15; background: linear-gradient(135deg, #1b2559, #3b2f8f); }
+.band.factory .band-name { color: #c5d0ff; }
+.band.deploy { flex: 3; }
+.band-arrow { align-self: center; font-size: 30px; color: #94a3b8; }
+.stations { display: flex; gap: 8px; }
+.st {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 6px 12px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.st:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--bc) 40%, transparent); }
+.st[aria-pressed="true"] { border-color: var(--bc); box-shadow: 0 8px 22px color-mix(in srgb, var(--bc) 30%, transparent); }
+.band.factory .st { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.band.factory .st[aria-pressed="true"] { border-color: #c5d0ff; background: rgba(255, 255, 255, 0.16); }
+.st-num {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bc);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+}
+.band.factory .st-num { background: #748ffc; }
+.st-name { font-size: 17px; font-weight: 750; line-height: 1.2; min-height: 41px; display: grid; place-items: center; }
+.st-roles { display: flex; gap: 4px; }
+.st-roles .av { width: 24px; height: 24px; font-size: 8.5px; }
+.st .gate-pill { font-size: 12.5px; padding: 3px 9px 3px 7px; }
+.detail { margin-top: 18px; display: grid; grid-template-columns: 330px 1fr 470px; gap: 18px; height: 340px; }
+.d-card { border-radius: 18px; background: var(--soft); padding: 20px 22px; animation: rise 0.3s ease; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.d-head { background: color-mix(in srgb, var(--bc) 10%, #fff); border: 2px solid var(--bc); }
+.d-num {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--bc);
+  color: #fff;
+  font-size: 32px;
+  font-weight: 800;
+}
+.d-band { margin-top: 16px; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--bc); }
+.d-name { margin-top: 4px; font-size: 32px; font-weight: 800; color: var(--ink); line-height: 1.1; }
+.d-head .ai-chip { margin-top: 14px; max-width: 100%; }
+.d-label { font-size: 12.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.d-does { margin-top: 10px; font-size: 24px; line-height: 1.42; color: var(--ink); }
+.d-writes { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.d-who { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 8px 0 16px; font-size: 17px; font-weight: 650; }
+.d-who span { display: inline-flex; align-items: center; gap: 8px; }
+.d-gate { margin-top: 8px; }
+.d-gate .gate-pill { font-size: 16px; padding: 6px 14px 6px 10px; }
+.d-fail { margin-top: 10px; font-size: 16px; color: var(--muted); line-height: 1.4; }
+.d-fail b { color: #c92a2a; }
+.s2-note { margin-top: 16px; display: flex; align-items: center; gap: 12px; font-size: 18px; color: var(--text); }
+
+/* ------------------------------------------------------------ 3. inside the factory */
+
+.s3-head { display: flex; justify-content: space-between; align-items: flex-end; }
+.s3-grid { display: grid; grid-template-columns: 560px 1fr; gap: 26px; margin-top: 20px; }
+.panel { border-radius: 18px; background: var(--soft); padding: 18px 22px 20px; }
+.panel h3 { margin: 0 0 4px; font-size: 22px; color: var(--ink); }
+.panel .note { margin: 0 0 14px; font-size: 15.5px; color: var(--muted); line-height: 1.4; }
+.waves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.wave { background: #fff; border-radius: 14px; padding: 10px; border: 1px solid var(--line); }
+.wave-name { font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ai); margin: 0 0 8px 2px; }
+.story {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 6px;
+  align-items: center;
+  padding: 7px 9px;
+  margin-bottom: 7px;
+  border-radius: 10px;
+  background: var(--ai-fill);
+  border-left: 4px solid var(--ai);
+  font-size: 13px;
+}
+.story b { font-size: 13.5px; color: var(--ink); }
+.story span { grid-column: 1; color: var(--muted); line-height: 1.25; }
+.story i { grid-row: 1 / span 2; grid-column: 2; font-style: normal; font-size: 16px; font-weight: 800; }
+.story.ok i { color: var(--rel); }
+.story.back { background: #fff5f5; border-left-color: #e03131; }
+.story.back i { color: #e03131; font-size: 12px; }
+.story.ask { background: #fff4e6; border-left-color: var(--po); }
+.story.ask i { color: var(--po); }
+.story.cr { border-left-color: var(--po); }
+.dots { display: flex; gap: 3px; grid-column: 1; margin-top: 2px; }
+.dots em { width: 8px; height: 8px; border-radius: 2px; background: #748ffc; }
+.waves-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 30px; }
+.step {
+  position: relative;
+  background: #fff;
+  border: 1.5px solid #c5d0ff;
+  border-radius: 14px;
+  padding: 12px 14px;
+  min-height: 128px;
+}
+.step::after {
+  content: "→";
+  position: absolute;
+  right: -25px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  color: #94a3b8;
+}
+.step.last-in-row::after { content: ""; }
+.step.eng { border-color: var(--eng); background: #e7f5ff; }
+.step.merge { border-color: var(--rel); background: #ebfbee; }
+.step-n {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ai);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  margin-right: 6px;
+}
+.step.eng .step-n { background: var(--eng); }
+.step.merge .step-n { background: var(--rel); }
+.step b { font-size: 17px; color: var(--ink); }
+.step p { margin: 7px 0 0; font-size: 14.5px; color: var(--muted); line-height: 1.38; }
+.step .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.epic-band {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  border-radius: 18px;
+  padding: 16px 22px;
+  background: linear-gradient(135deg, #1b2559, #3b2f8f);
+  color: #e7ebff;
+}
+.epic-band h3 { margin: 0; font-size: 21px; color: #fff; white-space: nowrap; }
+.epic-band p { margin: 0; font-size: 16.5px; line-height: 1.45; flex: 1; }
+.epic-band p b { color: #fff; }
+.epic-band .loop { background: rgba(227, 250, 252, 0.12); color: #99e9f2; border-color: #99e9f2; }
+
+/* ------------------------------------------------------------ 4. people steer */
+
+.s4-grid { display: grid; grid-template-columns: 1fr 560px; gap: 26px; margin-top: 18px; }
+.roles4 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.role {
+  text-align: left;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  padding: 13px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s, opacity 0.15s, box-shadow 0.15s;
+}
+.role:hover, .role.on { border-color: var(--rc); box-shadow: 0 8px 22px color-mix(in srgb, var(--rc) 22%, transparent); }
+.role.picked { border-color: var(--rc); box-shadow: 0 0 0 3px var(--rc); }
+.role.dim { opacity: 0.35; }
+.role-head { display: flex; align-items: center; gap: 10px; }
+.role-head .av { width: 40px; height: 40px; font-size: 13px; }
+.role-head b { font-size: 19px; color: var(--ink); }
+.role p { margin: 7px 0 0; font-size: 14.5px; line-height: 1.4; color: var(--text); }
+.role p span { color: var(--muted); font-weight: 700; }
+.gates9 { display: grid; grid-template-columns: repeat(9, 1fr); gap: 6px; margin-top: 12px; }
+.g9 {
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 8px 4px 9px;
+  cursor: pointer;
+  text-align: center;
+  transition: opacity 0.15s, background 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.g9:hover, .g9.on { background: #fff3bf; transform: translateY(-2px); }
+.g9.picked { background: #fff3bf; box-shadow: 0 0 0 3px var(--gate); }
+.g9.dim { opacity: 0.3; }
+.g9 .gate-pill { font-size: 13px; padding: 3px 9px 3px 7px; }
+.g9 small { display: block; margin: 5px 0 5px; font-size: 12.5px; font-weight: 700; color: var(--ink); }
+.g9 .st-roles { justify-content: center; }
+.g9 .av { width: 20px; height: 20px; font-size: 7px; }
+.tracker { border-radius: 18px; background: #0f172a; color: #e2e8f0; padding: 18px 22px; }
+.tracker h3 { margin: 0; font-size: 23px; color: #fff; }
+.tracker .files { display: flex; align-items: center; gap: 8px; margin: 10px 0; color: #94a3b8; font-size: 14px; }
+.tracker .doc { background: #1e293b; color: #e2e8f0; border-color: #475569; font-size: 13px; }
+.tracker > p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.45; color: #cbd5e1; }
+.tracker > p b { color: #fff; }
+.kinds { display: grid; gap: 5px; }
+.kind {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 4px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.kind:hover { background: #1e293b; }
+.kind.picked { background: #1e293b; box-shadow: inset 0 0 0 2px #91a7ff; }
+.kind b {
+  justify-self: start;
+  font: 750 11.5px/1 var(--mono);
+  letter-spacing: 0.04em;
+  border: 1.5px solid #64748b;
+  border-radius: 6px;
+  padding: 4px 7px;
+  color: #fff;
+}
+.kind span { color: #cbd5e1; }
+.tracker .rule { margin-top: 10px; font-size: 13.5px; color: #94a3b8; line-height: 1.4; }
+.routes { margin-top: 14px; display: grid; grid-template-columns: 250px repeat(4, 1fr); gap: 10px; }
+.route-lead {
+  border-radius: 14px;
+  background: #fff4e6;
+  border: 1.5px solid var(--po);
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.35;
+}
+.route-lead b { display: block; color: var(--po); font-size: 16px; margin-bottom: 2px; }
+.route { border-radius: 14px; background: var(--soft); padding: 10px 13px; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.route b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 2px; }
+.route .tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin-right: 6px;
+  vertical-align: 1px;
+  background: #ffe3e3;
+  color: #c92a2a;
+}
+.route .tag.story { background: #ebfbee; color: var(--rel); }
+
+/* ------------------------------------------------------------ 5. the monitor */
+
+.s5-grid { display: grid; grid-template-columns: 860px 1fr; gap: 28px; margin-top: 18px; }
+.tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.tab {
+  border: 1.5px solid var(--line);
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tab[aria-selected="true"] { border-color: var(--mon); background: #e0f6f4; color: var(--mon); }
+.tabs .enlarge { position: static; margin-left: auto; }
+.shot {
+  position: relative;
+  width: 860px;
+  height: 538px;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1);
+  background: #fafafa;
+}
+.shot img { display: block; width: 100%; height: auto; }
+.shot-cut { position: absolute; left: 0; right: 0; bottom: 0; background: #fafafa; }
+.shot-cap { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.kpi { border: 0; text-align: left; border-radius: 16px; background: var(--soft); padding: 13px 16px; font-family: inherit; }
+.kpi small { display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.kpi b { display: block; margin-top: 6px; font-size: 33px; line-height: 1.05; color: var(--ink); letter-spacing: -0.01em; }
+.kpi span { display: block; margin-top: 5px; font-size: 14px; color: var(--muted); line-height: 1.3; }
+.kpi.good b { color: var(--rel); }
+.kpi.warn b { color: #e8590c; }
+.l6 {
+  margin-top: 14px;
+  border-radius: 16px;
+  padding: 13px 16px;
+  background: var(--loop-fill);
+  border: 1.5px solid var(--loop);
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.s5-bottom { display: flex; align-items: center; gap: 18px; margin-top: 16px; }
+.presets { display: flex; align-items: center; gap: 10px; flex: 1; font-size: 16px; color: var(--muted); }
+.preset { border-radius: 999px; padding: 6px 14px; font-weight: 750; font-size: 15px; background: var(--soft); color: var(--ink); }
+
+/* ------------------------------------------------------------ the bar, the enlarged picture */
+
+.bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bar-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 16px;
+  color: #cbd5e1;
+  background: #0b1020;
+  border-top: 1px solid #1e2740;
+}
+.bar a { color: #91a7ff; text-decoration: none; font-weight: 650; font-size: 14px; white-space: nowrap; }
+.bar a:hover { text-decoration: underline; }
+.tabsbar { flex: 1; display: flex; justify-content: center; gap: 4px; min-width: 0; }
+.goto {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.goto b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #1e2740; margin-right: 7px; font-size: 11px; }
+.goto:hover { color: #fff; background: #151d33; }
+.goto[aria-current="true"] { color: #fff; background: #1e2740; }
+.goto[aria-current="true"] b { background: var(--ai); }
+.nav-btn {
+  border: 1px solid #2a3553;
+  background: #151d33;
+  color: #e2e8f0;
+  border-radius: 9px;
+  min-width: 38px;
+  height: 36px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.nav-btn:hover:not(:disabled) { background: #1e2740; }
+.nav-btn:disabled { opacity: 0.35; cursor: default; }
+.count { font-size: 13.5px; font-variant-numeric: tabular-nums; min-width: 42px; text-align: center; }
+#progress { position: fixed; left: 0; bottom: var(--bar-h); height: 3px; background: var(--ai); transition: width 0.3s; z-index: 5; }
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(9, 12, 18, 0.96);
+  overflow: auto;
+  cursor: zoom-in;
+  display: grid;
+  place-items: center;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img { background: #fff; border-radius: 8px; max-width: 96vw; max-height: 92vh; }
+.lightbox.full { place-items: start; cursor: zoom-out; }
+.lightbox.full img { max-width: none; max-height: none; margin: 24px; }
+.lightbox-help {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  color: #adb5bd;
+  font-size: 13px;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 6px 12px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.lightbox-close {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 22px;
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .goto span, .bar .full-doc { display: none; }
+}
+
+/* ------------------------------------------------------------ print: one slide a page */
+
+@media print {
+  @page { size: 1600px 900px; margin: 0; }
+  html, body { overflow: visible; height: auto; background: #fff; }
+  .bar, #progress, .lightbox, .drawer:not(.inline), .enlarge { display: none !important; }
+  .s1-main { grid-template-columns: minmax(0, 1fr) 0px !important; column-gap: 0 !important; }
+  .viewport { position: static; }
+  .stage { position: static; transform: none; width: 1600px; height: auto; }
+  .slide {
+    position: relative;
+    height: 900px;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    border-radius: 0;
+    box-shadow: none;
+    break-after: page;
+  }
+}
+</style>
+</head>
+<body>
+<div class="viewport" id="viewport">
+<div class="stage" id="stage">
+
+<!-- ======================================================= 1 -->
+<section class="slide s1" data-title="Overview" aria-label="Slide 1: Overview">
+  <div class="s1-head">
+    <div>
+      <div class="kicker">AI SDLC</div>
+      <h1>Spec-driven code generation through an AI Software Factory</h1>
+      <p class="lead"><b>AI agents do the work at every step; four roles approve it at nine quality gates.</b>
+        Epic by epic, in the roadmap's order, and back to the backlog.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>9</b><span>stations, each with its agent</span></div>
+      <div class="stat"><b>9</b><span>quality gates, G1–G9</span></div>
+      <div class="stat"><b>4</b><span>roles: PO, SA, ENG, QE</span></div>
+      <div class="stat"><b>1</b><span>version per epic, deployed</span></div>
+    </div>
+  </div>
+  <div class="s1-main" id="s1-main">
+    <div class="ov-area">
+      <div class="pic" id="ov-pic">
+        <img src="assets/ai-sdlc-overview.svg" alt="AI SDLC at a glance: the project's inputs, the three blocks,
+          the monitor above them, the decision tracker below them, the way back to the backlog">
+        <button type="button" class="enlarge" data-zoom="assets/ai-sdlc-overview.svg">⤢ Enlarge</button>
+      </div>
+    </div>
+    <aside class="drawer inline" id="s1-drawer" aria-live="polite"></aside>
+  </div>
+  <div class="s1-foot"><span class="hint">Click a part of the diagram: its details open beside it.</span></div>
+  <div class="foot"><span>AI SDLC · spec-driven code generation</span><span>1 / 5</span></div>
+</section>
+
+<!-- ======================================================= 2 -->
+<section class="slide s2" data-title="Nine stations" aria-label="Slide 2: Nine stations">
+  <div class="kicker">The flow</div>
+  <h2>One epic, nine stations: an agent drafts, a person approves</h2>
+  <div class="bands" id="bands"></div>
+  <div class="detail" id="detail" aria-live="polite"></div>
+  <div class="s2-note"><span class="loop">L5</span> Station 9 returns to the backlog: what the tests in the
+    environment and the users find becomes the next epics. <span class="hint">Click a station: its details
+    open in the block under it.</span></div>
+  <div class="foot"><span>AI SDLC · the flow</span><span>2 / 5</span></div>
+</section>
+
+<!-- ======================================================= 3 -->
+<section class="slide s3" data-title="The factory" aria-label="Slide 3: Inside the AI Software Factory">
+  <div class="s3-head">
+    <div><div class="kicker">Stations 5 and 6</div><h2>Inside the AI Software Factory</h2></div>
+    <span class="hint">Click a step or a story: its details open at the side.</span>
+  </div>
+  <div class="s3-grid">
+    <div class="panel">
+      <h3>Parallel at two levels</h3>
+      <p class="note">The stories of a wave run at once, each in its own git worktree; inside a story, task
+        agents run at once. Stories merge one at a time, and every check runs again after each merge.</p>
+      <div class="waves">
+        <div class="wave"><div class="wave-name">Wave 1</div>
+          <div class="story ok"><b>PAY-121</b><span>Refund API</span><i>✓</i><div class="dots"><em></em><em></em><em></em></div></div>
+          <div class="story back card-pick" data-info="pay122"><b>PAY-122</b><span>Refunds table</span><i>red · L1</i><div class="dots"><em></em><em></em></div></div>
+          <div class="story ask card-pick" data-info="pay123"><b>PAY-123</b><span>Partial refunds</span><i>?</i><div class="dots"><em></em><em></em><em></em></div></div>
+        </div>
+        <div class="wave"><div class="wave-name">Wave 2</div>
+          <div class="story ok"><b>PAY-122</b><span>second try</span><i>✓</i><div class="dots"><em></em><em></em></div></div>
+          <div class="story ok"><b>PAY-123</b><span>after the answer</span><i>✓</i><div class="dots"><em></em><em></em><em></em></div></div>
+          <div class="story ok"><b>PAY-124</b><span>Refund status</span><i>✓</i><div class="dots"><em></em><em></em></div></div>
+          <div class="story ok"><b>PAY-125</b><span>Refund e-mail</span><i>✓</i><div class="dots"><em></em><em></em></div></div>
+        </div>
+        <div class="wave"><div class="wave-name">Wave 3</div>
+          <div class="story ok"><b>PAY-126</b><span>Refund webhooks</span><i>✓</i><div class="dots"><em></em><em></em><em></em></div></div>
+          <div class="story ok cr card-pick" data-info="pay131"><b>PAY-131</b><span>change request</span><i>✓</i><div class="dots"><em></em><em></em></div></div>
+        </div>
+      </div>
+      <div class="waves-legend"><span><b style="color:var(--rel)">✓</b> merged</span><span><b
+        style="color:#e03131">red</b> a red check: back to its agents</span><span><b
+        style="color:var(--po)">?</b> a question for a person</span><span>▪ one task agent</span></div>
+    </div>
+    <div class="panel">
+      <h3>One story, step by step</h3>
+      <p class="note">Each story is one commit with its own tests, and has two reviews: one by an AI agent that
+        did not write it, then one by the Engineer.</p>
+      <div class="steps">
+        <div class="step card-pick" data-info="step1"><span class="step-n">1</span><b>Split</b><p>The story
+          lead splits the story into tasks, one Jira sub-task each.</p></div>
+        <div class="step card-pick" data-info="step2"><span class="step-n">2</span><b>Tasks at once</b><p>Task
+          agents write the code, the tests and the documents.</p></div>
+        <div class="step card-pick" data-info="step3"><span class="step-n">3</span><b>Integrate</b><p>One
+          commit: <code>KEY-123: title</code>.</p></div>
+        <div class="step card-pick last-in-row" data-info="step4"><span class="step-n">4</span><b>Checks</b>
+          <p>Lint, types and tests.</p><div class="tags"><span class="loop">L1 · red → back</span></div></div>
+        <div class="step card-pick" data-info="step5"><span class="step-n">5</span><b>Review 1 · AI</b><p>A
+          fresh agent: the criteria, the design, security.</p><div class="tags"><span class="loop">L2 ·
+          finding → rework</span></div></div>
+        <div class="step eng card-pick" data-info="step6"><span class="step-n">6</span><b>Review 2 ·
+          Engineer</b><p>The pull request, approved or sent back.</p><div class="tags"><span
+          class="gate-pill">G5 · Story</span></div></div>
+        <div class="step merge card-pick last-in-row" data-info="step7"><span class="step-n">7</span><b>Merge</b>
+          <p>Into the epic branch; the checks again; Done.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="epic-band card-pick" data-info="epic">
+    <h3>Station 6 · the epic</h3>
+    <p>After the last wave, the <b>Epic reviewer</b> and the <b>Test auditor</b> review the whole epic at once.
+      Every high and medium finding becomes a fix story with a regression test <span class="loop">L3</span>; a
+      low one goes to the backlog. <b>The SA and the QE pass G6.</b></p>
+    <button type="button" class="btn" data-zoom="assets/ai-software-factory.svg">⤢ The factory diagram</button>
+  </div>
+  <div class="foot"><span>AI SDLC · the factory</span><span>3 / 5</span></div>
+</section>
+
+<!-- ======================================================= 4 -->
+<section class="slide s4" data-title="People steer" aria-label="Slide 4: People steer">
+  <div class="s3-head">
+    <div><div class="kicker">People steer</div><h2>Four roles, nine gates, one decision tracker</h2></div>
+    <span class="hint">Click a role, a gate or a kind of record.</span>
+  </div>
+  <div class="s4-grid">
+    <div>
+      <div class="roles4">
+        <button type="button" class="role" data-role="PO" data-info="rolePO" data-gates="G1 G3 G7 G8">
+          <div class="role-head"><span class="av">PO</span><b>Product Owner</b></div>
+          <p><span>Owns</span> the value: the backlog, the roadmap's order, the acceptance.</p>
+          <p><span>Decides</span> scope and priority, waivers, the run's plan, the triage of change requests.</p>
+        </button>
+        <button type="button" class="role" data-role="SA" data-info="roleSA" data-gates="G2 G3 G6">
+          <div class="role-head"><span class="av">SA</span><b>Solution Architect</b></div>
+          <p><span>Owns</span> the design: <code>ARCHITECTURE.md</code>, the components, the contracts.</p>
+          <p><span>Decides</span> design and contract questions, held review findings, the triage.</p>
+        </button>
+        <button type="button" class="role" data-role="ENG" data-info="roleENG" data-gates="G5 G8 G9">
+          <div class="role-head"><span class="av">ENG</span><b>Engineer</b></div>
+          <p><span>Owns</span> the code: each story's quality, the tooling, the deployment.</p>
+          <p><span>Decides</span> code questions, a story out of tries, a rollback.</p>
+        </button>
+        <button type="button" class="role" data-role="QE" data-info="roleQE" data-gates="G4 G6 G7 G9">
+          <div class="role-head"><span class="av">QE</span><b>Quality Engineer</b></div>
+          <p><span>Owns</span> the tests: the plan, the audit, the acceptance, the tests in the environment.</p>
+          <p><span>Decides</span> the layer of each test, whether a check can be automated.</p>
+        </button>
+      </div>
+      <div class="gates9" id="gates9"></div>
+    </div>
+    <div class="tracker">
+      <h3>The decision tracker</h3>
+      <div class="files"><span class="doc">decisions.jsonl</span>→<span class="doc">DECISIONS.md</span>
+        generated, never edited</div>
+      <p><b>The one place where people steer the process.</b> The run waits on an open decision, and the agents
+        read each answer.</p>
+      <div class="kinds">
+        <button type="button" class="kind" data-info="kindGate"><b>GATE</b><span>a gate passed, with its
+          reason</span></button>
+        <button type="button" class="kind" data-info="kindQuestion"><b>QUESTION</b><span>a blocked story's
+          answer</span></button>
+        <button type="button" class="kind" data-info="kindTriage"><b>TRIAGE</b><span>a change request's
+          route</span></button>
+        <button type="button" class="kind" data-info="kindWaiver"><b>WAIVER</b><span>a check waived for a
+          release</span></button>
+        <button type="button" class="kind" data-info="kindHeld"><b>HELD FINDING</b><span>a review finding moved
+          on, with its reason</span></button>
+        <button type="button" class="kind" data-info="kindRun"><b>RUN PLAN</b><span>what a run builds; resume or
+          start anew</span></button>
+        <button type="button" class="kind" data-info="kindFactory"><b>FACTORY</b><span>a rule, prompt or preset
+          changed (L6)</span></button>
+      </div>
+      <div class="rule">Append-only: a changed decision supersedes the old one, which stays. An agent opens a
+        decision; only a person answers it.</div>
+    </div>
+  </div>
+  <div class="routes">
+    <div class="route-lead"><b>Change requests, at any time</b>The Impact agent analyses each one; the PO and
+      the SA triage it into a route.</div>
+    <div class="route"><b><span class="tag">BUG</span>In the epic</b>a fix story in the next wave</div>
+    <div class="route"><b><span class="tag">BUG</span>In a release</b>a patch <code>X.Y.Z</code>, deployed
+      and tested</div>
+    <div class="route"><b><span class="tag story">STORY</span>Now</b>G1, G3 and G4 again, then the next
+      wave</div>
+    <div class="route"><b><span class="tag story">STORY</span>Later</b>to the backlog, in the PO's order</div>
+  </div>
+  <div class="foot"><span>AI SDLC · people steer</span><span>4 / 5</span></div>
+</section>
+
+<!-- ======================================================= 5 -->
+<section class="slide s5" data-title="The monitor" aria-label="Slide 5: The factory monitor">
+  <div class="s3-head">
+    <div><div class="kicker">See every run</div><h2>The factory monitor: what the run does, and what it costs</h2></div>
+    <span class="hint">Click a part of the monitor or a figure.</span>
+  </div>
+  <div class="s5-grid">
+    <div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab" role="tab" aria-selected="true" data-shot="run">The run now</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-shot="charts">The charts</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-shot="cost">Findings and cost</button>
+        <button type="button" class="enlarge" id="shot-zoom" data-zoom="assets/monitor-example-run.png">⤢
+          Enlarge</button>
+      </div>
+      <div class="shot" id="shot"><img id="shot-img" src="assets/monitor-example-run.png"
+        alt="The factory monitor on an example run"></div>
+      <div class="shot-cap">It reads the run's event log and the agents' token counts, and writes nothing.
+        Example data: milestone v2 of a payments service.</div>
+    </div>
+    <div>
+      <div class="kpis">
+        <button type="button" class="kpi good card-pick" data-info="kpiFirst"><small>First-pass rate</small>
+          <b>75%</b><span>stories merged at the first try; 40% in the run before</span></button>
+        <button type="button" class="kpi card-pick" data-info="kpiTime"><small>Time per story</small>
+          <b>31 min</b><span>the mean working time of a story done</span></button>
+        <button type="button" class="kpi warn card-pick" data-info="kpiWait"><small>Waiting for people</small>
+          <b>48 min</b><span>at acceptance, G7: the slowest station</span></button>
+        <button type="button" class="kpi card-pick" data-info="kpiBack"><small>Sent back</small><b>2</b>
+          <span>stories run again after a red check</span></button>
+        <button type="button" class="kpi card-pick" data-info="kpiFindings"><small>Review findings</small>
+          <b>3 of 4</b><span>1 HIGH and 2 MEDIUM fixed; 1 LOW deferred</span></button>
+        <button type="button" class="kpi card-pick" data-info="kpiCost"><small>Cost per story</small>
+          <b>$1.33–2.03</b><span>tokens at the API's list price, at the first try</span></button>
+      </div>
+      <div class="l6"><span class="loop">L6</span> The figures change the factory: its rules, prompts and
+        presets. The next run shows whether the change helped.</div>
+    </div>
+  </div>
+  <div class="s5-bottom">
+    <div class="presets">How thorough a run is:<span class="preset">Fastest</span><span
+      class="preset">Standard</span><span class="preset">Full</span>— a preset changes how much the AI checks
+      before a person looks, never whether a person looks.</div>
+    <a class="btn primary" href="index.html">Read the full document →</a>
+  </div>
+  <div class="foot"><span>AI SDLC · the factory monitor</span><span>5 / 5</span></div>
+</section>
+
+</div>
+</div>
+
+<div id="progress"></div>
+<nav class="bar" aria-label="Slides">
+  <a class="full-doc" href="index.html" title="The whole document, with every table">Full document</a>
+  <div class="tabsbar" id="tabsbar"></div>
+  <button type="button" class="nav-btn" id="prev" aria-label="Previous slide">←</button>
+  <span class="count" id="count">1 / 5</span>
+  <button type="button" class="nav-btn" id="next" aria-label="Next slide">→</button>
+  <button type="button" class="nav-btn" id="full" aria-label="Full screen" title="Full screen (F)">⛶</button>
+</nav>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Picture">
+  <img id="lightbox-img" alt="">
+  <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">×</button>
+  <div class="lightbox-help">Click to see it at full size and scroll it; Esc closes.</div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const ROLE_NAME = { PO: "Product Owner", SA: "Solution Architect", ENG: "Engineer", QE: "Quality Engineer" };
+  const esc = (text) => text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const avatars = (roles) => roles.map((r) => `<span class="av" data-role="${r}">${r}</span>`).join("");
+  const doc = (name) => `<span class="doc">${name}</span>`;
+
+  /* ---------------------------------------------------------- what each click shows
+     kicker, title, the documents, a lead, rows of [label, text], and the slide to go on to. The texts are
+     the document's own, shortened. */
+
+  const INFO = {
+    // slide 1: the overview
+    roadmap: { kicker: "The project's input", title: "Roadmap", docs: ["ROADMAP.md"],
+      lead: "In what order: the milestones, the epics in order, and each epic's stories, goal and status. The factory takes the next epic from it.",
+      rows: [["Kept by", "The PO, with the SA for the dependencies; the release updates each epic's status."],
+        ["Read by", "The run's plan, Plan (station 1) and Stories (station 3)."],
+        ["In Jira", "The Epics' order and the Fix Versions."]] },
+    architecture: { kicker: "The project's input", title: "Architecture", docs: ["ARCHITECTURE.md", "factory-rules.md"],
+      lead: "How to build the system: the components, the contracts, the stack and the rules every agent follows.",
+      rows: [["Kept by", "The SA. The Design agent updates it at G2; a story that changes a contract updates it with the test that pins it."],
+        ["Read by", "Design, every agent of the factory, the test plan and both reviews."],
+        ["Beside it", "<code>factory-rules.md</code>: the coding guide, the review checklist, the checks and the presets, kept by the SA and the ENG."]] },
+    backlog: { kicker: "The project's input", title: "Backlog, in Jira", docs: ["Jira"],
+      lead: "What to do: the epics, the stories, the bugs and the change requests, in the Product Owner's order.",
+      rows: [["Ordered by", "The PO, who plans its items into the roadmap with the SA."],
+        ["Fed by", "Bugs from acceptance (G7) and from the environment (G9), what the users find, and change requests for later (L5)."],
+        ["Read by", "Plan, at the start of each epic: the open bugs become stories."]] },
+    monitor: { kicker: "Watching", title: "The factory monitor", docs: ["runs/RUN/events.jsonl"], go: 5,
+      lead: "A local page that follows the run live from its event log, and opens any earlier run. It writes nothing.",
+      rows: [["Shows", "Where the run is and what waits for whom; burn-down, velocity, time, failures, tests, review findings, tokens and cost."],
+        ["Reads", "The run's event log, and the token counts in the agents' session transcripts."],
+        ["Gives", "The figures that change the factory's rules, prompts and presets (L6)."]] },
+    design: { kicker: "Stations 1–4", title: "Specification Design", docs: ["epic.md", "design.md", "stories.md", "testing.md"], go: 2, color: "var(--sa)",
+      lead: "An agent drafts each document; a person approves it at its gate.",
+      rows: [["Stations", "1 Plan · 2 Design · 3 Stories and tasks · 4 Test plan"],
+        ["Agents", "The Planning, Design, Story and Test-plan agents."],
+        ["People and gates", "The PO passes G1 Scope; the SA, G2 Design; the PO and the SA, G3 Story map; the QE, G4 Test plan."]] },
+    factory: { kicker: "Stations 5–6", title: "AI Software Factory", docs: ["a commit per story", "execution-report.md", "code-review.md"], go: 3,
+      lead: "The stories run in parallel waves, each in its own git worktree; inside each story, agents run its tasks at the same time.",
+      rows: [["Each story", "Tasks by agents, the checks, Review 1 by AI, Review 2 by the Engineer (G5); merged one at a time."],
+        ["The epic", "Reviewed as one and its tests audited; the SA and the QE pass G6."],
+        ["Agents", "The Orchestrator, the story leads, the task agents, the AI reviewer, the Epic reviewer, the Test auditor."]] },
+    deploy: { kicker: "Stations 7–9", title: "Deploy & Test", docs: ["testing.md § Acceptance", "CHANGELOG.md", "deploy-report.md"], go: 2, color: "var(--rel)",
+      lead: "Every epic ships as its own version, deployed and tested in its environment, before the next epic is planned.",
+      rows: [["7 Acceptance", "The PO and the QE try the build, check by check (G7)."],
+        ["8 Release", "The changelog, the version <code>X.Y.0</code> and its tag (G8: the PO and the ENG)."],
+        ["9 Deploy & Test", "The tag deployed; smoke, end-to-end and regression tests there (G9: the ENG and the QE). A red test rolls back."]] },
+    tracker: { kicker: "Steering", title: "The decision tracker", docs: ["decisions.jsonl", "DECISIONS.md"], go: 4, color: "var(--gate)",
+      lead: "The one place where all users steer the process: every gate, answer, triage, waiver and held finding is a record.",
+      rows: [["The run", "Waits on an open decision; the agents read each answer."],
+        ["The rules", "Append-only: a change supersedes the old record, which stays. An agent opens a decision; only a person answers it."],
+        ["Who", "All four roles, from the command line, from the chat with the factory or from a page of open decisions."]] },
+    loop5: { kicker: "Feedback loop L5", title: "Back to the backlog", color: "var(--loop)",
+      lead: "What the tests in the environment and the users find comes back as the next epics.",
+      rows: [["A failed deployment", "Rolls back to the previous version."],
+        ["A bug in a release", "Becomes a patch <code>X.Y.Z</code> through the factory, deployed and tested."],
+        ["Everything else", "A Jira Bug or a backlog item, in the PO's order; each open Bug gets a story with a regression test, or a named later epic."]] },
+    changes: { kicker: "At any time", title: "Change requests", docs: ["changes.md"], color: "var(--po)",
+      lead: "A bug or a whole new story. The Impact agent analyses it; the PO and the SA triage it into one of four routes.",
+      rows: [["Bug in the epic", "A fix story in the next wave, with a regression test."],
+        ["Bug in a release", "A patch <code>X.Y.Z</code>: a fix story, its check, a release, the deploy and its tests."],
+        ["Story now", "The story map and the test plan are updated (G1, G3, G4 again); it joins the next wave."],
+        ["Story later", "To the backlog, planned with a later epic."]] },
+    trace: { kicker: "Logging", title: "Every step leaves a trace", docs: ["runs/RUN/events.jsonl", "reconcile.md"],
+      rows: [["In git", "A document for every step, the code, and the release tags."],
+        ["In Jira", "A status for every work item, moved as the work goes."],
+        ["In the run's log", "An event for every step and every tool call of the agents."],
+        ["At each gate", "A decision record with its reason."],
+        ["Reconcile", "After each release, compares what the steps claimed with git and Jira. A report, never a gate."]] },
+
+    // slide 3: the factory
+    step1: { kicker: "One story · step 1", title: "Split into tasks",
+      lead: "The story lead reads the story, the design and its planned tests, and splits the story into tasks that one agent can finish.",
+      rows: [["Who", "The story lead, an AI agent, one per story."], ["Jira", "A sub-task for each task; the story moves to In Progress."]] },
+    step2: { kicker: "One story · step 2", title: "Tasks at the same time",
+      lead: "Task agents work at once, each in its own sandbox on the story's branch.",
+      rows: [["Who", "Up to M task agents: the code, the tests from the test plan, the documents, contracts and migrations."], ["Jira", "Each sub-task moves as its agent works."]] },
+    step3: { kicker: "One story · step 3", title: "Integrate", docs: ["KEY-123: title"],
+      lead: "The story lead integrates the tasks into the story's one commit; its message starts with the story's key.",
+      rows: [["Why one commit", "Each story is one independently verifiable change, with its own tests, and one pull request."]] },
+    step4: { kicker: "One story · step 4", title: "Checks", color: "var(--loop)",
+      lead: "Lint, types, unit and integration tests, and the test plan's tests for the story.",
+      rows: [["A red check (L1)", "The story goes back to its agents with the failure, at most N tries."], ["Out of tries", "The story is Blocked, and the Engineer decides."]] },
+    step5: { kicker: "One story · step 5", title: "Review 1, by AI",
+      lead: "A fresh agent that did not write the story reviews it against its criteria, the design, security and the quality of its tests.",
+      rows: [["Jira", "The story moves to AI review."], ["A finding (L2)", "Back to the story's agents; the checks run again."]] },
+    step6: { kicker: "One story · step 6", title: "Review 2, by the Engineer", color: "var(--eng)",
+      lead: "The Engineer reviews the pull request after the checks and the AI review: correct, readable, tested, within the design.",
+      rows: [["Gate", "G5 Story, passed by the ENG on every pull request."], ["Jira", "The story moves to Code review."], ["Changes asked (L2)", "The story's agents rework it."]] },
+    step7: { kicker: "One story · step 7", title: "Merge", color: "var(--rel)",
+      lead: "The Orchestrator merges the story into the epic branch, one story at a time, and every check runs again on the merged result.",
+      rows: [["Jira", "The story is Done."], ["A conflict or a red check", "Sends the story back to its agents (L1)."]] },
+    pay122: { kicker: "Example · wave 1", title: "PAY-122, sent back", color: "#e03131",
+      lead: "Its checks went red in wave 1. The story went back to its agents with the failure, and merged in wave 2 at its second try (L1).",
+      rows: [["On the monitor", "One of the 2 stories sent back; it lowers the first-pass rate."]] },
+    pay123: { kicker: "Example · wave 1", title: "PAY-123, a question", color: "var(--po)",
+      lead: "Its agent asked: is a partial refund in another currency converted at the capture's rate or at today's?",
+      rows: [["Meanwhile", "The story was Blocked; the other stories went on."], ["The answer", "A decision record: at the capture's rate. The story ran again in wave 2."]] },
+    pay131: { kicker: "Example · wave 3", title: "PAY-131, a change request", color: "var(--po)",
+      lead: "Change request PAY-130, triaged into route 3: a new story inside the current epic.",
+      rows: [["Gates again", "G1 and G3 (the PO and the SA) and G4 (the QE); then it joined wave 3."], ["Released in", "The epic's own version, 2.4.0."]] },
+    epic: { kicker: "Station 6", title: "The epic's review", docs: ["code-review.md", "testing.md § Audit"],
+      lead: "After the last wave the whole suite runs on the epic branch, and two agents work at the same time.",
+      rows: [["Epic reviewer", "The whole epic as one: the design kept, the contracts, duplication across stories, a security scan."],
+        ["Test auditor", "The tests against the plan and the strategy: coverage, no skips, no network."],
+        ["Findings (L3)", "High and medium become fix stories with a regression test; a low one goes to the backlog."],
+        ["Gate", "G6: the SA checks the code against the design, the QE the tests and the audit."]] },
+
+    // slide 4: the roles
+    rolePO: { kicker: "Role", title: "Product Owner (PO)", color: "var(--po)",
+      rows: [["Owns", "The value: the backlog, the roadmap's order, the epics, the priorities, the acceptance."],
+        ["Gates", "G1 Scope; G3 Story map, with the SA; G7 Accepted, with the QE; G8 Release, with the ENG."],
+        ["Answers", "Scope, priority, a borderline acceptance call, a waiver."],
+        ["Also", "Orders the backlog and plans it into the roadmap; files and triages change requests, with the SA."]] },
+    roleSA: { kicker: "Role", title: "Solution Architect (SA)", color: "var(--sa)",
+      rows: [["Owns", "The design: <code>ARCHITECTURE.md</code>, the components, the contracts, the architecture decisions."],
+        ["Gates", "G2 Design; G3 Story map, with the PO; G6 Epic, with the QE."],
+        ["Answers", "Design and contract questions of a blocked story; a held review finding."],
+        ["Also", "Sets the roadmap's dependencies; triages change requests; keeps the factory's rules, with the ENG."]] },
+    roleENG: { kicker: "Role", title: "Engineer (ENG)", color: "var(--eng)",
+      rows: [["Owns", "The code: each story's quality, the tooling, the deployment."],
+        ["Gates", "G5 Story, on every story; G8 Release, the release commit; G9 Verified, the deployment, with the QE."],
+        ["Answers", "Code and tooling questions of a blocked story; a story that used up its tries."],
+        ["Also", "Keeps the factory's rules, with the SA; decides a rollback."]] },
+    roleQE: { kicker: "Role", title: "Quality Engineer (QE)", color: "var(--qe)",
+      rows: [["Owns", "The tests: the test plan, the audit, the acceptance checks, the tests in the environment."],
+        ["Gates", "G4 Test plan; G6 Epic, the tests and the audit; G7 Accepted, with the PO; G9 Verified, with the ENG."],
+        ["Answers", "Which layer a test belongs to; whether a check can be automated."],
+        ["Also", "Files bugs from acceptance, from the environment and from use."]] },
+
+    // slide 4: the kinds of record
+    kindGate: { kicker: "Decision record", title: "Gate", color: "var(--gate)",
+      rows: [["Opened by", "The station's agent, when its document is ready."], ["Answered by", "The gate's role or roles."],
+        ["Meanwhile", "The run waits at the gate."], ["Example", "G2 of PAY-120 approved: the refunds service owns the ledger writes."]] },
+    kindQuestion: { kicker: "Decision record", title: "Question", color: "var(--gate)",
+      rows: [["Opened by", "A blocked story's agent."], ["Answered by", "The ENG, or the SA or the PO when it is theirs."],
+        ["Meanwhile", "The story is Blocked; the other stories go on."], ["Example", "PAY-123: a partial refund converts at the capture's rate."]] },
+    kindTriage: { kicker: "Decision record", title: "Triage", color: "var(--gate)",
+      rows: [["Opened by", "The Impact agent, with its analysis."], ["Answered by", "The PO and the SA."],
+        ["Meanwhile", "The request waits; the epic goes on."], ["Example", "PAY-130 takes route 3: a story inside the current epic."]] },
+    kindWaiver: { kicker: "Decision record", title: "Waiver", color: "var(--gate)",
+      rows: [["Opened by", "The Acceptance or the Release agent."], ["Answered by", "The PO; the QE for a test."],
+        ["Meanwhile", "The release waits."], ["Example", "Acceptance check 4 waived: no test account in that currency yet."]] },
+    kindHeld: { kicker: "Decision record", title: "Held finding", color: "var(--gate)",
+      rows: [["Opened by", "The Epic reviewer."], ["Answered by", "The SA."],
+        ["Meanwhile", "G6 waits."], ["Example", "The ledger's locking moves to the next epic, with its reason."]] },
+    kindRun: { kicker: "Decision record", title: "Run plan", color: "var(--gate)",
+      rows: [["Opened by", "The Orchestrator, at the run's start."], ["Answered by", "The PO."],
+        ["Meanwhile", "The run waits."], ["Example", "Run v2.4–v2.5 with the standard preset; resume the stopped run."]] },
+    kindFactory: { kicker: "Decision record", title: "Factory change (L6)", color: "var(--gate)",
+      rows: [["Opened by", "Anyone, from the monitor's figures."], ["Answered by", "The SA and the ENG."],
+        ["Example", "Four stories at once instead of three."]] },
+
+    // slide 5: the parts of the monitor
+    mRun: { kicker: "Monitor", title: "The run menu", color: "var(--mon)",
+      lead: "Follow the active run live, or open an earlier run from the runs folder.", rows: [] },
+    mElapsed: { kicker: "Monitor · header", title: "Elapsed working time", color: "var(--mon)",
+      lead: "4:29:27 of working time. The 48 minutes the run waited for people are shown apart and not counted.",
+      rows: [["Answers", "How long has the factory itself worked?"]] },
+    mNow: { kicker: "Monitor · header", title: "Now, and the estimate", color: "var(--mon)",
+      lead: "v2 › v2.5 › execute-issues › wave 2 › PAY-144, running. Estimated to finish: about 181–253 minutes, a range from 8 stories done of 12 known.",
+      rows: [["Answers", "Where is the run, who does it wait for, and when will it end?"], ["The team", "Answers the open decision; plans the release date."]] },
+    mKpis: { kicker: "Monitor", title: "Key figures", color: "var(--mon)",
+      lead: "Epics done of planned, stories done of known, sent back, tests passed, time per story, review findings open, tokens and their cost.",
+      rows: [["Answers", "Is the run healthy as a whole?"], ["The team", "Looks into the figure that is off."]] },
+    mTree: { kicker: "Monitor", title: "Run tree", color: "var(--mon)",
+      lead: "Each epic, station, wave and story with its status, time, size, area, agent, attempts and commit; a question or the reason under a held node.",
+      rows: [["Answers", "What happened, node by node?"], ["The team", "Finds the story that took the most tries, and why."]] },
+    mBurn: { kicker: "Monitor", title: "Burn-down", color: "var(--mon)",
+      lead: "Stories left and done over time; a band for the range while an epic is not split into stories yet.",
+      rows: [["Answers", "Does the work left shrink at the expected pace?"], ["The team", "Moves scope in the roadmap, or the date."]] },
+    mVelocity: { kicker: "Monitor", title: "Velocity", color: "var(--mon)",
+      lead: "The time of each story done, in the order it finished, and the mean (31 minutes). Orange: the stories that needed more than one try.",
+      rows: [["Answers", "Which stories are hard, and is the split right?"], ["The team", "Splits stories smaller at station 3."]] },
+    mTime: { kicker: "Monitor", title: "Where the time went", color: "var(--mon)",
+      lead: "Each station's working time and its time waiting for people (yellow: 48 minutes at acceptance); each review split into reviewing, each fix and the rest.",
+      rows: [["Answers", "Does the time go to the agents or to waiting for people?"], ["The team", "Shortens the waits at the gates; tunes the presets."]] },
+    mFailures: { kicker: "Monitor", title: "Failure surface", color: "var(--mon)",
+      lead: "Stories sent back, red checks, failures, blocks and questions, each with where, when and why: here 2 sent back and 1 question.",
+      rows: [["Answers", "What does not pass the first time, and why?"], ["The team", "Fixes the factory's rules, or the specification that raised the questions (L6)."]] },
+    mTests: { kicker: "Monitor", title: "Tests by epic", color: "var(--mon)",
+      lead: "Each epic's green and red check runs, and the test commands the agents ran.",
+      rows: [["Answers", "Does the quality hold, and does a fix go red before it goes green?"], ["The team", "Adds tests where fixes go red."]] },
+    mFindings: { kicker: "Monitor", title: "Review findings", color: "var(--mon)",
+      lead: "Findings by severity, and what became of each: 1 HIGH and 2 MEDIUM fixed now, 1 LOW deferred.",
+      rows: [["Answers", "What do the reviews find, and what is left?"], ["The team", "Decides the release; plans the deferred findings."]] },
+    mCalc: { kicker: "Monitor", title: "Token calculator", color: "var(--mon)",
+      lead: "Each model's tokens of each kind times the API's list price per million: 70.8M tokens in 661 messages, $40.75 at API prices.",
+      rows: [["Note", "The run uses the subscription: this is what the same tokens would cost on the API, not what was paid."],
+        ["Answers", "What would the run cost on the API, and which model and kind of token costs most?"],
+        ["The team", "Chooses the model for each agent; weighs the cost against a person's time."]] },
+    mTokens: { kicker: "Monitor", title: "Where the tokens went", color: "var(--mon)",
+      lead: "Tokens and their cost at the API's list price, by station, by review fix and by story: 70.8M tokens, $40.75 for the run.",
+      rows: [["Answers", "What does each station and each story cost?"], ["The team", "Chooses the model for each agent; trims the context it is given."]] },
+
+    // slide 5: the figures
+    kpiFirst: { kicker: "A figure for L6", title: "First-pass rate", color: "var(--rel)",
+      rows: [["Computed", "Stories merged at their first try, of the stories done."], ["In the example", "75% in this run; 40% in the run before."],
+        ["A poor value points to", "Stories too big, a specification with gaps, or flaky checks."]] },
+    kpiTime: { kicker: "A figure for L6", title: "Time per story", color: "var(--rel)",
+      rows: [["Computed", "The mean working time of a story done."], ["In the example", "31 minutes."],
+        ["A poor value points to", "Stories too big for one agent team."]] },
+    kpiWait: { kicker: "A figure for L6", title: "Waiting for people", color: "var(--po)",
+      rows: [["Computed", "The time the run was held at a gate or a question."], ["In the example", "48 minutes, at acceptance (G7)."],
+        ["A poor value points to", "The people are the slowest station: earlier notice, or more people at that gate."]] },
+    kpiBack: { kicker: "A figure for L6", title: "Sent back", color: "var(--rel)",
+      rows: [["Computed", "Stories run again after a conflict or a red check."], ["In the example", "2: PAY-122 and PAY-142."],
+        ["A poor value points to", "Waves with stories that touch the same files."]] },
+    kpiFindings: { kicker: "A figure for L6", title: "Findings by severity", color: "var(--rel)",
+      rows: [["Computed", "The epic review's findings, and what became of them."], ["In the example", "1 HIGH and 2 MEDIUM fixed; 1 LOW deferred. One fix went red before it went green."],
+        ["A poor value points to", "The story reviews let defects through; the review checklist needs a rule."]] },
+    kpiCost: { kicker: "A figure for L6", title: "Cost per story", color: "var(--rel)",
+      rows: [["Computed", "The tokens of a story's agents at the API's list price."], ["In the example", "$1.33–$2.03 for a story done at its first try; $3.43 and $3.72 for the two run twice."],
+        ["A poor value points to", "Too much context given to an agent, or a larger model than the task needs."]] },
+  };
+
+  function infoHtml(info) {
+    const docs = info.docs ? `<div class="dr-docs">${info.docs.map(doc).join("")}</div>` : "";
+    const lead = info.lead ? `<p class="dr-lead">${info.lead}</p>` : "";
+    const rows = info.rows && info.rows.length
+      ? `<dl class="dr-rows">${info.rows.map(([k, v]) => `<div class="dr-row"><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`
+      : "";
+    const go = info.go
+      ? `<div class="dr-foot"><button type="button" class="btn primary dr-go" data-goto="${info.go - 1}">Slide ${info.go}: ${esc(slideTitle(info.go - 1))} →</button></div>`
+      : "";
+    return `<div class="dr-inner"><div class="dr-kicker">${info.kicker}</div><h3>${info.title}</h3>${docs}${lead}${rows}</div>${go}`;
+  }
+
+  /* ---------------------------------------------------------- the side panels */
+
+  const slides = $$(".slide");
+  const slideTitle = (i) => slides[i].dataset.title;
+  const drawers = new Map(); // a slide -> its floating panel
+
+  function drawerOf(slide) {
+    if (slide.classList.contains("s1")) return $("#s1-drawer");
+    if (!drawers.has(slide)) {
+      const aside = document.createElement("aside");
+      aside.className = "drawer right";
+      aside.setAttribute("aria-live", "polite");
+      slide.append(aside);
+      drawers.set(slide, aside);
+    }
+    return drawers.get(slide);
+  }
+  function openInfo(id, source) {
+    const info = INFO[id];
+    if (!info) return;
+    const slide = source.closest(".slide");
+    const drawer = drawerOf(slide);
+    for (const node of $$(".picked", slide)) node.classList.remove("picked");
+    source.classList.add("picked");
+    drawer.style.setProperty("--dc", info.color || "var(--ai)");
+    drawer.innerHTML = `<button type="button" class="dr-close" aria-label="Close the details">×</button>${infoHtml(info)}`;
+    if (slide.classList.contains("s1")) {
+      $("#s1-main").classList.add("open");
+      return;
+    }
+    // the panel opens on the side away from what was clicked, so that stays in view
+    const box = source.getBoundingClientRect();
+    const frame = slide.getBoundingClientRect();
+    const onRight = box.left + box.width / 2 > frame.left + frame.width / 2;
+    drawer.classList.toggle("left", onRight);
+    drawer.classList.toggle("right", !onRight);
+    requestAnimationFrame(() => drawer.classList.add("open"));
+  }
+  function closeInfo(slide) {
+    if (!slide) return false;
+    const wasOpen = slide.classList.contains("s1")
+      ? $("#s1-main").classList.contains("open")
+      : Boolean(drawers.get(slide) && drawers.get(slide).classList.contains("open"));
+    if (slide.classList.contains("s1")) $("#s1-main").classList.remove("open");
+    else if (drawers.get(slide)) drawers.get(slide).classList.remove("open");
+    for (const node of $$(".picked", slide)) node.classList.remove("picked");
+    if (slide.classList.contains("s4")) { pinnedRole = null; pinnedGate = null; restore(); }
+    return wasOpen;
+  }
+
+  document.addEventListener("click", (event) => {
+    if (event.target.closest(".dr-close")) return closeInfo(event.target.closest(".slide"));
+    const go = event.target.closest("[data-goto]");
+    if (go) return show(Number(go.dataset.goto));
+    const zoom = event.target.closest("[data-zoom]");
+    if (zoom) return openPicture(zoom.dataset.zoom);
+    const source = event.target.closest("[data-info]");
+    if (source) return openInfo(source.dataset.info, source);
+    // a click on an empty place of the slide closes its panel
+    if (!event.target.closest(".drawer, button, a, .lightbox, .bar")) closeInfo(event.target.closest(".slide"));
+  });
+
+  /* ---------------------------------------------------------- the clickable areas of the pictures */
+
+  // the overview, in the units of its 1600 x 816 drawing
+  const OVERVIEW = [
+    ["roadmap", "Roadmap", 40, 206, 250, 84],
+    ["architecture", "Architecture", 40, 310, 250, 84],
+    ["backlog", "Backlog", 40, 414, 250, 84],
+    ["monitor", "The factory monitor", 330, 108, 1230, 66],
+    ["design", "Specification Design", 330, 206, 390, 292],
+    ["factory", "AI Software Factory", 760, 206, 390, 292],
+    ["deploy", "Deploy & Test", 1190, 206, 370, 292],
+    ["tracker", "The decision tracker", 330, 528, 1230, 74],
+    ["loop5", "L5: back to the backlog", 520, 619, 760, 26],
+    ["changes", "Change requests", 40, 666, 560, 56],
+    ["trace", "Every step leaves a trace", 40, 746, 1520, 44],
+  ];
+  // the monitor's screenshots, in the units of a 1440-wide page
+  const SHOTS = {
+    run: {
+      src: "assets/monitor-example-run.png",
+      spots: [
+        ["mRun", "The run menu", 953, 20, 387, 32],
+        ["mElapsed", "Elapsed working time", 100, 63, 245, 145],
+        ["mNow", "Now, and the estimate", 345, 63, 995, 145],
+        ["mKpis", "Key figures", 100, 223, 1240, 134],
+        ["mTree", "Run tree", 100, 371, 612, 529],
+        ["mBurn", "Burn-down", 728, 371, 612, 529],
+      ],
+    },
+    // the charts page is 1877 high: the frame shows 900 of it, from the top of the part each tab names
+    charts: {
+      src: "assets/monitor-example-charts.png",
+      top: 0,
+      end: 790,
+      spots: [
+        ["mVelocity", "Velocity", 100, 17, 611, 416],
+        ["mTime", "Where the time went", 727, 17, 612, 416],
+        ["mFailures", "Failure surface", 100, 447, 611, 335],
+        ["mTests", "Tests by epic", 727, 447, 612, 335],
+      ],
+    },
+    cost: {
+      src: "assets/monitor-example-charts.png",
+      top: 786,
+      spots: [
+        ["mFindings", "Review findings", 100, 797, 611, 219],
+        ["mCalc", "Token calculator", 100, 1031, 611, 649],
+        ["mTokens", "Where the tokens went", 727, 797, 612, 883],
+      ],
+    },
+  };
+  function spotButton(id, label, style, below) {
+    return `<button type="button" class="hs${below ? " below" : ""}" data-info="${id}" style="${style}"` +
+      ` aria-label="${esc(label)}"><span>${esc(label)}</span></button>`;
+  }
+  $("#ov-pic").insertAdjacentHTML("beforeend", OVERVIEW.map(([id, label, x, y, w, h]) =>
+    spotButton(id, label, `left:${(100 * x) / 1600}%;top:${(100 * y) / 816}%;width:${(100 * w) / 1600}%;height:${(100 * h) / 816}%`, y < 120)).join(""));
+
+  const shot = $("#shot");
+  function showShot(name) {
+    const { src, spots, top = 0, end = 0 } = SHOTS[name];
+    const k = 860 / 1440;
+    $("#shot-img").src = src;
+    $("#shot-img").style.marginTop = `${-top * k}px`;
+    $("#shot-zoom").dataset.zoom = src;
+    for (const old of $$(".hs, .shot-cut", shot)) old.remove();
+    if (end) shot.insertAdjacentHTML("beforeend", `<div class="shot-cut" style="top:${(end - top) * k}px"></div>`);
+    shot.insertAdjacentHTML("beforeend", spots.map(([id, label, x, y, w, h]) =>
+      spotButton(id, label, `left:${x * k}px;top:${(y - top) * k}px;width:${w * k}px;height:${h * k}px`, (y - top) * k < 40)).join(""));
+    for (const tab of $$(".tab")) tab.setAttribute("aria-selected", String(tab.dataset.shot === name));
+    closeInfo(shot.closest(".slide"));
+  }
+  for (const tab of $$(".tab")) tab.addEventListener("click", () => showShot(tab.dataset.shot));
+  showShot("run");
+
+  /* ---------------------------------------------------------- the stations of slide 2 */
+
+  const BANDS = [
+    { id: "design", name: "Specification Design · 1–4" },
+    { id: "factory", name: "AI Software Factory · 5–6" },
+    { id: "deploy", name: "Deploy & Test · 7–9" },
+  ];
+  const STATIONS = [
+    { n: 1, band: "design", name: "Plan", agent: "Planning agent",
+      does: "Drafts the roadmap's next epic, with the backlog's items: the goal, the acceptance criteria and the Definition of Done.",
+      writes: ["epic.md"], roles: ["PO"], gate: "G1", gateName: "Scope", fail: "Back to Plan, with the PO's comments.",
+      check: "The goal, the acceptance criteria, what is left out, the decisions due at the epic." },
+    { n: 2, band: "design", name: "Design", agent: "Design agent",
+      does: "Reconciles the epic with ARCHITECTURE.md and the real code; drafts the components, the contract changes with their tests, and the risks.",
+      writes: ["design.md", "ARCHITECTURE.md"], roles: ["SA"], gate: "G2", gateName: "Design", fail: "Back to Design; another option is drafted.",
+      check: "The components touched, the contract changes and the tests that pin them, the risks, the decisions to record." },
+    { n: 3, band: "design", name: "Stories and tasks", agent: "Story agent",
+      does: "Splits the epic into 2–5 stories and each story into tasks; sets the dependencies and the parallel waves; syncs it all to Jira.",
+      writes: ["stories.md", "Jira stories"], roles: ["PO", "SA"], gate: "G3", gateName: "Story map", fail: "Back to Stories; the map is redrawn.",
+      check: "Each story small, valuable and testable; each task one agent's work; the dependencies and the waves right." },
+    { n: 4, band: "design", name: "Test plan", agent: "Test-plan agent",
+      does: "Maps every acceptance criterion to an automated test, at its layer, or to a numbered check for a person.",
+      writes: ["testing.md § Test plan"], roles: ["QE"], gate: "G4", gateName: "Test plan", fail: "Back to Test plan.",
+      check: "Every criterion covered, each test at the right layer, the checks a person must make." },
+    { n: 5, band: "factory", name: "Build", agent: "Orchestrator, story leads, task agents, AI reviewer",
+      does: "Runs the stories in parallel waves: tasks by agents at once, the checks, Review 1 by AI, then the Engineer's review; merges one story at a time.",
+      writes: ["a commit per story", "execution-report.md"], roles: ["ENG"], gate: "G5", gateName: "Story", fail: "The story's agents rework it (L1, L2).",
+      check: "The pull request, after the checks and the AI review: correct, readable, tested, within the design." },
+    { n: 6, band: "factory", name: "Epic review", agent: "Epic reviewer, Test auditor",
+      does: "Reviews the whole epic, with a security scan, and audits its tests; every high and medium finding becomes a fix story.",
+      writes: ["code-review.md", "testing.md § Audit"], roles: ["SA", "QE"], gate: "G6", gateName: "Epic", fail: "Back into the factory as fix stories (L3).",
+      check: "The SA: the epic's code against the design. The QE: the tests and the audit." },
+    { n: 7, band: "deploy", name: "Acceptance", agent: "Acceptance agent",
+      does: "Hands over the numbered checklist with the commit to try, and records each answer: confirmed, failed or waived.",
+      writes: ["testing.md § Acceptance"], roles: ["PO", "QE"], gate: "G7", gateName: "Accepted", fail: "A Jira Bug and a fix story; the check is tried again (L4).",
+      check: "Each check of the test plan on the built epic: confirmed, failed or waived." },
+    { n: 8, band: "deploy", name: "Release", agent: "Release agent",
+      does: "Runs every check on the release commit, bumps the version, writes the changelog, tags vX.Y.0 and pushes.",
+      writes: ["CHANGELOG.md", "VERSION", "tag vX.Y.0"], roles: ["PO", "ENG"], gate: "G8", gateName: "Release", fail: "No release; the epic waits.",
+      check: "The PO: the changelog, the version, any waiver. The ENG: the release commit and its checks." },
+    { n: 9, band: "deploy", name: "Deploy & Test", agent: "Deploy agent",
+      does: "Deploys the tag to its environment, runs the smoke, end-to-end and regression tests there, and checks health and logs.",
+      writes: ["deploy-report.md"], roles: ["ENG", "QE"], gate: "G9", gateName: "Verified", fail: "A rollback and a Jira Bug; the fix ships as a patch (L5).",
+      check: "The ENG: the deployment, its health and its logs. The QE: the tests in the environment." },
+  ];
+
+  const bands = $("#bands");
+  BANDS.forEach((band, i) => {
+    if (i) bands.insertAdjacentHTML("beforeend", '<div class="band-arrow">→</div>');
+    const members = STATIONS.filter((s) => s.band === band.id);
+    bands.insertAdjacentHTML("beforeend", `
+      <div class="band ${band.id}" data-band="${band.id}"><div class="band-name">${band.name}</div>
+        <div class="stations">${members.map((s) => `
+          <button type="button" class="st" data-n="${s.n}" aria-pressed="false">
+            <span class="st-num">${s.n}</span><span class="st-name">${esc(s.name)}</span>
+            <span class="st-roles">${avatars(s.roles)}</span>
+            <span class="gate-pill">${s.gate} · ${esc(s.gateName)}</span>
+          </button>`).join("")}</div></div>`);
+  });
+  const detail = $("#detail");
+  function showStation(n) {
+    const s = STATIONS.find((st) => st.n === n);
+    const band = BANDS.find((b) => b.id === s.band);
+    for (const button of $$(".st", bands)) button.setAttribute("aria-pressed", String(Number(button.dataset.n) === n));
+    detail.innerHTML = `
+      <div class="d-card d-head" data-band="${s.band}">
+        <div class="d-num">${s.n}</div>
+        <div class="d-band">${esc(band.name)}</div>
+        <div class="d-name">${esc(s.name)}</div>
+        <span class="ai-chip">${esc(s.agent)}</span>
+      </div>
+      <div class="d-card"><div class="d-label">What the agent does</div><div class="d-does">${esc(s.does)}</div></div>
+      <div class="d-card">
+        <div class="d-label">It writes</div>
+        <div class="d-writes">${s.writes.map((w) => doc(esc(w))).join("")}</div>
+        <div class="d-label">A person approves</div>
+        <div class="d-who">${s.roles.map((r) => `<span data-role="${r}"><span class="av">${r}</span>${ROLE_NAME[r]}</span>`).join("")}</div>
+        <div class="d-label">At the gate</div>
+        <div class="d-gate"><span class="gate-pill">${s.gate} · ${esc(s.gateName)}</span></div>
+        <div class="d-fail"><b>If it does not pass:</b> ${esc(s.fail)}</div>
+      </div>`;
+  }
+  bands.addEventListener("click", (event) => {
+    const button = event.target.closest(".st");
+    if (button) showStation(Number(button.dataset.n));
+  });
+  showStation(1);
+
+  /* ---------------------------------------------------------- the roles and gates of slide 4 */
+
+  for (const s of STATIONS) {
+    INFO["gate" + s.gate] = { kicker: `Quality gate · station ${s.n}`, title: `${s.gate} · ${s.gateName}`, color: "var(--gate)",
+      rows: [["Who passes it", s.roles.map((r) => ROLE_NAME[r]).join(" and ")], ["What they check", s.check],
+        ["What the AI prepares", `${s.agent}: ${s.writes.join(", ")}`], ["If it does not pass", s.fail]] };
+  }
+  const gates9 = $("#gates9");
+  gates9.innerHTML = STATIONS.map((s) => `
+    <button type="button" class="g9" data-gate="${s.gate}" data-info="gate${s.gate}" data-roles="${s.roles.join(" ")}">
+      <span class="gate-pill">${s.gate}</span><small>${esc(s.gateName)}</small>
+      <span class="st-roles">${avatars(s.roles)}</span>
+    </button>`).join("");
+  const roleCards = $$(".role");
+  const gateCards = $$(".g9");
+  let pinnedRole = null;
+  let pinnedGate = null;
+  const gateRoles = (gate) => STATIONS.find((s) => s.gate === gate).roles;
+  function highlight(role, gate) {
+    const any = Boolean(role || gate);
+    for (const card of roleCards) {
+      const on = role ? card.dataset.role === role : gate ? gateRoles(gate).includes(card.dataset.role) : false;
+      card.classList.toggle("on", on);
+      card.classList.toggle("dim", any && !on);
+    }
+    for (const card of gateCards) {
+      const on = role ? card.dataset.roles.split(" ").includes(role) : card.dataset.gate === gate;
+      card.classList.toggle("on", any && on);
+      card.classList.toggle("dim", any && !on);
+    }
+  }
+  const restore = () => highlight(pinnedRole, pinnedGate);
+  for (const card of roleCards) {
+    card.addEventListener("mouseenter", () => highlight(card.dataset.role, null));
+    card.addEventListener("mouseleave", restore);
+    card.addEventListener("click", () => { pinnedRole = card.dataset.role; pinnedGate = null; restore(); });
+  }
+  for (const card of gateCards) {
+    card.addEventListener("mouseenter", () => highlight(null, card.dataset.gate));
+    card.addEventListener("mouseleave", restore);
+    card.addEventListener("click", () => { pinnedGate = card.dataset.gate; pinnedRole = null; restore(); });
+  }
+
+  /* ---------------------------------------------------------- the enlarged picture */
+
+  const lightbox = $("#lightbox");
+  const lightboxImg = $("#lightbox-img");
+  let returnFocus = null;
+  function openPicture(src) {
+    returnFocus = document.activeElement;
+    lightboxImg.src = src;
+    lightbox.classList.remove("full");
+    lightbox.hidden = false;
+    $("#lightbox-close").focus();
+  }
+  function closePicture() {
+    lightbox.hidden = true;
+    if (returnFocus) returnFocus.focus();
+  }
+  lightbox.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (event.target.closest("#lightbox-close")) return closePicture();
+    lightbox.classList.toggle("full");
+  });
+
+  /* ---------------------------------------------------------- the slides */
+
+  const tabsbar = $("#tabsbar");
+  tabsbar.innerHTML = slides.map((s, i) =>
+    `<button type="button" class="goto" data-i="${i}"><b>${i + 1}</b><span>${esc(s.dataset.title)}</span></button>`).join("");
+  const gotos = $$(".goto", tabsbar);
+  let current = 0;
+  let revealTimer = 0;
+  function show(i, push = true) {
+    const next = Math.max(0, Math.min(slides.length - 1, i));
+    if (next !== current) closeInfo(slides[current]);
+    current = next;
+    slides.forEach((slide, k) => {
+      slide.classList.toggle("active", k === current);
+      slide.classList.toggle("before", k < current);
+      slide.setAttribute("aria-hidden", String(k !== current));
+      slide.inert = k !== current;
+      slide.classList.remove("reveal");
+    });
+    // show, for a moment, what can be clicked on the slide
+    clearTimeout(revealTimer);
+    const slide = slides[current];
+    setTimeout(() => slide.classList.add("reveal"), 450);
+    revealTimer = setTimeout(() => slide.classList.remove("reveal"), 1700);
+    gotos.forEach((g, k) => g.setAttribute("aria-current", String(k === current)));
+    $("#count").textContent = `${current + 1} / ${slides.length}`;
+    $("#prev").disabled = current === 0;
+    $("#next").disabled = current === slides.length - 1;
+    $("#progress").style.width = `${(100 * (current + 1)) / slides.length}%`;
+    if (push) history.replaceState(null, "", `#${current + 1}`);
+  }
+  tabsbar.addEventListener("click", (event) => {
+    const button = event.target.closest(".goto");
+    if (button) show(Number(button.dataset.i));
+  });
+  $("#prev").addEventListener("click", () => show(current - 1));
+  $("#next").addEventListener("click", () => show(current + 1));
+  $("#full").addEventListener("click", toggleFullScreen);
+  function toggleFullScreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  }
+  document.addEventListener("keydown", (event) => {
+    if (!lightbox.hidden) {
+      if (event.key === "Escape") closePicture();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key;
+    if (key === "Escape") closeInfo(slides[current]);
+    else if (["ArrowRight", "ArrowDown", "PageDown"].includes(key)) show(current + 1);
+    else if (key === " " && !event.target.closest("button")) show(current + 1);
+    else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(key)) show(current - 1);
+    else if (key === "Home") show(0);
+    else if (key === "End") show(slides.length - 1);
+    else if (/^[1-9]$/.test(key) && Number(key) <= slides.length) show(Number(key) - 1);
+    else if (key === "f" || key === "F") toggleFullScreen();
+    else return;
+    event.preventDefault();
+  });
+
+  // a swipe moves between the slides on a touch screen
+  let touch = null;
+  const viewport = $("#viewport");
+  viewport.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "touch") touch = [event.clientX, event.clientY];
+  });
+  viewport.addEventListener("pointerup", (event) => {
+    if (!touch || event.pointerType !== "touch") return;
+    const dx = event.clientX - touch[0];
+    const dy = event.clientY - touch[1];
+    touch = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) show(current + (dx < 0 ? 1 : -1));
+  });
+
+  // the stage keeps its 1600 x 900 drawing and is scaled to the window
+  const stage = $("#stage");
+  function fit() {
+    const scale = Math.min((viewport.clientWidth - 32) / 1600, (viewport.clientHeight - 32) / 900);
+    stage.style.setProperty("--scale", String(Math.max(scale, 0.1)));
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("hashchange", () => {
+    const n = Number(location.hash.slice(1));
+    if (n >= 1 && n <= slides.length && n - 1 !== current) show(n - 1, false);
+  });
+  fit();
+  const start = Number(location.hash.slice(1));
+  current = -1;
+  show(start >= 1 && start <= slides.length ? start - 1 : 0, false);
+})();
+</script>
+</body>
+</html>
