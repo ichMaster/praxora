@@ -144,6 +144,8 @@ def test_the_dashboard_shows_a_run_with_no_error_and_no_outside_request(run_log,
     expect(page.locator("#run-sub")).to_contain_text(run_id)
     expect(page.locator("#kpis .kpi")).to_have_count(7)
     expect(page.locator("#eta")).to_have_text("ended")
+    expect(page.locator("#elapsed")).to_have_text("1:26:30")
+    expect(page.locator("#idle")).to_have_text("30m 00s waiting for you, not counted")
     for card in page.locator("[data-chart]").all():
         expect(card.locator(".chart svg")).to_have_count(1)
         card.locator("button.tv").click()

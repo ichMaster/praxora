@@ -56,13 +56,14 @@ on any input.
 
 The page follows the active run live, over its socket; with no active run it shows the newest one.
 
-1. **The header:** the elapsed time, **Now** (the deepest running node, e.g.
+1. **The header:** the elapsed time, which counts only the agent's working time, **Now** (the deepest running node, e.g.
    `v0 › v0.5 › execute-issues › wave 1 › PRAX-017`), **Estimated to finish** (a range, from the estimate
    `/ship-phase` writes at the start and the run's pace so far, with the reviews still to come), and the run's
-   health: what waits for you, and any line of the log set aside or torn. Time between sessions is shown apart
-   and not counted.
+   health: what waits for you, and any line of the log set aside or torn. The clock stops while the run waits
+   for you (the owner's trial, a question) and between sessions: both are shown apart under it and not
+   counted, so a run left overnight shows the hours it worked, not the hours it waited.
 2. **The key figures** and the **Run tree:** the version, the phase, each step, each wave and issue with its
-   fork, and their durations; the node that runs now is bold. A review step (the phase's review and the
+   fork, and their working durations (without the time waiting for you); the node that runs now is bold. A review step (the phase's review and the
    version's) shows a bar of its findings settled (fixed, deferred or held) out of those raised, and under it
    one row per finding: its severity, its title, its state, and its fix's gate runs, the red ones marked. A
    review the owner skipped shows as skipped, with the reason.
@@ -162,5 +163,6 @@ commits and tag as missing from git, as it should.
 | `/ship-phase` asks to resume a run you no longer want | The run was left open, or its session ended | Choose **new**: it closes an open run as aborted and names the old run in its own start |
 | A run stays open with no session behind it | The session stopped without its `SessionEnd` hook | Resume it with the next `/ship-phase`, or close it: `uv run python -m tracking.tracker.run finish --phases 0 --issues 0 --status fail` |
 | The header names a line set aside: `ends version v0 while phase vA.B is open` | `version.end` was written before the phase's `phase.end` (which needs `data.tag`) | Nothing was lost: the version is still open. End the phase, then the version; if the run has already ended, resume it first (`uv run python -m tracking.tracker.run resume <run-id>`) and finish it again |
+| The header names lines set aside: `names wave N, which is not open`, and the tree has no waves or issues | The `wave.start` or `issue.start` was refused (a `*.start` event has no status), so every later event of that wave is set aside | The emit command prints each refusal on stderr after `refused: `, and `tracking/runs/emit-errors.log` keeps it: send the start again corrected, before the next event of that wave |
 | The runs folder has grown | Each run is a folder | Delete old run folders by hand, never the one `current` names |
 | The tokens panel says no tokens were read | The run's hook events name no session (a run recorded before the hooks wrote one), or the transcripts are not under `~/.claude/projects/` (another machine, or `CLAUDE_CONFIG_DIR` set for Claude Code but not for the dashboard) | Start the dashboard with the same `CLAUDE_CONFIG_DIR` as Claude Code; a run recorded without sessions has no tokens to show |

@@ -13,7 +13,7 @@
   "set_aside": 0,
   "torn": false,
   "quarantine": [],
-  "elapsed_s": 6990.0,
+  "elapsed_s": 5190.0,
   "idle_s": 0.0,
   "git": {
     "branch": "main",
@@ -53,7 +53,7 @@
       "reason": null,
       "started": "2026-12-02T09:00:30.000Z",
       "ended": "2026-12-02T10:56:00.000Z",
-      "elapsed_s": 6930.0,
+      "elapsed_s": 5130.0,
       "children": [
         {
           "kind": "phase",
@@ -62,7 +62,7 @@
           "reason": null,
           "started": "2026-12-02T09:01:00.000Z",
           "ended": "2026-12-02T10:55:30.000Z",
-          "elapsed_s": 6870.0,
+          "elapsed_s": 5070.0,
           "children": [
             {
               "kind": "step",
@@ -284,7 +284,7 @@
               "reason": null,
               "started": "2026-12-02T10:04:30.000Z",
               "ended": "2026-12-02T10:35:00.000Z",
-              "elapsed_s": 1830.0,
+              "elapsed_s": 30.0,
               "children": []
             },
             {
@@ -631,7 +631,7 @@
       "phases": [
         {
           "phase": "v0.10",
-          "elapsed_s": 6870.0
+          "elapsed_s": 5070.0
         }
       ],
       "reviews": [

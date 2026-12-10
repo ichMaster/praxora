@@ -159,6 +159,34 @@ def test_the_emit_command_writes_an_event_and_exits_zero_on_bad_input(run_log):
     assert run_log.errors().count("\n") == 4
 
 
+def test_the_emit_command_prints_why_it_refused_an_event(run_log):
+    assert command("wave.start", "--emitter", "skill:execute-issues", "--status", "ok").stderr == "", (
+        "no active run is not a refusal"
+    )
+    run_log.start()
+    scope = "version=v0,phase=v0.9,step=execute-issues,wave=1"
+    started = command("wave.start", "--emitter", "skill:execute-issues", "--scope", scope, "--status", "ok",
+                      "--data", '{"issues": ["PRAX-090"]}')
+    assert started.returncode == 0
+    assert started.stderr == "refused: wave.start refused: wave.start has no status\n"
+    issue = f"{scope},issue=PRAX-090"
+    counted = command("issue.commit", "--emitter", "skill:execute-issues", "--scope", issue,
+                      "--status", "ok", "--data", '{"sha": "abc1234", "files": ["a.py"]}')
+    assert counted.returncode == 0 and counted.stderr.startswith("refused: issue.commit refused: ")
+    assert "data.files is a count" in counted.stderr
+    for bad in (("phase.end",), ("phase.end", "--emitter", "skill:ship-phase", "--data", "{not json")):
+        done = command(*bad)
+        assert done.returncode == 0 and done.stderr.splitlines()[-1].startswith("refused: "), bad
+    written = command("wave.start", "--emitter", "skill:execute-issues", "--scope", scope,
+                      "--data", '{"issues": ["PRAX-090"]}')
+    assert written.returncode == 0 and written.stderr == "" and written.stdout == ""
+    key = "sk-ant-api03-" + "a" * 40
+    secret = command("issue.commit", "--emitter", "skill:execute-issues", "--scope", issue,
+                     "--status", "ok", "--data", f'{{"sha": "abc1234", "files": "{key}"}}')
+    assert secret.stderr.startswith("refused: issue.commit refused: ") and key not in secret.stderr
+    assert [event["type"] for event in run_log.events()] == ["run.start", "wave.start"]
+
+
 def test_the_errors_go_to_the_runs_folder(run_log, runs_dir):
     run_log.start()
     emit.emit("phase.ended", emitter="skill:ship-phase", scope=PHASE)

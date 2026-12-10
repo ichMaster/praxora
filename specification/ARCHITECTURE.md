@@ -633,7 +633,10 @@ The event log, the hooks, the reducer and the dashboard come from agent-arena-sa
 
 - **v0.4, the run monitor.** They arrive as delivery tooling in `tracking/`: the skills emit, the hooks
   record, and the dashboard on `127.0.0.1:8420` shows a run live. Nothing in `tracking/` imports from
-  `app/`. The log is `tracking/runs/<run-id>/events.jsonl`, gitignored.
+  `app/`. The log is `tracking/runs/<run-id>/events.jsonl`, gitignored. The emit command never stops a step:
+  it always exits 0, and prints the reason of an event it did not write on stderr, so the skill sends it again
+  corrected. A run's clock counts only its working time: not the time it waits for the owner, nor the time
+  between sessions.
 - **v0.17.** Praxora's server reads the open project's runs with the tracker's reducer, and the Run panel
   shows them live (§Run panel).
 - **v1.** The plugin carries the tracker and the hooks, so every project's runs are recorded; the

@@ -234,6 +234,28 @@ def test_the_reducer_reads_no_clock_no_environment_and_no_file(module, monkeypat
     assert later["elapsed_s"] == golden_state("quarantine")["elapsed_s"] + 3600, "now is the only clock"
 
 
+def test_the_clock_counts_only_working_time_and_stops_while_the_owner_is_waited_for():
+    lines = golden_lines("waves")
+    held = next(index for index, line in enumerate(lines) if '"step.held"' in line)
+    waiting = lines[: held + 1]
+    since = parse_ts(json.loads(lines[held])["ts"])
+    soon = reduce(waiting, since + timedelta(minutes=10))
+    overnight = reduce(waiting, since + timedelta(hours=6))
+    assert soon["header"]["held"]["path"][-1] == "owner-trial"
+    assert overnight["elapsed_s"] == soon["elapsed_s"], "the clock moved while the run waited for the owner"
+    assert overnight["panels"]["time"]["held_s"] - soon["panels"]["time"]["held_s"] == 6 * 3600 - 600
+    for later, earlier in zip(overnight["tree"][0]["children"][0]["children"],
+                              soon["tree"][0]["children"][0]["children"], strict=True):
+        assert later["elapsed_s"] == earlier["elapsed_s"], later["id"]
+    assert overnight["tree"][0]["elapsed_s"] == soon["tree"][0]["elapsed_s"]
+    assert overnight["panels"]["time"]["phases"] == soon["panels"]["time"]["phases"]
+    state = golden_state("waves")
+    run = state["panels"]["time"]
+    assert state["elapsed_s"] == run["active_s"] == 6990.0 - 1800.0
+    [phase] = state["tree"][0]["children"]
+    assert phase["elapsed_s"] == run["phases"][0]["elapsed_s"] < 6990.0 - 1800.0 + 1
+
+
 def test_the_eta_is_a_range_and_absent_before_the_estimate():
     lines = golden_lines("waves")
     events = [json.loads(line) for line in lines]
@@ -276,7 +298,7 @@ def test_every_panel_has_its_data_in_the_state():
     assert [entry["step"] for entry in time["steps"]] == list(schema.STEPS)
     [trial] = [entry for entry in time["steps"] if entry["step"] == "owner-trial"]
     assert trial["held_s"] == 1800.0 and time["held_s"] == 1800.0
-    assert time["active_s"] + time["held_s"] == state["elapsed_s"] and time["phases"][0]["phase"] == "v0.10"
+    assert time["active_s"] == state["elapsed_s"] and time["phases"][0]["phase"] == "v0.10"
     failures = panels["failures"]
     assert tuple(failures) == reducer.FAILURES and all(failures.values())
     assert failures["red_gates"][0]["gate"] == "lint" and failures["blocked"][0]["blocked_by"] == "PRAX-103"

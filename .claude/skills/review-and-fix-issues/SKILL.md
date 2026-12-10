@@ -267,7 +267,8 @@ is the one `ship-phase` ships.
   takes the next row of the ranked table and its events as above. When its review step has already ended,
   `ship-phase` starts it again (`step.start`) for them and ends it after.
 - The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
-  goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
+  goes on; but a line it prints after `refused: ` names an event it did not write and why:
+  correct that event and send it once more. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ### Step 5: Report
 

@@ -411,10 +411,12 @@ versions or phases: its tree is its steps.
 - **The state** is the tracker reducer's (`tracking/tracker/reduce.py`), the same the dashboard of v0.4 shows
   for the run; this route sends it unchanged.
 - **Beyond the example**, the state gives:
-  - each node its `elapsed_s` (less the gaps of a resumed run); an issue's `issue` also its `size`, `area`,
+  - each node its `elapsed_s`, its working time: less the gaps of a resumed run and the time its steps (itself,
+    when it is a step) waited for the owner; an issue's `issue` also its `size`, `area`,
     `title` and `gh_number`, and its `fork` is that attempt's;
   - `header.held`: the node waiting now, `{path, reason}`, or `null`;
-  - the run's `resumes`, `elapsed_s`, `idle_s`, `git` and `baseline`; `torn`, a last line still without its
+  - the run's `resumes`, `elapsed_s` (its working time, `panels.time.active_s`: the clock stops while a step
+    waits for the owner and between sessions), `idle_s`, `git` and `baseline`; `torn`, a last line still without its
     newline; `quarantine`, each set-aside line's number and reason (the first 100);
   - `panels`, the data of the dashboard's charts:
     - `burndown`: a series of `{t_s, done, remaining_low, remaining_high, undecomposed}`, a point at each change
@@ -905,7 +907,8 @@ Adopted from agent-arena-sandbox (`codegen/architecture.md` §2–3), in Praxora
 - `tracking/runs/<run-id>/reconcile.md` is the run's reconcile report, written by
   `python -m tracking.tracker.reconcile <run-id>`: where the skills' events, the hooks' events and git
   disagree. It is a report, never a gate.
-- `tracking/runs/emit-errors.log` notes, best effort, each event the emitter refused or could not write.
+- `tracking/runs/emit-errors.log` notes, best effort, each event the emitter refused or could not write; the
+  emit command also prints it on stderr after `refused: ` (§Pipeline configuration, `runs.emit`).
 - The folder is gitignored.
 - The folder is the **main working tree's**, found through git's common directory: a fork in a worktree
   writes to the main working tree's log through its absolute path.
@@ -1131,7 +1134,7 @@ placeholder the skill fills in.
 | `release.manifest`, `.lock` | The build file whose project version is bumped, and the command run after it. |
 | `release.installed` | The owner's installed release, which every release becomes: its `name`, and the `install` command with `{version}`. |
 | `runs.dir` | The run monitor's logs: the tracker's own folder, `tracking/runs`, of the main working tree (§The event log). |
-| `runs.emit` | The command that appends one event to the active run, `python -m <module>` through uv or not: `<type> --emitter skill:<name> [--scope k=v,…] [--status S] [--data '<JSON object>']`. It always exits 0 and prints nothing; with no active run it writes nothing. |
+| `runs.emit` | The command that appends one event to the active run, `python -m <module>` through uv or not: `<type> --emitter skill:<name> [--scope k=v,…] [--status S] [--data '<JSON object>']`. It always exits 0; with no active run it writes nothing and prints nothing. An event it does not write for any other reason (refused by the schema, `--data` not a JSON object, the command used wrongly, the log not writable) is noted in `emit-errors.log` and printed on stderr as one line after `refused: `, redacted, so the skill sees the reason and sends the event again corrected; an event written prints nothing. |
 | `runs.reconcile` | The reconcile command, the same form: `[<run-id>] [--repo <path>]` writes the run's `reconcile.md` (the active run, else the newest) and prints its path; it reads git, writes nothing else and always exits 0. `ship-phase` runs it after each phase's release and, with the run's id, after `run finish` (decided 2026-12-07, D-059). |
 | `runs.run` | The run context's command, the same form: `pending` (prints the unfinished run as JSON, or `null`: the active run while it is open, else the newest run when the `SessionEnd` hook closed it, with `closed_by_session`; it writes nothing), `start` and `new` (`--command`, `--plan` with the phases separated by commas, `--tests`; print the run's id), `resume <run-id>` (prints the gap in seconds; an id that names no run with a log is refused, noted, and nothing is printed or written), `finish --phases N --issues N [--status fail]`. It always exits 0. |
 | `decisions.log`, `.document`, `.command` | The decision log, the document generated from it, and the command that alone writes them, run from the repository's root (§`.praxora/decisions.jsonl`); the `decision` skill runs the command. Its module is a package of the repository. |

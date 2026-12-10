@@ -157,7 +157,8 @@ monitor's log (the contracts document, `spec.contracts`, §The event log):
 ```
 
 The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
-goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
+goes on; but a line it prints after `refused: ` names an event it did not write and why:
+correct that event and send it once more. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ### Step 6: Report to the user
 

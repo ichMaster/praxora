@@ -10,6 +10,9 @@ The rules of specification/CONTRACTS.md §The event log, "Writing":
 The command form, for the skills (it always exits 0):
 
     python3 -m tracking.tracker.emit <type> --emitter skill:<name> [--scope k=v,…] [--status S] [--data JSON]
+
+An event the command does not write, for any reason but there being no active run, is also printed on stderr
+as one line after `refused: `, so the skill that sent it sees the reason and sends it again corrected.
 """
 
 from __future__ import annotations
@@ -112,10 +115,12 @@ def emit(
     status: str | None = None,
     data: dict[str, Any] | None = None,
     now: Clock = utc_now,
+    tell: Callable[[str], None] | None = None,
 ) -> bool:
     """Append one event to the active run; True when it was written. Never raises.
 
-    Without an active run nothing is written: there is no run to attribute the event to.
+    Without an active run nothing is written: there is no run to attribute the event to. An event refused or
+    lost is noted in the error log and, when `tell` is given, its reason is passed to it too.
     """
     try:
         run_id = paths.current_run_id()
@@ -126,13 +131,32 @@ def emit(
         )
         problems = schema.validate(event)
         if problems:
-            note(f"{event_type} refused: {'; '.join(problems)}", now)
+            reason = f"{event_type} refused: {'; '.join(problems)}"
+            note(reason, now)
+            _tell(tell, reason)
             return False
         append(paths.events_path(run_id), line(event))
         return True
     except BaseException as error:  # noqa: BLE001 - never raising is the contract
-        note(f"{event_type} lost: {type(error).__name__}: {error}", now)
+        reason = f"{event_type} lost: {type(error).__name__}: {error}"
+        note(reason, now)
+        _tell(tell, reason)
         return False
+
+
+def _tell(tell: Callable[[str], None] | None, reason: str) -> None:
+    """Pass a refusal's reason, redacted, to `tell`. Best effort: silence here is allowed, a raise is not."""
+    if tell is None:
+        return
+    try:
+        tell(redact.redact_text(reason))
+    except BaseException:  # noqa: BLE001, S110
+        pass
+
+
+def _to_stderr(reason: str) -> None:
+    """The command's report of an event it did not write: one line on stderr, after `refused: `."""
+    print(f"refused: {reason}", file=sys.stderr, flush=True)
 
 
 def append(path: os.PathLike[str] | str, payload: bytes) -> None:
@@ -195,11 +219,15 @@ def main(argv: list[str]) -> int:
         data = schema.loads(args.data) if args.data else None
         if data is not None and not isinstance(data, dict):
             raise ValueError("--data is not a JSON object")
-        emit(args.type, emitter=args.emitter, scope=parse_scope(args.scope), status=args.status, data=data)
-    except SystemExit:
-        note(f"emit command refused: {argv[:1]}")
+        emit(args.type, emitter=args.emitter, scope=parse_scope(args.scope), status=args.status, data=data,
+             tell=_to_stderr)
+    except SystemExit as stop:
+        if stop.code not in (0, None):
+            note(f"emit command refused: {argv[:1]}")
+            _tell(_to_stderr, f"the command was used wrongly: {argv[:1]}")
     except BaseException as error:  # noqa: BLE001
         note(f"emit command failed: {type(error).__name__}: {error}")
+        _tell(_to_stderr, f"emit command failed: {type(error).__name__}: {error}")
     return 0
 
 

@@ -202,7 +202,7 @@ release:
 
 runs:                           # the run monitor (CONTRACTS.md §The event log), from v0.4
   dir: tracking/runs            # its logs, gitignored: the tracker's own folder, of the main working tree
-  emit: uv run python -m tracking.tracker.emit   # appends one event to the active run; always exits 0
+  emit: uv run python -m tracking.tracker.emit   # appends one event to the active run; always exits 0; prints an event it refused after `refused: ` on stderr
   run: uv run python -m tracking.tracker.run     # the run context: pending, start, resume, new, finish
   reconcile: uv run python -m tracking.tracker.reconcile   # a run's reconcile.md; prints its path, exits 0
 

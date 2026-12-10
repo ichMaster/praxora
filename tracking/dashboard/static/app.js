@@ -200,7 +200,12 @@ function renderHeader() {
     ? [state.command, state.id, state.git && state.git.branch].filter(Boolean).join(' · ')
     : 'no run in the runs folder yet';
   $('elapsed').textContent = clockText(state.elapsed_s);
-  $('idle').textContent = state.idle_s ? `${dur(state.idle_s)} between sessions, not counted` : '';
+  /* The clock counts only the agent's working time: the time waiting for the owner and the time between
+     sessions are shown apart, not counted. */
+  const waited = ((state.panels || {}).time || {}).held_s || 0;
+  const apart = [waited ? `${dur(waited)} waiting for you` : null,
+                 state.idle_s ? `${dur(state.idle_s)} between sessions` : null].filter(Boolean);
+  $('idle').textContent = apart.length ? `${apart.join(', ')}, not counted` : '';
 
   const held = state.header.held, running = state.header.running || [];
   let now;

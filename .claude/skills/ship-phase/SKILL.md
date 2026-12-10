@@ -229,7 +229,10 @@ level needs. Each event is one call:
   `review-and-fix-issues` (the phase's review), `review-version` (the version's review, `review-and-fix-issues
   vA`, in the last phase of the version in the plan) or `release-version`.
 - **An event never stops a step.** `{emit}` and `{run}` always exit 0, and with no active run they write
-  nothing. Whatever they print, the step goes on; an event the command refuses is noted in the runs folder.
+  nothing. Whatever they print, the step goes on; but an event `{emit}` refuses is noted in the runs folder and
+  printed after `refused: `, with the reason: correct that event and send it once more, at once, before the
+  next event of its scope, since a node whose start was refused is never opened and the monitor sets aside
+  every later event of it. A `*.start` event has no status: it is written without `--status`.
 - **The sub-skills write their own events** (`phase.decomposed`, `issue.*`, `wave.*`, `finding.*`,
   `release.*`), into the same run. This skill writes the frame around them:
 
@@ -238,7 +241,7 @@ level needs. Each event is one call:
 | a new run, once `{run}` has started it | `run.estimate` | none | `source` `roadmap`; `phases`, one `{id, issues_low, issues_high, duration_s, review_s}` per phase of the plan, with `version_review_s` on the last phase of each version in the plan, each `0` when `ship_phase_steps`, with the run's preset, turns that review off for the phase; `total`, their sums |
 | before the first phase of a version | `version.start` | `version` | — |
 | before a phase's first step | `phase.start` | `version`, `phase` | — |
-| around each step of Step 1 | `step.start`, then `step.end` | `version`, `phase`, `step` | `ok`, or `fail` when the step failed |
+| around each step of Step 1 | `step.start`, then `step.end` | `version`, `phase`, `step` | `step.start` none; `step.end` `ok`, or `fail` when the step failed |
 | while the step waits for the owner: the trial, an owner step, a question | `step.held` | the step's | `held`; `reason`, one line. The step's next event resumes it |
 | a step the owner skips (a decision record), or one `ship_phase_steps` turns off for the phase | `step.skipped` | `version`, `phase`, `step` | `skip`; `reason`, naming the decision, or the key (`ship_phase_steps.phase_code_review_and_fixes is off for vA.B`), with the preset when the run's preset turned it off |
 | a gate red at a hand-off or in a step | `gate.blocked` | the step's | `fail`; `gate` (its name in `gates`), `reason` |

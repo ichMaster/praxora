@@ -472,6 +472,24 @@ class Reducer:
                 held += self._span(start, moment)
         return held
 
+    def _held_in(self, node: Node, stop: datetime) -> float:
+        """The seconds the steps of `node` (itself included, when it is a step) waited for the owner, up to
+        `stop`: the time a node's working clock does not count."""
+        held, stack = 0.0, [node]
+        while stack:
+            item = stack.pop()
+            if item.kind == "step":
+                held += item.held_s
+                start = parse_ts(item.held_from)
+                if start is not None and stop > start:
+                    held += self._span(start, stop)
+            stack.extend(item.children)
+        return held
+
+    def _working(self, node: Node, start: datetime | None, stop: datetime) -> float:
+        """A node's working seconds from `start` to `stop`: no gaps, no waiting for the owner."""
+        return max(0.0, self._span(start, stop) - self._held_in(node, stop)) if start else 0.0
+
     def _active_at(self, moment: datetime) -> float:
         """The run's own working seconds up to `moment`: no gaps, no waiting for the owner."""
         start = parse_ts(self.run["started"]) if self.run else None
@@ -988,7 +1006,6 @@ class Reducer:
         point."""
         run = self.run or {}
         end = (parse_ts(self.ended) if self.closed else None) or now
-        start = parse_ts(run.get("started"))
         tree = [self._node(node, end) for node in self.roots]
         done = self._done()
         planned = {issue for ids in self.decomposed.values() for issue in ids}
@@ -1008,7 +1025,7 @@ class Reducer:
             "set_aside": self.set_aside,
             "torn": bool(self._rest.strip()) or self._overlong,
             "quarantine": [dict(entry) for entry in self.quarantine],
-            "elapsed_s": _seconds(self._span(start, end)) if start else 0.0,
+            "elapsed_s": _seconds(active),
             "idle_s": _seconds(self.idle_s),
             "git": dict(run["git"]) if run.get("git") else None,
             "baseline": dict(run["baseline"]) if run.get("baseline") else None,
@@ -1055,7 +1072,7 @@ class Reducer:
             "reason": reason,
             "started": node.started,
             "ended": ended,
-            "elapsed_s": _seconds(self._span(start, stop)) if start else 0.0,
+            "elapsed_s": _seconds(self._working(node, start, stop)),
         }
         if node.kind == "issue":
             out["issue"] = (self.issues.get(node.id) or Issue(id=node.id)).as_dict(node.fork)
@@ -1123,7 +1140,7 @@ class Reducer:
             stop = min(parse_ts(self._effective(node)[2]) or ceiling, ceiling)
             elapsed = self._span(start, stop)
             if node.kind == "phase":
-                phases.append({"phase": node.id, "elapsed_s": _seconds(elapsed)})
+                phases.append({"phase": node.id, "elapsed_s": _seconds(self._working(node, start, stop))})
             elif node.kind == "step":
                 held = node.held_s
                 waiting = parse_ts(node.held_from)

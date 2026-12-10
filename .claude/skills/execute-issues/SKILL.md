@@ -169,10 +169,10 @@ not, stop and report it.
 6. Write your events with {emit}, run from your worktree: it finds the orchestrator's working tree through
    git and appends to its log, never to a log of your own. Each is one call,
    {emit} <type> --emitter skill:execute-issues --scope {scope} --status S --data '<JSON object>':
-   issue.implement.end (ok or fail; files_changed) when the implementation is done; issue.validate.end
-   (ok or fail; attempt {attempt}, pytest {passed, failed, duration_s}, ruff {errors}) after each run of the
-   gates; issue.commit (ok; sha, files) after the commit. The command always exits 0: whatever it prints,
-   go on.
+   issue.implement.end (ok or fail; files_changed, the count of files changed) when the implementation is
+   done; issue.validate.end (ok or fail; attempt {attempt}, pytest {passed, failed, duration_s}, ruff
+   {errors}) after each run of the gates; issue.commit (ok; sha, files, the count of files in the commit)
+   after the commit. The command always exits 0, and you go on whatever it prints; but a line it prints after `refused: ` names an event it did not write and why: correct that event and send it once more.
 7. Reply with: status (committed / failed / question); the worktree path, branch and commit hash; the
    files changed; the gate results; the Manual (owner) checks still to do; the read-only checks you ran;
    any place where the code and the architecture disagree. When failed, also: what was expected, what
@@ -284,15 +284,17 @@ contracts document (`spec.contracts`, §The event log) gives the catalogue. Each
   waves. A `wave.*` event has no `issue`; a blocked issue has no `wave`, and neither has an issue Step 3
   closes, since no wave is open in the owner's trial.
 - **Never a stop.** The command always exits 0, and with no active run it writes nothing. Whatever it prints,
-  the step goes on.
+  the step goes on; but a line it prints after `refused: ` names an event it did not write and why: correct that event and send it once more, at once, before the next event of its scope: a wave or an issue
+  whose start was refused is never opened, and the monitor sets aside every later event of it.
+- **A `*.start` event has no status:** `wave.start` and `issue.start` are written without `--status`.
 
 | When | Event | Written by | Status; data |
 |---|---|---|---|
-| a wave or a batch starts (2a) | `wave.start` | this session | `issues`: the ids |
-| a fork starts, or this session starts an issue | `issue.start` | this session | `size`, `area`, `fork`: the agent id, `null` without a fork |
-| the implementation is done | `issue.implement.end` | the fork | `ok` or `fail`; `files_changed` |
+| a wave or a batch starts (2a) | `wave.start` | this session | no status; `issues`: the ids |
+| a fork starts, or this session starts an issue | `issue.start` | this session | no status; `size`, `area`, `fork`: the agent id, `null` without a fork |
+| the implementation is done | `issue.implement.end` | the fork | `ok` or `fail`; `files_changed`: the count |
 | each run of the gates | `issue.validate.end` | the fork | `ok` or `fail`; `attempt`, `pytest` `{passed, failed, duration_s}` (the tests gate), `ruff` `{errors}` (the lint gate) |
-| the commit | `issue.commit` | the fork | `ok`; `sha`, `files` |
+| the commit | `issue.commit` | the fork | `ok`; `sha`, `files`: the count |
 | the pick is on the branch with green gates (2b) | `issue.merged` | this session | `ok`; `sha` on the branch |
 | a conflict, or a red gate after the pick (2b) | `issue.sent_back`, then `issue.end` | this session | `fail`; `reason` (`conflict` or `red_gate`), `attempt`; then `attempts` |
 | a fork failed, or an issue sent back after its last attempt (`execute_issues.max_attempts_per_issue`) | `issue.failed`, then `issue.end` | this session | `fail`; `attempt`, `reason`; then `attempts` |

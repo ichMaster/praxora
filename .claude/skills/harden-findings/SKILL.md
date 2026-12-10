@@ -115,7 +115,8 @@ level, with no scope (the contracts document, `spec.contracts`, §The event log)
 
 A finding's id is the one its review wrote: `vA.B-N`, the phase of its report and its row in the ranked
 table. The patch release writes its own events (`release-version`). The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
-goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
+goes on; but a line it prints after `refused: ` names an event it did not write and why:
+correct that event and send it once more. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ### Step 3: Report to chat
 

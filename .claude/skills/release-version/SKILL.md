@@ -169,7 +169,8 @@ contracts document, `spec.contracts`, §The event log):
 
 The scope is `version=vA,phase=vA.B` of the release `A.B.C`, with `step=release-version` when `ship-phase`
 runs it as a step. The command always exits 0, and with no active run it writes nothing; whatever it prints, the step
-goes on. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
+goes on; but a line it prints after `refused: ` names an event it did not write and why:
+correct that event and send it once more. Each argument is quoted, and a `'` inside the single-quoted JSON is written `'\''`.
 
 ### Step 7: The installed release
 
