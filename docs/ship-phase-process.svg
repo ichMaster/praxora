@@ -1,0 +1,376 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1520" height="3808" viewBox="0 0 1520 3808" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>/ship-phase-full-check: the process, the owner and the documents</title>
+<defs><marker id="a-mon" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0c8599"/></marker><marker id="a-dark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#212529"/></marker><marker id="a-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker><marker id="a-owner" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8590c"/></marker><marker id="a-owner-s" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#e8590c"/></marker></defs>
+<rect x="0" y="0" width="1520" height="3808" fill="#ffffff"/>
+<text x="20" y="40" font-size="24" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="20" dy="0">/ship-phase-full-check: the process, the owner and the documents</tspan></text>
+<text x="20" y="66" font-size="13.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="20" dy="0">Preset all_checks_thorough: every check on. Paths of the per-phase documents are in specification/implementation/. One phase vA.B is shown; the frame repeats for each phase of the plan.</tspan></text>
+<rect x="20" y="96" width="400" height="3476.0" rx="12" fill="#fff9f2" stroke="#dee2e6"/>
+<text x="220.0" y="122" font-size="15" font-weight="bold" fill="#212529" text-anchor="middle" letter-spacing="1">OWNER</text>
+<text x="220.0" y="141" font-size="12" fill="#495057" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="220.0" dy="0">a person: what they decide and do</tspan></text>
+<rect x="440" y="96" width="560" height="3476.0" rx="12" fill="#f4f8fe" stroke="#dee2e6"/>
+<text x="720.0" y="122" font-size="15" font-weight="bold" fill="#212529" text-anchor="middle" letter-spacing="1">THE RUN</text>
+<text x="720.0" y="141" font-size="12" fill="#495057" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="720.0" dy="0">Claude: /ship-phase and its skills</tspan></text>
+<rect x="1020" y="96" width="480" height="3476.0" rx="12" fill="#f6f6f7" stroke="#dee2e6"/>
+<text x="1260.0" y="122" font-size="15" font-weight="bold" fill="#212529" text-anchor="middle" letter-spacing="1">DOCUMENTS AND ARTIFACTS</text>
+<text x="1260.0" y="141" font-size="12" fill="#495057" font-weight="normal" font-style="normal" text-anchor="middle"><tspan x="1260.0" dy="0">what each step writes; what it reads is in its box</tspan></text>
+<line x1="20" y1="154" x2="1500" y2="154" stroke="#dee2e6"/>
+<rect x="28" y="502" width="1464" height="2135.0" rx="14" fill="none" stroke="#1c64c8" stroke-width="2" stroke-dasharray="10 6"/>
+<rect x="40" y="512" width="360" height="44" rx="10" fill="#1c64c8"/>
+<text x="54" y="530" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="54" dy="0">FOR EACH PHASE vA.B OF THE PLAN, IN ROADMAP ORDER</tspan></text>
+<text x="54" y="548" font-size="12" fill="#ffffff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="54" dy="0">the next phase starts only after this one is released</tspan></text>
+<rect x="28" y="2946.0" width="1464" height="616.0" rx="14" fill="none" stroke="#0c8599" stroke-width="2" stroke-dasharray="10 6"/>
+<rect x="40" y="2956.0" width="360" height="44" rx="10" fill="#0c8599"/>
+<text x="54" y="2974.0" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="54" dy="0">THE RUN MONITOR, BESIDE THE WHOLE RUN</tspan></text>
+<text x="54" y="2992.0" font-size="12" fill="#ffffff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="54" dy="0">it reads the run log; it writes nothing</tspan></text>
+<rect x="490" y="170" width="460" height="149" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="197" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Step 0 · The plan (ship-phase)</tspan></text>
+<text x="502" y="220.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Expands the selectors, adds every earlier phase not yet released,</tspan><tspan x="502" dy="16.5">sorts the plan in roadmap order, skips the released phases (tag</tspan><tspan x="502" dy="16.5">vA.B.0 exists). Checks that gh is logged in, the tree is clean</tspan><tspan x="502" dy="16.5">and the gates are green.</tspan></text>
+<text x="502" y="292.5" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: config.yaml (preset all_checks_thorough), ROADMAP.md, the git</tspan><tspan x="502" dy="15">tags, run pending (an unfinished run)</tspan></text>
+<rect x="40" y="170" width="360" height="81" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="188" r="4.5" fill="#e8590c"/>
+<path d="M51,201 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="193" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="219" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Types the command: /ship-phase-full-check vA.B (a</tspan><tspan x="52" dy="16.5">phase), vA (a version) or vA.B-vA.D (a range).</tspan></text>
+<path d="M400,210.5 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)"/>
+<path d="M720,319 V351" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="353" width="460" height="97" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="380" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Records the plan, starts the run log</tspan></text>
+<text x="502" y="403.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">/decision record of the confirmed plan, committed alone; run</tspan><tspan x="502" dy="16.5">start (or resume) gives the run&#x27;s id; the run&#x27;s estimate is the</tspan><tspan x="502" dy="16.5">first event.</tspan></text>
+<rect x="40" y="353" width="360" height="117" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="371" r="4.5" fill="#e8590c"/>
+<path d="M51,384 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="376" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="402" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Confirms the plan: the phases, the preset and the</tspan><tspan x="52" dy="16.5">checks each phase runs, the pauses to expect. If a</tspan><tspan x="52" dy="16.5">run is unfinished: resume it, or start a new one.</tspan></text>
+<rect x="52" y="447.5" width="3.5" height="12" fill="#b23c00"/><rect x="58" y="447.5" width="3.5" height="12" fill="#b23c00"/>
+<text x="66" y="457.5" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="66" dy="0">The run waits for the answer</tspan></text>
+<path d="M402,401.5 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)" marker-start="url(#a-owner-s)"/>
+<path d="M1050,353 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,353 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="374" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">.praxora/decisions.jsonl + specification/DECISIONS.md</tspan></text>
+<text x="1062" y="390" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">the plan as a decision record (only /decision writes them)</tspan></text>
+<path d="M950,377.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<rect x="1050" y="410" width="430" height="64" rx="4" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1062" y="431" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">tracking/runs/{run-id}/events.jsonl</tspan></text>
+<text x="1062" y="447" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">every step below appends its events; gitignored; the dashboard</tspan><tspan x="1062" dy="15">reads it</tspan></text>
+<path d="M950,436 H1000 V442.0 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,450 V558" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="560" width="460" height="131" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="587" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">0b · test-plan vA.B</tspan></text>
+<text x="502" y="610.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Maps every DoD item and Tests line of the phase to an automated</tspan><tspan x="502" dy="16.5">test (layer, file, name, fixtures) or to a numbered owner check.</tspan></text>
+<text x="502" y="649.5" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: ROADMAP.md §vA.B, ARCHITECTURE.md §Contracts, CONTRACTS.md,</tspan><tspan x="502" dy="15">ACCESS.md, UX.md, TESTING.md, tests/ and conftest.py, earlier testing</tspan><tspan x="502" dy="15">and review documents</tspan></text>
+<path d="M1050,560 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,560 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="581" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-testing.md § Test plan</tspan></text>
+<text x="1062" y="597" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">the rows, the new fixtures, the owner checks</tspan></text>
+<path d="M950,584.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,691 V723" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="725" width="460" height="148" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="752" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">1 · generate-issues vA.B</tspan></text>
+<text x="502" y="775.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Reconciles the phase with the real code and the earlier fixes;</tspan><tspan x="502" dy="16.5">splits it into 2-5 issues with exact dependencies and waves; each</tspan><tspan x="502" dy="16.5">open bug becomes an issue.</tspan></text>
+<text x="502" y="831.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: /decision due vA.B, ROADMAP.md, VISION.md, the specification,</tspan><tspan x="502" dy="15">the Test plan, CLAUDE.md, guide.md, app/ tracking/ tests/, earlier</tspan><tspan x="502" dy="15">execution reports and code reviews, vA.B-bugs.md</tspan></text>
+<rect x="40" y="725" width="360" height="117" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="743" r="4.5" fill="#e8590c"/>
+<path d="M51,756 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="748" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="774" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Answers each open decision due at vA.B; settles a</tspan><tspan x="52" dy="16.5">task the roadmap leaves unclear; says which owner</tspan><tspan x="52" dy="16.5">tasks are already done.</tspan></text>
+<rect x="52" y="819.5" width="3.5" height="12" fill="#b23c00"/><rect x="58" y="819.5" width="3.5" height="12" fill="#b23c00"/>
+<text x="66" y="829.5" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="66" dy="0">The phase waits while a decision is open</tspan></text>
+<path d="M402,783.5 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)" marker-start="url(#a-owner-s)"/>
+<path d="M1050,725 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,725 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="746" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-issues.md</tspan></text>
+<text x="1062" y="762" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">issues PRAX-###, dependency tree, waves</tspan></text>
+<path d="M950,749.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M1050,782 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,782 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="803" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-bugs.md</tspan></text>
+<text x="1062" y="819" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">each open bug gets its issue id</tspan></text>
+<path d="M950,806.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,873 V905" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="907" width="460" height="101" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="934" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">2 · upload-issues</tspan></text>
+<text x="502" y="957.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Creates the labels and the issues one by one, with their</tspan><tspan x="502" dy="16.5">dependency comments.</tspan></text>
+<text x="502" y="996.5" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: vA.B-issues.md</tspan></text>
+<rect x="1050" y="907" width="430" height="49" rx="14" fill="#e9f7ef" stroke="#2b8a3e" stroke-width="1.4"/>
+<text x="1062" y="928" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">GitHub issues</tspan></text>
+<text x="1062" y="944" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">labels vA.B::phase, vA.B::size, vA.B::area</tspan></text>
+<path d="M950,931.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M1050,964 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,964 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="985" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-github-report.md</tspan></text>
+<text x="1062" y="1001" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">PRAX-### → GitHub #N</tspan></text>
+<path d="M950,988.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,1008 V1045" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="1047" width="460" height="149" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="1074" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">3 · execute-issues vA.B::phase</tspan></text>
+<text x="502" y="1097.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Waves of up to 3 forks, each in its own git worktree running the</tspan><tspan x="502" dy="16.5">whole suite; merges one commit per issue and runs every gate</tspan><tspan x="502" dy="16.5">after each merge; pushes; closes the issues that have no owner</tspan><tspan x="502" dy="16.5">check.</tspan></text>
+<text x="502" y="1169.5" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: vA.B-issues.md, vA.B-github-report.md, the specification,</tspan><tspan x="502" dy="15">CLAUDE.md, guide.md (Implement, Security, Tests)</tspan></text>
+<rect x="40" y="1047" width="360" height="134" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="1065" r="4.5" fill="#e8590c"/>
+<path d="M51,1078 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="1070" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="1096" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Before wave 1: agrees when each owner (ops) step</tspan><tspan x="52" dy="16.5">is done. During the waves: answers a fork&#x27;s</tspan><tspan x="52" dy="16.5">question; after a failed issue, chooses to go on</tspan><tspan x="52" dy="16.5">or to stop.</tspan></text>
+<rect x="52" y="1158.0" width="3.5" height="12" fill="#b23c00"/><rect x="58" y="1158.0" width="3.5" height="12" fill="#b23c00"/>
+<text x="66" y="1168.0" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="66" dy="0">Waits at the start; a question holds only its issue</tspan></text>
+<path d="M402,1114.0 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)" marker-start="url(#a-owner-s)"/>
+<rect x="1050" y="1047" width="430" height="64" rx="14" fill="#e9f7ef" stroke="#2b8a3e" stroke-width="1.4"/>
+<text x="1062" y="1068" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">git: one commit per issue (PRAX-###: …)</tspan></text>
+<text x="1062" y="1084" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">code and tests; a contract change also updates ARCHITECTURE.md,</tspan><tspan x="1062" dy="15">CONTRACTS.md, ACCESS.md, access.toml</tspan></text>
+<path d="M950,1079.0 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<rect x="1050" y="1119" width="430" height="49" rx="14" fill="#e9f7ef" stroke="#2b8a3e" stroke-width="1.4"/>
+<text x="1062" y="1140" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">GitHub: issues closed</tspan></text>
+<text x="1062" y="1156" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">or left open as awaiting owner</tspan></text>
+<path d="M950,1143.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M1050,1176 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,1176 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="1197" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">decisions.jsonl</tspan></text>
+<text x="1062" y="1213" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">the owner&#x27;s answers at this step</tspan></text>
+<path d="M950,1182 H1000 V1200.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,1196 V1257" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="1259" width="460" height="149" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="1286" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">4 · owner-trial vA.B</tspan></text>
+<text x="502" y="1309.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Hands over the numbered checklist with the commit to try; records</tspan><tspan x="502" dy="16.5">the processes and ports before and after; a failed check gets a</tspan><tspan x="502" dy="16.5">failure record F{n} and a fix commit. Then closes the issues and</tspan><tspan x="502" dy="16.5">writes the execution report.</tspan></text>
+<text x="502" y="1381.5" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: vA.B-testing.md (Owner checks), ROADMAP.md Manual (owner) DoD,</tspan><tspan x="502" dy="15">guide.md § Owner trial</tspan></text>
+<rect x="40" y="1259" width="360" height="150" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="2.6"/>
+<circle cx="58" cy="1277" r="4.5" fill="#e8590c"/>
+<path d="M51,1290 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="1282" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="1308" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Starts Dev (uv run praxora) at the named commit,</tspan><tspan x="52" dy="16.5">opens a project of their choice and runs each</tspan><tspan x="52" dy="16.5">check. Answers each one: confirmed, failed (what</tspan><tspan x="52" dy="16.5">happened) or waived (why). After a fix, restarts</tspan><tspan x="52" dy="16.5">the build and tries the check again.</tspan></text>
+<rect x="52" y="1386.5" width="3.5" height="12" fill="#b23c00"/><rect x="58" y="1386.5" width="3.5" height="12" fill="#b23c00"/>
+<text x="66" y="1396.5" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="66" dy="0">The run waits for every answer</tspan></text>
+<path d="M402,1333.5 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)" marker-start="url(#a-owner-s)"/>
+<path d="M1050,1259 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,1259 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="1280" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-testing.md § Owner trial</tspan></text>
+<text x="1062" y="1296" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">each answer, failures F{n}, Left behind</tspan></text>
+<path d="M950,1283.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M1050,1316 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,1316 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="1337" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-execution-report.md</tspan></text>
+<text x="1062" y="1353" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">issues, commits, gates, checks</tspan></text>
+<path d="M950,1340.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<rect x="1050" y="1373" width="430" height="34" rx="17.0" fill="#e9f7ef" stroke="#2b8a3e" stroke-width="1.4"/>
+<text x="1062" y="1394" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">git: fix(&lt;area&gt;): … (owner trial, PRAX-###)</tspan></text>
+<path d="M950,1390.0 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M1050,1415 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,1415 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="1436" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">decisions.jsonl</tspan></text>
+<text x="1062" y="1452" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">each waived check</tspan></text>
+<path d="M950,1394 H1000 V1439.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,1408 V1496" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="1498" width="460" height="133" rx="10" fill="#eee8ff" stroke="#6741d9" stroke-width="1.8"/>
+<rect x="832" y="1507" width="106" height="20" rx="10" fill="#6741d9" stroke="#6741d9" stroke-width="1"/>
+<text x="885.0" y="1521" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="885.0" dy="0">full check only</tspan></text>
+<text x="502" y="1525" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">4b · test-audit vA.B</tspan></text>
+<text x="502" y="1548.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Checks the tests against the strategy and the plan: coverage,</tspan><tspan x="502" dy="16.5">contracts pinned, no network, no skips, isolation; runs the whole</tspan><tspan x="502" dy="16.5">suite twice at once in two worktrees.</tspan></text>
+<text x="502" y="1604.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: vA.B-testing.md, vA.B-issues.md, the phase&#x27;s commits,</tspan><tspan x="502" dy="15">TESTING.md, CONTRACTS.md</tspan></text>
+<path d="M1050,1498 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,1498 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="1519" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-testing.md § Audit</tspan></text>
+<text x="1062" y="1535" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">the checks and ranked findings</tspan></text>
+<path d="M950,1522.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,1631 V1663" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="1665" width="460" height="101" rx="10" fill="#eee8ff" stroke="#6741d9" stroke-width="1.8"/>
+<rect x="832" y="1674" width="106" height="20" rx="10" fill="#6741d9" stroke="#6741d9" stroke-width="1"/>
+<text x="885.0" y="1688" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="885.0" dy="0">full check only</tspan></text>
+<text x="502" y="1692" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">5a · the plugins&#x27; checks</tspan></text>
+<text x="502" y="1715.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">agent-sdk-verifier-py over the chat code; claude-security: the</tspan><tspan x="502" dy="16.5">threat model and the scan of the whole repository.</tspan></text>
+<text x="502" y="1754.5" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: the code</tspan></text>
+<path d="M1050,1665 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,1665 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="1686" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">→ vA.B-code-review.md</tspan></text>
+<text x="1062" y="1702" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">their findings, with the plugin&#x27;s name and version</tspan></text>
+<path d="M950,1689.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,1766 V1798" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="1800" width="460" height="133" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="1827" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">5 · review-and-fix-issues vA.B</tspan></text>
+<text x="502" y="1850.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Reviews the phase&#x27;s code with the audit&#x27;s and the plugins&#x27;</tspan><tspan x="502" dy="16.5">findings; fixes every HIGH and MEDIUM finding with a regression</tspan><tspan x="502" dy="16.5">test, every gate after each fix; a LOW finding is only recorded.</tspan></text>
+<text x="502" y="1906.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: the phase&#x27;s commits and files, vA.B-testing.md § Audit,</tspan><tspan x="502" dy="15">guide.md § Review and § Security, ROADMAP.md, ARCHITECTURE.md</tspan></text>
+<rect x="40" y="1800" width="360" height="117" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="1818" r="4.5" fill="#e8590c"/>
+<path d="M51,1831 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="1823" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="1849" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">In either review: decides a HIGH or MEDIUM finding</tspan><tspan x="52" dy="16.5">that cannot be fixed now (an open decision</tspan><tspan x="52" dy="16.5">record), and a borderline call the review asks.</tspan></text>
+<rect x="52" y="1894.5" width="3.5" height="12" fill="#b23c00"/><rect x="58" y="1894.5" width="3.5" height="12" fill="#b23c00"/>
+<text x="66" y="1904.5" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="66" dy="0">Waits only for such a finding</tspan></text>
+<path d="M402,1858.5 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)" marker-start="url(#a-owner-s)"/>
+<path d="M1050,1800 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,1800 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="1821" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-code-review.md</tspan></text>
+<text x="1062" y="1837" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">findings, Fixes applied, Architecture impact</tspan></text>
+<path d="M950,1824.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<rect x="1050" y="1857" width="430" height="34" rx="17.0" fill="#e9f7ef" stroke="#2b8a3e" stroke-width="1.4"/>
+<text x="1062" y="1878" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">git: fix(&lt;area&gt;): … (code review #N)</tspan></text>
+<path d="M950,1874.0 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,1933 V1959.0" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<path d="M720,1961.0 L865.0,1996.0 L720,2031.0 L575.0,1996.0 z" fill="#ffffff" stroke="#212529" stroke-width="1.6"/>
+<text x="720" y="1992.0" font-size="12.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="720" dy="0">Last phase of version vA in</tspan><tspan x="720" dy="16">the plan?</tspan></text>
+<text x="728" y="2049.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="728" dy="0">yes</tspan></text>
+<path d="M720,2031.0 V2071.0" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="2073.0" width="460" height="136" rx="10" fill="#eee8ff" stroke="#6741d9" stroke-width="1.8"/>
+<rect x="832" y="2082.0" width="106" height="20" rx="10" fill="#6741d9" stroke="#6741d9" stroke-width="1"/>
+<text x="885.0" y="2096.0" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="885.0" dy="0">full check only</tspan></text>
+<text x="502" y="2100.0" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">5b · review-and-fix-issues vA --at</tspan><tspan x="502" dy="19.5">vA.B</tspan></text>
+<text x="502" y="2143.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Reviews every phase of vA built so far as one whole, with the</tspan><tspan x="502" dy="16.5">earlier reviews&#x27; open findings; fixes HIGH and MEDIUM.</tspan></text>
+<text x="502" y="2182.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: every vA.*-code-review.md and vA.*-version-code-review.md, the</tspan><tspan x="502" dy="15">code of every phase of vA</tspan></text>
+<path d="M1050,2073.0 h416 l14,14 v20 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,2073.0 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="2094.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-version-code-review.md</tspan></text>
+<path d="M950,2090.0 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M1050,2115.0 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,2115.0 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="2136.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">earlier review documents</tspan></text>
+<text x="1062" y="2152.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">a finding found gone: its Status becomes FIXED with the commit</tspan></text>
+<path d="M950,2139.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<rect x="1050" y="2172.0" width="430" height="34" rx="17.0" fill="#e9f7ef" stroke="#2b8a3e" stroke-width="1.4"/>
+<text x="1062" y="2193.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">git: fix(&lt;area&gt;): … (version review #N)</tspan></text>
+<path d="M950,2189.0 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,2209.0 V2241.0" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="2243.0" width="460" height="116" rx="10" fill="#e3f5e8" stroke="#2f9e44" stroke-width="1.8"/>
+<text x="502" y="2270.0" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">6 · every gate, then release-version A.B.0</tspan></text>
+<text x="502" y="2293.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Runs the lint and the whole suite on the commit to be released;</tspan><tspan x="502" dy="16.5">bumps the version; commits, tags vA.B.0 and pushes.</tspan></text>
+<text x="502" y="2332.5" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: vA.B-execution-report.md, vA.B-bugs.md, git log since the last</tspan><tspan x="502" dy="15">tag, CONTRACTS.md</tspan></text>
+<rect x="40" y="2243.0" width="360" height="117" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="2261.0" r="4.5" fill="#e8590c"/>
+<path d="M51,2274.0 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="2266.0" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="2292.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Only when a manual check is not confirmed: waives</tspan><tspan x="52" dy="16.5">it (a decision record, named in the release notes)</tspan><tspan x="52" dy="16.5">or stops the run.</tspan></text>
+<rect x="52" y="2337.5" width="3.5" height="12" fill="#b23c00"/><rect x="58" y="2337.5" width="3.5" height="12" fill="#b23c00"/>
+<text x="66" y="2347.5" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="66" dy="0">Waits only in that case</tspan></text>
+<path d="M400,2301.0 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)"/>
+<path d="M1050,2243.0 h416 l14,14 v50 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,2243.0 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="2264.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">VERSION, pyproject.toml, uv.lock, RELEASE.txt</tspan></text>
+<text x="1062" y="2280.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">CLAUDE.md (Latest release), ROADMAP.md (Status), vA.B-bugs.md</tspan><tspan x="1062" dy="15">(fixed)</tspan></text>
+<path d="M950,2275.0 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<rect x="1050" y="2315.0" width="430" height="49" rx="14" fill="#e9f7ef" stroke="#2b8a3e" stroke-width="1.4"/>
+<text x="1062" y="2336.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">git: Release vA.B.0, annotated tag vA.B.0</tspan></text>
+<text x="1062" y="2352.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">pushed</tspan></text>
+<path d="M950,2339.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,2359.0 V2396.0" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="2398.0" width="460" height="101" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="2425.0" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Report the phase to chat</tspan></text>
+<text x="502" y="2448.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Runs reconcile on the run so far: where the skills&#x27; events, the</tspan><tspan x="502" dy="16.5">hooks&#x27; events and git disagree. A report, never a gate.</tspan></text>
+<text x="502" y="2487.5" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: events.jsonl, git</tspan></text>
+<rect x="40" y="2398.0" width="360" height="97" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="2416.0" r="4.5" fill="#e8590c"/>
+<path d="M51,2429.0 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="2421.0" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="2447.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Reads the phase&#x27;s report: issues → GitHub numbers,</tspan><tspan x="52" dy="16.5">commits, the checks confirmed or waived, the</tspan><tspan x="52" dy="16.5">findings, the tag, the reconcile result.</tspan></text>
+<path d="M490,2446.5 H402" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)"/>
+<rect x="1050" y="2398.0" width="430" height="49" rx="4" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1062" y="2419.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">tracking/runs/{run-id}/reconcile.md</tspan></text>
+<text x="1062" y="2435.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">gitignored</tspan></text>
+<path d="M950,2422.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,2499.0 V2525.0" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<path d="M720,2527.0 L865.0,2562.0 L720,2597.0 L575.0,2562.0 z" fill="#ffffff" stroke="#212529" stroke-width="1.6"/>
+<text x="720" y="2566.0" font-size="12.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="720" dy="0">Another phase in the plan?</tspan></text>
+<text x="728" y="2615.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="728" dy="0">no</tspan></text>
+<path d="M865.0,1996.0 H975 V2227.0 H720" fill="none" stroke="#212529" stroke-width="1.8"/>
+<text x="875.0" y="1988.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="875.0" dy="0">no</tspan></text>
+<path d="M575.0,2562.0 H465 V544 H720" fill="none" stroke="#1c64c8" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="473" y="2554.0" font-size="12" fill="#1c64c8" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="473" dy="0">yes: the next phase</tspan></text>
+<path d="M400,1901 H428 V2141.0 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)"/>
+<path d="M720,2597.0 V2665.0" fill="none" stroke="#212529" stroke-width="1.8" marker-end="url(#a-dark)"/>
+<rect x="490" y="2667.0" width="460" height="118" rx="10" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="502" y="2694.0" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">End of the run</tspan></text>
+<text x="502" y="2717.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">run finish writes run.end; reconcile of the whole run; the</tspan><tspan x="502" dy="16.5">overall summary: the phases shipped, the findings fixed and held,</tspan><tspan x="502" dy="16.5">what is next.</tspan></text>
+<text x="502" y="2773.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="italic" text-anchor="start"><tspan x="502" dy="0">Reads: events.jsonl, git</tspan></text>
+<rect x="40" y="2667.0" width="360" height="114" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="2685.0" r="4.5" fill="#e8590c"/>
+<path d="M51,2698.0 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="2690.0" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="2716.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Installs the release as Stable when they choose:</tspan><tspan x="52" dy="16.5">uv tool install --force</tspan><tspan x="52" dy="16.5">git+ssh://…/praxora@vA.B.0. Claude prints the</tspan><tspan x="52" dy="16.5">command and the way back, and never runs it.</tspan></text>
+<path d="M490,2724.0 H402" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)"/>
+<rect x="1050" y="2667.0" width="430" height="34" rx="4" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1062" y="2688.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">events.jsonl: run.end; reconcile.md</tspan></text>
+<path d="M950,2684.0 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<path d="M720,2785.0 V2817.0" fill="none" stroke="#868e96" stroke-width="1.6" stroke-dasharray="3 4" marker-end="url(#a-gray)"/>
+<rect x="490" y="2819.0" width="460" height="97" rx="10" fill="#ffffff" stroke="#1c64c8" stroke-width="1.8" stroke-dasharray="6 4"/>
+<text x="502" y="2846.0" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">The next /ship-phase</tspan></text>
+<text x="502" y="2869.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Its generate-issues turns each open bug into an issue with a</tspan><tspan x="502" dy="16.5">regression test; an open decision due at a phase holds that phase</tspan><tspan x="502" dy="16.5">until the owner answers it.</tspan></text>
+<rect x="40" y="2819.0" width="360" height="97" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="2837.0" r="4.5" fill="#e8590c"/>
+<path d="M51,2850.0 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="2842.0" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="2868.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Works with Stable. A failure in daily use is a bug</tspan><tspan x="52" dy="16.5">in vA.B-bugs.md of the release in use; a function</tspan><tspan x="52" dy="16.5">they miss is an open decision record.</tspan></text>
+<path d="M400,2867.5 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)"/>
+<path d="M1050,2819.0 h416 l14,14 v35 h-430 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/>
+<path d="M1466,2819.0 v14 h14" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="1062" y="2840.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">vA.B-bugs.md, decisions.jsonl</tspan></text>
+<text x="1062" y="2856.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">inputs of the next run</tspan></text>
+<path d="M950,2843.5 H1048" fill="none" stroke="#868e96" stroke-width="1.4" marker-end="url(#a-gray)"/>
+<rect x="490" y="3016.0" width="460" height="133" rx="10" fill="#e0f6f4" stroke="#0c8599" stroke-width="1.8"/>
+<text x="502" y="3043.0" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="502" dy="0">The run monitor: tracking/dashboard,</tspan><tspan x="502" dy="19.5">127.0.0.1:8420</tspan></text>
+<text x="502" y="3086.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="502" dy="0">Follows the active run live over a socket; with no active run it</tspan><tspan x="502" dy="16.5">shows the newest. It listens on localhost only, reads the runs</tspan><tspan x="502" dy="16.5">folder and the transcripts, writes nothing, and never stops or</tspan><tspan x="502" dy="16.5">slows the run; the run does not need it.</tspan></text>
+<rect x="40" y="3016.0" width="360" height="130" rx="16" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<circle cx="58" cy="3034.0" r="4.5" fill="#e8590c"/>
+<path d="M51,3047.0 a7,7 0 0 1 14,0 z" fill="#e8590c"/>
+<text x="72" y="3039.0" font-size="11.5" fill="#b23c00" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="72" dy="0">OWNER</tspan></text>
+<text x="52" y="3065.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="52" dy="0">Optional, before or during the run: starts the</tspan><tspan x="52" dy="16.5">dashboard (tracking/dashboard/start.sh --open) and</tspan><tspan x="52" dy="16.5">watches the run at http://127.0.0.1:8420; picks an</tspan><tspan x="52" dy="16.5">earlier run from the Run menu or History; stops it</tspan><tspan x="52" dy="16.5">with stop.sh.</tspan></text>
+<path d="M402,3081.0 H488" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)" marker-start="url(#a-owner-s)"/>
+<rect x="1050" y="3016.0" width="430" height="64" rx="4" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1062" y="3037.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">tracking/runs/{run-id}/events.jsonl</tspan></text>
+<text x="1062" y="3053.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">the events of every step above (runs.emit, runs.run), and the</tspan><tspan x="1062" dy="15">hooks&#x27; tool.used event for each Bash, Write and Edit call</tspan></text>
+<path d="M1050,3048.0 H952" fill="none" stroke="#0c8599" stroke-width="1.6" marker-end="url(#a-mon)"/>
+<rect x="1050" y="3088.0" width="430" height="49" rx="4" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1062" y="3109.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">tracking/runs/current</tspan></text>
+<text x="1062" y="3125.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">names the active run</tspan></text>
+<path d="M1050,3112.5 H952" fill="none" stroke="#0c8599" stroke-width="1.6" marker-end="url(#a-mon)"/>
+<rect x="1050" y="3145.0" width="430" height="49" rx="4" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="1062" y="3166.0" font-size="12" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">~/.claude/projects/ (Claude Code&#x27;s transcripts)</tspan></text>
+<text x="1062" y="3182.0" font-size="11.5" fill="#495057" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1062" dy="0">each message&#x27;s model and token counts, for the tokens panel</tspan></text>
+<path d="M1050,3169.5 H1000 V3135.0 H952" fill="none" stroke="#0c8599" stroke-width="1.6" marker-end="url(#a-mon)"/>
+<path d="M720,3149.0 V3218.0" fill="none" stroke="#0c8599" stroke-width="1.8" marker-end="url(#a-mon)"/>
+<rect x="40" y="3220.0" width="1440" height="322" rx="10" fill="#ffffff" stroke="#0c8599" stroke-width="1.8"/>
+<text x="56" y="3248.0" font-size="15" fill="#0b7285" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="56" dy="0">What the monitor shows (each chart also as a table)</tspan></text>
+<text x="54" y="3272.0" font-size="12.5" fill="#212529"><tspan font-weight="bold">1. Header:</tspan> the working time: the clock stops while the run waits for the owner and between sessions,</text>
+<text x="54" y="3288.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="54" dy="0">both shown apart; Now, the node running (v0 › v0.7 › execute-issues › wave 1 › PRAX-024); Estimated</tspan><tspan x="54" dy="16.5">to finish, a range; the run&#x27;s health: what waits for the owner, a log line set aside or torn.</tspan></text>
+<text x="54" y="3329.5" font-size="12.5" fill="#212529"><tspan font-weight="bold">2. Key figures:</tspan> phases done of planned, issues done of known, issues sent back, tests passed and</text>
+<text x="54" y="3346.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="54" dy="0">failed, time per issue, review findings open of raised, tokens.</tspan></text>
+<text x="54" y="3370.5" font-size="12.5" fill="#212529"><tspan font-weight="bold">3. Run tree:</tspan> version › phase › step › wave › issue with its fork, each with its status and working</text>
+<text x="54" y="3387.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="54" dy="0">time; the running node bold; a review with its findings settled of raised, one row per finding; a</tspan><tspan x="54" dy="16.5">skipped step with its reason.</tspan></text>
+<text x="54" y="3428.0" font-size="12.5" fill="#212529"><tspan font-weight="bold">4. Burn-down:</tspan> the issues left and done over time; a band while phases are not yet split into issues.</text>
+<text x="54" y="3452.5" font-size="12.5" fill="#212529"><tspan font-weight="bold">5. Velocity:</tspan> a bar per finished issue in the order it finished, and the mean; an issue with several</text>
+<text x="54" y="3469.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="54" dy="0">attempts marked.</tspan></text>
+<text x="54" y="3493.5" font-size="12.5" fill="#212529"><tspan font-weight="bold">6. Where the time went:</tspan> each step&#x27;s working time and its time waiting for the owner; each review</text>
+<text x="54" y="3510.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="54" dy="0">split into reviewing, each fix with its gate runs, and the rest.</tspan></text>
+<text x="774" y="3272.0" font-size="12.5" fill="#212529"><tspan font-weight="bold">7. Failure surface:</tspan> what was sent back, failed, blocked or asked, each with where, when and why.</text>
+<text x="774" y="3296.5" font-size="12.5" fill="#212529"><tspan font-weight="bold">8. Tests by phase:</tspan> each phase&#x27;s gate runs, the fixes&#x27; runs among them, the test commands the hooks</text>
+<text x="774" y="3313.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="774" dy="0">saw, red and green.</tspan></text>
+<text x="774" y="3337.5" font-size="12.5" fill="#212529"><tspan font-weight="bold">9. Review findings:</tspan> the findings by severity and outcome: fixed, deferred, held.</text>
+<text x="774" y="3362.0" font-size="12.5" fill="#212529"><tspan font-weight="bold">10. Where the tokens went:</tspan> by step, by review (reviewing, each fix, the rest) and by each issue&#x27;s</text>
+<text x="774" y="3378.5" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="774" dy="0">fork; the token calculator prices them at the API&#x27;s list price (the run uses the subscription).</tspan></text>
+<text x="774" y="3403.0" font-size="12.5" fill="#212529"><tspan font-weight="bold">11. History:</tspan> every run of the runs folder, and the Run menu to open an earlier one.</text>
+<path d="M1480,442.0 H1515 V3048.0 H1482" fill="none" stroke="#0c8599" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#a-mon)"/>
+<text x="1510" y="1745.0" font-size="11.5" font-weight="bold" fill="#0b7285" text-anchor="middle" transform="rotate(-90 1510 1745.0)">the same log, appended to by every step</text>
+<rect x="20" y="3602.0" width="1480" height="186" rx="12" fill="#ffffff" stroke="#ced4da" stroke-width="1"/>
+<text x="40" y="3632.0" font-size="15" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">Legend</tspan></text>
+<rect x="40" y="3652.0" width="44" height="24" rx="12" fill="#fff0dc" stroke="#e8590c" stroke-width="1.8"/>
+<text x="94" y="3669.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="94" dy="0">the owner&#x27;s action;</tspan></text>
+<rect x="220" y="3658.0" width="3.5" height="12" fill="#b23c00"/><rect x="226" y="3658.0" width="3.5" height="12" fill="#b23c00"/>
+<text x="234" y="3669.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="234" dy="0">the run waits</tspan></text>
+<rect x="405" y="3652.0" width="44" height="24" rx="6" fill="#e3eefc" stroke="#1c64c8" stroke-width="1.8"/>
+<text x="459" y="3669.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="459" dy="0">a step of the run</tspan></text>
+<rect x="770" y="3652.0" width="44" height="24" rx="6" fill="#eee8ff" stroke="#6741d9" stroke-width="1.8"/>
+<text x="824" y="3669.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="824" dy="0">a step only the full check runs</tspan></text>
+<rect x="1135" y="3652.0" width="44" height="24" rx="6" fill="#e3f5e8" stroke="#2f9e44" stroke-width="1.8"/>
+<text x="1189" y="3669.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1189" dy="0">the release</tspan></text>
+<path d="M40,3692.0 h34 l10,10 v14 h-44 z" fill="#ffffff" stroke="#868e96" stroke-width="1.4"/><path d="M74,3692.0 v10 h10" fill="none" stroke="#868e96" stroke-width="1.4"/>
+<text x="94" y="3709.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="94" dy="0">a document in the repository</tspan></text>
+<rect x="405" y="3692.0" width="44" height="24" rx="12" fill="#e9f7ef" stroke="#2b8a3e" stroke-width="1.8"/>
+<text x="459" y="3709.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="459" dy="0">git commits, tags, GitHub issues</tspan></text>
+<rect x="770" y="3692.0" width="44" height="24" rx="4" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="824" y="3709.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="824" dy="0">the run log (gitignored)</tspan></text>
+<rect x="1135" y="3692.0" width="44" height="24" rx="6" fill="#e0f6f4" stroke="#0c8599" stroke-width="1.8"/>
+<text x="1189" y="3709.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1189" dy="0">the run monitor</tspan></text>
+<path d="M40,3744.0 H84" fill="none" stroke="#212529" stroke-width="2" marker-end="url(#a-dark)"/>
+<text x="94" y="3749.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="94" dy="0">the order of the steps</tspan></text>
+<path d="M405,3744.0 H449" fill="none" stroke="#e8590c" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#a-owner)"/>
+<text x="459" y="3749.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="459" dy="0">the owner and the step exchange</tspan></text>
+<path d="M770,3744.0 H814" fill="none" stroke="#868e96" stroke-width="2" marker-end="url(#a-gray)"/>
+<text x="824" y="3749.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="824" dy="0">the step writes the document</tspan></text>
+<path d="M1135,3744.0 H1179" fill="none" stroke="#1c64c8" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1189" y="3749.0" font-size="12.5" fill="#212529" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1189" dy="0">back to the next phase</tspan></text>
+<text x="40" y="3784.0" font-size="12.5" fill="#c92a2a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">A failed step or a red gate stops the run: the step ends as fail, nothing is released, the run log stays open, and at the next /ship-phase the owner chooses to resume it or to start a new run.</tspan></text>
+</svg>
