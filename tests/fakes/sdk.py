@@ -42,6 +42,8 @@ step's text is the session's working directory (the test's project root). A step
 - `{"answered": "toolu_1"}`: the turn waits for the result of that call (a `permission` step with `wait`
   false);
 - `{"limit": {"status": "rejected", "resets_at": 1767225600}}`: a `RateLimitEvent`;
+- `{"status": {"permissionMode": "acceptEdits"}}`: a `system/status` message with those fields; a
+  `permissionMode` in it becomes the client's mode, as the CLI's own change of mode does (ExitPlanMode);
 - `{"result": {"is_error": false, "result": "…"}}`: the `ResultMessage` that ends the turn;
 - `{"raise": "message"}`: the client raises `ClaudeSDKError` while the reply is read;
 - `{"cut": true}`: the reply stops here, with no result;
@@ -407,6 +409,12 @@ class FakeClient:
             }
             self.session_id = data["session_id"]
             return SystemMessage(subtype="init", data=data)
+        if "status" in step:
+            data = {"type": "system", "subtype": "status", "uuid": str(uuid.uuid4()),
+                    "session_id": self.session_id, **step["status"]}
+            if isinstance(data.get("permissionMode"), str):
+                self.mode = data["permissionMode"]
+            return SystemMessage(subtype="status", data=data)
         if "message" in step:
             started = {"id": self.mid(step["message"]), "type": "message", "role": "assistant", "content": []}
             return self.event({"type": "message_start", "message": started}, step.get("parent"))

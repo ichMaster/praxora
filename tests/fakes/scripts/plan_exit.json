@@ -1,0 +1,57 @@
+{
+  "description": "The agent in Plan asks to leave it (ExitPlanMode); once the owner allows the plan, the CLI goes back to the mode before Plan, Accept edits, and reports it in system/status, as Claude Code does; every later prompt plays the same turn.",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none"
+        }
+      },
+      {
+        "message": "msg_plan"
+      },
+      {
+        "delta": "Here is the plan."
+      },
+      {
+        "tool_use": {
+          "id": "toolu_exit_plan",
+          "name": "ExitPlanMode",
+          "input": {
+            "plan": "1. Fix the title."
+          }
+        }
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_exit_plan"
+        },
+        "wait": true
+      },
+      {
+        "status": {
+          "permissionMode": "acceptEdits"
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_exit_plan",
+          "content": "The owner approved the plan.",
+          "is_error": false
+        }
+      },
+      {
+        "message": "msg_done"
+      },
+      {
+        "delta": "Done."
+      },
+      {
+        "result": {
+          "is_error": false,
+          "result": "Done."
+        }
+      }
+    ]
+  ]
+}

@@ -991,6 +991,24 @@ def test_a_kept_rule_that_sets_a_mode_is_the_sessions_mode(server, stoa, fake_sd
     assert not (server.home / ".praxora" / "settings.json").exists()  # a rule for the session trusts nothing
 
 
+def test_the_mode_claude_code_reports_becomes_the_sessions(server, stoa, fake_sdk):
+    """Code review v0.7 #2 (`plan_exit`): in Plan, the owner allows the agent's plan; Claude Code goes back to
+    the mode before Plan and reports it in `system/status`; the session takes it, the page is told, and a
+    client connected again starts in it, not in Plan."""
+    fake_sdk.script("plan_exit")
+    with server.chat() as socket:
+        socket.receive()
+        set_mode(socket, "acceptEdits")
+        set_mode(socket, "plan")  # the client starts in Plan
+        socket.prompt("Plan the fix")
+        respond(socket, socket.receive_until("permission_request")[-1], "allow")
+        rest = socket.receive_until("turn_end")
+        assert [m["mode"] for m in of_type(rest, "session")][:1] == ["acceptEdits"]
+    assert chat_of(server).mode == "acceptEdits"
+    with server.chat() as socket:
+        assert socket.receive()["mode"] == "acceptEdits"
+
+
 async def refuses(self, mode):
     """A client's `set_permission_mode` that Claude Code refuses."""
     raise RuntimeError(f"cannot set {mode}")

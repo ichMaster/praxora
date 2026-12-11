@@ -1333,6 +1333,17 @@ class Chat:
         if isinstance(session_id, str) and session_id and session_id != self.session_id:
             self.session_id = session_id
             self.changed()
+        self.follow_mode(data)
+
+    def follow_mode(self, data: dict[str, Any]) -> None:
+        """The mode the CLI reports (`permissionMode` of `system/init` and `system/status`) becomes the
+        session's, when it is one of `MODES`: the CLI changes it itself, back to the mode before Plan once the
+        owner allows the agent's plan (ExitPlanMode), or into Plan (EnterPlanMode), so the page shows the mode
+        the session runs in, and a client connected again starts in it (code review v0.7 #2)."""
+        mode = data.get("permissionMode")
+        if mode in MODES and mode != self.mode:
+            self.mode = mode
+            self.changed()
 
     def forward(self, message: Any, current: dict[str | None, str], turn: Turn) -> None:
         """Forward what `message` shows, and note what ends the turn."""
@@ -1359,6 +1370,8 @@ class Chat:
                 if result["parent_tool_use_id"] is None:
                     result["parent_tool_use_id"] = self.parents.get(result["tool_use_id"])
                 self.publish(result)
+        elif isinstance(message, SystemMessage):
+            self.follow_mode(message.data)
         elif isinstance(message, RateLimitEvent):
             if message.rate_limit_info.status == "rejected":
                 turn.limit = limit_message(message.rate_limit_info)

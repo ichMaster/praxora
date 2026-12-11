@@ -208,7 +208,9 @@ The chat reproduces the Claude Code extension for VS Code, driven by the Claude 
   the page shows that it is on for as long as it is. The mode belongs to the session: the server sets it on
   the connected client at once (the SDK's `set_permission_mode`), so it applies from the next tool call, the
   running turn's included, and passes it to every client it connects later. A rule the owner keeps that sets
-  a mode (accept edits for the rest of the session) makes it the session's mode too.
+  a mode (accept edits for the rest of the session) makes it the session's mode too, and so does a mode the
+  CLI reports itself in `system/init` or `system/status` (back to the mode before Plan once the owner allows
+  the agent's plan, or into Plan).
 - **Sessions (v0.11).** A list of the project's sessions with resume and new, taken from the SDK's
   `list_sessions`. Resuming one sends its earlier messages, read with the SDK's `get_session_messages`,
   never from Claude Code's files directly. The session id comes from the first system message.

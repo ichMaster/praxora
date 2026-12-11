@@ -571,7 +571,10 @@ project ask for trust again (v0.7). A `set_mode` whose `mode` is not one of the 
 `bad_request`, and the mode stays. A valid one is the session's mode from then on: the server sets it on the
 connected client at once, so it applies from the next tool call, the running turn's included, passes it to
 every client it connects later, and answers with `session`, which says it; when the client does not take it,
-the mode stays and the page gets `sdk_failed`. A `set_model` or a
+the mode stays and the page gets `sdk_failed`. A mode the CLI reports itself (`permissionMode` of
+`system/init` or `system/status`), one of the four, is the session's too, and `session` says it: the CLI goes
+back to the mode before Plan once the owner allows the agent's plan (ExitPlanMode), or into Plan
+(EnterPlanMode). A `set_model` or a
 `set_effort` applies from the next turn: the server calls the SDK's `set_model`, or reconnects the session
 with `resume` and the new `effort`, after the running turn ends; an unknown model, effort or attachment id is
 `bad_request`.
