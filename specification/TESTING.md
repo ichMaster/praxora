@@ -110,7 +110,9 @@ its tests give it the same input twice and compare the two results:
     --prompt <text>` (`tests/fakes/record.py`), run by the owner and never by a gate, copies the small sample
     project kept for it (`tests/fakes/sample/`, never Stoa, so no project's content enters this repository) to
     a temporary folder outside any repository and runs one real session there, with the server's own session
-    options, on the subscription: the environment cleared of `ANTHROPIC_*` and `CLAUDE_CODE_USE_*`, the
+    options but the copy's own setting sources only (`project` and `local`: the owner's user settings, whose
+    allow rules would decide which calls are asked, do not load), on the subscription: the environment
+    cleared of `ANTHROPIC_*` and `CLAUDE_CODE_USE_*`, the
     settings files checked, and nothing written unless `system/init` reports `apiKeySource == "none"`. The
     owner answers each tool-approval call in the terminal. It writes `tests/fakes/scripts/recorded/<name>.json`
     in the fake's script format: each SDK message the fake can play as a step (a subagent's with its

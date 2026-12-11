@@ -47,7 +47,6 @@ from claude_agent_sdk import (
 )
 from claude_agent_sdk.types import PermissionRuleValue
 
-from app.server.chat import SETTING_SOURCES
 from tests.fakes import record, sdk
 from tests.fakes.sdk import FakeClient, FakeSDK
 
@@ -235,7 +234,8 @@ def test_a_recording_replaces_the_paths_and_drops_the_session_id(fake_sdk, tmp_p
     for client in (first, second):
         root = Path(client.options.cwd)
         assert root.name == "sample" and root.parent.parent == work and not root.exists()
-        assert client.options.setting_sources == list(SETTING_SOURCES) and client.options.env == {}
+        # The copy's own setting sources only, never the owner's user settings (code review v0.7 #4).
+        assert client.options.setting_sources == ["project", "local"] and client.options.env == {}
         assert client.options.can_use_tool is not None and "ANTHROPIC_API_KEY" not in client.env
 
     # The owner saw each call in short form, with its diff and its suggested rules.
@@ -243,6 +243,7 @@ def test_a_recording_replaces_the_paths_and_drops_the_session_id(fake_sdk, tmp_p
     assert edit["summary"] == "README.md" and "-# stoa" in edit["diff"] and "+# Stoa" in edit["diff"]
     assert [item.label for item in edit["suggestions"]] == ["mode acceptEdits"]
     assert any("Read it before it is committed" in line for line in said)
+    assert not any("No call was asked about" in line for line in said)
 
     # No absolute path and no session id is left: each path is its placeholder.
     for name, path in paths.items():
@@ -308,6 +309,22 @@ def test_a_recording_stops_on_an_api_key_and_writes_nothing(fake_sdk, tmp_path):
     (client,) = fake_sdk.clients  # only the first attempt started a session, and it was stopped
     assert client.disconnected
     assert list(tmp_path.iterdir()) == []  # no script, and each temporary copy is removed
+
+
+def test_a_recording_with_calls_and_no_request_says_so(fake_sdk, tmp_path):
+    """Code review v0.7 #4 (`tool_calls`): calls ran and none was asked about, so the script cannot stand for
+    a permission request; the command says so, and how to record one."""
+
+    async def owner(request: dict[str, Any]) -> dict[str, Any]:
+        return {"decision": "allow"}
+
+    said: list[str] = []
+    fake_sdk.script("tool_calls")
+    asyncio.run(record.record(
+        "unasked", "Hi", factory=fake_sdk.factory, answer=owner, scripts=tmp_path / "scripts", temp=tmp_path,
+        home=Path.home(), say=said.append, private=[],
+    ))
+    assert any(line.startswith("No call was asked about") for line in said)
 
 
 def test_what_a_script_must_not_hold_is_the_owners():

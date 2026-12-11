@@ -8,8 +8,10 @@ the session sent as a script the fake client plays, `tests/fakes/scripts/recorde
 - **Where the session runs.** The sample project kept for it (`tests/fakes/sample/`, never Stoa) is copied to
   a new temporary folder outside any repository, so no other project's settings or `CLAUDE.md` load; the
   session's working directory is the copy, which is removed afterwards.
-- **As the server runs it.** The session's options are the server's own (`session_options`: the project and
-  user setting sources, partial messages, the `default` mode, the tool-approval callback), the environment is
+- **As the server runs it.** The session's options are the server's own (`session_options`: partial messages,
+  the `default` mode, the tool-approval callback) but for the setting sources, the copy's own two only
+  (`RECORDING_SOURCES`): the owner's user settings, whose allow rules would decide which calls are asked, and
+  whose `CLAUDE.md` and MCP servers are the owner's, do not load (code review v0.7 #4); the environment is
   cleared of `ANTHROPIC_*` and `CLAUDE_CODE_USE_*` (`clear_credentials`), the settings files are checked first
   (`settings_refusal`), and the recording stops, writing nothing, unless `system/init` reports
   `apiKeySource == "none"` (`subscription_refusal`).
@@ -99,6 +101,9 @@ LIMIT_KEYS = ("status", "resets_at", "utilization", "overage_status", "overage_r
 
 #: The placeholders of the absolute paths a script must not hold.
 TMP, HOME = "{tmp}", "{home}"
+
+#: The setting sources of a recording: the sample copy's own, never the owner's user settings.
+RECORDING_SOURCES = ("project", "local")
 
 #: The files above the session's folder that would load into it: a repository, or another project's memory.
 ABOVE = (".git", "CLAUDE.md", "CLAUDE.local.md")
@@ -416,7 +421,9 @@ async def record(
             raise Refused(refusal)
         clear_credentials(os.environ)
         recorder = Recorder(root, answer)
-        client = factory(session_options(root, trusted=True, can_use_tool=recorder.approve))
+        options = session_options(root, trusted=True, can_use_tool=recorder.approve)
+        options.setting_sources = list(RECORDING_SOURCES)  # type: ignore[assignment]
+        client = factory(options)
         await client.connect()
         try:
             await client.query(prompt)
@@ -451,6 +458,10 @@ async def record(
     path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     left_out = ", ".join(f"{count} {kind}" for kind, count in sorted(recorder.left_out.items()))
     say(f"Wrote {path} ({len(recorder.steps)} steps{'; left out: ' + left_out if left_out else ''}).")
+    kinds = {kind for step in recorder.steps for kind in step}
+    if "tool_use" in kinds and "permission" not in kinds:
+        say("No call was asked about, so the script holds no permission request: ask for a call the sample's "
+            "settings do not allow, such as a shell command that writes a file.")
     say(
         "Read it before it is committed: it holds what the session sent, with the session id dropped and the "
         f"paths replaced by {sdk.CWD}, {TMP} and {HOME}. A test loads it as recorded/{name}."
