@@ -11,6 +11,10 @@ round-trip through the SDK's tool-approval callback; a request without an answer
 
 From v0.7 (PRAX-025): the session's permission mode, set with `set_mode` on the connected client at once, mid
 turn included, and by a kept rule that sets one. Plan rows 13 and 45 of v0.7-testing.md.
+
+From v0.7 (PRAX-029): the first script recorded from a real session (`tests/fakes/scripts/recorded/`) replays
+through the fake as the turn the page gets, its permission request answered as the owner answered it. Plan
+row 21 of v0.7-testing.md.
 """
 
 from __future__ import annotations
@@ -37,7 +41,8 @@ from starlette.testclient import TestClient
 from app.server import chat
 from app.server.errors import ApiError
 from tests.conftest import TEST_INIT_WAIT, TEST_PORT, TEST_TOKEN
-from tests.fakes.sdk import FakeClient
+from tests.contract.test_chat_socket import SUGGESTION_FIELDS, V06_FIELDS, V07_FIELDS
+from tests.fakes.sdk import SCRIPTS, FakeClient
 
 TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")
 
@@ -728,6 +733,86 @@ def test_the_callback_allows_only_what_a_permission_response_asked_for(server, s
     assert records["toolu_tests_run"]["result"] == PermissionResultAllow()
     assert records["toolu_docs_ls"]["result"] == PermissionResultDeny(message="Not that folder.")
     assert len(fake_sdk.permissions()) == 2
+
+
+# ── A session recorded from a real one (v0.7, PRAX-029) ──────────────────────────────────────────────
+
+
+def page_kinds(steps: list[dict]) -> list[str]:
+    """The types of the messages the page gets for a turn of these script steps, without `session`: the
+    echoed prompt, a `tool_use` per call, a `permission_request` and its `permission_resolved` per call
+    asked about, a `tool_result` per result, a `text_delta` per delta, and `turn_end`. The other steps
+    (`init`, `message`, `limit`, `assistant`, `result`) send the page nothing of their own."""
+    sent = {"tool_use": ["tool_use"], "permission": ["permission_request", "permission_resolved"],
+            "tool_result": ["tool_result"], "delta": ["text_delta"]}
+    kinds_of = ["user_prompt"]
+    for step in steps:
+        for key, kinds_sent in sent.items():
+            if key in step:
+                kinds_of += kinds_sent * (len(step[key]) if isinstance(step[key], list) else 1)
+    return [*kinds_of, "turn_end"]
+
+
+def test_a_script_recorded_from_a_real_session_replays_through_the_fake(server, stoa, fake_sdk):
+    name = "first"
+    script = json.loads((SCRIPTS / "recorded" / f"{name}.json").read_text(encoding="utf-8"))
+    (steps,) = script["turns"]
+    answers = {step["permission"]["tool_use_id"]: step["answer"] for step in steps if "permission" in step}
+    assert answers, "the recording holds a call the owner was asked about"
+    fake_sdk.script(f"recorded/{name}")
+    seen: list[dict] = []
+    with server.chat() as socket:
+        seen.append(socket.receive())
+        socket.prompt(script["prompt"])
+        while seen[-1]["type"] not in ("turn_end", "error"):
+            seen.append(socket.receive())
+            if seen[-1]["type"] == "permission_request":
+                respond(socket, seen[-1], **answers[seen[-1]["tool_use_id"]])  # as the owner answered it
+
+    # The page gets the turn as the contracts' messages, in the order the session sent them.
+    assert kinds(seen) == page_kinds(steps)
+    fields = {**V06_FIELDS, **V07_FIELDS}
+    for message in seen:
+        assert set(message) == fields[message["type"]], message
+
+    # Each call, in the project the test opened: its `{cwd}` is the project root.
+    calls = [step["tool_use"] for step in steps if "tool_use" in step]
+    tool_uses = of_type(seen, "tool_use")
+    assert [(m["id"], m["name"]) for m in tool_uses] == [(call["id"], call["name"]) for call in calls]
+    assert [m["input"] for m in tool_uses] == [
+        json.loads(json.dumps(call["input"]).replace("{cwd}", str(stoa))) for call in calls
+    ]
+    assert all(m["parent_tool_use_id"] is None for m in seen if "parent_tool_use_id" in m)
+    (edit,) = [m for m in tool_uses if m["name"] == "Edit"]
+    assert edit["diff"].startswith("--- a/todo.md\n+++ b/todo.md\n")
+    assert all(m["diff"] is None for m in tool_uses if m["name"] not in ("Edit", "Write"))
+
+    # The call the owner was asked about: its request, the recorded answer, and its record.
+    (request,) = of_type(seen, "permission_request")
+    (asked,) = [step["permission"] for step in steps if "permission" in step]
+    (bash,) = [m for m in tool_uses if m["id"] == asked["tool_use_id"]]
+    assert request["tool_use_id"] == bash["id"] and request["tool"] == bash["name"]
+    assert request["input"] == bash["input"] and request["diff"] is None
+    assert request["suggestions"] and all(set(item) == SUGGESTION_FIELDS for item in request["suggestions"])
+    assert {item["destination"] for item in request["suggestions"]} <= {"session", "localSettings"}
+    (resolved,) = of_type(seen, "permission_resolved")
+    assert resolved == {"type": "permission_resolved", "request_id": request["request_id"],
+                        "tool_use_id": bash["id"], "decision": answers[bash["id"]]["decision"], "label": None,
+                        "note": None, "by": "owner"}
+    (record,) = fake_sdk.permissions()
+    assert record["tool"] == "Bash" and record["result"] == PermissionResultAllow()
+
+    # Each result is the recorded one, and the reply is the recorded text, delta by delta.
+    results = [step["tool_result"] for step in steps if "tool_result" in step]
+    assert [(m["tool_use_id"], m["is_error"], m["content"]) for m in of_type(seen, "tool_result")] == [
+        (result["tool_use_id"], result["is_error"], result["content"].replace("{cwd}", str(stoa)))
+        for result in results
+    ]
+    deltas = [step["delta"] for step in steps if "delta" in step]
+    assert [m["text"] for m in of_type(seen, "text_delta")] == deltas
+    (reply,) = [step["assistant"] for step in steps if "assistant" in step]
+    assert text_of(seen) == reply
+    assert seen[-1]["session_id"] == fake_sdk.clients[0].session_id
 
 
 def test_odd_tool_inputs_get_a_short_summary(server, stoa, fake_sdk):
