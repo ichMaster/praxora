@@ -1,3 +1,35 @@
+Version 0.7.0 (2026-12-11)
+---------------------------
+- Phase v0.7 Chat: tools and permissions: each tool call and its result reach the page (tool_use with a short
+  form and, for Edit and Write, a unified diff that never reads outside the project; tool_result), nested
+  under a subagent's Agent call; the SDK's tool-approval callback asks the owner (permission_request), whose
+  answer alone approves a call (permission_response, recorded as permission_resolved); a request nobody
+  answers is denied when its turn ends or the window closes; the fake SDK client plays tool calls, results
+  and permission steps (PRAX-024).
+- The permission modes Default, Accept edits, Plan and Bypass permissions (set_mode, Bypass only when
+  confirmed), the mode belonging to the session and set on the connected client at once; the project's
+  local setting source (.claude/settings.local.json) loaded with its own once trusted, and checked like
+  .claude/settings.json (PRAX-025).
+- The Chat tab's tool cards, permission prompts (Allow, Allow with rule, Deny with a note), mode selector
+  and the Bypass permissions confirmation, with the chat's v0.7 design states (PRAX-026).
+- The recording command (uv run python -m tests.fakes.record <name> --prompt <text>), which records one real
+  session on the sample project as a script the fake client plays, and the bug log, starting with
+  v0.7-bugs.md (PRAX-027); the first recorded script (PRAX-028) and its replay test (PRAX-029).
+- Code review fixes: an answered prompt never hands the focus to another prompt's Allow; the session follows
+  the mode Claude Code reports (back from Plan once the plan is allowed, or into it); the diff of an Edit
+  with replace_all shows every occurrence, within 1 MiB; the recording command refuses a script holding the
+  owner's login name, host name, git user or a private-looking environment value, loads the sample's own
+  settings only, asks one call at a time and shows each call in full. Two findings are held for the owner's
+  decisions D-090 and D-091 (due v0.8); LOW findings are deferred to their homes.
+- The owner's trial in Dev: checks 1-5, 7 and 8 confirmed by the owner (check 5 on Stoa); check 6, the
+  first recording, done by Claude at the owner's word (D-089); nothing left behind.
+- Delivery tooling: the checks /ship-phase runs are settings of .claude/pipeline/config.yaml (ship_phase_steps,
+  execute_issues), with presets for one run; a plain /ship-phase reviews only the phase it built, and
+  /ship-phase-full-check and /ship-phase-fastest run every check or none; every gate runs on the commit to be
+  released; the run monitor prints a refused event and counts only working time.
+- Format change: .claude/pipeline/config.yaml (ship_phase_steps, execute_issues, ship_phase_presets,
+  ship_phase_default_preset, ship_phase_preset_commands; no trial section).
+
 Version 0.6.0 (2026-12-08)
 ---------------------------
 - Phase v0.6 Chat: text only: one Agent SDK session per open project (app/server/chat.py, WS /ws/chat), its

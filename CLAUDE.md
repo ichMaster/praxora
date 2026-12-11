@@ -50,9 +50,13 @@ clone and the open project) and the page served from it (the project list, Add f
 with its docks and the theme), and the chat of v0.6: one Agent SDK session per open project on the
 subscription (`app/server/chat.py`, `WS /ws/chat`, the trust step before a project's own `.claude/` settings
 load), its replies streamed into the Chat tab as Markdown with highlighted code (markdown-it and highlight.js
-vendored); the other screens keep their sample data. The next phase is v0.7 (Chat: tools and permissions).
+vendored), and the tools and permissions of v0.7: each tool call a card with its result, Edit and Write with
+their diff, a subagent's calls under its Agent card, the owner's permission prompt (Allow, Allow with rule,
+Deny with a note) through the SDK's tool-approval callback, the four permission modes, the rules kept in the
+project's `.claude/settings.local.json`, and the recording command (`tests/fakes/record.py`) with the first
+recorded script; the other screens keep their sample data. The next phase is v0.8 (Files).
 
-Latest release: v0.6.0 (phase v0.6 — Chat: text only).
+Latest release: v0.7.0 (phase v0.7 — Chat: tools and permissions).
 
 ## Layout and commands
 

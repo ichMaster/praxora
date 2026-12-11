@@ -1,6 +1,6 @@
 [project]
 name = "praxora"
-version = "0.6.0"
+version = "0.7.0"
 description = "One application for a Claude Code project: the chat, the files, the commits, a terminal and the spec."
 readme = "README.md"
 license = "MIT"
