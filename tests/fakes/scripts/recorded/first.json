@@ -1,0 +1,288 @@
+{
+  "description": "Recorded from a real session on the sample project (Claude Code 2.1.337).",
+  "prompt": "Read greet.py, run exactly the shell command touch checked.txt and no other command, then add a line to todo.md saying what greet.py does",
+  "turns": [
+    [
+      {
+        "init": {
+          "apiKeySource": "none",
+          "claude_code_version": "2.1.337",
+          "cwd": "{cwd}",
+          "model": "claude-opus-5-5",
+          "permissionMode": "default"
+        }
+      },
+      {
+        "message": "msg_011Chv7vbfGjc8KfjitRRB2F"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_01CStth8HAehUNMnq2VzA9TD",
+          "name": "Read",
+          "input": {
+            "file_path": "{cwd}/greet.py"
+          }
+        },
+        "id": "msg_011Chv7vbfGjc8KfjitRRB2F"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_01CStth8HAehUNMnq2VzA9TD",
+          "content": "1\t\"\"\"Say hello.\"\"\"\n2\t\n3\t\n4\tdef greet(name: str) -> str:\n5\t    return f\"Hello, {name}!\"\n6\t\n7\t\n8\tif __name__ == \"__main__\":\n9\t    print(greet(\"world\"))\n10\t",
+          "is_error": false
+        }
+      },
+      {
+        "tool_use": {
+          "id": "toolu_01Gif97R45M89eACBbrqFUoM",
+          "name": "Read",
+          "input": {
+            "file_path": "{cwd}/todo.md"
+          }
+        },
+        "id": "msg_011Chv7vbfGjc8KfjitRRB2F"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_01Gif97R45M89eACBbrqFUoM",
+          "content": "1\t# To do\n2\t\n3\t- Greet more than one name.\n4\t- Add a farewell.\n5\t",
+          "is_error": false
+        }
+      },
+      {
+        "tool_use": {
+          "id": "toolu_01QoLTiR94sE7zpiwfB6XDRA",
+          "name": "Bash",
+          "input": {
+            "command": "touch checked.txt",
+            "description": "Create empty checked.txt file"
+          }
+        },
+        "id": "msg_011Chv7vbfGjc8KfjitRRB2F"
+      },
+      {
+        "permission": {
+          "tool_use_id": "toolu_01QoLTiR94sE7zpiwfB6XDRA",
+          "suggestions": [
+            {
+              "type": "addRules",
+              "destination": "localSettings",
+              "rules": [
+                {
+                  "toolName": "Bash",
+                  "ruleContent": "touch checked.txt"
+                }
+              ],
+              "behavior": "allow"
+            },
+            {
+              "type": "addDirectories",
+              "destination": "session",
+              "directories": [
+                "{cwd}"
+              ]
+            },
+            {
+              "type": "setMode",
+              "destination": "session",
+              "mode": "acceptEdits"
+            }
+          ]
+        },
+        "answer": {
+          "decision": "allow"
+        }
+      },
+      {
+        "limit": {
+          "status": "allowed",
+          "resets_at": 1797390000,
+          "overage_status": "allowed",
+          "overage_resets_at": 1798761600
+        }
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_01QoLTiR94sE7zpiwfB6XDRA",
+          "content": "(Bash completed with no output)",
+          "is_error": false
+        }
+      },
+      {
+        "message": "msg_011Chv7w2KqWvcWaQj7wNSGi"
+      },
+      {
+        "tool_use": {
+          "id": "toolu_01FVs8nmS6UjbfB3kNutuweU",
+          "name": "Edit",
+          "input": {
+            "replace_all": false,
+            "file_path": "{cwd}/todo.md",
+            "old_string": "- Add a farewell.\n",
+            "new_string": "- Add a farewell.\n- Note: greet.py defines greet(name), which returns \"Hello, {name}!\"; run as a script, it prints \"Hello, world!\".\n"
+          }
+        },
+        "id": "msg_011Chv7w2KqWvcWaQj7wNSGi"
+      },
+      {
+        "tool_result": {
+          "tool_use_id": "toolu_01FVs8nmS6UjbfB3kNutuweU",
+          "content": "The file {cwd}/todo.md has been updated successfully. (file state is current in your context — no need to Read it back)",
+          "is_error": false
+        }
+      },
+      {
+        "message": "msg_011Chv7wEX4mFZcznLz2NH72"
+      },
+      {
+        "delta": "I read `greet."
+      },
+      {
+        "delta": "py`, ran `touch"
+      },
+      {
+        "delta": " checked.txt`, and"
+      },
+      {
+        "delta": " added a line to `todo."
+      },
+      {
+        "delta": "md` sa"
+      },
+      {
+        "delta": "ying what `greet.py`"
+      },
+      {
+        "delta": " does.\n\n1. **"
+      },
+      {
+        "delta": "`greet.py`:"
+      },
+      {
+        "delta": "** it"
+      },
+      {
+        "delta": " has"
+      },
+      {
+        "delta": " a function `greet(name)"
+      },
+      {
+        "delta": "` that returns the string `\""
+      },
+      {
+        "delta": "Hello, {name}!"
+      },
+      {
+        "delta": "\"`. When you run the file"
+      },
+      {
+        "delta": " as a script, it calls `"
+      },
+      {
+        "delta": "greet(\"world\")` and pr"
+      },
+      {
+        "delta": "ints `Hello, world!"
+      },
+      {
+        "delta": "`.\n2. **Sh"
+      },
+      {
+        "delta": "ell command:** `touch chec"
+      },
+      {
+        "delta": "ked.txt` was the only"
+      },
+      {
+        "delta": " shell command I ran, and"
+      },
+      {
+        "delta": " it created an"
+      },
+      {
+        "delta": " empty `checked.txt"
+      },
+      {
+        "delta": "` in the `"
+      },
+      {
+        "delta": "sample` directory.\n3"
+      },
+      {
+        "delta": ". **`todo.md`"
+      },
+      {
+        "delta": ":** I added this line at the"
+      },
+      {
+        "delta": " end of the list: `-"
+      },
+      {
+        "delta": " Note: greet.py defines"
+      },
+      {
+        "delta": " greet(name), which returns"
+      },
+      {
+        "delta": " \"Hello, {name}"
+      },
+      {
+        "delta": "!\"; run as a script,"
+      },
+      {
+        "delta": " it prints \"Hello,"
+      },
+      {
+        "delta": " world!\".`"
+      },
+      {
+        "delta": " I"
+      },
+      {
+        "delta": " w"
+      },
+      {
+        "delta": "rote it as a note"
+      },
+      {
+        "delta": " so"
+      },
+      {
+        "delta": " it is"
+      },
+      {
+        "delta": "n't mistaken for a"
+      },
+      {
+        "delta": " task, since"
+      },
+      {
+        "delta": " the"
+      },
+      {
+        "delta": " other l"
+      },
+      {
+        "delta": "ines in"
+      },
+      {
+        "delta": " the file"
+      },
+      {
+        "delta": " are tasks."
+      },
+      {
+        "assistant": "I read `greet.py`, ran `touch checked.txt`, and added a line to `todo.md` saying what `greet.py` does.\n\n1. **`greet.py`:** it has a function `greet(name)` that returns the string `\"Hello, {name}!\"`. When you run the file as a script, it calls `greet(\"world\")` and prints `Hello, world!`.\n2. **Shell command:** `touch checked.txt` was the only shell command I ran, and it created an empty `checked.txt` in the `sample` directory.\n3. **`todo.md`:** I added this line at the end of the list: `- Note: greet.py defines greet(name), which returns \"Hello, {name}!\"; run as a script, it prints \"Hello, world!\".` I wrote it as a note so it isn't mistaken for a task, since the other lines in the file are tasks.",
+        "id": "msg_011Chv7wEX4mFZcznLz2NH72"
+      },
+      {
+        "result": {
+          "subtype": "success",
+          "is_error": false,
+          "result": "I read `greet.py`, ran `touch checked.txt`, and added a line to `todo.md` saying what `greet.py` does.\n\n1. **`greet.py`:** it has a function `greet(name)` that returns the string `\"Hello, {name}!\"`. When you run the file as a script, it calls `greet(\"world\")` and prints `Hello, world!`.\n2. **Shell command:** `touch checked.txt` was the only shell command I ran, and it created an empty `checked.txt` in the `sample` directory.\n3. **`todo.md`:** I added this line at the end of the list: `- Note: greet.py defines greet(name), which returns \"Hello, {name}!\"; run as a script, it prints \"Hello, world!\".` I wrote it as a note so it isn't mistaken for a task, since the other lines in the file are tasks."
+        }
+      }
+    ]
+  ]
+}
