@@ -798,6 +798,29 @@ def test_several_prompts_are_answered_in_any_order(open_page, page, projects_dir
     assert not loaded.errors and not loaded.outside_requests
 
 
+def test_an_answered_prompt_never_hands_its_focus_to_another(open_page, page, projects_dir, fake_sdk):
+    """Code review v0.7 #1 (`subagents`): two prompts wait; Enter on the first one's Allow answers it, and
+    once it is resolved the focus is on that call's card header, not on the other prompt's Allow, so a second
+    Enter answers nothing."""
+    fake_sdk.script("subagents")
+    answers = frames_sent(page, "permission_response")
+    loaded = open_stoa(open_page, page, projects_dir)
+    send(page, "Ask two helpers.")
+    expect(waiting(page)).to_have_count(2)
+    docs, tests = card(page, "toolu_docs_ls"), card(page, "toolu_tests_run")
+    docs.locator(".px-chat-perm-allow").focus()
+    page.keyboard.press("Enter")
+    expect(docs.locator(".px-chat-answer")).to_have_text("Allowed by you, once")
+    expect(waiting(page)).to_have_count(1)
+    expect(head(docs)).to_be_focused()
+    page.keyboard.press("Enter")  # opens or closes the card it is on; answers no prompt
+    expect(tests).to_have_class(re.compile(r"\bis-waiting\b"))
+    assert [a["decision"] for a in answers] == ["allow"]
+    other = [p["result"] for p in fake_sdk.permissions() if p["tool_use_id"] == "toolu_tests_run"]
+    assert other == [None]
+    assert not loaded.errors and not loaded.outside_requests
+
+
 def test_a_reload_shows_a_waiting_prompt_again(open_page, page, projects_dir, fake_sdk):
     """UC-06 variation (`bash_rules`): the page reloads while a prompt waits; the prompt is shown again under
     its card, the call still waits, and the answer given after the reload lets it run."""

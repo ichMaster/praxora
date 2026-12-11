@@ -387,6 +387,9 @@
       statusEl(status, sText)]);
 
     const busy = c.perm && c.perm.busy ? { 'aria-disabled': 'true' } : {};
+    // Each control of a live prompt is named by its request (app.js keeps the focus by that name), so the
+    // focus never moves to the same control of another prompt when this one goes (code review v0.7 #1).
+    const kept = (what) => (c.perm && c.perm.id ? { keep: what + ':' + c.perm.id } : null);
     const note = waiting && c.perm ? h('input', {
       class: 'input px-chat-perm-note', placeholder: 'Note for Claude with the denial (optional)',
       'aria-label': 'Note for Claude with the denial (optional)', dataset: c.perm.keep ? { keep: c.perm.keep } : null
@@ -399,11 +402,11 @@
       c.perm.cmd ? h('div', { class: 'px-chat-perm-cmd' }, h('span', { class: 'px-faint' }, '$ '), c.perm.cmd) : null,
       c.perm.text ? h('div', { class: 'px-chat-perm-cmd is-input px-scroll' }, c.perm.text) : null,
       h('div', { class: 'px-chat-perm-btns' },
-        h('button', Object.assign({ class: 'btn btn-primary px-chat-perm-allow', onClick: () => on.allow() }, busy), 'Allow'),
-        (c.perm.rules || []).map((r) => h('button', Object.assign({ class: 'btn btn-secondary px-chat-perm-rule', onClick: () => on.rule(r) }, busy),
+        h('button', Object.assign({ class: 'btn btn-primary px-chat-perm-allow', onClick: () => on.allow(), dataset: kept('allow') }, busy), 'Allow'),
+        (c.perm.rules || []).map((r, i) => h('button', Object.assign({ class: 'btn btn-secondary px-chat-perm-rule', onClick: () => on.rule(r), dataset: kept('rule:' + i) }, busy),
           h('span', { class: 'px-nowrap' }, 'Allow with rule'), h('span', { class: 'px-chat-perm-rulename' }, r.rule), h('span', { class: 'px-muted px-nowrap' }, r.where)))),
       h('div', { class: 'px-chat-perm-deny' },
-        h('button', Object.assign({ class: 'btn px-chat-deny', onClick: () => on.deny(note.value) }, busy), 'Deny'),
+        h('button', Object.assign({ class: 'btn px-chat-deny', onClick: () => on.deny(note.value), dataset: kept('deny') }, busy), 'Deny'),
         note)) : null;
 
     el = h('div', { class: ['px-chat-tool', waiting && 'is-waiting'], dataset: c.live ? { tool: c.live } : null },
@@ -950,6 +953,12 @@
     } else if (m.type === 'permission_resolved') {
       const id = str(m.request_id);
       const t = LIVE.requests.get(id) || callOf(m);
+      // The focus in the prompt that goes moves to its card's header, never to another prompt's control.
+      const at = document.activeElement;
+      const card = at && at.closest ? at.closest('.px-chat-perm') && at.closest('[data-tool]') : null;
+      if (card && card.dataset.tool === t.id) {
+        LIVE.focus = () => document.querySelector(HOST + ' [data-tool="' + CSS.escape(t.id) + '"] .px-chat-tool-head');
+      }
       LIVE.requests.delete(id);
       LIVE.answering.delete(id);
       if (!t.name) t.name = 'Tool call';
@@ -1170,6 +1179,7 @@
       cmd,
       text: cmd == null && !diff ? inputText(r.input) : null,
       rules: r.suggestions.map((s) => ({ rule: s.label, where: '· ' + keptIn(s.destination), suggestion: s })),
+      id: r.id,
       keep: 'note:' + r.id,
       busy: LIVE.answering.has(r.id) || !socketOpen(),
       on: {
