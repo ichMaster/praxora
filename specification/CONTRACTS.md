@@ -10,7 +10,7 @@ Praxora reads or writes. Other documents cover the rest:
 
 A change to a shape here updates this file, ARCHITECTURE.md when the list of contracts changes, and the test
 that pins it, in the same commit. Each section is marked with the phase that delivers it
-([ROADMAP.md](ROADMAP.md)). The shapes of v1–v7 are written here when their phases are written.
+([ROADMAP.md](ROADMAP.md)). The shapes of v1–v8 are written here when their phases are written.
 
 ## Conventions
 
@@ -341,7 +341,7 @@ it, case ignored; without it every document is listed.
   line.
 - **`status_line`:** the text after `**Status:**`, of the version or the phase, or `null` when it has none.
 - **`tag`:** the release tag `vA.B.0` and its commit, or `null`; the page links the commit to Commits.
-- **`outlined`:** `true` for a phase only outlined under v1–v7 (a `- vA.B — …` line); it is `planned`,
+- **`outlined`:** `true` for a phase only outlined under v1–v8 (a `- vA.B — …` line); it is `planned`,
   with no Status line and no artifacts.
 - **`total`** counts every phase, the outlined ones included; **`released`** the phases whose tag exists.
 
@@ -1084,7 +1084,7 @@ state snapshot or an index: each state is reduced again in memory from the logs.
 The tracker reads it, and Praxora's own [ROADMAP.md](ROADMAP.md) and its delivery skills use it:
 
 - **Headings.** `## vA — {title}` for a version and `### vA.B — {title}` for a phase written in full.
-  Under v1–v7, a phase only outlined is a `- vA.B — …` line.
+  Under v1–v8, a phase only outlined is a `- vA.B — …` line.
 - **Status.** `**Status:** …` is the first paragraph of a phase.
 - **Other lines.** A version or a phase may hold lines the tracker does not read, such as a "Depends on"
   line; the tracker skips them.

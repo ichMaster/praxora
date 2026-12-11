@@ -481,7 +481,7 @@ The run monitor of v0.4 in Praxora's own page: the open project's pipeline runs,
 - **Not yet.** The dashboard's charts, the history across runs and the reconcile report (v3.1); the
   dashboard of v0.4 shows them until then.
 
-## Target design (v1–v7)
+## Target design (v1–v8)
 
 ### Roles
 
@@ -719,6 +719,30 @@ record agrees with the agent's claim.
 The projects' deployment (green main to dev, a release tag to production after the owner confirms,
 rollback by the previous tag, the deploy agent and the Deploy panel) is in
 [DEPLOYMENT.md](DEPLOYMENT.md) §Projects' deployment, beside Praxora's own environments.
+
+### SDLC improvements (v8)
+
+The parts of the AI SDLC target that no earlier version builds (ROADMAP §v8; decided 2026-12-11, D-087;
+docs/praxora-sdlc/PRAXORA-SDLC.md §23.2). Each changes the delivery skills of the plugin, the decision log or
+both; none adds an agent loop of Praxora's own.
+
+- **The story's order.** `/ship-phase` runs the story review & fixes before Deploy & Test and the acceptance;
+  `/generate-issues --append` adds a task to the story being built, and `/execute-issues` takes it in its next
+  wave.
+- **Change requests.** A skill reads a bug or a request against the code and the specification and proposes
+  its route; the triage by the PO and the SA is a decision record of its own kind; the change request is a work
+  item with the statuses New, Analysed, Triaged and Routed, kept in the story's changes file.
+- **Gate records.** G5 (the test plan), G6 (each task's Manual Validation, before its pick, blocking only its
+  own task), G7 (the build verified at Deploy & Test) and G8 (the acceptance of the testing report) are
+  records of the decision log, each opened by the step that needs it and each a switch of `ship_phase_steps`.
+- **Task agents.** A task's fork starts the Agent SDK's subagents for the code, the autotests and the
+  documents, as sub-tasks, and makes the task's one commit; a setting of `execute_issues`.
+- **Roles.** When several people share a project, a person may hold named roles, and a record is answered
+  only by a holder of its role (D-088, due at v8.5; D-004 reopened).
+- **Tests in an environment.** Smoke and end-to-end tests run after each deploy of v7, and each deploy writes
+  a deploy report.
+- **L6 from the figures.** At the end of each run, a report of the run monitor's figures across runs proposes
+  a change of the pipeline configuration, as an open decision.
 
 ### Client application
 

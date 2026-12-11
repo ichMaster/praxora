@@ -27,13 +27,13 @@ Where Praxora stands, part by part:
 | # | Part | Status | Where Praxora stands |
 |---|---|---|---|
 | 1 | SPECIFICATION DESIGN: 1 Vision, 2 Architecture, 3 Use cases & UI design | 🟡 Partly | The project artifacts are built: `VISION.md`, `ARCHITECTURE.md` with `CONTRACTS.md`, `ACCESS.md`, `DEPLOYMENT.md`, `TESTING.md` and `CLAUDE.md`, `UX.md` and the design handoff. They were written by hand with Claude; the skills that draft them come with `/design-options` (v0.19) and `/spec-from-concept` (v0.20). G1–G3 are commits with no record of their own until v4.4 |
-| 2 | PLANNING: 4 Roadmap, 5 Test plan, the backlog | 🟡 Partly | `ROADMAP.md` holds the epics v0–v7 and their stories; each story is written in full, by hand, before its epic starts. `/test-plan` is built and runs first in every `/ship-phase`. The backlog has no one ordered list: bugs, features, open decisions and deferred findings in four places; GitHub holds only the tasks of the stories being built (D-003) |
-| 3 | AI SOFTWARE FACTORY: 6, `/ship-phase vA.B` | 🟡 Partly | Four of its six steps are built: the tasks in waves, the code and autotest generation in a fork per task, the validation, autotests and fixes, and the story review & fixes. The automated review & fixes of each task comes in v5.3; the Manual Validation of each task runs today at station 8, for the whole story |
-| 4 | DEPLOY & TEST: 7 Deploy & Test, 8 Acceptance, 9 Release, 10 Production deploy | 🟡 Partly | The acceptance (8) and the release (9) are built. Deploy & Test (7) and the production deploy (10) are done by hand: Dev runs from the working copy, and a person installs a release's tag as Stable; the deploy agent comes in v7.1 and v7.2 |
-| 5 | The four roles and the gates G1–G10 | 🟡 Partly | One person holds the four roles today: every user can do everything, for now (D-004). G8 and G9 are partly built as records; G1–G4 are commits until v4.4; G10 comes in v7.2; G5–G7 are not planned |
-| 6 | The skills | ✅ Built | Thirteen skills in `.claude/skills/` run stations 5–9 and the decision log (§7); `/design-options` (v0.19), `/spec-from-concept` (v0.20), the independent reviewer (v5.3) and the deploy agent (v7) are planned |
-| 7 | Change requests | 🟡 Partly | A failure in daily use is a bug in the bug log and becomes a task of the next story (D-025); a missing function is an open decision. No impact agent, no triage, no new task inside the story being built |
-| 8 | The decision log | ✅ Built | `.praxora/decisions.jsonl` and the generated `DECISIONS.md`, written only by `/decision` (v0.3): 86 decisions so far. The Decisions tab of the window comes in v0.15, the gates as records in v4 |
+| 2 | PLANNING: 4 Roadmap, 5 Test plan, the backlog | 🟡 Partly | `ROADMAP.md` holds the epics v0–v8 and their stories; each story is written in full, by hand, before its epic starts. `/test-plan` is built and runs first in every `/ship-phase`. The backlog has no one ordered list: bugs, features, open decisions and deferred findings in four places; GitHub holds only the tasks of the stories being built (D-003) |
+| 3 | AI SOFTWARE FACTORY: 6, `/ship-phase vA.B` | 🟡 Partly | Four of its six steps are built: the tasks in waves, the code and autotest generation in a fork per task, the validation, autotests and fixes, and the story review & fixes. The automated review & fixes of each task comes in v5.3; the Manual Validation of each task runs today at station 8, for the whole story, and before each task's pick from v8.3; task agents inside a task come in v8.4 |
+| 4 | DEPLOY & TEST: 7 Deploy & Test, 8 Acceptance, 9 Release, 10 Production deploy | 🟡 Partly | The acceptance (8) and the release (9) are built. Deploy & Test (7) and the production deploy (10) are done by hand: Dev runs from the working copy, and a person installs a release's tag as Stable; the deploy agent comes in v7.1 and v7.2, the tests in the environment and the deploy report in v8.6 |
+| 5 | The four roles and the gates G1–G10 | 🟡 Partly | One person holds the four roles today: every user can do everything, for now (D-004). G8 and G9 are partly built as records; G1–G4 are commits until v4.4; G10 comes in v7.2; G5–G8 as records of their own come in v8.3, and several people in the four roles in v8.5 (D-088) |
+| 6 | The skills | ✅ Built | Thirteen skills in `.claude/skills/` run stations 5–9 and the decision log (§7); `/design-options` (v0.19), `/spec-from-concept` (v0.20), the independent reviewer (v5.3), the deploy agent (v7) and the impact skill (v8.2) are planned |
+| 7 | Change requests | 🟡 Partly | A failure in daily use is a bug in the bug log and becomes a task of the next story (D-025); a missing function is an open decision. The impact agent, the triage and the change request as a work item come in v8.2, a new task inside the story being built in v8.1 |
+| 8 | The decision log | ✅ Built | `.praxora/decisions.jsonl` and the generated `DECISIONS.md`, written only by `/decision` (v0.3): 88 decisions so far. The Decisions tab of the window comes in v0.15, the gates as records in v4 |
 | 9 | The run monitor | ✅ Built | The run monitor, `tracking/dashboard/` (v0.4), follows each `/ship-phase` run live from its event log; reconcile compares the events with git. In the window: the Run panel in v0.17, in full in v3.1 |
 | 10 | Where the flow runs | ⏳ Planned | Today the pipeline runs in Claude Code, on this repository only. Praxora's window takes the work over in v0.7–v0.18; the pipeline becomes a plugin for any project in v1 |
 
@@ -42,8 +42,9 @@ A run of `/ship-phase` today takes some stations in another order than the flow 
 1. **The test plan (5) is the run's first step**, once per story: `/generate-issues` gives each task its tests
    from the plan.
 2. **Deploy & Test (7) and the acceptance (8) come before the story review & fixes (6)**: the build is tried as
-   soon as its last wave is on main, and the review follows.
+   soon as its last wave is on main, and the review follows. v8.1 runs the review first.
 3. **The Manual Validation of each task runs at station 8**, for the whole story at once, in `/owner-trial`.
+   v8.3 runs it for each task before its pick.
 4. **The review's fixes are commits on main**, each with its regression test, not fix tasks through the
    factory.
 
@@ -63,7 +64,7 @@ What the document holds:
 | 10 | [UI design](#16-ui-design) and [git](#17-git) | How the page's look is made and kept; how one story moves through the repository |
 | 11 | [Logging](#18-logging), [the decision log](#19-the-decision-log) and [the run monitor](#20-the-run-monitor) | How a run is recorded and checked; how the roles steer it; the real runs of v0.5, v0.6 and v0.7 |
 | 12 | [Versions and releases](#21-versions-releases-and-releasetxt) and [how thorough a run is](#22-how-thorough-a-run-is) | The versions, `RELEASE.txt`, the three commands and their presets |
-| 13 | [What remains to be done](#23-what-remains-to-be-done) | What the roadmap brings, version by version, and what no version covers |
+| 13 | [What remains to be done](#23-what-remains-to-be-done) | What the roadmap brings, version by version, v8's SDLC improvements among them, and what no version covers |
 | 14 | [Sources](#24-sources-and-how-to-draw-again) | Where the facts come from, and how the diagrams are drawn again |
 
 ## 1. The flow at a glance
@@ -128,21 +129,22 @@ How to read it:
 | 1 | Specification first | ✅ Built | The specification in `specification/` is the contract: VISION, ARCHITECTURE, ROADMAP, CONTRACTS, ACCESS, DEPLOYMENT, UX, TESTING. `/generate-issues` grounds each task in the real code; a request that breaks a non-goal is a conversation, not a task |
 | 2 | AI does the work, the roles pass the gates | 🟡 Partly | The skills do the work at stations 5–9 (§7). The roles confirm each run's plan, answer the decisions and the forks' questions, and answer each manual check. Most gates are commits or the records of the acceptance, not approvals of their own (§6) |
 | 3 | Small stories, smaller tasks | 🟡 Partly | A story becomes a few tasks (3 to 6 in v0.5–v0.7), each one commit `PRAX-###: title` with its autotests. A task is not split further |
-| 4 | Parallel at two levels, merged one at a time | 🟡 Partly | The tasks of a wave run at once, at most 3 forks, each in its own git worktree; they are picked onto main one at a time and lint and tests run again. There is no second level inside a task, and no story branch |
-| 5 | Two reviews per task, one per story | 🟡 Partly | The story review & fixes is built, and with the full check the whole epic's review in its last story. The automated review & fixes of each task comes in v5.3; the Manual Validation of each task runs at station 8 today, for the whole story |
+| 4 | Parallel at two levels, merged one at a time | 🟡 Partly | The tasks of a wave run at once, at most 3 forks, each in its own git worktree; they are picked onto main one at a time and lint and tests run again. There is no story branch; the second level, task agents inside a task, comes in v8.4 |
+| 5 | Two reviews per task, one per story | 🟡 Partly | The story review & fixes is built, and with the full check the whole epic's review in its last story. The automated review & fixes of each task comes in v5.3; the Manual Validation of each task runs at station 8 today, for the whole story, and before each task's pick from v8.3 |
 | 6 | Checks on every change | ✅ Built | `uv run ruff check .` and `uv run pytest`, the design checks among the tests, run in every fork, after every pick onto main, after the review's fixes and on the commit to be released (D-084). Types are not checked |
 | 7 | Every story ships | 🟡 Partly | Every story is accepted and released as `A.B.0` before the next one starts; the plain `/ship-phase` also reviews it. The deploy to a test environment and to production come in v7 |
-| 8 | One door for change | 🟡 Partly | Two doors: the bug log and the decision log (D-025). No impact analysis and no triage |
+| 8 | One door for change | 🟡 Partly | Two doors: the bug log and the decision log (D-025). The impact analysis and the triage come in v8.2 |
 | 9 | Everything leaves a trace | ✅ Built | A document per step, a decision record per answer, an event per step and per tool call, and `reconcile.md`, which compares the events with git |
 | 10 | Thoroughness is a setting | ✅ Built | Three commands and five presets in `.claude/pipeline/config.yaml` (D-073, D-078, D-082). Every preset keeps the acceptance and the gates before the release |
-| 11 | Feedback closes the loop | 🟡 Partly | Each failure is fixed with a regression test; what 7 and 8 find goes to the backlog (L5); the pipeline's rules change by the roles' decisions. The monitor's figures do not lead to a change of the rules by themselves |
+| 11 | Feedback closes the loop | 🟡 Partly | Each failure is fixed with a regression test; what 7 and 8 find goes to the backlog (L5); the pipeline's rules change by the roles' decisions. From v8.7 the monitor's figures propose a change of the rules, as an open decision |
 
 ## 4. The roles
 
 Four roles approve the work; the skills and the forks do the AI's work. One person holds all four roles today:
-every user can do everything, for now (D-004). The roles are not a setting of Praxora; D-004 is the decision
-to reopen when several people share a project (v6.3). The diagrams name the role that acts at each place, in
-its colour.
+every user can do everything, for now (D-004). The roles are not a setting of Praxora. v8.5 brings several
+people in the four roles: D-088, open and due at v8.5, reopens D-004 and asks whether each person holds
+named roles, a record answered only by a holder of its role. The diagrams name the role that acts at each
+place, in its colour.
 
 | # | Role | What it approves | Where it acts | Status | In Praxora today |
 |---|---|---|---|---|---|
@@ -164,10 +166,10 @@ the testing report (§5, note 3).
 | 2 | SPECIFICATION DESIGN | **2 Architecture** | `ARCHITECTURE.md`, `CONTRACTS.md`, `ACCESS.md`, `DEPLOYMENT.md`, `TESTING.md`, `CLAUDE.md` | `/spec-from-concept`, step 2: ⏳ from v0.20; `/design-options`, one design question at a time: ⏳ from v0.19 | SA, QE | G2 · Architecture: 🟡 partly, v4.4 | ✅ Documents built; the skills ⏳ v0.19, v0.20 |
 | 3 | SPECIFICATION DESIGN | **3 Use cases & UI design** | `UX.md`, `design/brief.md`, the design handoff | `/spec-from-concept`, steps 3 and 6: ⏳ from v0.20; Claude Design for the mocks: ✅ (§16) | PO | G3 · Use cases: 🟡 partly, v4.4 | ✅ Documents built; the skill ⏳ v0.20 |
 | 4 | PLANNING | **4 Roadmap** | `ROADMAP.md` | `/design-options`, a story written in full from its outline: ⏳ from v0.19; `/spec-from-concept`, step 5: ⏳ from v0.20 | PO, QE | G4 · Roadmap: 🟡 partly, v4.4 | ✅ Documents built; the skills ⏳ v0.19, v0.20 |
-| 5 | PLANNING | **5 Test plan** | `vA.B-testing.md` § Test plan | `/test-plan`, run by `/ship-phase vA.B` as its first step: ✅ | QE | G5 · Test plan: ❌ not planned | ✅ Built, for each story |
-| 6 | AI SOFTWARE FACTORY | **6 `/ship-phase vA.B`** | `vA.B-issues.md`, a commit `PRAX-###` per task, `vA.B-execution-report.md`, `vA.B-code-review.md` | `/generate-issues`, `/upload-issues`, `/execute-issues`, `/review-and-fix-issues`: ✅ | A role answers a blocked fork; an engineer validates each task | G6 · Validated: ❌ not planned | ✅ Built; two of its steps not yet (§8.1) |
-| 7 | DEPLOY & TEST | **7 Deploy & Test** | A deploy report | The deploy agent: ⏳ from v7.1 | ENG, QE | G7 · Verified: ❌ not planned | 🟡 Partly: a person runs Dev from the working copy |
-| 8 | DEPLOY & TEST | **8 Acceptance** | `vA.B-testing.md` § Owner trial and § Audit | `/owner-trial`, `/test-audit`: ✅ | QE | G8 · Accepted: 🟡 partly | ✅ Built |
+| 5 | PLANNING | **5 Test plan** | `vA.B-testing.md` § Test plan | `/test-plan`, run by `/ship-phase vA.B` as its first step: ✅ | QE | G5 · Test plan: ⏳ v8.3 | ✅ Built, for each story |
+| 6 | AI SOFTWARE FACTORY | **6 `/ship-phase vA.B`** | `vA.B-issues.md`, a commit `PRAX-###` per task, `vA.B-execution-report.md`, `vA.B-code-review.md` | `/generate-issues`, `/upload-issues`, `/execute-issues`, `/review-and-fix-issues`: ✅ | A role answers a blocked fork; an engineer validates each task | G6 · Validated: ⏳ v8.3 | ✅ Built; two of its steps not yet (§8.1) |
+| 7 | DEPLOY & TEST | **7 Deploy & Test** | A deploy report | The deploy agent: ⏳ from v7.1; the tests and the deploy report: ⏳ v8.6 | ENG, QE | G7 · Verified: ⏳ v8.3 | 🟡 Partly: a person runs Dev from the working copy |
+| 8 | DEPLOY & TEST | **8 Acceptance** | `vA.B-testing.md` § Owner trial and § Audit | `/owner-trial`, `/test-audit`: ✅ | QE | G8 · Accepted: 🟡 partly, v8.3 | ✅ Built |
 | 9 | DEPLOY & TEST | **9 Release** | `RELEASE.txt`, the tag `vA.B.0` | `/release-version`: ✅ | PO, ENG | G9 · Release: 🟡 partly, v4.3 | ✅ Built |
 | 10 | DEPLOY & TEST | **10 Production deploy** | A deploy report | The deploy agent: ⏳ from v7.2 | PO, ENG | G10 · Production: ⏳ v7.2 | 🟡 Partly: a person installs the tag as Stable; the last step |
 
@@ -177,12 +179,12 @@ the testing report (§5, note 3).
 2. **The order of a run today.** `/ship-phase vA.B` runs 5, then the first steps of 6 (tasks, code and
    autotests, validation and fixes), then 8 (`/owner-trial`, then `/test-audit`) on the build a person runs in
    Dev (7), then the story review of 6, then 9. The acceptance comes before the story review so that the build
-   is tried as soon as its last wave is on main.
+   is tried as soon as its last wave is on main. v8.1 runs the story review before 7 and 8.
 3. **The acceptance, by the QE.** The QE reads the story's testing report, `vA.B-testing.md`, against the
    testing strategy, `TESTING.md`: the test plan, the answers of the Manual Validation and the audit of the
    tests, and accepts the story or sends it back. Today the report is built: `/owner-trial` writes the
    answers of the manual checks into it, for the whole story at once, and `/test-audit` writes its audit.
-   The QE's acceptance of the report is not a record of its own, so G8 is partly built.
+   The QE's acceptance of the report is not a record of its own, so G8 is partly built; it becomes one in v8.3.
 4. **Stations 7 and 10.** v7.1's deploy agent puts a green main into the dev environment (7); v7.2 adds
    production, with a person's confirmation and rollback (10). For Praxora itself the two are done by hand
    today: Dev runs from the working copy, and a person installs a release's tag as Stable.
@@ -214,10 +216,10 @@ lint and tests.
 | G2 | Architecture | 2 Architecture | SA and QE | 🟡 Partly | The SA commits the architecture, the contracts and the access table, the QE the testing strategy; a design decision is a record of the decision log. `/design-options` records the choice among options | v0.19, v4.4 |
 | G3 | Use cases | 3 Use cases & UI design | PO | 🟡 Partly | The PO commits `UX.md` and approves the design handoff (§16); the commit is the approval | v4.4 |
 | G4 | Roadmap | 4 Roadmap | PO and QE | 🟡 Partly | The PO commits the story in full; `/generate-issues vA.B` does not start while a decision due at the story is open; the run's plan is a decision record (D-085 for v0.7) | v4.4 |
-| G5 | Test plan | 5 Test plan | QE | ❌ Not planned | The test plan is committed with no approval | — |
-| G6 | Validated | 6 the factory: Manual Validation | ENG | ❌ Not planned | A task is picked onto main when lint and tests pass in its fork and on main; its manual checks are answered at station 8, for the whole story, in `/owner-trial` | — |
-| G7 | Verified | 7 Deploy & Test | ENG and QE | ❌ Not planned | No test environment: Dev runs from the working copy, and the manual checks run there | — |
-| G8 | Accepted | 8 Acceptance | QE | 🟡 Partly | `/owner-trial` records each check's answer, confirmed, failed or waived, in `vA.B-testing.md`; a waiver is also a decision record; the run waits for every answer. The QE's acceptance of the report is not a record of its own | — |
+| G5 | Test plan | 5 Test plan | QE | ⏳ Planned | The test plan is committed with no approval | v8.3, the gate records |
+| G6 | Validated | 6 the factory: Manual Validation | ENG | ⏳ Planned | A task is picked onto main when lint and tests pass in its fork and on main; its manual checks are answered at station 8, for the whole story, in `/owner-trial` | v8.3, the Manual Validation of each task before its pick |
+| G7 | Verified | 7 Deploy & Test | ENG and QE | ⏳ Planned | No test environment: Dev runs from the working copy, and the manual checks run there | v8.3, the gate records; the tests in the environment in v8.6 |
+| G8 | Accepted | 8 Acceptance | QE | 🟡 Partly | `/owner-trial` records each check's answer, confirmed, failed or waived, in `vA.B-testing.md`; a waiver is also a decision record; the run waits for every answer. The QE's acceptance of the report is not a record of its own | v8.3, the acceptance as a record |
 | G9 | Release | 9 Release | PO and ENG | 🟡 Partly | Every gate runs on the commit to be released (D-084); a check not confirmed needs a waiver, named in `RELEASE.txt`. The release itself is not approved | v4.3, the release gate and waivers |
 | G10 | Production | 10 Production deploy | PO and ENG | ⏳ Planned | No deploy: a person installs a release as Stable when they choose | v7.2, production with a person's confirmation |
 
@@ -263,6 +265,7 @@ v1 packages them as one plugin, so that other products are built with them.
 | 17 | `/spec-from-concept` | Writes a new product's specification from its concept | Six steps, from a concept in any language: the vision, the architecture, the use cases, the check, the roadmap, the design brief | 1–4 | `VISION.md` … `ROADMAP.md`, `design/brief.md` | ⏳ v0.20 |
 | 18 | The independent reviewer | Reviews each task before its pick | A fresh agent checks the task's acceptance criteria, design, security and tests; each finding is fixed in the task's fork (L2) | 6.4 | Its findings | ⏳ v5.3 |
 | 19 | The deploy agent | Deploys a story's build | Puts a green main into the dev environment (v7.1); deploys a release to production with a person's confirmation, rolls back, and shows the Deploy panel (v7.2) | 7, 10 | The deploy | ⏳ v7.1, v7.2 |
+| 20 | The impact skill | Analyses a change request | Reads a bug or a request against the code and the specification and proposes its route: a fix in the story being built, a task of the next story, a new story; the PO and the SA triage it as a decision record | Change requests | The story's changes file; a Triage record | ⏳ v8.2 |
 
 ## 8. Inside the factory
 
@@ -281,7 +284,7 @@ The time line counts working minutes: the clock stops while the run waits for a 
 | 2 | Code and autotest generation | A fork of the session for each task, in its own git worktree, writes the code and the autotests the test plan gives the task (its layer, file and name), as one commit `PRAX-###: title` | `/execute-issues` | ✅ Built |
 | 3 | Validation, autotests, fixes | In the fork: ruff validates the code, pytest runs the autotests (the design checks among them), and each failure is fixed before the commit, within the fork's attempts (L1). Then each task's commit is picked onto main one at a time, the gates run again on the result, and main is pushed | `/execute-issues` | ✅ Built |
 | 4 | Automated review & fixes | A fresh AI reviewer for each task checks its acceptance criteria, design, security and tests; each finding is fixed in the task's fork, and the validation and autotests run again (L2) | The independent reviewer | ⏳ v5.3 |
-| 5 | Manual Validation | An engineer validates each task by its validation plan: the manual checks the test plan gives the task, which the task carries in its acceptance criteria as "Manual (owner)" lines. Today the checks run at station 8, in `/owner-trial`, for the whole story, and the task's commit says `Refs #N` until then | `/owner-trial`, at 8 | 🟡 Partly; its gate G6 ❌ not planned |
+| 5 | Manual Validation | An engineer validates each task by its validation plan: the manual checks the test plan gives the task, which the task carries in its acceptance criteria as "Manual (owner)" lines. Today the checks run at station 8, in `/owner-trial`, for the whole story, and the task's commit says `Refs #N` until then | `/owner-trial`, at 8 | 🟡 Partly; before each task's pick, with its gate G6, ⏳ v8.3 |
 | 6 | Story review & fixes | `/review-and-fix-issues vA.B` reviews the story's code and fixes each HIGH and MEDIUM finding with a regression test (L3). Today after the acceptance (8) | `/review-and-fix-issues` | ✅ Built |
 
 ### 8.2 The agents of every station
@@ -294,20 +297,21 @@ The time line counts working minutes: the clock stops while the run waits for a 
 | 4 | Test-plan agent | 5 Test plan | ✅ Built | `/test-plan` writes `vA.B-testing.md` § Test plan |
 | 5 | Orchestrator | 6, and the run | ✅ Built | `/ship-phase` runs the plan and the steps; `/execute-issues` runs the waves, picks the commits onto main, closes the issues and writes `vA.B-execution-report.md` |
 | 6 | Story lead | 6.2, one per task | 🟡 Partly | One fork of the session per task, in its own worktree, writes the task's code, autotests and documents and makes its one commit |
-| 7 | Task agents: code, tests, documents | 6.2 | ❌ Not planned | The fork does every part itself |
+| 7 | Task agents: code, tests, documents | 6.2 | ⏳ v8.4 | The fork does every part itself; in v8.4 it starts the Agent SDK's subagents for them |
 | 8 | AI reviewer, Review 1 | 6.4 Automated review & fixes | ⏳ v5.3 | The independent reviewer of v5.3 |
 | 9 | Epic reviewer | 6.6 Story review & fixes | ✅ Built | `/review-and-fix-issues vA.B`; `/review-and-fix-issues vA` for the whole epic |
 | 10 | Test auditor | 8 Acceptance | ✅ Built | `/test-audit`, on in the full check |
 | 11 | Acceptance agent | 8 Acceptance | ✅ Built | `/owner-trial` |
 | 12 | Release agent | 9 Release | ✅ Built | `/release-version` |
 | 13 | Deploy agent | 7 Deploy & Test, 10 Production deploy | ⏳ v7.1 | The deploy agent and the environments of v7; production in v7.2 |
-| 14 | Impact agent | Change requests | ❌ Not planned | — |
+| 14 | Impact agent | Change requests | ⏳ v8.2 | The impact skill of v8.2 |
 
 ### 8.3 Parallel work
 
 1. **Tasks ✅.** A wave is the set of tasks with no open dependency, from the dependency table of the issues
    file. At most 3 forks run at once (`max_parallel_forks`), each in its own git worktree.
-2. **Inside a task ❌.** One fork works alone.
+2. **Inside a task ⏳ v8.4.** One fork works alone; v8.4 gives it task agents for the code, the autotests and
+   the documents.
 3. **Picks ✅.** The forks' commits are picked onto main one at a time, and lint and tests run on the result
    after each task (`gates_on_merged_result: after_each_issue`; once per batch in the fastest preset).
 4. **Waves ✅.** A wave starts when the wave before it is on main. In v0.6, wave 1 (PRAX-021, PRAX-022) was on
@@ -322,13 +326,13 @@ The diagram shows PRAX-022 of v0.6 (Markdown and highlighted code), with what ea
 
 1. **The fork starts ✅** in its own worktree from main as picked so far (`issue.start`).
 2. **Code and autotest generation ✅.** The fork writes the code, the autotests the test plan gives the task
-   and the documents itself (`issue.implement.end`). The target's task agents, at the same time, are not
-   planned ❌.
+   and the documents itself (`issue.implement.end`). The target's task agents, at the same time, come in
+   v8.4 ⏳.
 3. **Validation, autotests, fixes ✅.** Ruff and pytest run in the fork (`issue.validate.end`); a red run goes
    back to the fork, at most two attempts (L1). PRAX-022 was picked at its second attempt.
 4. **Automated review & fixes ⏳ v5.3** is not there yet: the task goes on to its pick.
 5. **Manual Validation 🟡.** A task with manual checks keeps its issue open (`Refs #N`) until the ENG answers
-   them at station 8; PRAX-022 had none.
+   them at station 8; PRAX-022 had none. From v8.3 the ENG validates each task before its pick ⏳.
 6. **The pick onto main ✅.** The commit `PRAX-022: …` is cherry-picked onto main and lint and tests run again
    (`issue.commit`, `issue.merged`). The GitHub issue is closed with a comment (`issue.closed`).
 
@@ -351,8 +355,8 @@ the ENG answers, and the answer is a decision record.
    which 8 are deferred and still open; the epic's review was skipped at this story by a decision (D-069).
 
 What differs from the target: the review comes after the acceptance, so the manual checks run on code not yet
-reviewed ❌; the fixes are commits on main, not fix tasks through the factory; and no role approves the
-review.
+reviewed (v8.1 runs the review first ⏳); the fixes are commits on main, not fix tasks through the factory; and
+no role approves the review.
 
 ## 9. The project artifacts and the backlog
 
@@ -400,7 +404,7 @@ found later, in daily use of a release, enters through the change requests, as a
 | L3 | Finding → fix | Story review & fixes (6.6) → main | ✅ Built | Each HIGH and MEDIUM finding is fixed with a regression test, one commit each; a LOW finding is deferred (D-068); a finding that cannot be fixed now is held as an open decision |
 | L4 | Failed check → fix at once | 8 Acceptance → the factory | ✅ Built | A failed check of the acceptance is a failure record `F{n}`, fixed at once inside the story with its test; the check is tried again. Nothing is released until every check is confirmed or waived |
 | L5 | Bugs, new features, new stories → the backlog | 7 Deploy & Test and 8 Acceptance → the backlog | 🟡 Partly | What the deploy or the acceptance finds that is not fixed in the story: a bug goes to the bug log, a missing function to an open decision or a feature file. The places exist, but a role files each item by hand; `/owner-trial` fixes a failed check (L4) or records a waiver and files nothing in the backlog; the deploy agent comes in v7 |
-| L6 | The rules change by the roles' decisions | The run monitor and the reviews → the pipeline's rules | 🟡 Partly | A role reads the monitor and changes `.claude/pipeline/config.yaml` or the guide by a decision: D-073 (which checks a story runs), D-082 (the plain `/ship-phase`), D-084 (the tests before a release). The figures do not lead to a change by themselves |
+| L6 | The rules change by the roles' decisions | The run monitor and the reviews → the pipeline's rules | 🟡 Partly | A role reads the monitor and changes `.claude/pipeline/config.yaml` or the guide by a decision: D-073 (which checks a story runs), D-082 (the plain `/ship-phase`), D-084 (the tests before a release). The figures do not lead to a change by themselves; from v8.7 a report of the figures across runs proposes one, as an open decision |
 
 ## 11. Change requests
 
@@ -413,10 +417,11 @@ record of the decision log.
 |---|---|---|---|---|
 | 1 | A bug in the story being built | Fixed at once, inside the story (L4) | 🟡 Partly | A failed check of the acceptance is fixed at once by Claude: a failure record `F{n}`, its fix commit `fix(<area>): … (owner trial, PRAX-###)` and its test; the check is tried again |
 | 2 | A bug in a released version | A task of the next story, or a patch `A.B.C` | 🟡 Partly | The bug goes to `vA.B-bugs.md`; the next story's `/generate-issues` makes it a task, unless the PO carries it to a named story. A fix reaches Stable only between stories, as the next release or a patch right after it (D-050) |
-| 3 | A new task inside the story being built | A scope change, then the next wave | ❌ Not planned | A story is fixed once its tasks are generated; a new need goes to a later story |
+| 3 | A new task inside the story being built | A scope change, then the next wave | ⏳ v8.1 | A story is fixed once its tasks are generated; a new need goes to a later story. v8.1 adds `/generate-issues --append`, its tasks joining the next wave |
 | 4 | A new story or feature | The backlog, then the roadmap (4) | 🟡 Partly | An open decision record with the story it is due at, or a feature in `specification/features/`; the PO places it in the roadmap |
 
-The impact agent and the triage by the PO and the SA are not planned ❌.
+The impact agent and the triage by the PO and the SA come in v8.2 ⏳: the impact skill proposes the route, the
+triage is a decision record, and the change request is a work item with its statuses (§12).
 
 ## 12. Work items on GitHub
 
@@ -425,13 +430,13 @@ no offline flow (D-003). Jira is not planned.
 
 | # | Item | In Praxora | Status | Where it is kept | In git | The target's item |
 |---|---|---|---|---|---|---|
-| 1 | EPIC | A version: v0 Prototype … v7 Deployment | ✅ Built | `ROADMAP.md`, one section per version, with its stories outlined | Its stories release as `A.B.0` | A milestone, with its epics |
+| 1 | EPIC | A version: v0 Prototype … v8 SDLC improvements | ✅ Built | `ROADMAP.md`, one section per version, with its stories outlined | Its stories release as `A.B.0` | A milestone, with its epics |
 | 2 | STORY | A phase `vA.B`, with its Goal, Tasks, DoD and Tests | ✅ Built | `ROADMAP.md`, written in full before its epic starts; the label `vA.B::phase` on GitHub | Released as `A.B.0`, tag `vA.B.0` | An epic: one deliverable slice |
 | 3 | TASK | A GitHub issue `PRAX-###`, built as one commit | ✅ Built | `vA.B-issues.md`, then GitHub, with the labels `vA.B::phase`, `vA.B::size` and `vA.B::area` and its dependency comments | One commit `PRAX-###: title` | A story: one verifiable change |
-| 4 | Sub-task | — | ❌ Not planned | — | — | A sub-task: one agent's work inside a story |
+| 4 | Sub-task | One task agent's work inside a task, from v8.4 | ⏳ v8.4 | — | Inside the task's one commit | A sub-task: one agent's work inside a story |
 | 5 | Backlog | Bugs, new features, new stories, deferred findings (§9.2) | 🟡 Partly | Four places; no one ordered list | — | The backlog, in the PO's order |
 | 6 | Bug | A failure record `F{n}` of the acceptance; a bug in `vA.B-bugs.md` of the release in use | 🟡 Partly | `vA.B-testing.md`; `vA.B-bugs.md` | A fix commit with its regression test | A bug |
-| 7 | Change request | — (the bug log and the decision log, §11) | ❌ Not planned | — | — | A change request |
+| 7 | Change request | The bug log and the decision log today (§11); a work item of its own from v8.2 | ⏳ v8.2 | The story's changes file, from v8.2 | — | A change request |
 | 8 | Review finding | A ranked row of `vA.B-code-review.md`; a deferred one names its home story | ✅ Built | `vA.B-code-review.md` | A fix commit `fix(<area>): … (code review #N)` | A review finding |
 
 For example, the epic v0 (Prototype) holds the story v0.6 (Chat: text only), which was built as the three
@@ -442,9 +447,9 @@ The statuses:
 | # | Item | Statuses in the target | Status | In Praxora |
 |---|---|---|---|---|
 | 1 | TASK | To Do → In Progress → AI review → Code review → Done; Blocked | 🟡 Partly | On GitHub, Open → Closed, with the comment of `/execute-issues`; open until the acceptance when it has manual checks. The steps between are events of the run: `issue.start`, `issue.implement.end`, `issue.validate.end`, `issue.commit`, `issue.merged`, `issue.end`, `issue.question`, `issue.blocked` |
-| 2 | Sub-task | To Do → In Progress → Done | ❌ Not planned | — |
+| 2 | Sub-task | To Do → In Progress → Done | ⏳ v8.4 | — |
 | 3 | STORY | Planned → Ready → In build → In review → Accepted → Released → Verified | 🟡 Partly | The story's Status in `ROADMAP.md`, set by `/release-version`; in the run, `phase.start`, `phase.decomposed`, `step.*` and `phase.end` |
-| 4 | Change request | New → Analysed → Triaged → Routed | ❌ Not planned | — |
+| 4 | Change request | New → Analysed → Triaged → Routed | ⏳ v8.2 | — |
 | 5 | Bug | Open → In Progress → Done | 🟡 Partly | In `vA.B-bugs.md`: open, then marked with its task, then fixed by `/release-version` |
 
 How the integration works:
@@ -485,7 +490,7 @@ frames show the change requests, the decision log and the run monitor.
 | 13 | Production deploy | 10 | 🟡 Partly | By hand: `uv tool install --force …@vA.B.C` installs the tag as Stable. The deploy agent ⏳ v7.2 | — | PO: chooses when; ENG: installs it (G10) |
 | 14 | Report and reconcile | — | ✅ Built | `/ship-phase` runs `runs.reconcile` after each release and at the end (D-059) | `tracking/runs/{run-id}/reconcile.md` | PO: reads the story's report in the chat |
 | 15 | After the run | — | ✅ Built | The next story's `/generate-issues` turns each open bug into a task | — | Every role: reports a failure met in daily use of Stable (L5) |
-| 16 | Change request | — | 🟡 Partly | No skill: a bug goes to `vA.B-bugs.md`, a missing function to an open decision (§11) | `vA.B-bugs.md`; the decision log | PO and SA: choose the route, with no record of its own |
+| 16 | Change request | — | 🟡 Partly | No skill: a bug goes to `vA.B-bugs.md`, a missing function to an open decision (§11); the impact skill and the triage ⏳ v8.2 | `vA.B-bugs.md`; the decision log | PO and SA: choose the route, with no record of its own |
 
 ## 15. The documents
 
@@ -502,10 +507,10 @@ frames show the change requests, the decision log and the run monitor.
 | 9 | `EPIC/testing.md` | ✅ Built | `vA.B-testing.md`: Test plan, Owner trial, Audit | `/test-plan`, `/owner-trial`, `/test-audit` |
 | 10 | `EPIC/execution-report.md` | ✅ Built | `vA.B-execution-report.md` | `/execute-issues` |
 | 11 | `EPIC/code-review.md` | ✅ Built | `vA.B-code-review.md` | `/review-and-fix-issues vA.B` |
-| 12 | `EPIC/changes.md` | ❌ Not planned | — ; the bugs go to `vA.B-bugs.md` | — |
+| 12 | `EPIC/changes.md` | ⏳ v8.2 | — ; the bugs go to `vA.B-bugs.md`; the story's changes file from v8.2 | The impact skill |
 | 13 | `MILESTONE-review.md` | ✅ Built | `vA.B-version-code-review.md`: the whole epic's review | `/review-and-fix-issues vA` |
 | 14 | `CHANGELOG.md`, `VERSION`, the build manifest | ✅ Built | `RELEASE.txt`, `VERSION`, `pyproject.toml`, `uv.lock` | `/release-version` |
-| 15 | `EPIC/deploy-report.md` | ❌ Not planned | — | v7 names the deploy and the rollback, not this report |
+| 15 | `EPIC/deploy-report.md` | ⏳ v8.6 | — ; a deploy report per deploy from v8.6 | The tests after each deploy of v7 |
 | 16 | `runs/RUN/events.jsonl` | ✅ Built | `tracking/runs/{run-id}/events.jsonl` | Every skill, through `runs.emit`; the hooks |
 | 17 | `runs/RUN/reconcile.md` | ✅ Built | `tracking/runs/{run-id}/reconcile.md` | `reconcile` |
 | 18 | Jira | ❌ Not planned (D-003) | The GitHub issues and labels | `/upload-issues`, `/execute-issues` |
@@ -623,8 +628,8 @@ The rules:
 ## 19. The decision log
 
 The decision log came in v0.3. It is `.praxora/decisions.jsonl`, an append-only log in git, and
-`specification/DECISIONS.md`, generated from it. It holds 86 decisions, D-001 to D-086; six are open (D-048,
-D-051 to D-055). The roles steer the process through it. The rules:
+`specification/DECISIONS.md`, generated from it. It holds 88 decisions, D-001 to D-088; seven are open (D-048,
+D-051 to D-055, D-088). The roles steer the process through it. The rules:
 
 1. ✅ Only `/decision` writes the log, through `uv run python -m tracking.decisions`, and only the orchestrating
    session runs it, never a fork.
@@ -639,13 +644,13 @@ The kinds of record:
 
 | # | Kind | Status | In Praxora today | A real record |
 |---|---|---|---|---|
-| 1 | Gate | ⏳ v4.4 | No gate record; the acceptance's answers are in `vA.B-testing.md` | — |
+| 1 | Gate | ⏳ v4.4, v8.3 | No gate record; the acceptance's answers are in `vA.B-testing.md`. G1–G4 in v4.4, G5–G8 in v8.3 | — |
 | 2 | Question | ✅ Built | A fork's question, a step a task needs from a person, a task left unclear | D-086: the step PRAX-028 runs with the acceptance, in one pause |
-| 3 | Triage | ❌ Not planned | — | — |
+| 3 | Triage | ⏳ v8.2 | — ; the triage of a change request by the PO and the SA | — |
 | 4 | Waiver | ✅ Built | A check of the acceptance waived, named in `RELEASE.txt`; a check of the run turned off | D-069: the epic's review skipped at v0.6 |
 | 5 | Held finding | ✅ Built | An open record, due at the finding's home story | — |
 | 6 | Run plan | ✅ Built | Step 0 of `/ship-phase` | D-085: the plan of `/ship-phase v0.7` with the default preset |
-| 7 | Factory change (L6) | ✅ Built | A role's decision that changes the pipeline | D-073, D-082, D-084 |
+| 7 | Factory change (L6) | ✅ Built | A role's decision that changes the pipeline; from v8.7 also proposed by the monitor's figures | D-073, D-082, D-084 |
 
 ## 20. The run monitor
 
@@ -732,7 +737,7 @@ The History of the monitor, for the three runs in the screenshots:
    (`uv tool install --force git+ssh://git@github.com/ichMaster/praxora@vA.B.C`).
 6. ⏳ **Deploy & Test (7) and the production deploy (10)** come in v7: the deploy agent, the environments and
    green main to dev (v7.1); production with a person's confirmation, the rollback and the Deploy panel (v7.2).
-   The tests in the environment and the deploy report are not planned ❌.
+   The tests in the environment and the deploy report come in v8.6 ⏳.
 
 The real entry of `RELEASE.txt` for 0.6.0, written by `/release-version` from the commits (shortened):
 
@@ -770,7 +775,7 @@ A preset sets the checks of a run (D-073, D-078, D-082). The three commands of
 | 9 | Story review & fixes (6.6), HIGH and MEDIUM | no | yes; each fix runs its own files' tests, every gate once after the last | yes; every gate after each fix | ✅ Built |
 | 10 | The whole epic's review | no | no | yes, in the epic's last story | ✅ Built |
 | 11 | Every gate on the commit to be released | yes | yes | yes | ✅ Built |
-| 12 | Tests in the environment after the deploy | — | — | — | ❌ Not planned |
+| 12 | Tests in the environment after the deploy | — | — | — | ⏳ v8.6 |
 
 In all three, at most 3 forks run at once and a task gets at most two attempts; a LOW finding is never fixed.
 The target's presets never skip a role's gate. Praxora's fastest command skips the story review, which no role
@@ -778,12 +783,12 @@ approves; it keeps the acceptance and the gates before the release.
 
 ## 23. What remains to be done
 
-![What remains to be done: what is built today, the versions of the roadmap from v0.7 to v7 with what each brings to the SDLC and to which station, and the parts of the target that no version covers](praxora-sdlc-roadmap.svg)
+![What remains to be done: what is built today, the versions of the roadmap from v0.7 to v8 with what each brings to the SDLC and to which station, v8's SDLC improvements among them, and Jira, which no version covers](praxora-sdlc-roadmap.svg)
 
 ### 23.1 In the roadmap
 
 Each version of `specification/ROADMAP.md`, in order, and the parts of the flow it brings. The stories of v0
-are written in full; v1–v7 are outlines, each story written in full before its epic starts.
+are written in full; v1–v8 are outlines, each story written in full before its epic starts.
 
 | # | Version | Name | Its stories | What it brings to the SDLC |
 |---|---|---|---|---|
@@ -798,40 +803,46 @@ are written in full; v1–v7 are outlines, each story written in full before its
 | 9 | v5 | Farm | Worktrees and the session manager (v5.1); the scheduler and the merge queue (v5.2); agent identity, the independent reviewer and blocking per task (v5.3) | The automated review & fixes of each task (6.4); a merge queue |
 | 10 | v6 | Server | The Linux box and the containers (v6.1); several projects in one server (v6.2); other machines and users (v6.3); isolation per user (v6.4) | Several people, each with every right (D-004) |
 | 11 | v7 | Deployment | The deploy agent, the environments, green main to dev (v7.1); production with a person's confirmation, the rollback and the Deploy panel (v7.2) | The deploy agent at stations 7 and 10; G10 as a person's confirmation |
+| 12 | v8 | SDLC improvements | The story review before the acceptance and a new task inside the story being built (v8.1); the impact skill and the triage (v8.2); G5–G8 as gate records and the Manual Validation of each task before its pick (v8.3); task agents inside a task (v8.4); several people in the four roles (v8.5); tests in an environment and the deploy report (v8.6); L6 from the monitor's figures (v8.7) | The rest of the target, §23.2: every part of the flow but Jira |
 
 Open decisions that bear on these versions: D-048 (how other users authenticate, due at v6.1), D-051 (whether
-`/design-options` writes v4.4's change proposals), D-052, D-054 and D-055 (onboarding, due at v1.1).
+`/design-options` writes v4.4's change proposals), D-052, D-054 and D-055 (onboarding, due at v1.1), D-088
+(several people in the four roles, due at v8.5).
 
-### 23.2 Not in the roadmap
+### 23.2 v8, SDLC improvements
 
-No version of the roadmap covers these parts of the flow. Each needs a role's decision first, recorded with
-`/decision`. The last column is a proposal of this document, not a decision.
+The parts of the target that no earlier version builds are one version, v8, after v7 (D-087): they build on
+v4's gate records, v5's executors and blocking per task, v6's other users and v7's deploy agent. Each row is
+an outline of ROADMAP.md §v8; each story is written in full before the epic starts.
 
-| # | Part of the flow | Why it is not planned | What would cover it (a proposal) |
-|---|---|---|---|
-| 1 | Several people in the four roles | D-004: one person holds all four; every user can do everything, for now | Reopen D-004 when v6.3 brings other users: a role as a setting of the decision log, naming who may answer which kind of record |
-| 2 | G5–G7 as approvals with records | No version names them; v4.4 covers G1–G4 | A gate record opened by the step that needs it: `/generate-issues` waits for G5, the pick of a task for G6, the acceptance for G7; a switch in `ship_phase_steps`, off by default |
-| 3 | Task agents inside a task | One fork writes a task's code, autotests and documents | The fork starts the Agent SDK's subagents for the code, the tests and the documents, and integrates them into the one commit; a setting of `execute_issues` |
-| 4 | The Manual Validation of each task before its pick | The manual checks run at 8, for the whole story, in `/owner-trial` | `/execute-issues` hands each task's manual checks to the ENG before its pick, with G6 as its record |
-| 5 | The story review before the acceptance | Praxora runs 7 and 8 first, then the story review | Swap the two steps in `/ship-phase`, so that the acceptance tries reviewed code |
-| 6 | The impact agent and the triage | A bug goes to the bug log, a missing function to the decision log | A skill that reads a bug or a request against the code and the specification and proposes its route; the triage by the PO and the SA as a decision record |
-| 7 | A new task inside the story being built | A story is fixed once its tasks are generated | `/generate-issues --append` for the story in progress, its tasks joining the next wave of `/execute-issues` |
-| 8 | Jira | D-003: GitHub only | None: GitHub stays |
-| 9 | Tests in an environment, the deploy report | v7 names the deploy and the rollback, not these tests | Smoke and end-to-end tests after each deploy in v7.1, and a `deploy-report.md`, as tasks of v7 when it is written in full |
-| 10 | L6 from the monitor's figures | The rules change by the roles' decisions (D-073, D-082) | At the end of each run, a report of the History's figures across runs, with a proposed change of `config.yaml` as an open decision |
+| # | Part of the flow | Why no earlier version builds it | Phase | What v8 builds |
+|---|---|---|---|---|
+| 1 | The story review before the acceptance | Praxora runs 7 and 8 first, then the story review | v8.1 | `/ship-phase` runs the story review & fixes before Deploy & Test and the acceptance, so that the acceptance tries reviewed code |
+| 2 | A new task inside the story being built | A story is fixed once its tasks are generated | v8.1 | `/generate-issues --append` for the story in progress, its tasks joining the next wave of `/execute-issues` |
+| 3 | The impact agent and the triage | A bug goes to the bug log, a missing function to the decision log | v8.2 | A skill that reads a bug or a request against the code and the specification and proposes its route; the triage by the PO and the SA as a Triage record; the change request as a work item, New → Analysed → Triaged → Routed, in the story's changes file |
+| 4 | G5–G8 as gate records | No version names them; v4.4 covers G1–G4 | v8.3 | A gate record opened by the step that needs it: `/generate-issues` waits for G5, the pick of a task for G6, the acceptance for G7, and the release for G8, the QE's acceptance of the report; each a switch of `ship_phase_steps` |
+| 5 | The Manual Validation of each task before its pick | The manual checks run at 8, for the whole story, in `/owner-trial` | v8.3 | `/execute-issues` hands each task's manual checks to the ENG before its pick, blocking only that task, with G6 as its record |
+| 6 | Task agents inside a task | One fork writes a task's code, autotests and documents | v8.4 | The fork starts the Agent SDK's subagents for the code, the autotests and the documents, each a sub-task, and joins their work into the one commit; a setting of `execute_issues` |
+| 7 | Several people in the four roles | D-004: one person holds all four; every user can do everything, for now | v8.5 | Whether each person holds named roles, and a record is answered only by a holder of its role: D-088, open, due at v8.5 |
+| 8 | Tests in an environment, the deploy report | v7 names the deploy and the rollback, not these tests | v8.6 | Smoke and end-to-end tests after each deploy of v7, and a deploy report for each deploy, read by G7 and the acceptance |
+| 9 | L6 from the monitor's figures | The rules change by the roles' decisions (D-073, D-082) | v8.7 | At the end of each run, a report of the monitor's figures across runs, with a proposed change of `config.yaml` as an open decision |
 
-### 23.3 In short
+### 23.3 Not in the roadmap
+
+Only Jira: the pipeline runs through GitHub Issues, with no offline flow and no other tracker (D-003).
+
+### 23.4 In short
 
 1. **Built:** the project artifacts and the roadmap; the test plan; the factory's tasks, code and autotests,
    validation and fixes, and story review; the acceptance and the release; thirteen skills, the decision log,
    the run monitor, the event log with reconcile, and the presets.
 2. **Next, in the roadmap's order:** the work moves into Praxora's window (v0.7–v0.18), levels 1 and 2 get
    their skills (v0.19, v0.20), the pipeline becomes a plugin for other products (v1), and then the gates as
-   records (v4), the automated review & fixes of each task (v5.3), several users (v6) and the deploy agent for
-   stations 7 and 10 (v7).
-3. **Not planned:** several people in the roles, G5–G7 as records, task agents inside a task, the Manual
-   Validation of each task before its pick, the review before the acceptance, the triage of change requests,
-   Jira, the tests in an environment, and L6 driven by the figures.
+   records (v4), the automated review & fixes of each task (v5.3), several users (v6), the deploy agent for
+   stations 7 and 10 (v7), and the rest of the target (v8): the review before the acceptance, change requests
+   with their triage, G5–G8 as records with the Manual Validation of each task, task agents, several people
+   in the roles, tests in an environment and L6 from the figures.
+3. **Not planned:** Jira (D-003).
 
 ## 24. Sources and how to draw again
 

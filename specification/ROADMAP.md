@@ -1,13 +1,14 @@
 # Roadmap — Praxora
 
-Eight self-contained versions, built in order: **v0** Prototype (a desktop application for one project) →
+Nine self-contained versions, built in order: **v0** Prototype (a desktop application for one project) →
 **v1** Pipeline plugin → **v2** Specification flow → **v3** Tracking → **v4** Decisions and validation →
-**v5** Farm → **v6** Server → **v7** Deployment. The specification flow comes right after the pipeline
+**v5** Farm → **v6** Server → **v7** Deployment → **v8** SDLC improvements. The specification flow comes right after the pipeline
 plugin, first as a view of the flow; its statuses arrive with the event log (v3) and the decision tracker
 (v4) (decided 2026-12-04, D-015). The farm comes late on purpose: it adds speed, while decisions and validation are
-what the product is for.
+what the product is for. v8 comes last: it builds the parts of the AI SDLC target that no earlier version
+builds, on what those versions bring (decided 2026-12-11, D-087).
 
-**Versioning (`A.B.C`).** `A` = roadmap version (v0→0 … v7→7), `B` = phase within it, `C` = a post-release fix
+**Versioning (`A.B.C`).** `A` = roadmap version (v0→0 … v8→8), `B` = phase within it, `C` = a post-release fix
 on that phase. Roadmap phase `vA.B` → release `A.B.0`, tag `vA.B.0`; a fix after it bumps `C`. Releases are
 cut per phase. Never bump a version without explicit confirmation; invoking `/release-version`, `/ship-phase`
 or `/harden-findings --release` is that confirmation.
@@ -72,6 +73,7 @@ their GitHub issues, release notes and the design handoff keep the old ones.
 | v5.x | Farm | ⏳ planned | — |
 | v6.x | Server | ⏳ planned | — |
 | v7.x | Deployment | ⏳ planned | — |
+| v8.x | SDLC improvements | ⏳ planned | — |
 
 ---
 
@@ -1352,3 +1354,57 @@ starts):
 - v7.2 — Production: the owner's confirmation, rollback and the Deploy panel.
 
 Depends on: v6.
+
+## v8 — SDLC improvements
+
+**Status:** ⏳ planned.
+
+The parts of the AI SDLC target ([AI-SDLC-FACTORY.md](../docs/ai-sdlc/AI-SDLC-FACTORY.md)) that no earlier
+version builds, as [PRAXORA-SDLC.md](../docs/praxora-sdlc/PRAXORA-SDLC.md) §23.2 lists them, in one version
+(decided 2026-12-11, D-087). They change the delivery skills of the plugin (v1) and the decision log, and they
+come last because they build on what the earlier versions bring: the gate records of v4, the executors and the
+blocking per issue of v5, the other users of v6 and the deploy agent of v7.
+
+**Success criterion:** a Stoa story runs the whole flow of the target: each task validated by a person before
+its pick; the story reviewed before its acceptance; a change request analysed, triaged and routed; the deploy
+tested in its environment and reported; and each of the gates G5–G8 a record, answered by a holder of its role.
+
+**What it delivers:**
+- The story's order: the story review & fixes (step 6.6) runs before Deploy & Test (station 7) and the
+  acceptance (station 8), so that the acceptance tries reviewed code; a new task inside the story being built
+  (`/generate-issues --append`), its tasks joining the next wave of `/execute-issues`.
+- Change requests: a skill that reads a bug or a request against the code and the specification and proposes
+  its route (a fix in the story being built, a task of the next story, a new story); the triage by the PO and
+  the SA as a decision record of its own kind; the change request as a work item with the statuses New,
+  Analysed, Triaged and Routed, kept in the story's changes file.
+- Gate records and the validation of each task: the Manual Validation (step 6.5) of each task by the ENG
+  before its pick, from the test plan's manual checks, blocking only its own task; G5 (the test plan approved
+  by the QE before the issues are generated), G6 (a task validated), G7 (the build verified at Deploy & Test)
+  and G8 (the QE's acceptance of the testing report) as gate records, each opened by the step that needs it
+  and each a switch of `ship_phase_steps`.
+- Task agents: the fork of a task starts the Agent SDK's subagents for its code, its autotests and its
+  documents, each a sub-task of the task, and joins their work into the task's one commit; a setting of
+  `execute_issues`.
+- Several people in the four roles: whether a person holds named roles, and a record is answered only by a
+  holder of its role (D-088, due at v8.5; D-004 reopened).
+- Tests in an environment: smoke and end-to-end tests after each deploy of v7, and a deploy report for each
+  deploy, read by G7 and by the acceptance.
+- L6 from the figures: at the end of each run, a report of the run monitor's figures across runs, with a
+  proposed change of the pipeline configuration as an open decision.
+
+**Out of scope for v8:** Jira (D-003: GitHub only); a CI system of Praxora's own (VISION §Non-goals); roles as
+permissions of the server beyond who may answer a record.
+
+**Phases** (an outline; each phase is written in full, with Goal, Tasks, DoD and Tests, before the version
+starts):
+- v8.1 — The story's order: the story review before the acceptance; a new task inside the story being built.
+- v8.2 — Change requests: the impact skill, the triage as a decision record, the change request as a work
+  item with its statuses.
+- v8.3 — Gate records and the validation of each task: the Manual Validation before the pick; G5–G8 as gate
+  records.
+- v8.4 — Task agents: the subagents of a task's fork, as its sub-tasks.
+- v8.5 — Several people in the four roles (D-088).
+- v8.6 — Tests in an environment: the tests after each deploy, and the deploy report.
+- v8.7 — L6 from the figures: the pipeline's rules proposed from the monitor's figures.
+
+Depends on: v7.

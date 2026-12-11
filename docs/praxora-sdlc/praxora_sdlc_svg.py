@@ -839,9 +839,9 @@ def release_card(cv, x, y, w):
 
 
 TRACKER_KINDS = [  # the kind, what it records, its status and its roadmap phase
-    ("GATE", "a gate G1–G10 passed, and why", "plan", "v4.4"),
+    ("GATE", "a gate passed, and why", "plan", "v4.4 · v8.3"),
     ("QUESTION", "a fork's question, answered", "done", None),
-    ("TRIAGE", "a change request's route", "none", None),
+    ("TRIAGE", "a change request's route", "plan", "v8.2"),
     ("WAIVER", "a waived check, a held finding", "done", None),
     ("RUN", "the run's plan; resume or new", "done", None),
     ("FEATURE", "a missing function: add it?", "done", None),
@@ -954,7 +954,7 @@ def logging_card(cv, x, y, w):
     cv.rect(x + 20, y + 250, w - 40, 32, C["loop_fill"], C["loop"], rx=16, sw=1.4)
     icon(cv, "loop", x + 40, y + 266, C["loop"], scale=0.5, width=3.6)
     cv.text(x + 56, y + 271, "L6 · the rules change by the roles' decisions", 12.5, C["loop"], "bold")
-    status_mark(cv, x + w - 38, y + 266, "part", STATUS["part"][1], r=8)
+    status_tag(cv, x + w - 30, y + 256, "part", right=True, text="partly · v8.7")
 
 
 FL_W = 1600
@@ -1039,7 +1039,7 @@ PLAN = [  # level 2, PLANNING: the roadmap and each story's test plan, beside th
         "docs": ["vA.B-testing.md § plan"],
         "roles": ["QE"],
         "gate": "G5 · Test plan",
-        "gate_status": ("none", "not planned"),
+        "gate_status": ("plan", "v8.3"),
     },
 ]
 DELIVER = [  # level 4, DEPLOY & TEST, drawn from right to left: 7, 8, 9, 10; production is the last step
@@ -1052,7 +1052,7 @@ DELIVER = [  # level 4, DEPLOY & TEST, drawn from right to left: 7, 8, 9, 10; pr
         "docs": ["deploy report"],
         "roles": ["ENG", "QE"],
         "gate": "G7 · Verified",
-        "gate_status": ("none", "not planned"),
+        "gate_status": ("plan", "v8.3"),
     },
     {
         "n": 8,
@@ -1063,7 +1063,7 @@ DELIVER = [  # level 4, DEPLOY & TEST, drawn from right to left: 7, 8, 9, 10; pr
         "docs": ["vA.B-testing.md § trial", "vA.B-testing.md § audit"],
         "roles": ["QE"],
         "gate": "G8 · Accepted",
-        "gate_status": ("part", "partly"),
+        "gate_status": ("part", "partly · v8.3"),
     },
     {
         "n": 9,
@@ -1151,7 +1151,7 @@ FAC_TILES = [
         "Manual Validation",
         "an engineer validates each task by its validation plan, the test plan's manual checks; today "
         "they run at 8",
-        ("G6", "none", "not planned"),
+        ("G6", "plan", "v8.3"),
         "part",
         "partly · at 8",
     ),
@@ -1159,7 +1159,7 @@ FAC_TILES = [
         "layers",
         "Story review & fixes",
         "/review-and-fix-issues vA.B: HIGH and MEDIUM fixed, each with a regression test; today after "
-        "the acceptance (8)",
+        "the acceptance (8), before it from v8.1",
         None,
         "done",
         "built",
@@ -1173,7 +1173,7 @@ FAC_DOCS = [
 ]
 CR_SOURCE = "a bug found in daily use, or a function that is missing"
 CR_IMPACT = "the tasks, design, contracts and tests it touches; its size; a bug, a task or a story"
-CR_TRIAGE = "the PO and the SA choose its route; today one person, with no record of its own"
+CR_TRIAGE = "the PO and the SA choose its route; today one person, a record from v8.2"
 CR_ROUTES = [
     (
         "BUG",
@@ -1189,7 +1189,14 @@ CR_ROUTES = [
         [6, 9],
         "part",
     ),
-    ("TASK", "inside the story being built", "not built: a new task joins the next wave", [6], "none"),
+    (
+        "TASK",
+        "inside the story being built",
+        "/generate-issues --append: a new task joins the next wave",
+        [6],
+        "plan",
+        "v8.1",
+    ),
     (
         "STORY",
         "a new story or feature",
@@ -1488,8 +1495,8 @@ def change_band(cv, top):
     xs = [x0 + 24, x0 + 264, x0 + 504]
     boxes = [
         (C["po_fill"], C["po"], ["PO"], "Change request", CR_SOURCE, ("part", "partly · the bug log")),
-        ("url(#fac)", C["ai_dark"], [], "Impact agent", CR_IMPACT, ("none", "not planned")),
-        (C["sa_fill"], C["sa"], ["PO", "SA"], "Triage", CR_TRIAGE, ("none", "not planned")),
+        ("url(#fac)", C["ai_dark"], [], "Impact agent", CR_IMPACT, ("plan", "v8.2")),
+        (C["sa_fill"], C["sa"], ["PO", "SA"], "Triage", CR_TRIAGE, ("plan", "v8.2")),
     ]
     for x, (fill, stroke, roles, title, text, (status, label)) in zip(xs, boxes, strict=True):
         dash = "6 5" if status in NOT_YET else None
@@ -1509,7 +1516,7 @@ def change_band(cv, top):
         cv.path(f"M{a + bw},{pc} H{b - 3}", C["text"], "m-ink", sw=2)
     rx0, rh = x0 + 760, 40
     rw = BX1 - 24 - rx0
-    for i, (kind, where, what, stations, status) in enumerate(CR_ROUTES):
+    for i, (kind, where, what, stations, status, *note) in enumerate(CR_ROUTES):
         y = top + 50 + i * 50
         cv.path(f"M{xs[2] + bw},{pc} H{rx0 - 24} V{y + rh / 2} H{rx0 - 3}", C["sa"], "m-SA", sw=1.6)
         dash = "6 5" if status in NOT_YET else None
@@ -1531,7 +1538,7 @@ def change_band(cv, top):
             else:
                 cv.badge(bx, y + rh / 2, s, STATION_COLOR[s], r=10, size=11)
                 bx -= 24
-        status_tag(cv, bx - 2, y + 10, status, right=True)
+        status_tag(cv, bx - 2, y + 10, status, note[0] if note else None, right=True)
 
 
 def tracker_card(cv, x0, top, w, h):
@@ -2260,7 +2267,7 @@ FAC_INPUTS = [  # icon, title, note, its station, its gate (label, status, text)
         "The test plan",
         "each DoD item mapped to an autotest or to a manual check",
         5,
-        ("G5", "none", "not planned"),
+        ("G5", "plan", "v8.3"),
         STATION_COLOR[5],
         "vA.B-testing.md § Test plan",
         ("done", "built"),
@@ -2394,7 +2401,7 @@ TASK_BOXES = [
         "Manual Validation",
         "an engineer checks the task by its validation plan, the test plan's manual checks; today at 8",
         ("ENG",),
-        ("G6", "none", "not planned"),
+        ("G6", "plan", "v8.3"),
         ("part", "partly · at 8"),
     ),
     (
@@ -2436,7 +2443,7 @@ STORY_STATIONS = [
         "wave",
         "roles": ("ENG", "QE"),
         "skills": [("Deploy agent", "plan", "from v7.1")],
-        "gate": ("G7", "none", "not planned"),
+        "gate": ("G7", "plan", "v8.3"),
         "status": ("part", "partly · by hand"),
     },
     {
@@ -2447,7 +2454,7 @@ STORY_STATIONS = [
         "testing report against TESTING.md",
         "roles": ("QE",),
         "skills": [("/owner-trial", "done", None), ("/test-audit", "done", None)],
-        "gate": ("G8", "part", "partly"),
+        "gate": ("G8", "part", "partly · v8.3"),
         "status": ("done", "built"),
     },
     {
@@ -2808,11 +2815,11 @@ def story_detail(cv, top):
     cv.path(f"M{TASK_MID[4]},{bottom} V{l2} H{up2} V{bottom + 5}", marker="m-loop", **loop)
     label = "L2 · a finding or a failed manual check → rework in the fork"
     loop_chip(cv, (TASK_MID[3] + TASK_MID[4]) / 2 - (chip_width(label, 12) + 16) / 2, l2 - 12, label, "plan")
-    # the target's sub-agents inside a task: not planned, one fork does a task's whole work
+    # the target's task agents inside a task, as its sub-tasks: v8.4; today one fork does a task's whole work
     sy, sx = bottom + 98, TASK_X[1]
     head = "THE TARGET'S SUB-AGENTS INSIDE A TASK"
     widths = [text_width(name, 10.5, True) + 16 for name in SUB_AGENTS]
-    sw = 12 + text_width(head, 10.5, True) + 10 + sum(w + 6 for w in widths) + tag_width("none", None) + 14
+    sw = 12 + text_width(head, 10.5, True) + 10 + sum(w + 6 for w in widths) + tag_width("plan", "v8.4") + 14
     cv.rect(sx, sy, sw, 32, "#f8f9fa", "#adb5bd", rx=10, sw=1.2, dash="5 4")
     cv.text(sx + 12, sy + 20.5, head, 10.5, C["muted"], "bold")
     ax = sx + 12 + text_width(head, 10.5, True) + 10
@@ -2820,8 +2827,8 @@ def story_detail(cv, top):
         cv.rect(ax, sy + 6, cw, 20, "#ffffff", "#adb5bd", rx=7, sw=1.1, dash="4 3")
         cv.text(ax + cw / 2, sy + 20, name, 10.5, C["muted"], "bold", anchor="middle")
         ax += cw + 6
-    status_tag(cv, sx + sw - 8, sy + 6, "none", right=True)
-    cv.text(sx + sw + 14, sy + 20.5, "one fork does a task's whole work", 12, C["muted"])
+    status_tag(cv, sx + sw - 8, sy + 6, "plan", "v8.4", right=True)
+    cv.text(sx + sw + 14, sy + 20.5, "today one fork does a task's whole work", 12, C["muted"])
     # the documents, GitHub and the log under the steps
     dy, jy, ly = sy + 50, sy + 86, sy + 120
     cv.text(64, dy + 16, "DOCS", 10.5, C["ink"], "bold")
@@ -2845,7 +2852,7 @@ def story_around(cv, top):
         88,
         top + 55,
         "In the order of a run today: the acceptance comes before the story review, so that the build is "
-        "tried as soon as its last wave is on main.",
+        "tried as soon as its last wave is on main. From v8.1 the story review comes first.",
         12.5,
         C["muted"],
     )
@@ -3034,7 +3041,7 @@ P_EPIC = [
         "status": ("done", "built · the first step"),
         "roles": {
             "roles": ["QE"],
-            "gates": [("G5 · Test plan", "none", "not planned")],
+            "gates": [("G5 · Test plan", "plan", "v8.3")],
             "text": "Only when the story already has a test plan: replaces it or keeps it.",
             "dir": "both",
         },
@@ -3137,9 +3144,9 @@ P_EPIC = [
         "status": ("part", "partly · Dev by hand"),
         "roles": {
             "roles": ["ENG", "QE"],
-            "gates": [("G7 · Verified", "none", "not planned")],
+            "gates": [("G7 · Verified", "plan", "v8.3")],
             "text": "The ENG starts Dev from the working copy at the commit the acceptance names: uv run "
-            "praxora. No tests in an environment yet.",
+            "praxora. Tests in an environment from v8.6.",
             "dir": "both",
         },
         "step": {
@@ -3147,14 +3154,15 @@ P_EPIC = [
             "title": "7 · Deploy & Test",
             "skills": [("Deploy agent", "plan", "from v7.1")],
             "body": "Today by hand: Dev runs this repository's build. From v7.1 the deploy agent puts a "
-            "green main into the dev environment; tests in the environment are not planned.",
+            "green main into the dev environment; from v8.6 the tests in the environment and the deploy "
+            "report.",
             "reads": "the commit named; from v7.1, the environments",
         },
         "docs": [
             {
                 "kind": "doc",
                 "title": "deploy report",
-                "note": "v7.1: environment, version, result",
+                "note": "v8.6: environment, version, tests, result",
                 "pending": True,
             }
         ],
@@ -3170,7 +3178,7 @@ P_EPIC = [
         "roles": {
             "roles": ["ENG", "QE"],
             "color": "QE",
-            "gates": [("G6 · Validated", "none", "not planned"), ("G8 · Accepted", "part", "partly")],
+            "gates": [("G6 · Validated", "plan", "v8.3"), ("G8 · Accepted", "part", "partly · v8.3")],
             "text": "The ENG runs each manual check, the Manual Validation of every task, and answers "
             "confirmed, failed or waived; the QE reads the testing report against TESTING.md and accepts "
             "the story.",
@@ -3228,7 +3236,7 @@ P_EPIC = [
             "skills": [("/review-and-fix-issues", "done", None)],
             "body": "/review-and-fix-issues vA.B reviews the whole files the story changed against the "
             "specification; fixes each HIGH and MEDIUM finding with a regression test (L3); ranks a LOW one "
-            "and defers it (D-068). Today after the acceptance.",
+            "and defers it (D-068). Today after the acceptance; before it from v8.1.",
             "reads": "the story's commits and files, the audit, guide.md (Review, Security)",
         },
         "docs": [
@@ -3319,7 +3327,7 @@ P_EPIC = [
             {
                 "kind": "doc",
                 "title": "deploy report",
-                "note": "v7.2: environment, version, result",
+                "note": "v8.6: environment, version, tests, result",
                 "pending": True,
             }
         ],
@@ -3387,7 +3395,7 @@ P_POST = [
             "title": "The next story",
             "skills": [("/generate-issues", "done", None)],
             "body": "Its /generate-issues takes in the bug log: each open bug becomes a task with a "
-            "regression test (L5). No tests in an environment yet.",
+            "regression test (L5). Tests in an environment from v8.6.",
             "reads": None,
         },
         "docs": [
@@ -3425,11 +3433,11 @@ P_CHANGE = [
     },
     {
         "id": "cr-impact",
-        "status": ("none", "not planned"),
+        "status": ("plan", "v8.2"),
         "step": {
             "kind": "step",
             "title": "CR · Impact analysis",
-            "skills": [("Impact agent", "none", "not planned")],
+            "skills": [("Impact agent", "plan", "from v8.2")],
             "body": "Reads the request against the code and the documents: the tasks, design, contracts and "
             "tests it touches, its size; proposes a route.",
             "reads": "the request, the story in progress, the code, the releases",
@@ -3459,7 +3467,7 @@ P_CHANGE = [
             "title": "CR · Route",
             "skills": [("/generate-issues", "done", None)],
             "body": "Each open bug becomes a task of the next story, unless the PO carries it to a named "
-            "story. A new task inside the story being built: not planned.",
+            "story. A new task inside the story being built: from v8.1, /generate-issues --append.",
             "reads": None,
         },
         "docs": [{"kind": "doc", "title": "vA.B-issues.md", "note": "the bug's task, marked in the bug log"}],
@@ -4047,7 +4055,7 @@ _, P_HEIGHT, P_STEP_BOXES, P_FRAMES = p_build()
 
 RW = 1600
 RM_X0, RM_W = 40, 1010  # the roadmap's versions
-GAP_X0, GAP_W = 1074, 486  # what no version covers
+GAP_X0, GAP_W = 1074, 486  # v8: the parts of the target it builds, each with its phase
 BUILT_NOW = [
     "1–4 the project artifacts",
     "5 Test plan",
@@ -4146,23 +4154,43 @@ ROADMAP_VERSIONS = [
         "confirmation, rollback and the Deploy panel (v7.2)",
         ["the deploy agent at 7 and 10", "G10 as a person's confirmation"],
     ),
+    (
+        "v8",
+        "SDLC improvements",
+        "the story review before the acceptance, a new task in the story being built (v8.1); change "
+        "requests: the impact skill and the triage (v8.2); G5–G8 as records and the Manual Validation "
+        "before the pick (v8.3); task agents (v8.4); several people in the roles (v8.5); tests in an "
+        "environment (v8.6); L6 from the figures (v8.7)",
+        ["the review before 8", "the triage as a record", "G5–G8 as records", "6.5 before the pick",
+         "task agents", "the four roles, several people", "the deploy report", "L6 from the figures"],
+    ),
 ]
-# What no version of the roadmap covers: the part of the flow, and why or what it waits for
-NOT_PLANNED = [
-    ("Several people in the four roles", "D-004: one person holds all four; to reopen with other users (v6)"),
-    ("G5–G7 as approvals with records", "no version names them; v4.4 covers G1–G4"),
-    ("Task agents inside a task", "one fork writes a task's code, autotests and documents"),
+# The parts of the AI SDLC target that v8 builds (D-087), in the order of PRAXORA-SDLC.md §23.2: the part of
+# the flow, and its phase first, then what Praxora does today
+V8_PARTS = [
+    (
+        "The story review before the acceptance",
+        "v8.1 · today Praxora runs 7 and 8 first, then the story review",
+    ),
+    ("A new task inside the story being built", "v8.1 · today a story is fixed once its tasks are generated"),
+    (
+        "The impact agent and the triage",
+        "v8.2 · today a bug goes to the bug log, a missing function to the decision log",
+    ),
+    ("G5–G8 as gate records", "v8.3 · today v4.4 covers G1–G4; G8 is partly a record"),
     (
         "The Manual Validation of each task before its pick",
-        "the manual checks run at 8, for the whole story, in /owner-trial",
+        "v8.3 · today the manual checks run at 8, for the whole story, in /owner-trial",
     ),
-    ("The story review before the acceptance", "Praxora runs 7 and 8 first, then the story review"),
-    ("The impact agent and the triage", "a bug goes to the bug log, a missing function to the decision log"),
-    ("A new task inside the story being built", "a story is fixed once its tasks are generated"),
-    ("Jira", "D-003: GitHub only"),
-    ("Tests in an environment, the deploy report", "v7 names the deploy and the rollback, not these tests"),
-    ("L6 from the monitor's figures", "the rules change by the roles' decisions (D-073, D-082)"),
+    ("Task agents inside a task", "v8.4 · today one fork writes a task's code, autotests and documents"),
+    ("Several people in the four roles", "v8.5 · D-088 open; today one person holds all four (D-004)"),
+    (
+        "Tests in an environment, the deploy report",
+        "v8.6 · v7 brings the deploy and the rollback, v8.6 these tests",
+    ),
+    ("L6 from the monitor's figures", "v8.7 · today the rules change by the roles' decisions (D-073, D-082)"),
 ]
+V8_NOT_IN_ROADMAP = "Not in the roadmap: Jira (D-003: GitHub only)"
 
 
 RM_TOP = 244
@@ -4186,12 +4214,12 @@ def roadmap_layout():
         y += h + 12
     left_h = y - 12 - RM_TOP
     gaps, y = [], RM_TOP + 70
-    for _title, note in NOT_PLANNED:
+    for _title, note in V8_PARTS:
         lines = wrap(note, GAP_W - 70, 12)
         h = 30 + len(lines) * 15 + 12
         gaps.append((y, h, lines))
         y += h
-    right_h = y - RM_TOP
+    right_h = y + 40 - RM_TOP  # and the line of what stays out
     return versions, gaps, right_h, int(RM_TOP + 40 + max(left_h, right_h) + 90)
 
 
@@ -4200,17 +4228,17 @@ def roadmap_svg():
     versions, gaps, right_h, height = roadmap_layout()
     top = RM_TOP
     rows = [(v[0], v[1], lines, v[3], h) for v, (_, h, lines) in zip(ROADMAP_VERSIONS, versions, strict=True)]
-    gap_rows = [(t, lines) for (t, _), (_, _, lines) in zip(NOT_PLANNED, gaps, strict=True)]
+    gap_rows = [(t, lines) for (t, _), (_, _, lines) in zip(V8_PARTS, gaps, strict=True)]
 
     cv.rect(0, 0, RW, height, "url(#bg)", rx=0, sw=0)
     cv.text(
-        40, 50, "What remains: the roadmap's versions, and what no version covers yet", 30, C["ink"], "bold"
+        40, 50, "What remains: the roadmap's versions, and what v8 builds", 30, C["ink"], "bold"
     )
     cv.text(
         40,
         80,
         "What Praxora's SDLC has today; then each version of ROADMAP.md with what it brings to the SDLC; on "
-        "the right, the parts of the flow no version covers, each with the decision or the fact behind it.",
+        "the right, the parts of the target that v8 builds, each with its phase and what is done today.",
         14.5,
         C["muted"],
     )
@@ -4249,15 +4277,16 @@ def roadmap_svg():
                 bx, by = tx, by + 28
             bx += status_tag(cv, bx, by, "plan", text=b) + 6
         y += h + 12
-    # what no version covers
-    cv.text(GAP_X0, top - 14, "NOT IN THE ROADMAP · A DECISION OR A NEW PHASE", 12, STATUS["none"][1], "bold")
+    # the parts of the target v8 builds
+    plan = STATUS["plan"][1]
+    cv.text(GAP_X0, top - 14, "v8 · SDLC IMPROVEMENTS: EACH PART AND ITS PHASE", 12, plan, "bold")
     cv.rect(GAP_X0, top, GAP_W, right_h, "#ffffff", rx=14, sw=0, shadow=True)
-    cv.rect(GAP_X0, top, 6, right_h, STATUS["none"][1], rx=3, sw=0)
+    cv.rect(GAP_X0, top, 6, right_h, plan, rx=3, sw=0)
     cv.text(
         GAP_X0 + 22,
         top + 30,
         wrap(
-            "The parts of the flow Praxora has no phase for; each needs a role's decision first.",
+            "The parts of the AI SDLC target that no earlier version builds, in one version (D-087).",
             GAP_W - 44,
             12.5,
         ),
@@ -4267,10 +4296,12 @@ def roadmap_svg():
     )
     y = top + 70
     for i, (title, note) in enumerate(gap_rows):
-        status_mark(cv, GAP_X0 + 34, y + 9, "none", STATUS["none"][1], r=8)
+        status_mark(cv, GAP_X0 + 34, y + 9, "plan", plan, r=8)
         cv.text(GAP_X0 + 52, y + 14, f"{i + 1}. {title}", 13, C["ink"], "bold")
         cv.text(GAP_X0 + 52, y + 32, note, 12, C["muted"], lh=15)
         y += 30 + len(note) * 15 + 12
+    status_mark(cv, GAP_X0 + 34, y + 9, "none", STATUS["none"][1], r=8)
+    cv.text(GAP_X0 + 52, y + 14, V8_NOT_IN_ROADMAP, 13, C["muted"], "bold")
     status_key(cv, 40, height - 54)
     items = cv.items
     return svg_document(RW, height, "What remains in Praxora's SDLC", items)

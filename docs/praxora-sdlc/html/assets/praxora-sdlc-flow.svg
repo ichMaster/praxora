@@ -279,13 +279,13 @@
 <circle cx="1196.02" cy="1078" r="9.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
 <g transform="translate(1196.02,1077.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
 <text x="1210.02" y="1081.96" font-size="11.0" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1210.02" dy="0">Quality Engineer</tspan></text>
-<rect x="1132.5" y="1094" width="132" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
-<g transform="translate(1145.5,1105.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
-<text x="1156.5" y="1110.32" font-size="12.0" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1156.5" dy="0">G5 · Test plan</tspan></text>
-<rect x="1270.5" y="1096" width="97" height="20" rx="10.0" fill="#f1f3f5" stroke="#495057" stroke-width="1.3"/>
-<circle cx="1282.5" cy="1106.0" r="6.2" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
-<path d="M1279.9,1103.4 l5.2,5.2 M1285.1,1103.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1292.5" y="1109.96" font-size="11.0" fill="#495057" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1292.5" dy="0">not planned</tspan></text>
+<rect x="1153.5" y="1094" width="132" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(1166.5,1105.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="1177.5" y="1110.32" font-size="12.0" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1177.5" dy="0">G5 · Test plan</tspan></text>
+<rect x="1291.5" y="1096" width="55" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="1303.5" cy="1106.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M1300.5,1106.0 h5.5 M1304.0,1103.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1313.5" y="1109.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1313.5" dy="0">v8.3</tspan></text>
 <path d="M1250,1158 V1216" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
 <text x="1236" y="1193" font-size="12.5" fill="#475569" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="1236" dy="0">the next story, with its test plan</tspan></text>
 <rect x="40" y="1220" width="200" height="450" rx="20" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
@@ -412,10 +412,10 @@
 <rect x="1140" y="1508" width="47" height="22" rx="11.0" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
 <g transform="translate(1153,1518.6) scale(0.3142857142857143)" fill="none" stroke="#e67700" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
 <text x="1164" y="1522.96" font-size="11" fill="#212529" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1164" dy="0">G6</tspan></text>
-<rect x="1193" y="1509" width="97" height="20" rx="10.0" fill="#f1f3f5" stroke="#495057" stroke-width="1.3"/>
-<circle cx="1205" cy="1519.0" r="6.2" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
-<path d="M1202.4,1516.4 l5.2,5.2 M1207.6,1516.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1215" y="1522.96" font-size="11.0" fill="#495057" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1215" dy="0">not planned</tspan></text>
+<rect x="1193" y="1509" width="55" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="1205" cy="1519.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M1202,1519.0 h5.5 M1205.5,1516.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1215" y="1522.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1215" dy="0">v8.3</tspan></text>
 <rect x="1204" y="1360" width="109" height="20" rx="10.0" fill="#fff4e6" stroke="#d9480f" stroke-width="1.3"/>
 <circle cx="1216" cy="1370.0" r="6.2" fill="#ffffff" stroke="#d9480f" stroke-width="1.6"/>
 <path d="M1216,1365.2 A4.800000000000001,4.800000000000001 0 0 1 1216,1374.8 z" fill="#d9480f"/>
@@ -424,7 +424,7 @@
 <rect x="1339" y="1370" width="195" height="170" rx="14" fill="#ffffff" fill-opacity="0.09" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.3"/>
 <g transform="translate(1363,1400) scale(0.56)" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-17 L18,-8 L0,1 L-18,-8 Z M-18,0 L0,9 L18,0 M-18,8 L0,17 L18,8"/></g>
 <text x="1383" y="1405" font-size="13" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1383" dy="0">Story review &amp;</tspan><tspan x="1383" dy="16">fixes</tspan></text>
-<text x="1351" y="1446" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1351" dy="0">/review-and-fix-issues</tspan><tspan x="1351" dy="15">vA.B: HIGH and MEDIUM</tspan><tspan x="1351" dy="15">fixed, each with a</tspan><tspan x="1351" dy="15">regression test; today</tspan><tspan x="1351" dy="15">after the acceptance (8)</tspan></text>
+<text x="1351" y="1446" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1351" dy="0">/review-and-fix-issues</tspan><tspan x="1351" dy="15">vA.B: HIGH and MEDIUM</tspan><tspan x="1351" dy="15">fixed, each with a</tspan><tspan x="1351" dy="15">regression test; today</tspan><tspan x="1351" dy="15">after the acceptance (8),</tspan><tspan x="1351" dy="15">before it from v8.1</tspan></text>
 <rect x="1463" y="1360" width="61" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
 <circle cx="1475" cy="1370.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
 <path d="M1472,1370.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
@@ -496,13 +496,13 @@
 <circle cx="1383.26" cy="2100" r="9.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
 <g transform="translate(1383.26,2099.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
 <text x="1397.26" y="2103.96" font-size="11.0" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1397.26" dy="0">Quality Engineer</tspan></text>
-<rect x="1281.0" y="2116" width="125" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
-<g transform="translate(1294.0,2127.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
-<text x="1305.0" y="2132.32" font-size="12.0" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1305.0" dy="0">G7 · Verified</tspan></text>
-<rect x="1412.0" y="2118" width="97" height="20" rx="10.0" fill="#f1f3f5" stroke="#495057" stroke-width="1.3"/>
-<circle cx="1424.0" cy="2128.0" r="6.2" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
-<path d="M1421.4,2125.4 l5.2,5.2 M1426.6,2125.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1434.0" y="2131.96" font-size="11.0" fill="#495057" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1434.0" dy="0">not planned</tspan></text>
+<rect x="1302.0" y="2116" width="125" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(1315.0,2127.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="1326.0" y="2132.32" font-size="12.0" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1326.0" dy="0">G7 · Verified</tspan></text>
+<rect x="1433.0" y="2118" width="55" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="1445.0" cy="2128.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M1442.0,2128.0 h5.5 M1445.5,2125.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1455.0" y="2131.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1455.0" dy="0">v8.3</tspan></text>
 <rect x="920" y="1922" width="290" height="232" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
 <circle cx="1065" cy="1844" r="40" fill="#ffffff" stroke="#e8590c" stroke-width="4" filter="url(#shadow)"/>
 <g transform="translate(1065,1844) scale(0.9)" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-18,19 a12,12 0 0 1 24,0 M7,-5 l5,5 l9,-10"/><circle cx="-6" cy="-6" r="7.5" fill="none" stroke="#e8590c"/></g>
@@ -528,13 +528,13 @@
 <circle cx="1011.02" cy="2100" r="9.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
 <g transform="translate(1011.02,2099.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
 <text x="1025.02" y="2103.96" font-size="11.0" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1025.02" dy="0">Quality Engineer</tspan></text>
-<rect x="966.0" y="2116" width="125" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
-<g transform="translate(979.0,2127.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
-<text x="990.0" y="2132.32" font-size="12.0" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="990.0" dy="0">G8 · Accepted</tspan></text>
-<rect x="1097.0" y="2118" width="67" height="20" rx="10.0" fill="#fff4e6" stroke="#d9480f" stroke-width="1.3"/>
-<circle cx="1109.0" cy="2128.0" r="6.2" fill="#ffffff" stroke="#d9480f" stroke-width="1.6"/>
-<path d="M1109.0,2123.2 A4.800000000000001,4.800000000000001 0 0 1 1109.0,2132.8 z" fill="#d9480f"/>
-<text x="1119.0" y="2131.96" font-size="11.0" fill="#d9480f" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1119.0" dy="0">partly</tspan></text>
+<rect x="945.0" y="2116" width="125" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(958.0,2127.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="969.0" y="2132.32" font-size="12.0" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="969.0" dy="0">G8 · Accepted</tspan></text>
+<rect x="1076.0" y="2118" width="109" height="20" rx="10.0" fill="#fff4e6" stroke="#d9480f" stroke-width="1.3"/>
+<circle cx="1088.0" cy="2128.0" r="6.2" fill="#ffffff" stroke="#d9480f" stroke-width="1.6"/>
+<path d="M1088.0,2123.2 A4.800000000000001,4.800000000000001 0 0 1 1088.0,2132.8 z" fill="#d9480f"/>
+<text x="1098.0" y="2131.96" font-size="11.0" fill="#d9480f" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1098.0" dy="0">partly · v8.3</tspan></text>
 <rect x="590" y="1922" width="290" height="232" rx="14" fill="#f8fafc" stroke="#e9ecef" stroke-width="1"/>
 <circle cx="735" cy="1844" r="40" fill="#ffffff" stroke="#2f9e44" stroke-width="4" filter="url(#shadow)"/>
 <g transform="translate(735,1844) scale(0.9)" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-2,-18 h15 a3,3 0 0 1 3,3 v15 l-18,18 l-16,-16 z"/><circle cx="7" cy="-9" r="3" fill="#2f9e44"/></g>
@@ -631,21 +631,21 @@
 <g transform="translate(330,2369.0) scale(0.55)" fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
 <text x="352" y="2373.0" font-size="14" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="352" dy="0">Impact agent</tspan></text>
 <text x="318" y="2400.0" font-size="12" fill="#dbe4ff" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="318" dy="0">the tasks, design, contracts</tspan><tspan x="318" dy="15">and tests it touches; its</tspan><tspan x="318" dy="15">size; a bug, a task or a</tspan><tspan x="318" dy="15">story</tspan></text>
-<rect x="407" y="2330.0" width="97" height="20" rx="10.0" fill="#f1f3f5" stroke="#495057" stroke-width="1.3"/>
-<circle cx="419" cy="2340.0" r="6.2" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
-<path d="M416.4,2337.4 l5.2,5.2 M421.6,2337.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="429" y="2343.96" font-size="11.0" fill="#495057" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="429" dy="0">not planned</tspan></text>
+<rect x="449" y="2330.0" width="55" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="461" cy="2340.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M458,2340.0 h5.5 M461.5,2337.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="471" y="2343.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="471" dy="0">v8.2</tspan></text>
 <rect x="544" y="2340.0" width="210" height="124" rx="14" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.6" stroke-dasharray="6 5" filter="url(#shadow)"/>
 <circle cx="566" cy="2368.0" r="11" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
 <g transform="translate(566,2367.12) scale(0.44)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
 <circle cx="586" cy="2368.0" r="11" fill="#7048e8" stroke="#ffffff" stroke-width="2"/>
 <g transform="translate(586,2367.12) scale(0.44)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
 <text x="614" y="2373.0" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="614" dy="0">Triage</tspan></text>
-<text x="558" y="2400.0" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="558" dy="0">the PO and the SA choose its</tspan><tspan x="558" dy="15">route; today one person,</tspan><tspan x="558" dy="15">with no record of its own</tspan></text>
-<rect x="647" y="2330.0" width="97" height="20" rx="10.0" fill="#f1f3f5" stroke="#495057" stroke-width="1.3"/>
-<circle cx="659" cy="2340.0" r="6.2" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
-<path d="M656.4,2337.4 l5.2,5.2 M661.6,2337.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="669" y="2343.96" font-size="11.0" fill="#495057" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="669" dy="0">not planned</tspan></text>
+<text x="558" y="2400.0" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="558" dy="0">the PO and the SA choose its</tspan><tspan x="558" dy="15">route; today one person, a</tspan><tspan x="558" dy="15">record from v8.2</tspan></text>
+<rect x="689" y="2330.0" width="55" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="701" cy="2340.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M698,2340.0 h5.5 M701.5,2337.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="711" y="2343.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="711" dy="0">v8.2</tspan></text>
 <path d="M274,2402 H301" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
 <path d="M514,2402 H541" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
 <path d="M754,2402 H776 V2326.0 H797" fill="none" stroke="#7048e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-SA)"/>
@@ -681,13 +681,13 @@
 <rect x="810" y="2415" width="47" height="22" rx="11.0" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.4"/>
 <text x="833.5" y="2429.96" font-size="11" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="833.5" dy="0">TASK</tspan></text>
 <text x="874" y="2423" font-size="13" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="874" dy="0">inside the story being built</tspan></text>
-<text x="874" y="2439" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="874" dy="0">not built: a new task joins the next wave</tspan></text>
+<text x="874" y="2439" font-size="12" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="874" dy="0">/generate-issues --append: a new task joins the next wave</tspan></text>
 <circle cx="1518" cy="2426.0" r="10" fill="#1b2559" stroke="#ffffff" stroke-width="2"/>
 <text x="1518" y="2429.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1518" dy="0">6</tspan></text>
-<rect x="1395" y="2416" width="97" height="20" rx="10.0" fill="#f1f3f5" stroke="#495057" stroke-width="1.3"/>
-<circle cx="1407" cy="2426.0" r="6.2" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
-<path d="M1404.4,2423.4 l5.2,5.2 M1409.6,2423.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="1417" y="2429.96" font-size="11.0" fill="#495057" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1417" dy="0">not planned</tspan></text>
+<rect x="1437" y="2416" width="55" height="20" rx="10.0" fill="#e7f5ff" stroke="#1971c2" stroke-width="1.3"/>
+<circle cx="1449" cy="2426.0" r="6.2" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M1446,2426.0 h5.5 M1449.5,2423.0 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1459" y="2429.96" font-size="11.0" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1459" dy="0">v8.1</tspan></text>
 <path d="M754,2402 H776 V2476.0 H797" fill="none" stroke="#7048e8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-SA)"/>
 <rect x="800" y="2456" width="736" height="40" rx="10" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.2"/>
 <rect x="810" y="2465" width="53" height="22" rx="11.0" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>
@@ -744,10 +744,10 @@
 <rect x="456" y="2592" width="314" height="28" rx="7" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.1" stroke-dasharray="5 4"/>
 <rect x="462" y="2596.5" width="44" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
 <text x="484.0" y="2609.42" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="484.0" dy="0">GATE</tspan></text>
-<text x="540" y="2610.5" font-size="11.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="540" dy="0">a gate G1–G10 passed, and why</tspan></text>
+<text x="540" y="2610.5" font-size="11.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="540" dy="0">a gate passed, and why</tspan></text>
 <circle cx="754" cy="2606" r="7" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
 <path d="M751,2606 h5.5 M754.5,2603 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="742" y="2610.5" font-size="11" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="742" dy="0">v4.4</tspan></text>
+<text x="742" y="2610.5" font-size="11" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="742" dy="0">v4.4 · v8.3</tspan></text>
 <rect x="456" y="2626" width="314" height="28" rx="7" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.1"/>
 <rect x="462" y="2630.5" width="66" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
 <text x="495.0" y="2643.42" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="495.0" dy="0">QUESTION</tspan></text>
@@ -758,8 +758,9 @@
 <rect x="462" y="2664.5" width="55" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
 <text x="489.5" y="2677.42" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="489.5" dy="0">TRIAGE</tspan></text>
 <text x="540" y="2678.5" font-size="11.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="540" dy="0">a change request&#x27;s route</tspan></text>
-<circle cx="754" cy="2674" r="7" fill="#ffffff" stroke="#495057" stroke-width="1.6"/>
-<path d="M751.4,2671.4 l5.2,5.2 M756.6,2671.4 l-5.2,5.2" fill="none" stroke="#495057" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="754" cy="2674" r="7" fill="#ffffff" stroke="#1971c2" stroke-width="1.6"/>
+<path d="M751,2674 h5.5 M754.5,2671 l3,3 l-3,3" fill="none" stroke="#1971c2" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="742" y="2678.5" font-size="11" fill="#1971c2" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="742" dy="0">v8.2</tspan></text>
 <rect x="456" y="2694" width="314" height="28" rx="7" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.1"/>
 <rect x="462" y="2698.5" width="55" height="19" rx="9.5" fill="#ffffff" stroke="#212529" stroke-width="1.4"/>
 <text x="489.5" y="2711.42" font-size="9.5" fill="#212529" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="489.5" dy="0">WAIVER</tspan></text>
@@ -941,8 +942,10 @@
 <rect x="1086" y="3116" width="453" height="32" rx="16" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
 <g transform="translate(1106,3132) scale(0.5)" fill="none" stroke="#1098ad" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11,-7 A13,13 0 1 0 13,4 M13,-14 v7 h-7"/></g>
 <text x="1122" y="3137" font-size="12.5" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1122" dy="0">L6 · the rules change by the roles&#x27; decisions</tspan></text>
-<circle cx="1521" cy="3132" r="8" fill="#ffffff" stroke="#d9480f" stroke-width="1.6"/>
-<path d="M1521,3125.4 A6.6,6.6 0 0 1 1521,3138.6 z" fill="#d9480f"/>
+<rect x="1420" y="3122" width="109" height="20" rx="10.0" fill="#fff4e6" stroke="#d9480f" stroke-width="1.3"/>
+<circle cx="1432" cy="3132.0" r="6.2" fill="#ffffff" stroke="#d9480f" stroke-width="1.6"/>
+<path d="M1432,3127.2 A4.800000000000001,4.800000000000001 0 0 1 1432,3136.8 z" fill="#d9480f"/>
+<text x="1442" y="3135.96" font-size="11.0" fill="#d9480f" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1442" dy="0">partly · v8.7</tspan></text>
 <circle cx="52" cy="3210" r="12" fill="#1b2559" stroke="#ffffff" stroke-width="2"/>
 <text x="52" y="3214.32" font-size="12" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="52" dy="0">1</tspan></text>
 <text x="70" y="3214.5" font-size="13" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="70" dy="0">a station</tspan></text>

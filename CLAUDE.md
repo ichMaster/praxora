@@ -11,10 +11,10 @@ Read these before planning work; they are the project's contract with itself.
   not a task.
 - **[specification/ARCHITECTURE.md](specification/ARCHITECTURE.md)** — the server and its page, the chat,
   files, commits and terminal, the server API, documents, decisions, the execution tracker, the target
-  design (v1–v7), the **contracts**, security, and the acceptance gates.
-- **[specification/ROADMAP.md](specification/ROADMAP.md)** — eight versions (v0 Prototype … v7
-  Deployment); each v0 phase `vA.B` has Goal, Tasks, DoD and Tests. Build phases strictly in order and
-  check each against its DoD before moving on. v1–v7 carry an outline of their phases;
+  design (v1–v8), the **contracts**, security, and the acceptance gates.
+- **[specification/ROADMAP.md](specification/ROADMAP.md)** — nine versions (v0 Prototype … v8
+  SDLC improvements); each v0 phase `vA.B` has Goal, Tasks, DoD and Tests. Build phases strictly in order and
+  check each against its DoD before moving on. v1–v8 carry an outline of their phases;
   each phase is written in full (Goal, Tasks, DoD, Tests) before its version starts, answering the questions
   of `.claude/pipeline/guide.md` §Writing a version.
 - **[specification/ACCESS.md](specification/ACCESS.md)** — the access table: what each route and socket

@@ -458,8 +458,8 @@ def hotspots(g) -> dict[str, list[dict]]:
         for i, ((y, h, _), v) in enumerate(zip(versions, g.ROADMAP_VERSIONS, strict=True))
     ]
     roadmap += [
-        (g.GAP_X0 + 10, y - 4, g.GAP_W - 20, h, f"#gap-{i + 1}", f"Not planned: {t[0]}")
-        for i, ((y, h, _), t) in enumerate(zip(gaps, g.NOT_PLANNED, strict=True))
+        (g.GAP_X0 + 10, y - 4, g.GAP_W - 20, h, f"#gap-{i + 1}", f"v8: {t[0]}")
+        for i, ((y, h, _), t) in enumerate(zip(gaps, g.V8_PARTS, strict=True))
     ]
     roadmap.append((40, 104, g.RW - 80, 104, "#23-what-remains-to-be-done", "Built and in use"))
 

@@ -927,6 +927,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
 .s6-col h3 { margin: 0 0 8px; font-size: 13.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
 .s6-col.plan h3 { color: var(--st-plan); }
 .s6-col.none h3 { color: var(--st-none); }
+.s6-col.v8 h3 { color: var(--st-plan); }
 .vers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ver {
   text-align: left;
@@ -971,6 +972,11 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
 }
 .gap b { font-size: 14px; color: var(--ink); }
 .gap span { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
+.gap.planned i { background: var(--st-plan); }
+.gap .ph { font-style: normal; font-size: 11.5px; font-weight: 800; color: var(--st-plan); background: var(--st-plan-fill); border-radius: 999px; padding: 1px 8px; margin-right: 6px; }
+.gap-none { display: flex; align-items: center; gap: 9px; padding: 6px 12px 0; font-size: 13px; color: var(--muted); }
+.gap-none i { font-style: normal; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--st-none); color: #fff; font-size: 11px; font-weight: 800; }
+.gap-none b { color: var(--ink); }
 .s6-tools { display: flex; gap: 10px; align-items: center; }
 .ver { border-style: dashed; border-left-style: solid; }
 
@@ -1098,18 +1104,18 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
       </div>
       <div class="waves-legend"><span><b style="color:var(--rel)">✓</b> on main</span><span><b
         style="color:var(--eng)">at 8</b> on main; its manual checks wait for the acceptance</span><span>dashed:
-        not started</span><span>▪ one fork, no task agents</span></div>
+        not started</span><span>▪ one fork; task agents in v8.4</span></div>
     </div>
     <div class="panel">
       <h3>Its six steps</h3>
-      <p class="note">6.2–6.5 run for each task, in parallel; 6.1 and 6.6 once for the story. 6.4 comes in v5.3,
-        and 6.5 runs at station 8 today, for the whole story.</p>
+      <p class="note">6.2–6.5 run for each task, in parallel; 6.1 and 6.6 once for the story. 6.4 comes in v5.3;
+        6.5 runs at station 8 today, for the whole story, and per task in v8.3.</p>
       <div class="steps">
         <div class="step card-pick" data-info="f61"><div class="step-top"><b><span class="step-n">6.1</span>Tasks and waves</b><span class="sb done"><i>✓</i>built</span></div><p>The story's tasks on GitHub, in waves by their dependencies.</p></div>
         <div class="step card-pick" data-info="f62"><div class="step-top"><b><span class="step-n">6.2</span>Code, autotests</b><span class="sb done"><i>✓</i>built</span></div><p>A fork per task, in its own worktree: one commit.</p></div>
         <div class="step card-pick" data-info="f63"><div class="step-top"><b><span class="step-n">6.3</span>Validation, fixes</b><span class="sb done"><i>✓</i>built</span></div><p>Ruff and pytest in the fork, and again after each pick.</p><div class="tags"><span class="loop">L1 · red → fix</span></div></div>
         <div class="step pending card-pick last-in-row" data-info="f64"><div class="step-top"><b><span class="step-n">6.4</span>Automated review</b><span class="sb plan"><i>→</i>v5.3</span></div><p>A fresh AI reviewer per task.</p><div class="tags"><span class="loop">L2 · rework</span></div></div>
-        <div class="step eng card-pick" data-info="f65"><div class="step-top"><b><span class="step-n">6.5</span>Manual Validation</b><span class="sb part"><i>◐</i>at 8</span></div><p>An engineer validates each task; G6 not planned.</p></div>
+        <div class="step eng card-pick" data-info="f65"><div class="step-top"><b><span class="step-n">6.5</span>Manual Validation</b><span class="sb part"><i>◐</i>at 8</span></div><p>An engineer validates each task; per task, with G6, in v8.3.</p></div>
         <div class="step merge card-pick last-in-row" data-info="f66"><div class="step-top"><b><span class="step-n">6.6</span>Story review</b><span class="sb done"><i>✓</i>built</span></div><p>HIGH and MEDIUM fixed, each with a regression test.</p><div class="tags"><span class="loop">L3 · fix</span></div></div>
         <div class="step card-pick last-in-row" data-info="fq"><div class="step-top"><b><span class="step-n">?</span>A fork asks</b><span class="sb done"><i>✓</i>built</span></div><p>A role answers; only its task and those after it wait.</p></div>
       </div>
@@ -1119,8 +1125,8 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
     <h3>After the last wave</h3>
     <p><b>Deploy &amp; Test (7) and the acceptance (8) come first</b>, then the story review &amp; fixes (6.6):
       every HIGH and MEDIUM finding fixed with a regression test, as a commit on main <span class="loop">L3</span>;
-      a LOW one deferred (D-068). In v0.6: 18 findings, 2 HIGH and 7 MEDIUM fixed. <b>No role approves the
-      review</b> <span class="sb none"><i>✕</i>not planned</span></p>
+      a LOW one deferred (D-068). In v0.6: 18 findings, 2 HIGH and 7 MEDIUM fixed. <b>The review before the
+      acceptance</b> <span class="sb plan"><i>→</i>v8.1</span></p>
     <button type="button" class="btn" data-zoom="assets/praxora-software-factory.svg">⤢ Story v0.6 as it ran</button>
   </div>
   <div class="foot"><span>Praxora's SDLC · the factory</span><span>3 / 6</span></div>
@@ -1138,7 +1144,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
         <span class="av-stack"><span class="av" data-role="PO">PO</span><span class="av" data-role="SA">SA</span><span
           class="av" data-role="ENG">ENG</span><span class="av" data-role="QE">QE</span></span>
         <span class="oc-text"><b>One person holds the four roles today</b><span>Every user can do everything, for
-          now (D-004); the roles are not a setting of Praxora until several people share a project.</span></span>
+          now (D-004); several people in the roles come in v8.5 (D-088).</span></span>
         <span class="sb part"><i>◐</i>partly</span>
       </button>
       <div class="roles4 target">
@@ -1160,8 +1166,8 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
           <span class="sb part"><i>◐</i>partly</span></button>
       </div>
       <div class="gates10" id="gates10"></div>
-      <div class="g-sum"><span><b>6 partly:</b> G1–G4, G8, G9</span><span><b>1 planned:</b> G10 in
-        v7.2</span><span><b>3 not planned:</b> G5–G7</span><span>Under each gate: the roles that approve
+      <div class="g-sum"><span><b>6 partly:</b> G1–G4, G8, G9</span><span><b>4 planned:</b> G5–G7 in
+        v8.3, G10 in v7.2</span><span>Under each gate: the roles that approve
         it.</span></div>
     </div>
     <div class="tracker">
@@ -1173,7 +1179,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
       <div class="kinds">
         <button type="button" class="kind pending" data-info="kindGate"><b>GATE</b><span>a gate passed, with its reason</span><span class="sb plan"><i>→</i>v4.4</span></button>
         <button type="button" class="kind" data-info="kindQuestion"><b>QUESTION</b><span>a fork's or a step's answer</span><span class="sb done"><i>✓</i>built</span></button>
-        <button type="button" class="kind pending" data-info="kindTriage"><b>TRIAGE</b><span>a change request's route</span><span class="sb none"><i>✕</i>no</span></button>
+        <button type="button" class="kind pending" data-info="kindTriage"><b>TRIAGE</b><span>a change request's route</span><span class="sb plan"><i>→</i>v8.2</span></button>
         <button type="button" class="kind" data-info="kindWaiver"><b>WAIVER</b><span>a check waived or turned off</span><span class="sb done"><i>✓</i>built</span></button>
         <button type="button" class="kind" data-info="kindHeld"><b>HELD FINDING</b><span>a finding moved to its story</span><span class="sb done"><i>✓</i>built</span></button>
         <button type="button" class="kind" data-info="kindRun"><b>RUN PLAN</b><span>what a run builds; resume or not</span><span class="sb done"><i>✓</i>built</span></button>
@@ -1185,13 +1191,13 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
   </div>
   <div class="routes">
     <div class="route-lead card-pick" data-info="changes"><b>Change requests: two doors</b>the bug log and the
-      decision log; no impact agent and no triage</div>
+      decision log; the impact skill and the triage in v8.2</div>
     <div class="route card-pick" data-info="route1"><b><span class="tag">BUG</span>In the story</b>fixed at once
       in the acceptance, with its test<br><span class="sb part"><i>◐</i>partly</span></div>
     <div class="route card-pick" data-info="route2"><b><span class="tag">BUG</span>In a release</b>the bug log,
       then a task of the next story<br><span class="sb part"><i>◐</i>partly</span></div>
     <div class="route pending card-pick" data-info="route3"><b><span class="tag tg-task">TASK</span>Now</b>a new
-      task in the story being built<br><span class="sb none"><i>✕</i>not planned</span></div>
+      task in the story being built<br><span class="sb plan"><i>→</i>v8.1</span></div>
     <div class="route card-pick" data-info="route4"><b><span class="tag tg-story">STORY</span>Later</b>the backlog,
       then the roadmap (4)<br><span class="sb part"><i>◐</i>partly</span></div>
   </div>
@@ -1235,8 +1241,8 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
           <b>$76.13</b><span>the v0.6 run, 201 M tokens, paid by the subscription</span></button>
       </div>
       <div class="l6"><span class="loop">L6</span> <span class="sb part"><i>◐</i>partly</span> A role reads
-        these figures and changes the pipeline by a decision (D-073, D-082, D-084); the figures do not change
-        it by themselves.</div>
+        these figures and changes the pipeline by a decision (D-073, D-082, D-084); from v8.7 a report of the
+        figures proposes the change.</div>
     </div>
   </div>
   <div class="s5-bottom">
@@ -1250,7 +1256,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
 <!-- ======================================================= 6 -->
 <section class="slide s6" data-title="What remains" aria-label="Slide 6: What remains to be done">
   <div class="s3-head">
-    <div><div class="kicker">What remains to be done</div><h2>Eleven steps of the roadmap, ten gaps with no phase</h2></div>
+    <div><div class="kicker">What remains to be done</div><h2>Twelve steps of the roadmap; v8 closes the gaps</h2></div>
     <div class="s6-tools"><button type="button" class="btn ghost" data-zoom="assets/praxora-sdlc-roadmap.svg">⤢
       The roadmap diagram</button><a class="btn primary" href="index.html#23-what-remains-to-be-done">Read the
       full document →</a></div>
@@ -1258,7 +1264,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
   <div class="s6-built" id="built"><b>Built and in use</b></div>
   <div class="s6-grid">
     <div class="s6-col plan"><h3>In the roadmap · planned, in order</h3><div class="vers" id="vers"></div></div>
-    <div class="s6-col none"><h3>Not in the roadmap · a role's decision first</h3><div class="gaps" id="gaps"></div></div>
+    <div class="s6-col v8"><h3>v8 · SDLC improvements: each part and its phase</h3><div class="gaps" id="gaps"></div></div>
   </div>
   <div class="foot"><span>Praxora's SDLC · what remains</span><span>6 / 6</span></div>
 </section>
@@ -1320,8 +1326,8 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
     plan: { kicker: "Level 2 · stations 4–5", title: "Planning", status: ["part", "partly · no one backlog"], go: 2, station: 4,
       color: "var(--lv-plan)", docs: ["ROADMAP.md", "vA.B-testing.md § Test plan"],
       rows: tri("The PO orders the backlog into the next stories in the roadmap (4); each story is written in full, and the QE plans its tests (5). G4 and G5.",
-        "<code>ROADMAP.md</code> holds the epics v0–v7 and their stories, each written in full by hand before its epic starts. <code>/test-plan</code> is built and runs first in every <code>/ship-phase</code>. The backlog is kept in four places.",
-        "<code>/design-options</code> writes a story in full from its outline, v0.19; G4 as an approval in v4.4. G5 and one ordered backlog: not planned.") },
+        "<code>ROADMAP.md</code> holds the epics v0–v8 and their stories, each written in full by hand before its epic starts. <code>/test-plan</code> is built and runs first in every <code>/ship-phase</code>. The backlog is kept in four places.",
+        "<code>/design-options</code> writes a story in full from its outline, v0.19; G4 as an approval in v4.4; G5 as a record in v8.3. One ordered backlog: no phase names it.") },
     backlog: { kicker: "Level 2 · Planning", title: "The backlog", status: ["part"], color: "var(--lv-plan)",
       docs: ["vA.B-bugs.md", "specification/features/", "decisions.jsonl"],
       rows: tri("The work that waits for a story, in the PO's order: bugs, new features, new stories; the PO orders it into the next stories at station 4.",
@@ -1331,17 +1337,17 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
       docs: ["vA.B-issues.md", "PRAX-###: title", "vA.B-execution-report.md", "vA.B-code-review.md"],
       rows: tri("<code>/ship-phase vA.B</code> builds one story in six steps: tasks and waves, code and autotests, validation and fixes, the automated review of each task, its Manual Validation by an engineer (G6), and the story review & fixes.",
         "Four steps are built: waves of forks, at most 3 at once, each in its own worktree; one commit per task; ruff and pytest in each fork and after each pick onto main; the story review fixes every HIGH and MEDIUM finding. The Manual Validation runs at station 8, for the whole story.",
-        "The automated review of each task (6.4) in v5.3, the merge queue in v5.2. Task agents and G6: not planned.") },
+        "The automated review of each task (6.4) in v5.3, the merge queue in v5.2; the Manual Validation of each task before its pick and G6 in v8.3; task agents in v8.4.") },
     deploy: { kicker: "Level 4 · stations 7–10", title: "Deploy & Test", status: ["part", "partly · 8 and 9 built"], go: 2, station: 7,
       color: "var(--rel)", docs: ["vA.B-testing.md", "RELEASE.txt", "tag vA.B.0"],
       rows: tri("The story's build is deployed to a test environment and tested (7, G7), accepted by the QE from its testing report (8, G8), released (9, G9) and deployed to production (10, G10), the last step.",
         "<code>/owner-trial</code> and <code>/test-audit</code> write the testing report (8); <code>/release-version</code> runs every gate and tags <code>vA.B.0</code> (9). 7 and 10 by hand: Dev from the working copy, Stable installed from the tag.",
-        "G9 as a release gate in v4.3; the deploy agent in v7.1 (7) and v7.2 (10, G10). G7, the tests in an environment and the deploy report: not planned.") },
+        "G9 as a release gate in v4.3; the deploy agent in v7.1 (7) and v7.2 (10, G10). G7 as a record in v8.3; the tests in an environment and the deploy report in v8.6.") },
     tracker: { kicker: "Steering", title: "The decision log", status: ["done", "built · v0.3"], go: 4, color: "var(--gate)",
       docs: [".praxora/decisions.jsonl", "DECISIONS.md"],
       rows: tri("Every gate, answer, waiver and held finding is a record; the four roles steer the process there.",
         "86 decisions, D-001 to D-086, six open, written only by <code>/decision</code>: the run's plan, the decisions due, the forks' questions, waivers, held findings. <code>/generate-issues</code> waits while a decision due at the story is open.",
-        "The Decisions tab in the window: v0.15; decision events and the queue: v4.1; gates as records: v4.4; triage records: not planned.") },
+        "The Decisions tab in the window: v0.15; decision events and the queue: v4.1; gates as records: v4.4, G5–G8 in v8.3; triage records: v8.2.") },
     loop5: { kicker: "Feedback loop L5", title: "Back to the backlog", status: ["part"], color: "var(--loop)",
       rows: tri("What 7 Deploy & Test and 8 Acceptance find that is not fixed in the story goes to the backlog: a bug, a new feature, a new story.",
         "A bug goes to the bug log, a missing function to an open decision or a feature file; a role files each by hand. <code>/owner-trial</code> fixes a failed check at once (L4) or records a waiver, and files nothing in the backlog.",
@@ -1350,7 +1356,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
       color: "var(--po)",
       rows: tri("The impact agent analyses each request; the PO and the SA triage it into one of four routes.",
         "Two doors and no triage (D-025): a failure in daily use is a bug in the bug log of the release in use, a missing function an open decision. A failed check of the acceptance is fixed at once, with its test.",
-        "The impact agent, the triage, and a new task inside the story being built: not planned.") },
+        "The impact skill and the triage: v8.2; a new task inside the story being built: v8.1.") },
     trace: { kicker: "Logging", title: "Every step leaves a trace", status: ["done"], docs: ["events.jsonl", "reconcile.md"],
       rows: tri("A document per step, a status per work item, an event per step and per tool call, a record at each gate; reconcile with git.",
         "A document per step in git, an issue on GitHub, an event per step and per Bash, Write and Edit call, a decision record per answer; <code>reconcile.md</code> compares the events with git after each release (D-059).",
@@ -1384,7 +1390,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
     f62: { kicker: "The factory · step 6.2, per task", title: "Code and autotest generation", status: ["done"], docs: ["PRAX-###: title"],
       rows: tri("For each task, the code and the autotests the test plan gives it (its layer, file and name), as one commit.",
         "<code>/execute-issues</code> starts a fork of the session for each task, in its own worktree from main as picked so far (<code>issue.start</code>); the fork writes the code, the autotests and the documents itself (<code>issue.implement.end</code>).",
-        "Task agents inside a task, for the code, the tests and the documents at once: not planned.") },
+        "Task agents inside a task, for the code, the tests and the documents at once: v8.4.") },
     f63: { kicker: "The factory · step 6.3, per task", title: "Validation, autotests, fixes", status: ["done"], color: "var(--loop)",
       rows: tri("Ruff validates the code, pytest runs the autotests, and each failure is fixed before the commit (L1). Each task is then picked onto main one at a time and checked again.",
         "<code>uv run ruff check .</code> and <code>uv run pytest</code> in the fork (<code>issue.validate.end</code>); a red run goes back to the fork, at most two attempts: PRAX-022 of v0.6 was picked at its second. Then the cherry-pick onto main, lint and tests again (<code>issue.merged</code>), and the push.",
@@ -1396,11 +1402,11 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
     f65: { kicker: "The factory · step 6.5, per task", title: "Manual Validation", status: ["part", "partly · at station 8"], color: "var(--eng)",
       rows: tri("An engineer validates each task by its validation plan, the manual checks the test plan gives it, before its pick: G6 Validated.",
         "The checks run at station 8, in <code>/owner-trial</code>, for the whole story; a task with manual checks keeps its issue open (<code>Refs #N</code>) until then.",
-        "The Manual Validation of each task before its pick, and G6 as a record: not planned.") },
+        "The Manual Validation of each task before its pick, and G6 as a record: v8.3.") },
     f66: { kicker: "The factory · step 6.6, per story", title: "Story review & fixes", status: ["done"], docs: ["vA.B-code-review.md"], color: "var(--rel)",
       rows: tri("<code>/review-and-fix-issues vA.B</code> reviews the story's code; each HIGH and MEDIUM finding is fixed with a regression test (L3); the whole epic again in its last story.",
         "After the acceptance: each HIGH and MEDIUM finding fixed with a regression test, one commit on main each; a LOW one ranked and deferred (D-068); one that cannot be fixed now held as an open decision for the SA. v0.6: 18 findings in 1h 18m.",
-        "The review before the acceptance, and the fixes as fix tasks through the factory: not planned.") },
+        "The review before the acceptance: v8.1. The fixes as fix tasks through the factory: no phase names it.") },
     fq: { kicker: "The factory · a question", title: "A fork asks", status: ["done"], color: "var(--po)",
       rows: tri("A blocked task's question goes to the role it concerns; the answer is a record.",
         "The fork stops and asks (<code>issue.question</code>); only its task and those that depend on it wait; the ENG, the SA or the PO answers, and the answer is a decision record.",
@@ -1408,7 +1414,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
     epic: { kicker: "After the last wave", title: "The acceptance, then the story review", status: ["done"], docs: ["vA.B-testing.md", "vA.B-code-review.md"],
       rows: tri("Each task reviewed and validated before its pick; the story review & fixes (6.6); then Deploy & Test (7) and the acceptance (8).",
         "A person runs the build in Dev (7) and <code>/owner-trial</code> runs the manual checks (8) first; then, with the full check, the test audit and the plugins' checks; then <code>/review-and-fix-issues vA.B</code>: each HIGH and MEDIUM finding fixed with a regression test on main, LOW deferred (D-068). v0.6: 18 findings in 1h 18m.",
-        "The story review before the acceptance, the fixes as fix tasks, and a role's approval of the review: not planned.") },
+        "The story review before the acceptance: v8.1. The fixes as fix tasks, and a role's approval of the review: no phase names them.") },
 
     // slide 4: the roles
     onePerson: { kicker: "Who approves", title: "One person, four roles", status: ["part", "partly · D-004"],
@@ -1417,39 +1423,39 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
         ["As the SA", "Answers the design decisions, and decides a finding that cannot be fixed now."],
         ["As the ENG", "Answers a fork's question, decides a failed task, runs each manual check in Dev, installs Stable."],
         ["As the QE", "Reads the test plan and the testing report; the acceptance is not a record of its own."],
-        ["What remains", "Reopen D-004 when several people share a project (v6.3)."]] },
+        ["What remains", "Several people in the four roles: v8.5, once D-088 is answered (D-004 reopened)."]] },
     rolePO: { kicker: "Role", title: "Product Owner (PO)", status: ["part", "partly · D-004"], color: "var(--po)",
       rows: [["Approves", "The vision, the use cases and the look, the roadmap and its order, the backlog's order, the release, the production deploy."],
         ["Where it acts", "Stations 1, 3, 4, 9 and 10, and the backlog: G1, G3, G4, G9, G10."],
         ["In Praxora today", "One person: writes the vision and the stories with Claude, orders the backlog, starts <code>/ship-phase</code> and confirms its plan, waives a check, chooses when Stable moves."],
-        ["What remains", "Reopen D-004 when several people share a project (v6.3)."]] },
+        ["What remains", "Several people in the four roles: v8.5, once D-088 is answered (D-004 reopened)."]] },
     roleSA: { kicker: "Role", title: "Solution Architect (SA)", status: ["part", "partly · D-004"], color: "var(--sa)",
       rows: [["Approves", "The architecture, the contracts, the access table, the design decisions."],
         ["Where it acts", "Station 2: G2; a held finding of the story review; the triage of a change request."],
         ["In Praxora today", "One person: keeps the specification with Claude and answers the design decisions in the decision log."],
-        ["What remains", "Reopen D-004 when several people share a project (v6.3)."]] },
+        ["What remains", "Several people in the four roles: v8.5, once D-088 is answered (D-004 reopened)."]] },
     roleENG: { kicker: "Role", title: "Engineer (ENG)", status: ["part", "partly · D-004"], color: "var(--eng)",
       rows: [["Approves", "The code: a fork's question, a task that failed, each task's Manual Validation, the deploys, the release."],
         ["Where it acts", "The factory (6); stations 7, 9 and 10: G6, G7, G9, G10."],
         ["In Praxora today", "One person: answers a fork's question, decides a failed task, runs each manual check in <code>/owner-trial</code>, starts Dev, installs Stable."],
-        ["What remains", "Reopen D-004 when several people share a project (v6.3)."]] },
+        ["What remains", "Several people in the four roles: v8.5, once D-088 is answered (D-004 reopened)."]] },
     roleQE: { kicker: "Role", title: "Quality Engineer (QE)", status: ["part", "partly · D-004"], color: "var(--qe)",
       rows: [["Approves", "The testing strategy, the roadmap's Tests lines, the test plan, the tests after the deploy, and the acceptance: the story's testing report, read against the testing strategy."],
         ["Where it acts", "Stations 2, 4, 5, 7 and 8: G2, G4, G5, G7, G8."],
         ["In Praxora today", "One person: reads the test plan and the testing report, which <code>/test-plan</code>, <code>/owner-trial</code> and <code>/test-audit</code> write."],
-        ["What remains", "Reopen D-004 when several people share a project (v6.3)."]] },
+        ["What remains", "Several people in the four roles: v8.5, once D-088 is answered (D-004 reopened)."]] },
 
     // slide 4: the kinds of record
     kindGate: { kicker: "Decision record", title: "Gate", status: ["plan", "v4.4"], color: "var(--gate)",
       rows: tri("Opened by the station's skill when its document is ready; answered by the gate's role.",
         "No gate record: the acceptance's answers live in <code>vA.B-testing.md</code>; G1–G4 are commits.",
-        "v4.4: approvals and the approval gate; v4.3: the release gate.") },
+        "v4.4: approvals and the approval gate; v4.3: the release gate; v8.3: G5–G8 as records.") },
     kindQuestion: { kicker: "Decision record", title: "Question", status: ["done"], color: "var(--gate)",
       rows: tri("A blocked task's question; the task waits, the others go on.",
         "A fork's question, a step a task needs from a person, a task the story leaves unclear. D-086: the step PRAX-028 runs with the acceptance, in one pause.",
         "Nothing.") },
-    kindTriage: { kicker: "Decision record", title: "Triage", status: ["none"], color: "var(--gate)",
-      rows: tri("The impact agent's analysis; the PO and the SA choose the route.", "No triage: two doors, the bug log and the decision log.", "Not planned.") },
+    kindTriage: { kicker: "Decision record", title: "Triage", status: ["plan", "v8.2"], color: "var(--gate)",
+      rows: tri("The impact agent's analysis; the PO and the SA choose the route.", "No triage: two doors, the bug log and the decision log.", "v8.2: the impact skill, and the triage by the PO and the SA as a decision record.") },
     kindWaiver: { kicker: "Decision record", title: "Waiver", status: ["done"], color: "var(--gate)",
       rows: tri("A check waived for a release, named in the changelog.",
         "A check of the acceptance waived, named in <code>RELEASE.txt</code>; a check of the run turned off. D-069: the epic's review skipped at v0.6.",
@@ -1465,7 +1471,7 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
     kindFactory: { kicker: "Decision record", title: "Factory change (L6)", status: ["done"], color: "var(--gate)",
       rows: tri("A change of the factory's rules, prompts or presets, from the monitor's figures.",
         "A role's decision that changes the pipeline: D-073 (the checks per story), D-082 (the plain <code>/ship-phase</code>), D-084 (the tests before a release).",
-        "The figures do not propose a change by themselves.") },
+        "v8.7: at the end of each run, a report of the figures across runs proposes a change, as an open decision.") },
 
     // slide 4: the routes of a change request
     route1: { kicker: "Change request · route 1", title: "A bug in the story being built", status: ["part"], color: "var(--po)",
@@ -1475,11 +1481,11 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
     route2: { kicker: "Change request · route 2", title: "A bug in a released version", status: ["part"], color: "var(--po)",
       rows: tri("A task of the next story, or a patch <code>A.B.C</code>.",
         "The bug goes to <code>vA.B-bugs.md</code>; the next story's <code>/generate-issues</code> makes it a task, unless the PO carries it to a named story. A fix reaches Stable only between stories (D-050).",
-        "Tests in an environment after the deploy: not planned.") },
-    route3: { kicker: "Change request · route 3", title: "A new task inside the story being built", status: ["none"], color: "var(--po)",
+        "Tests in an environment after the deploy: v8.6.") },
+    route3: { kicker: "Change request · route 3", title: "A new task inside the story being built", status: ["plan", "v8.1"], color: "var(--po)",
       rows: tri("A scope change, then the next wave.",
         "A story is fixed once its tasks are generated; a new need goes to a later story.",
-        "A proposal: <code>/generate-issues --append</code> for the story in progress, its tasks joining the next wave.") },
+        "v8.1: <code>/generate-issues --append</code> for the story being built, its tasks joining the next wave.") },
     route4: { kicker: "Change request · route 4", title: "A new story or feature", status: ["part"], color: "var(--po)",
       rows: tri("To the backlog, then the roadmap (4), in the PO's order.",
         "An open decision record with the story it is due at, or a feature in <code>specification/features/</code>; the PO places it in the roadmap.",
@@ -1757,41 +1763,41 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
       skills: [["/design-options", "plan", "v0.19"], ["/spec-from-concept, step 5", "plan", "v0.20"]], writes: ["ROADMAP.md"],
       target: "The PO orders the backlog into the next stories; each story is written in full, its Goal, Tasks, DoD and Tests, before its epic starts. The PO and the QE approve it.",
       roles: ["PO", "QE"], gate: "G4", gateName: "Roadmap", gateStatus: ["part", "partly · v4.4"],
-      today: "ROADMAP.md holds the epics v0–v7: v0's stories in full, the later ones in outline, written by hand with Claude. /generate-issues does not start while a decision due at the story is open.",
+      today: "ROADMAP.md holds the epics v0–v8: v0's stories in full, the later ones in outline, written by hand with Claude. /generate-issues does not start while a decision due at the story is open.",
       remains: "/design-options writes a story in full from its outline, v0.19; G4 as an approval in v4.4.",
       gateToday: "The PO commits the story in full; <code>/generate-issues vA.B</code> does not start while a decision due at the story is open; the run's plan is a decision record (D-085 for v0.7).",
       gatePlan: "v4.4." },
     { n: 5, band: "plan", name: "Test plan", card: "/test-plan", status: ["done", "built · first"],
       skills: [["/test-plan", "done"]], writes: ["vA.B-testing.md § Test plan"],
       target: "Every DoD item and Tests line of the story mapped to an automated test or to a manual check. The QE approves it.",
-      roles: ["QE"], gate: "G5", gateName: "Test plan", gateStatus: ["none", "not planned"],
+      roles: ["QE"], gate: "G5", gateName: "Test plan", gateStatus: ["plan", "v8.3"],
       today: "/test-plan, the first step of every /ship-phase: each item mapped to a test (layer, file, name, fixtures) or a numbered manual check; /generate-issues gives each task its tests from it.",
-      remains: "G5 as an approval: not planned.",
-      gateToday: "The test plan is committed with no approval.", gatePlan: "Not planned." },
+      remains: "G5 as an approval with a record: v8.3.",
+      gateToday: "The test plan is committed with no approval.", gatePlan: "v8.3, the gate records." },
     { n: 6, band: "factory", name: "/ship-phase vA.B", card: "/execute-issues +3", status: ["done", "4 of 6 steps"],
       skills: [["/generate-issues", "done"], ["/upload-issues", "done"], ["/execute-issues", "done"], ["/review-and-fix-issues", "done"]],
       writes: ["vA.B-issues.md", "PRAX-###: title", "vA.B-execution-report.md", "vA.B-code-review.md"],
       target: "One story in six steps: tasks and waves; code and autotests, validation and fixes, the automated review and the Manual Validation of each task; the story review & fixes. An engineer validates each task.",
-      roles: ["ENG"], gate: "G6", gateName: "Validated", gateStatus: ["none", "not planned"],
+      roles: ["ENG"], gate: "G6", gateName: "Validated", gateStatus: ["plan", "v8.3"],
       today: "Waves of forks, at most 3 at once, each in its own worktree, one commit per task; ruff and pytest in each fork and after each pick onto main; the story review fixes every HIGH and MEDIUM finding. The Manual Validation runs at 8.",
-      remains: "The automated review of each task (6.4), v5.3; the merge queue, v5.2. Task agents and G6: not planned.",
+      remains: "The automated review of each task (6.4), v5.3; the merge queue, v5.2; the Manual Validation of each task before its pick and G6, v8.3; task agents, v8.4.",
       gateToday: "A task is picked onto main when lint and tests pass in its fork and on main; its manual checks are answered at station 8, for the whole story, in <code>/owner-trial</code>.",
-      gatePlan: "Not planned." },
+      gatePlan: "v8.3, the Manual Validation of each task before its pick, with G6 as its record." },
     { n: 7, band: "deploy", name: "Deploy & Test", card: "deploy agent · v7.1", status: ["part", "by hand"],
       skills: [["The deploy agent", "plan", "v7.1"]], writes: ["a deploy report"],
       target: "The story's build deployed to a test environment and tested there. The ENG and the QE approve it.",
-      roles: ["ENG", "QE"], gate: "G7", gateName: "Verified", gateStatus: ["none", "not planned"],
+      roles: ["ENG", "QE"], gate: "G7", gateName: "Verified", gateStatus: ["plan", "v8.3"],
       today: "By hand: a person starts Dev from the working copy, uv run praxora, at the commit named, and the manual checks run there.",
-      remains: "The deploy agent puts a green main into the dev environment, v7.1. The tests in the environment, the deploy report and G7: not planned.",
-      gateToday: "No test environment: Dev runs from the working copy, and the manual checks run there.", gatePlan: "Not planned." },
+      remains: "The deploy agent puts a green main into the dev environment, v7.1; G7 as a record, v8.3; the tests in the environment and the deploy report, v8.6.",
+      gateToday: "No test environment: Dev runs from the working copy, and the manual checks run there.", gatePlan: "v8.3, the gate records; the tests it reads, v8.6." },
     { n: 8, band: "deploy", name: "Acceptance", card: "/owner-trial · /test-audit", status: ["done", "built"],
       skills: [["/owner-trial", "done"], ["/test-audit", "done"]], writes: ["vA.B-testing.md § Owner trial", "§ Audit"],
       target: "The QE reads the story's testing report against the testing strategy, the test plan, the Manual Validation's answers and the audit, and accepts the story or sends it back.",
-      roles: ["QE"], gate: "G8", gateName: "Accepted", gateStatus: ["part", "partly"],
+      roles: ["QE"], gate: "G8", gateName: "Accepted", gateStatus: ["part", "partly · v8.3"],
       today: "/owner-trial records each manual check, confirmed, failed or waived, for the whole story; a failed check is fixed at once with its test (L4). /test-audit, with the full check, writes the audit.",
-      remains: "The QE's acceptance of the report as a record of its own: no phase names it.",
+      remains: "The QE's acceptance of the report as a record of its own: v8.3.",
       gateToday: "<code>/owner-trial</code> records each check's answer, confirmed, failed or waived, in <code>vA.B-testing.md</code>; a waiver is also a decision record; the run waits for every answer. The QE's acceptance of the report is not a record of its own.",
-      gatePlan: "No phase names it." },
+      gatePlan: "v8.3, the QE's acceptance as a record." },
     { n: 9, band: "deploy", name: "Release", card: "/release-version", status: ["done", "built"],
       skills: [["/release-version", "done"]], writes: ["RELEASE.txt", "tag vA.B.0"],
       target: "Every check on the release commit; the version, the changelog and the tag. The PO and the ENG approve it.",
@@ -1921,32 +1927,36 @@ code { font: 0.9em var(--mono); background: var(--soft); border: 1px solid var(-
     ["v5", "Farm", "Worktrees and the session manager (v5.1); the scheduler and the merge queue (v5.2); agent identity, the independent reviewer and blocking per task (v5.3).", ["6.4 review per task", "merge queue"]],
     ["v6", "Server", "The Linux box and the containers (v6.1); several projects in one server (v6.2); other machines and users (v6.3); isolation per user (v6.4).", ["several people (D-004)"]],
     ["v7", "Deployment", "The deploy agent, the environments, green main to dev (v7.1); production with a person's confirmation, the rollback and the Deploy panel (v7.2).", ["deploy agent at 7 and 10", "G10"]],
+    ["v8", "SDLC improvements", "The story's order (v8.1); change requests (v8.2); gate records and the validation of each task (v8.3); task agents (v8.4); several people in the four roles (v8.5); tests in an environment (v8.6); L6 from the figures (v8.7). Decided 2026-12-11, D-087.", ["review before acceptance", "triage", "G5–G8 records", "task agents", "roles", "deploy tests", "L6 report"]],
   ];
+  // v8, SDLC improvements (ROADMAP §v8, D-087): each part of the flow no earlier version builds, its phase,
+  // where Praxora stands today, and what v8 builds
   const GAPS = [
-    ["Several people in the four roles", "D-004: one person holds all four; every user can do everything, for now", "Reopen D-004 when v6.3 brings other users: a role as a setting of the decision log, naming who may answer which kind of record."],
-    ["G5–G7 as approvals with records", "No version names them; v4.4 covers G1–G4", "A gate record opened by the step that needs it: /generate-issues waits for G5, the pick of a task for G6, the acceptance for G7; a switch in ship_phase_steps, off by default."],
-    ["Task agents inside a task", "One fork writes a task's code, autotests and documents", "The fork starts the Agent SDK's subagents for the code, the tests and the documents, and integrates them into the one commit; a setting of execute_issues."],
-    ["The Manual Validation of each task before its pick", "The manual checks run at 8, for the whole story, in /owner-trial", "/execute-issues hands each task's manual checks to the ENG before its pick, with G6 as its record."],
-    ["The story review before the acceptance", "Praxora runs 7 and 8 first, then the story review", "Swap the two steps in /ship-phase, so that the acceptance tries reviewed code."],
-    ["The impact agent and the triage", "A bug goes to the bug log, a missing function to the decision log", "A skill that reads a bug or a request against the code and the specification and proposes its route; the triage by the PO and the SA as a decision record."],
-    ["A new task inside the story being built", "A story is fixed once its tasks are generated", "/generate-issues --append for the story in progress, its tasks joining the next wave of /execute-issues."],
-    ["Jira", "D-003: GitHub only", "None: GitHub stays."],
-    ["Tests in an environment, the deploy report", "v7 names the deploy and the rollback, not these tests", "Smoke and end-to-end tests after each deploy in v7.1, and a deploy-report.md, as tasks of v7 when it is written in full."],
-    ["L6 from the monitor's figures", "The rules change by the roles' decisions (D-073, D-082)", "At the end of each run, a report of the History's figures across runs, with a proposed change of config.yaml as an open decision."],
+    ["The story review before the acceptance", "v8.1", "Praxora runs 7 and 8 first, then the story review", "/ship-phase runs the story review & fixes before Deploy & Test and the acceptance, so that the acceptance tries reviewed code."],
+    ["A new task inside the story being built", "v8.1", "A story is fixed once its tasks are generated", "/generate-issues --append for the story being built, its tasks joining the next wave of /execute-issues."],
+    ["The impact skill and the triage", "v8.2", "A bug goes to the bug log, a missing function to the decision log", "A skill reads a bug or a request against the code and the specification and proposes its route; the triage by the PO and the SA is a decision record; the change request is a work item: New, Analysed, Triaged, Routed."],
+    ["G5–G8 as gate records", "v8.3", "v4.4 covers G1–G4; G5–G7 have no record, G8 only the checks' answers", "G5, G6, G7 and G8 as records of the decision log, each opened by the step that needs it and each a switch of ship_phase_steps."],
+    ["The Manual Validation of each task before its pick", "v8.3", "The manual checks run at 8, for the whole story, in /owner-trial", "The ENG validates each task from the test plan's manual checks before its pick, blocking only its own task, with G6 as its record."],
+    ["Task agents inside a task", "v8.4", "One fork writes a task's code, autotests and documents", "The fork starts the Agent SDK's subagents for the code, the autotests and the documents, as sub-tasks, and makes the task's one commit; a setting of execute_issues."],
+    ["Several people in the four roles", "v8.5", "D-004: one person holds all four; every user can do everything, for now", "A person holds named roles, and a record is answered only by a holder of its role: D-088, open, due at v8.5 (D-004 reopened)."],
+    ["Tests in an environment, the deploy report", "v8.6", "v7 names the deploy and the rollback, not these tests", "Smoke and end-to-end tests after each deploy of v7, and a deploy report for each deploy, read by G7 and the acceptance."],
+    ["L6 from the monitor's figures", "v8.7", "The rules change by the roles' decisions (D-073, D-082)", "At the end of each run, a report of the monitor's figures across runs proposes a change of the pipeline configuration, as an open decision."],
   ];
   VERSIONS.forEach(([id, name, phases, brings], i) => {
     INFO["ver" + i] = { kicker: "In the roadmap", title: `${id} · ${name}`, status: ["plan", id], color: "var(--st-plan)",
       rows: [["Its stories", esc(phases)], ["What it brings to the SDLC", brings.map(esc).join("; ")]] };
   });
-  GAPS.forEach(([title, why, proposal], i) => {
-    INFO["gap" + i] = { kicker: "Not in the roadmap", title: esc(title), status: ["none"], color: "var(--st-none)",
-      rows: [["Why it is not planned", esc(why)], ["What would cover it: a proposal, not a decision", esc(proposal)]] };
+  GAPS.forEach(([title, phase, today, builds], i) => {
+    INFO["gap" + i] = { kicker: "v8 · SDLC improvements", title: esc(title), status: ["plan", phase], color: "var(--st-plan)",
+      lead: "One version after v7 for every part of the flow no earlier version builds (decided 2026-12-11, D-087).",
+      rows: [["Praxora today", esc(today)], [`What ${phase} builds`, esc(builds)]] };
   });
   $("#vers").innerHTML = VERSIONS.map(([id, name, , brings], i) => `
     <button type="button" class="ver card-pick" data-info="ver${i}"><b>${id}</b><small>${esc(name)}</small>
       <div class="brings">${brings.map((b) => `<span>${esc(b)}</span>`).join("")}</div></button>`).join("");
-  $("#gaps").innerHTML = GAPS.map(([title, why], i) => `
-    <button type="button" class="gap card-pick" data-info="gap${i}"><i>✕</i><b>${i + 1}. ${esc(title)}</b><span>${esc(why)}</span></button>`).join("");
+  $("#gaps").innerHTML = GAPS.map(([title, phase, today], i) => `
+    <button type="button" class="gap planned card-pick" data-info="gap${i}"><i>→</i><b><em class="ph">${phase}</em>${esc(title)}</b><span>Today: ${esc(today)}</span></button>`).join("") +
+    '<div class="gap-none"><i>✕</i><span><b>Not in the roadmap:</b> Jira (D-003: GitHub only)</span></div>';
 
   /* ---------------------------------------------------------- the enlarged picture */
 

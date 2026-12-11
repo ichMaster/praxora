@@ -21,7 +21,7 @@ new feature it also places the feature in the roadmap, where the pipeline builds
 
 - **A feature reaches the pipeline only through the roadmap.** `test-plan` and `generate-issues` read a
   phase's section in the roadmap and nothing else. A feature described anywhere else is never built.
-- **Phases are written in full by hand.** The roadmap keeps each phase of v1–v7 as an outline line until it
+- **Phases are written in full by hand.** The roadmap keeps each phase of v1–v8 as an outline line until it
   is written in full (Goal, Tasks, DoD, Tests) before its version starts. No skill does that writing. It
   happens in a conversation, and the options that were weighed are not kept.
 - **Open questions are decided by hand.** The vision and the architecture carry open questions. Each is
