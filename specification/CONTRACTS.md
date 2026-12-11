@@ -627,7 +627,8 @@ with `resume` and the new `effort`, after the running turn ends; an unknown mode
   collapsed, of at most 120 characters, the last one `…` when it was cut.
 - **The diff** (`diff`, v0.7): for Edit, from its `old_string` to its `new_string` (`--- a/<path>`,
   `+++ b/<path>`); for an Edit with `replace_all: true`, from the file as it is in the project to the same file
-  with every occurrence replaced, or, when the file cannot be read or does not hold `old_string`, from its
+  with every occurrence replaced, or, when the file cannot be read, does not hold `old_string` or would be
+  over 1 MiB with every occurrence replaced, from its
   `old_string` to its `new_string` with the old side labelled `(every occurrence)`; for Write, from the file
   as it is in the project (`--- /dev/null` when there is none) to its `content`. The path rule holds: the
   file of an Edit or a Write whose path leaves the project root (through `..`, an

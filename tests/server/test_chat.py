@@ -871,6 +871,12 @@ def test_the_diff_of_an_edit_that_replaces_every_occurrence_shows_each(tmp_path)
         "-foo = 1", "-bar = foo", "-print(foo)", "+baz = 1", "+bar = baz", "+print(baz)"]
     missing = chat.diff_of("Edit", dict(edit, file_path=str(root / "gone.py")), root)
     assert missing == "--- a/gone.py (every occurrence)\n+++ b/gone.py\n@@ -1 +1 @@\n-foo\n+baz\n"
+    # Every occurrence replaced would be far over the read limit: the snippet's diff, saying so (#21).
+    (root / "many.txt").write_text("a\n" * 4096)
+    huge = dict(edit, file_path=str(root / "many.txt"), old_string="a", new_string="b" * 1024)
+    capped = chat.diff_of("Edit", huge, root)
+    assert capped is not None and capped.startswith("--- a/many.txt (every occurrence)\n")
+    assert len(capped) < 2048
     once = chat.diff_of("Edit", dict(edit, replace_all=False), root)
     assert once == "--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-foo\n+baz\n"
     assert (root / "a.py").read_text() == "foo = 1\nbar = foo\nprint(foo)\n"  # a diff writes nothing

@@ -775,7 +775,10 @@ def diff_of(name: str, tool_input: Any, root: Path) -> str | None:
         before, after = text_of(tool_input.get("old_string")), text_of(tool_input.get("new_string"))
         if tool_input.get("replace_all") is True and before:
             text, label = project_text(root, path, shown)
-            if label == f"a/{shown}" and before in text:
+            count = text.count(before) if label == f"a/{shown}" else 0
+            # The file with every occurrence replaced is built only when it stays within the read limit: a
+            # short old text and a long new one would make it many times the file (code review v0.7 #21).
+            if count and len(text) + count * (len(after) - len(before)) <= DIFF_READ_MAX:
                 return unified(text, text.replace(before, after), label, f"b/{shown}")
             return unified(before, after, f"a/{shown} (every occurrence)", f"b/{shown}")
         return unified(before, after, f"a/{shown}", f"b/{shown}")
