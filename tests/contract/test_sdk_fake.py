@@ -23,6 +23,8 @@ import inspect
 import json
 import os
 import re
+import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -325,6 +327,43 @@ def test_a_recording_with_calls_and_no_request_says_so(fake_sdk, tmp_path):
         home=Path.home(), say=said.append, private=[],
     ))
     assert any(line.startswith("No call was asked about") for line in said)
+
+
+def test_two_calls_asked_at_once_are_asked_one_after_the_other():
+    """Code review v0.7 #5: two calls asked at once (two subagents) share one terminal; the second is shown
+    only once the first is answered, so each answer goes to the call shown with it. The owner here allows
+    the Bash call and denies the Write, answering whatever call was shown last."""
+    shown: list[str] = []
+    second_shown = threading.Event()
+
+    def write(line: str) -> None:
+        shown.append(line)
+        if line.startswith("\nWrite"):
+            second_shown.set()
+
+    def read(prompt: str) -> str:
+        second_shown.wait(0.5)  # without one question at a time, the Write is shown while the Bash waits
+        last = next(line for line in reversed(shown) if line.startswith("\n"))
+        return "a" if last.startswith("\nBash") else "d"
+
+    requests = {
+        "Bash": {"tool": "Bash", "summary": "npm test", "diff": None, "suggestions": []},
+        "Write": {"tool": "Write", "summary": "notes.md", "diff": None, "suggestions": []},
+    }
+    answers: dict[str, dict[str, Any]] = {}
+
+    def ask(tool: str) -> None:
+        answers[tool] = record.ask_in_terminal(requests[tool], read=read, write=write)
+
+    first = threading.Thread(target=ask, args=("Bash",))
+    first.start()
+    while not shown:
+        time.sleep(0.01)
+    second = threading.Thread(target=ask, args=("Write",))
+    second.start()
+    first.join(5)
+    second.join(5)
+    assert answers == {"Bash": {"decision": "allow"}, "Write": {"decision": "deny"}}
 
 
 def test_what_a_script_must_not_hold_is_the_owners():

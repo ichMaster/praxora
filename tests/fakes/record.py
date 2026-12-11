@@ -46,6 +46,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
@@ -472,25 +473,31 @@ async def record(
 # ── The terminal ─────────────────────────────────────────────────────────────────────────────────────
 
 
+#: One question in the terminal at a time: two calls asked at once (two subagents) each wait for their turn,
+#: so the line the owner types answers the call shown last (code review v0.7 #5).
+TERMINAL = threading.Lock()
+
+
 def ask_in_terminal(
     request: dict[str, Any], read: Callable[[str], str] = input, write: Callable[[str], None] = print
 ) -> dict[str, Any]:
-    """Show one call to the owner and read the answer they type."""
-    write(f"\n{request['tool']}: {request['summary']}")
-    if request["diff"]:
-        write(request["diff"])
-    for number, item in enumerate(request["suggestions"], 1):
-        kept = "this session" if item.destination == "session" else ".claude/settings.local.json"
-        write(f"  r{number}: allow, and keep {item.label} for {kept}")
-    while True:
-        try:
-            line = read(f"Allow? ({HOW}): ")
-        except EOFError:
-            return {"decision": "deny", "note": "No answer was typed in the terminal."}
-        answer = parse_answer(line, request["suggestions"])
-        if answer is not None:
-            return answer
-        write(f"Type {HOW}.")
+    """Show one call to the owner and read the answer they type, while no other call is asked."""
+    with TERMINAL:
+        write(f"\n{request['tool']}: {request['summary']}")
+        if request["diff"]:
+            write(request["diff"])
+        for number, item in enumerate(request["suggestions"], 1):
+            kept = "this session" if item.destination == "session" else ".claude/settings.local.json"
+            write(f"  r{number}: allow, and keep {item.label} for {kept}")
+        while True:
+            try:
+                line = read(f"Allow? ({HOW}): ")
+            except EOFError:
+                return {"decision": "deny", "note": "No answer was typed in the terminal."}
+            answer = parse_answer(line, request["suggestions"])
+            if answer is not None:
+                return answer
+            write(f"Type {HOW}.")
 
 
 async def terminal_answer(request: dict[str, Any]) -> dict[str, Any]:
