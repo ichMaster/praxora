@@ -190,20 +190,20 @@
     if (DATA.gates[term]) {
       const g = DATA.gates[term];
       return `<div class="tip-h">Quality gate ${g.title}</div>` + rows([
-        ["Station", g.station], ["In the target", g.who], ["Status", g.status], ["In Praxora", g.today],
+        ["Station", g.station], ["Who approves", g.who], ["Status", g.status], ["In Praxora", g.today],
         ["Planned in", g.planned],
       ]) + `<a class="tip-go" href="#gate-${term}">The gate in the table of gates →</a>`;
     }
     if (DATA.loops[term]) {
       const l = DATA.loops[term];
       return `<div class="tip-h">Feedback loop ${l.title}</div>` + rows([
-        ["What starts it", l.start], ["Status", l.status], ["In Praxora", l.today],
+        ["From → to", l.path], ["Status", l.status], ["In Praxora", l.today],
       ]) + `<a class="tip-go" href="#loop-${term}">The loop in the table of loops →</a>`;
     }
     if (DATA.roles[term]) {
       const r = DATA.roles[term];
-      return `<div class="tip-h">${r.title}: a role of the target</div>` + rows([
-        ["Owns", r.owns], ["Status", r.status], ["In Praxora", r.today],
+      return `<div class="tip-h">${r.title}: a role of the flow</div>` + rows([
+        ["Approves", r.approves], ["Where it acts", r.where], ["Status", r.status], ["In Praxora", r.today],
       ]) + `<a class="tip-go" href="#role-${term}">The role in the table of roles →</a>`;
     }
     return "";
@@ -321,6 +321,9 @@
       const prev = stations[i - 1];
       const next = stations[i + 1];
       const gates = s.gates.map((g) => `<span class="term gate" data-term="${g.id}" tabindex="0">${g.id}</span>`).join("");
+      const steps = s.steps.length ? `<ol class="ex-steps">` + s.steps.map((st) =>
+        `<li><div class="ex-step-head"><a href="#step-${st.n}"><b>${st.n}</b> ${st.name}</a>${st.status}</div>` +
+        `<div>${st.runs}</div><div class="ex-step-roles">${st.roles}</div></li>`).join("") + `</ol>` : "";
       const cell = (title, html, wide = false) =>
         html ? `<div class="ex-cell${wide ? " wide" : ""}"><h5>${title}</h5>${html}</div>` : "";
       panel.dataset.band = s.band;
@@ -332,17 +335,16 @@
           <div class="ex-gates">${gates}</div>
         </div>
         <div class="ex-grid">
-          ${cell("What Praxora runs", s.runs, true)}
+          ${cell("The skills that run it", s.skills, true)}
           ${cell("Writes", s.writes)}
-          ${cell("The owner", s.owner)}
-          ${cell("What the target asks", s.target)}
-          ${cell("The AI today", s.aiToday)}
+          ${cell("The roles that approve it", s.roles)}
+          ${cell("The steps of a run here", steps, true)}
         </div>
         ${s.gates.length ? `<div class="ex-gatecards"><h5>The quality gates here</h5><div class="ex-gatelist">` +
           s.gates.map(gateCard).join("") + `</div></div>` : ""}
         <div class="ex-nav">
           <button type="button" data-go="prev" ${prev ? "" : "disabled"}>← ${prev ? prev.name : ""}</button>
-          <a href="#step-${s.key}">The row in the table of steps</a>
+          <a href="#st-${s.key}">The row in the table of stations</a>
           <button type="button" data-go="next" ${next ? "" : "disabled"}>${next ? next.name : ""} →</button>
         </div>`;
       $('[data-go="prev"]', panel).addEventListener("click", () => prev && select(prev.key, false));

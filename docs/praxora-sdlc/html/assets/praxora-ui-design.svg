@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>UI design: how the page&#x27;s look is made and kept</title>
+<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.13"/></filter><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2ff"/></linearGradient><linearGradient id="fac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2559"/><stop offset="1" stop-color="#3b2f8f"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="m-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="m-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1098ad"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker><marker id="m-mon" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0c8599"/></marker><marker id="m-ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b5bdb"/></marker><marker id="m-white" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><marker id="m-PO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8590c"/></marker><marker id="m-SA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7048e8"/></marker><marker id="m-ENG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1c7ed6"/></marker><marker id="m-QE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d6336c"/></marker></defs>
+<rect x="0" y="0" width="1600" height="800" rx="0" fill="url(#bg)" stroke="none" stroke-width="0"/>
+<text x="40" y="52" font-size="30" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">UI design: how the page&#x27;s look is made and kept</tspan></text>
+<text x="40" y="80" font-size="15" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="40" dy="0">The second part of station 3. UX.md says what the page does; the design says how it looks. Built in v0.1 and v0.2, by hand with Claude and Claude Design; spec-from-concept makes the brief in v0.20.</tspan></text>
+<rect x="40.0" y="140" width="225.0" height="330" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="40.0" y="140" width="225.0" height="6" rx="3" fill="#ae3ec9" stroke="none" stroke-width="0"/>
+<circle cx="74.0" cy="182" r="22" fill="#ffffff" stroke="#ae3ec9" stroke-width="2.4"/>
+<g transform="translate(74.0,182) scale(0.6)" fill="none" stroke="#ae3ec9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-19,-15 h38 v30 h-38 z M-19,-8 h38 M-13,-2 h11 v11 h-11 z M3,-2 h10 M3,4 h10 M3,9 h6"/></g>
+<circle cx="92.0" cy="164" r="11" fill="#ae3ec9" stroke="#ffffff" stroke-width="2"/>
+<text x="92.0" y="167.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="92.0" dy="0">1</tspan></text>
+<text x="106.0" y="188" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="106.0" dy="0">Use cases</tspan></text>
+<rect x="192.0" y="130" width="61" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="204.0" cy="140.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M201.0,140.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="214.0" y="143.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="214.0" dy="0">built</tspan></text>
+<text x="56.0" y="230" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="56.0" dy="0">UX.md: every screen, what a</tspan><tspan x="56.0" dy="17">person can do on it, and its</tspan><tspan x="56.0" dy="17">states</tspan></text>
+<rect x="56.0" y="340" width="67.55" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(71.0,352.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="84.0" y="355.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="84.0" dy="0">UX.md</tspan></text>
+<circle cx="108.1725" cy="412" r="9.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(108.1725,411.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="122.1725" y="415.96" font-size="11.0" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="122.1725" dy="0">Product Owner</tspan></text>
+<rect x="299.0" y="140" width="225.0" height="330" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="299.0" y="140" width="225.0" height="6" rx="3" fill="#ae3ec9" stroke="none" stroke-width="0"/>
+<circle cx="333.0" cy="182" r="22" fill="#ffffff" stroke="#ae3ec9" stroke-width="2.4"/>
+<g transform="translate(333.0,182) scale(0.6)" fill="none" stroke="#ae3ec9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<circle cx="351.0" cy="164" r="11" fill="#ae3ec9" stroke="#ffffff" stroke-width="2"/>
+<text x="351.0" y="167.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="351.0" dy="0">2</tspan></text>
+<text x="365.0" y="188" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="365.0" dy="0">The brief</tspan></text>
+<rect x="451.0" y="130" width="61" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="463.0" cy="140.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M460.0,140.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="473.0" y="143.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="473.0" dy="0">built</tspan></text>
+<text x="315.0" y="230" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="315.0" dy="0">written from UX.md for</tspan><tspan x="315.0" dy="17">Claude Design: the screens,</tspan><tspan x="315.0" dy="17">the states, the look wanted</tspan><tspan x="315.0" dy="17">(PRAX-001)</tspan></text>
+<rect x="315.0" y="340" width="134.64999999999998" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(330.0,352.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="343.0" y="355.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="343.0" dy="0">design/brief.md</tspan></text>
+<circle cx="367.1725" cy="412" r="9.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(367.1725,411.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="381.1725" y="415.96" font-size="11.0" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="381.1725" dy="0">Product Owner</tspan></text>
+<path d="M269.0,305.0 H293.0" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="558.0" y="140" width="225.0" height="330" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="558.0" y="140" width="225.0" height="6" rx="3" fill="#ae3ec9" stroke="none" stroke-width="0"/>
+<circle cx="592.0" cy="182" r="22" fill="#ffffff" stroke="#ae3ec9" stroke-width="2.4"/>
+<g transform="translate(592.0,182) scale(0.6)" fill="none" stroke="#ae3ec9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12,-18 l6,6 l-16,16 l-6,-6 z M-4,2 c-6,0 -10,4 -10,10 c0,3 -3,5 -6,6 c8,2 16,0 18,-8"/></g>
+<circle cx="610.0" cy="164" r="11" fill="#ae3ec9" stroke="#ffffff" stroke-width="2"/>
+<text x="610.0" y="167.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="610.0" dy="0">3</tspan></text>
+<text x="624.0" y="188" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="624.0" dy="0">The mocks</tspan></text>
+<rect x="710.0" y="130" width="61" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="722.0" cy="140.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M719.0,140.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="732.0" y="143.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="732.0" dy="0">built</tspan></text>
+<text x="574.0" y="230" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="574.0" dy="0">made in Claude Design,</tspan><tspan x="574.0" dy="17">screen by screen, in the</tspan><tspan x="574.0" dy="17">dark and the light theme</tspan><tspan x="574.0" dy="17">(PRAX-002)</tspan></text>
+<rect x="574.0" y="340" width="121.23" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(589.0,352.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="602.0" y="355.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="602.0" dy="0">Claude Design</tspan></text>
+<circle cx="626.1725" cy="412" r="9.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(626.1725,411.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="640.1725" y="415.96" font-size="11.0" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="640.1725" dy="0">Product Owner</tspan></text>
+<path d="M528.0,305.0 H552.0" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="817.0" y="140" width="225.0" height="330" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="817.0" y="140" width="225.0" height="6" rx="3" fill="#ae3ec9" stroke="none" stroke-width="0"/>
+<circle cx="851.0" cy="182" r="22" fill="#ffffff" stroke="#ae3ec9" stroke-width="2.4"/>
+<g transform="translate(851.0,182) scale(0.6)" fill="none" stroke="#ae3ec9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-17 L18,-8 L0,1 L-18,-8 Z M-18,0 L0,9 L18,0 M-18,8 L0,17 L18,8"/></g>
+<circle cx="869.0" cy="164" r="11" fill="#ae3ec9" stroke="#ffffff" stroke-width="2"/>
+<text x="869.0" y="167.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="869.0" dy="0">4</tspan></text>
+<text x="883.0" y="188" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="883.0" dy="0">The handoff</tspan></text>
+<rect x="969.0" y="130" width="61" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="981.0" cy="140.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M978.0,140.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="991.0" y="143.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="991.0" dy="0">built</tspan></text>
+<text x="833.0" y="230" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="833.0" dy="0">its README, 71 screenshots</tspan><tspan x="833.0" dy="17">per theme, the tokens, the</tspan><tspan x="833.0" dy="17">Nocturne sheet, the</tspan><tspan x="833.0" dy="17">clickable mocks; no skill</tspan><tspan x="833.0" dy="17">may edit it</tspan></text>
+<rect x="833.0" y="340" width="148.07" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(848.0,352.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="861.0" y="355.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="861.0" dy="0">design_handoff_*/</tspan></text>
+<circle cx="885.1725" cy="412" r="9.0" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(885.1725,411.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="899.1725" y="415.96" font-size="11.0" fill="#e8590c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="899.1725" dy="0">Product Owner</tspan></text>
+<rect x="867.0" y="434" width="125" height="24" rx="12.0" fill="#212529" stroke="#212529" stroke-width="1.4"/>
+<g transform="translate(880.0,445.6) scale(0.34285714285714286)" fill="none" stroke="#fcc419" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"><path d="M0,-16 L13,-11 V-1 C13,8 7,13 0,17 C-7,13 -13,8 -13,-1 V-11 Z M-6,0 L-1,5 L7,-4"/></g>
+<text x="891.0" y="450.32" font-size="12.0" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="891.0" dy="0">G3 · the look</tspan></text>
+<path d="M787.0,305.0 H811.0" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="1076.0" y="140" width="225.0" height="330" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="1076.0" y="140" width="225.0" height="6" rx="3" fill="#ae3ec9" stroke="none" stroke-width="0"/>
+<circle cx="1110.0" cy="182" r="22" fill="#ffffff" stroke="#ae3ec9" stroke-width="2.4"/>
+<g transform="translate(1110.0,182) scale(0.6)" fill="none" stroke="#ae3ec9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-6,-19 h12 v9 h-12 z M0,-10 v5 M-13,-5 h26 M-13,-5 v6 M0,-5 v6 M13,-5 v6 M-18,1 h10 v9 h-10 z M-5,1 h10 v9 h-10 z M8,1 h10 v9 h-10 z"/></g>
+<circle cx="1128.0" cy="164" r="11" fill="#ae3ec9" stroke="#ffffff" stroke-width="2"/>
+<text x="1128.0" y="167.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1128.0" dy="0">5</tspan></text>
+<text x="1142.0" y="188" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1142.0" dy="0">Adoption</tspan></text>
+<rect x="1228.0" y="130" width="61" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="1240.0" cy="140.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M1237.0,140.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1250.0" y="143.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1250.0" dy="0">built</tspan></text>
+<text x="1092.0" y="230" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1092.0" dy="0">the adoption notes;</tspan><tspan x="1092.0" dy="17">tokens.css byte for byte;</tspan><tspan x="1092.0" dy="17">the static page app/web/ on</tspan><tspan x="1092.0" dy="17">sample data (PRAX-003)</tspan></text>
+<rect x="1092.0" y="340" width="141.36" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(1107.0,352.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="1120.0" y="355.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1120.0" dy="0">design/README.md</tspan></text>
+<rect x="1092.0" y="370" width="87.68" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(1107.0,382.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="1120.0" y="385.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1120.0" dy="0">app/web/</tspan></text>
+<circle cx="1160.26" cy="412" r="9.0" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1160.26,411.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1174.26" y="415.96" font-size="11.0" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1174.26" dy="0">Engineer</tspan></text>
+<path d="M1046.0,305.0 H1070.0" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<rect x="1335.0" y="140" width="225.0" height="330" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<rect x="1335.0" y="140" width="225.0" height="6" rx="3" fill="#ae3ec9" stroke="none" stroke-width="0"/>
+<circle cx="1369.0" cy="182" r="22" fill="#ffffff" stroke="#ae3ec9" stroke-width="2.4"/>
+<g transform="translate(1369.0,182) scale(0.6)" fill="none" stroke="#ae3ec9" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-18 h28 v36 h-28 z M-9,-9 l3,3 l5,-6 M2,-8 h7 M-9,1 l3,3 l5,-6 M2,2 h7 M-9,11 h18"/></g>
+<circle cx="1387.0" cy="164" r="11" fill="#ae3ec9" stroke="#ffffff" stroke-width="2"/>
+<text x="1387.0" y="167.96" font-size="11" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1387.0" dy="0">6</tspan></text>
+<text x="1401.0" y="188" font-size="15" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1401.0" dy="0">The design checks</tspan></text>
+<rect x="1487.0" y="130" width="61" height="20" rx="10.0" fill="#ebfbee" stroke="#2b8a3e" stroke-width="1.3"/>
+<circle cx="1499.0" cy="140.0" r="6.2" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M1496.0,140.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1509.0" y="143.96" font-size="11.0" fill="#2b8a3e" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1509.0" dy="0">built</tspan></text>
+<text x="1351.0" y="230" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1351.0" dy="0">in every uv run pytest:</tspan><tspan x="1351.0" dy="17">tokens, sheet, colours,</tspan><tspan x="1351.0" dy="17">fonts, icons, sizes, and 202</tspan><tspan x="1351.0" dy="17">screens&#x27; drift (D-028)</tspan></text>
+<rect x="1351.0" y="340" width="101.1" height="24" rx="6" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+<g transform="translate(1366.0,352.0) scale(0.4)" fill="none" stroke="#475569" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-11,-16 h14 l8,8 v24 h-22 z M3,-16 v8 h8 M-6,0 h12 M-6,7 h12"/></g>
+<text x="1379.0" y="355.96" font-size="11" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="1379.0" dy="0">drift.json</tspan></text>
+<circle cx="1393.52" cy="412" r="9.0" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1393.52,411.28) scale(0.36)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1407.52" y="415.96" font-size="11.0" fill="#d6336c" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1407.52" dy="0">Quality Engineer</tspan></text>
+<path d="M1305.0,305.0 H1329.0" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#m-ink)"/>
+<path d="M1447.5,472 V500 H411.5 V476" fill="none" stroke="#1098ad" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 5" marker-end="url(#m-loop)"/>
+<rect x="681.0" y="488" width="497" height="24" rx="12.0" fill="#e3fafc" stroke="#1098ad" stroke-width="1.4"/>
+<text x="921.5" y="504.32" font-size="12" fill="#1098ad" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="921.5" dy="0">a change of the look: a new brief, a new handoff, the checks again</tspan></text>
+<circle cx="1165.0" cy="500.0" r="7.199999999999999" fill="#ffffff" stroke="#2b8a3e" stroke-width="1.6"/>
+<path d="M1162.0,500.0 l2.2,2.4 l4,-4.6" fill="none" stroke="#2b8a3e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40.0" y="546" width="490.6666666666667" height="150" rx="16" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<circle cx="68.0" cy="576" r="12" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(68.0,575.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="88.0" y="581" font-size="14.5" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="88.0" dy="0">A later change of the look</tspan></text>
+<text x="60.0" y="608" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="60.0" dy="0">brief-update-v0_18.md, then the second handoff,</tspan><tspan x="60.0" dy="17">design_handoff_praxora_v0_18: the Pipeline and Spec panels. It adds</tspan><tspan x="60.0" dy="17">screens and changes none of the first handoff&#x27;s (2026-12-06).</tspan></text>
+<rect x="554.6666666666667" y="546" width="490.6666666666667" height="150" rx="16" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<circle cx="582.6666666666667" cy="576" r="12" fill="#d6336c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(582.6666666666667,575.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="602.6666666666667" y="581" font-size="14.5" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="602.6666666666667" dy="0">The drift report</tspan></text>
+<text x="574.6666666666667" y="608" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="574.6666666666667" dy="0">uv run python -m tests.design.report: each screen beside its</tspan><tspan x="574.6666666666667" dy="17">screenshot, for a person to look at; --lower when the page beats a</tspan><tspan x="574.6666666666667" dy="17">baseline; a baseline is raised only by a decision (--raise D-###).</tspan></text>
+<rect x="1069.3333333333335" y="546" width="490.6666666666667" height="150" rx="16" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<circle cx="1097.3333333333335" cy="576" r="12" fill="#e8590c" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(1097.3333333333335,575.04) scale(0.48)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="1117.3333333333335" y="581" font-size="14.5" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1117.3333333333335" dy="0">Where UX.md and the handoff disagree</tspan></text>
+<text x="1089.3333333333335" y="608" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1089.3333333333335" dy="0">UX.md says what the page does and wins, unless an adoption note</tspan><tspan x="1089.3333333333335" dy="17">accepts the handoff&#x27;s version into UX.md (D-023: the docked</tspan><tspan x="1089.3333333333335" dy="17">panels).</tspan></text>
+<rect x="40" y="720" width="1520" height="64" rx="14" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.4"/>
+<g transform="translate(72,752) scale(0.55)" fill="none" stroke="#7048e8" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-19,-17 h14 v10 h-14 z M5,-17 h14 v10 h-14 z M-7,7 h14 v10 h-14 z M-12,-7 v7 h24 v-7 M0,0 v7"/></g>
+<text x="100" y="747" font-size="13.5" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="100" dy="0">Not the grey “Design” station of the earlier diagram: that was the target&#x27;s solution design, an epic checked against ARCHITECTURE.md.</tspan></text>
+<text x="100" y="767" font-size="13" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="100" dy="0">It is station 2, Architecture, now; /design-options (v0.19) will change it one design question at a time, with options and a recorded choice.</tspan></text>
+</svg>

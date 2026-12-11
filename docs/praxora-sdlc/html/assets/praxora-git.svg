@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1290" viewBox="0 0 1600 1290" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title>Git: how one story moves through the repository</title>
+<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.13"/></filter><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#eef2ff"/></linearGradient><linearGradient id="fac" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2559"/><stop offset="1" stop-color="#3b2f8f"/></linearGradient><marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="m-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e293b"/></marker><marker id="m-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1098ad"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#868e96"/></marker><marker id="m-mon" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0c8599"/></marker><marker id="m-ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b5bdb"/></marker><marker id="m-white" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/></marker><marker id="m-PO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8590c"/></marker><marker id="m-SA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7048e8"/></marker><marker id="m-ENG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1c7ed6"/></marker><marker id="m-QE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d6336c"/></marker></defs>
+<rect x="0" y="0" width="1600" height="1290" rx="0" fill="url(#bg)" stroke="none" stroke-width="0"/>
+<text x="40" y="52" font-size="30" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="40" dy="0">Git: how one story moves through the repository</tspan></text>
+<text x="40" y="80" font-size="15" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="40" dy="0">Story v0.6 as it ran on 2026-12-08: one branch, main. Each task is built in a worktree of its own and picked onto main as one commit; each step&#x27;s document is a commit;</tspan></text>
+<text x="40" y="100" font-size="15" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="40" dy="0">the release is a commit and an annotated tag. GitHub holds the remote, the tasks and the tag; a person installs the tag as Stable.</tspan></text>
+<rect x="40" y="130" width="1520" height="120" rx="14" fill="#e9f2ff" stroke="none" stroke-width="0"/>
+<text x="56" y="158" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="56" dy="0">GitHub · origin</tspan></text>
+<text x="56" y="176" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="56" dy="0">the remote, the tasks as</tspan><tspan x="56" dy="15">issues, the tags</tspan></text>
+<rect x="202.5" y="150" width="255" height="24" rx="12.0" fill="#ffffff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="330.0" y="166.14" font-size="11.5" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="330.0" dy="0">push · #21 #22 #23 opened, labelled</tspan></text>
+<path d="M330,262 V178" fill="none" stroke="#0052cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3" marker-end="url(#m-ai)"/>
+<rect x="602.5" y="150" width="195" height="24" rx="12.0" fill="#ffffff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="700.0" y="166.14" font-size="11.5" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="700.0" dy="0">push · wave 1 · #22 closed</tspan></text>
+<path d="M700,262 V178" fill="none" stroke="#0052cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3" marker-end="url(#m-ai)"/>
+<rect x="766.0" y="194" width="268" height="24" rx="12.0" fill="#ffffff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="900.0" y="210.14" font-size="11.5" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="900.0" dy="0">push · wave 2 · #21 #23 wait: Refs #N</tspan></text>
+<path d="M900,262 V222" fill="none" stroke="#0052cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3" marker-end="url(#m-ai)"/>
+<rect x="892.5" y="150" width="215" height="24" rx="12.0" fill="#ffffff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1000.0" y="166.14" font-size="11.5" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1000.0" dy="0">push · trial · #21 #23 closed</tspan></text>
+<path d="M1000,262 V178" fill="none" stroke="#0052cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3" marker-end="url(#m-ai)"/>
+<rect x="1112.5" y="194" width="255" height="24" rx="12.0" fill="#ffffff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1240.0" y="210.14" font-size="11.5" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1240.0" dy="0">push · the review&#x27;s fixes, together</tspan></text>
+<path d="M1240,262 V222" fill="none" stroke="#0052cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3" marker-end="url(#m-ai)"/>
+<rect x="1294" y="150" width="262" height="24" rx="12.0" fill="#ffffff" stroke="#0052cc" stroke-width="1.4"/>
+<text x="1425.0" y="166.14" font-size="11.5" fill="#0052cc" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1425.0" dy="0">push main, then the tag v0.6.0 alone</tspan></text>
+<path d="M1556,262 V178" fill="none" stroke="#0052cc" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 3" marker-end="url(#m-ai)"/>
+<rect x="40" y="262" width="1520" height="236" rx="14" fill="#ffffff" stroke="none" stroke-width="0"/>
+<text x="56" y="290" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="56" dy="0">main</tspan></text>
+<text x="56" y="308" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="56" dy="0">the one branch: every</tspan><tspan x="56" dy="15">commit of the story, in</tspan><tspan x="56" dy="15">order</tspan></text>
+<path d="M270,440 H1478" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="300" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="303" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 303 426)">ced8759</text>
+<text x="329" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 329 381)">docs: v0.6 test plan</text>
+<circle cx="360" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="363" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 363 426)">188e176</text>
+<text x="389" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 389 381)">docs: upload v0.6 issues</text>
+<circle cx="650" cy="440" r="8" fill="#3b5bdb" stroke="#ffffff" stroke-width="2"/>
+<text x="653" y="426" font-size="10.5" fill="#3b5bdb" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 653 426)">fbc5e69</text>
+<text x="679" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 679 381)">PRAX-021: the chat session</text>
+<circle cx="700" cy="440" r="8" fill="#3b5bdb" stroke="#ffffff" stroke-width="2"/>
+<text x="703" y="426" font-size="10.5" fill="#3b5bdb" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 703 426)">b51b690</text>
+<text x="729" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 729 381)">PRAX-022: Markdown, code</text>
+<circle cx="900" cy="440" r="8" fill="#3b5bdb" stroke="#ffffff" stroke-width="2"/>
+<text x="903" y="426" font-size="10.5" fill="#3b5bdb" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 903 426)">9a9e99e</text>
+<text x="929" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 929 381)">PRAX-023: the Chat tab</text>
+<circle cx="960" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="963" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 963 426)">0ae6a45</text>
+<text x="989" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 989 381)">docs: v0.6 owner trial</text>
+<circle cx="1000" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1003" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1003 426)">631e13b</text>
+<text x="1029" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1029 381)">docs: execution report</text>
+<circle cx="1040" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1043" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1043 426)">798185d</text>
+<text x="1069" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1069 381)">docs: v0.6 test audit</text>
+<circle cx="1080" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1083" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1083 426)">3cd1632</text>
+<text x="1109" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1109 381)">docs: v0.6 code review</text>
+<circle cx="1112" cy="440" r="6" fill="#e03131" stroke="#ffffff" stroke-width="2"/>
+<text x="1115" y="426" font-size="10.5" fill="#e03131" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1115 426)">fcdbad7</text>
+<text x="1141" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1141 381)">fix(server) · review #2</text>
+<circle cx="1140" cy="440" r="6" fill="#e03131" stroke="#ffffff" stroke-width="2"/>
+<text x="1143" y="426" font-size="10.5" fill="#e03131" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1143 426)">bda4b7e</text>
+<text x="1169" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1169 381)">fix(server) · review #3</text>
+<circle cx="1168" cy="440" r="6" fill="#e03131" stroke="#ffffff" stroke-width="2"/>
+<text x="1171" y="426" font-size="10.5" fill="#e03131" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1171 426)">014ff23</text>
+<text x="1197" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1197 381)">fix(server) · review #2</text>
+<circle cx="1196" cy="440" r="6" fill="#e03131" stroke="#ffffff" stroke-width="2"/>
+<text x="1199" y="426" font-size="10.5" fill="#e03131" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1199 426)">e0841b9</text>
+<text x="1225" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1225 381)">fix(server) · review #4</text>
+<circle cx="1224" cy="440" r="6" fill="#e03131" stroke="#ffffff" stroke-width="2"/>
+<text x="1227" y="426" font-size="10.5" fill="#e03131" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1227 426)">9e61ef0</text>
+<text x="1253" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1253 381)">fix(chat) · review #1</text>
+<circle cx="1254" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1257" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1257 426)">556c01d</text>
+<text x="1283" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1283 381)">docs: fixes applied</text>
+<circle cx="1284" cy="440" r="6" fill="#212529" stroke="#ffffff" stroke-width="2"/>
+<text x="1287" y="426" font-size="10.5" fill="#212529" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1287 426)">b4fdc15</text>
+<text x="1313" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1313 381)">docs(decisions): D-069</text>
+<circle cx="1314" cy="440" r="6" fill="#e03131" stroke="#ffffff" stroke-width="2"/>
+<text x="1317" y="426" font-size="10.5" fill="#e03131" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1317 426)">b9598d4</text>
+<text x="1343" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1343 381)">fix(chat) · #13–#15</text>
+<circle cx="1342" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1345" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1345 426)">9838c0a</text>
+<text x="1371" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1371 381)">docs: #13–#15 fixed</text>
+<circle cx="1370" cy="440" r="6" fill="#e03131" stroke="#ffffff" stroke-width="2"/>
+<text x="1373" y="426" font-size="10.5" fill="#e03131" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1373 426)">bc79547</text>
+<text x="1399" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1399 381)">fix(chat) · #16–#18</text>
+<circle cx="1398" cy="440" r="6" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1401" y="426" font-size="10.5" fill="#495057" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1401 426)">7b79c84</text>
+<text x="1427" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1427 381)">docs: #16–#18 fixed</text>
+<circle cx="1426" cy="440" r="6" fill="#adb5bd" stroke="#ffffff" stroke-width="2"/>
+<text x="1429" y="426" font-size="10.5" fill="#adb5bd" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1429 426)">e225ba3</text>
+<text x="1455" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1455 381)">feat(tracking) · other work</text>
+<circle cx="1454" cy="440" r="6" fill="#adb5bd" stroke="#ffffff" stroke-width="2"/>
+<text x="1457" y="426" font-size="10.5" fill="#adb5bd" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1457 426)">78fae26</text>
+<text x="1483" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1483 381)">feat(tracking) · other work</text>
+<circle cx="1488" cy="440" r="8" fill="#2f9e44" stroke="#ffffff" stroke-width="2"/>
+<text x="1491" y="426" font-size="10.5" fill="#2f9e44" font-weight="bold" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" transform="rotate(-60 1491 426)">92d32ab</text>
+<text x="1517" y="381" font-size="10.5" fill="#1e293b" font-weight="normal" transform="rotate(-60 1517 381)">Release v0.6.0</text>
+<rect x="1500" y="429" width="58" height="22" rx="11.0" fill="#ebfbee" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="1529.0" y="443.78" font-size="10.5" fill="#2f9e44" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1529.0" dy="0">v0.6.0</tspan></text>
+<path d="M292,453 V458 H308 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="300.0" y="475" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="300.0" dy="0">/test-plan</tspan></text>
+<path d="M352,453 V458 H368 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="352" y="491" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="352" dy="0">/upload-issues</tspan></text>
+<path d="M642,453 V458 H908 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="712" y="475" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="712" dy="0">/execute-issues · 2 waves</tspan></text>
+<path d="M952,453 V458 H968 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="960.0" y="491" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="960.0" dy="0">/owner-trial</tspan></text>
+<path d="M992,453 V458 H1008 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1000.0" y="475" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1000.0" dy="0">/execute-issues</tspan></text>
+<path d="M1032,453 V458 H1048 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1040.0" y="491" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1040.0" dy="0">/test-audit</tspan></text>
+<path d="M1072,453 V458 H1406 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1239.0" y="475" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1239.0" dy="0">/review-and-fix-issues, with /decision</tspan></text>
+<path d="M1418,453 V458 H1462 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1440.0" y="491" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1440.0" dy="0">other work</tspan></text>
+<path d="M1480,453 V458 H1496 V453" fill="none" stroke="#868e96" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1496" y="475" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="end"><tspan x="1496" dy="0">/release-version</tspan></text>
+<rect x="40" y="510" width="1520" height="150" rx="14" fill="#f1f5ff" stroke="none" stroke-width="0"/>
+<text x="56" y="538" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="56" dy="0">Worktrees</tspan></text>
+<text x="56" y="556" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="56" dy="0">a fork&#x27;s own branch, made</tspan><tspan x="56" dy="15">from main&#x27;s commit; removed</tspan><tspan x="56" dy="15">after the pick</tspan></text>
+<path d="M360,448 C360,530 370,560 400,560 H552" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="560" cy="560" r="6" fill="#3b5bdb" stroke="#ffffff" stroke-width="2"/>
+<text x="560" y="580" font-size="10.5" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="560" dy="0">15d89a6</tspan></text>
+<path d="M567,560 H610 C638,560 650,530 650,452" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m-ai)"/>
+<text x="560" y="548" font-size="11" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="560" dy="0">PRAX-021</tspan></text>
+<path d="M360,448 C360,590 370,620 400,620 H442" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="450" cy="620" r="6" fill="#3b5bdb" stroke="#ffffff" stroke-width="2"/>
+<text x="450" y="640" font-size="10.5" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="450" dy="0">32a5438</tspan><tspan x="450" dy="14">attempt 1</tspan></text>
+<path d="M457,620 H582" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="590" cy="620" r="6" fill="#3b5bdb" stroke="#ffffff" stroke-width="2"/>
+<text x="590" y="640" font-size="10.5" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="590" dy="0">3a3f960</tspan><tspan x="590" dy="14">attempt 2</tspan></text>
+<path d="M597,620 H660 C688,620 700,590 700,452" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m-ai)"/>
+<text x="450" y="608" font-size="11" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="450" dy="0">PRAX-022</tspan></text>
+<path d="M700,448 C700,530 710,560 740,560 H822" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="830" cy="560" r="6" fill="#3b5bdb" stroke="#ffffff" stroke-width="2"/>
+<text x="830" y="580" font-size="10.5" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="830" dy="0">fbd6b5e</tspan></text>
+<path d="M837,560 H860 C888,560 900,530 900,452" fill="none" stroke="#3b5bdb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#m-ai)"/>
+<text x="830" y="548" font-size="11" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="830" dy="0">PRAX-023</tspan></text>
+<text x="380" y="530" font-size="11.5" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="380" dy="0">wave 1 · two forks at once, from 188e176</tspan></text>
+<text x="735" y="530" font-size="11.5" fill="#3b5bdb" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="735" dy="0">wave 2 · from b51b690</tspan></text>
+<text x="975" y="560" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="975" dy="0">the dashed lines: cherry-pick onto main;</tspan></text>
+<text x="975" y="576" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="975" dy="0">the gates run again after each pick</tspan></text>
+<rect x="40" y="672" width="1520" height="96" rx="14" fill="#f4fbf6" stroke="none" stroke-width="0"/>
+<text x="56" y="700" font-size="14" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="56" dy="0">The copies a person runs</tspan></text>
+<text x="56" y="718" font-size="11.5" fill="#475569" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="56" dy="0">Dev from the working copy;</tspan><tspan x="56" dy="15">Stable from a tag</tspan></text>
+<path d="M914,450 V690" fill="none" stroke="#2f9e44" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#m-ai)"/>
+<rect x="700" y="692" width="400" height="60" rx="12" fill="#ffffff" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="716" y="716" font-size="12.5" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="716" dy="0">Dev · uv run praxora in this working copy</tspan></text>
+<text x="716" y="736" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="716" dy="0">the acceptance tried 9a9e99e, the build after the last wave</tspan></text>
+<path d="M1528,452 V690" fill="none" stroke="#2f9e44" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3" marker-end="url(#m-ai)"/>
+<rect x="1150" y="692" width="406" height="60" rx="12" fill="#ffffff" stroke="#2f9e44" stroke-width="1.4"/>
+<text x="1166" y="716" font-size="12.5" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1166" dy="0">Stable · uv tool install --force …/praxora@v0.6.0</tspan></text>
+<text x="1166" y="736" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1166" dy="0">from the tag, installed by a person when they choose</tspan></text>
+<rect x="40" y="792" width="960" height="468" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<text x="64" y="826" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="64" dy="0">Who writes to git, step by step</tspan></text>
+<text x="64" y="858" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="64" dy="0">SKILL</tspan></text>
+<text x="290" y="858" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="290" dy="0">ITS COMMIT</tspan></text>
+<text x="760" y="858" font-size="11" fill="#475569" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="760" dy="0">PUSHED</tspan></text>
+<path d="M64,870 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="876" width="105" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(79,888.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="92" y="892.14" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="92" dy="0">/test-plan</tspan></text>
+<text x="290" y="892.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">docs: vA.B test plan</tspan></text>
+<text x="760" y="892.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">at once</tspan></text>
+<path d="M64,912 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="918" width="132" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(79,930.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="92" y="934.14" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="92" dy="0">/upload-issues</tspan></text>
+<text x="290" y="934.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">docs: upload vA.B issues to GitHub</tspan></text>
+<text x="760" y="934.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">at once; the issues are on GitHub</tspan></text>
+<path d="M64,954 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="76" cy="972" r="11" fill="#1c7ed6" stroke="#ffffff" stroke-width="2"/>
+<g transform="translate(76,971.12) scale(0.44)" fill="none" stroke="#ffffff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"><path d="M-13,19 a13,13 0 0 1 26,0"/><circle cx="0" cy="-7" r="8" fill="none" stroke="#ffffff"/></g>
+<text x="94" y="976.5" font-size="12" fill="#1c7ed6" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="94" dy="0">a fork (a task)</tspan></text>
+<text x="290" y="976.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">PRAX-###: title · Closes #N, or Refs #N</tspan></text>
+<text x="760" y="976.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">never: a fork does not push</tspan></text>
+<path d="M64,996 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="1002" width="139" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(79,1014.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="92" y="1018.14" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="92" dy="0">/execute-issues</tspan></text>
+<text x="290" y="1018.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">the fork&#x27;s commit, cherry-picked onto main</tspan></text>
+<text x="760" y="1018.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">after each wave, the gates green</tspan></text>
+<path d="M64,1038 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="1044" width="119" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(79,1056.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="92" y="1060.14" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="92" dy="0">/owner-trial</tspan></text>
+<text x="290" y="1060.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">docs: vA.B owner trial · a fix: its own commit</tspan></text>
+<text x="760" y="1060.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">at once</tspan></text>
+<path d="M64,1080 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="1086" width="112" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(79,1098.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="92" y="1102.14" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="92" dy="0">/test-audit</tspan></text>
+<text x="290" y="1102.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">docs: vA.B test audit</tspan></text>
+<text x="760" y="1102.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">at once</tspan></text>
+<path d="M64,1122 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="1128" width="185" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(79,1140.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="92" y="1144.14" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="92" dy="0">/review-and-fix-issues</tspan></text>
+<text x="290" y="1144.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">docs: vA.B code review · fix(area): … (code review #N)</tspan></text>
+<text x="760" y="1144.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">the fixes together</tspan></text>
+<path d="M64,1164 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="1170" width="99" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(79,1182.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="92" y="1186.14" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="92" dy="0">/decision</tspan></text>
+<text x="290" y="1186.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">docs(decisions): D-### …, or in its step&#x27;s commit</tspan></text>
+<text x="760" y="1186.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">at once</tspan></text>
+<path d="M64,1206 H976" fill="none" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="64" y="1212" width="145" height="24" rx="12.0" fill="#1b2559" stroke="#1b2559" stroke-width="1.4"/>
+<g transform="translate(79,1224.5) scale(0.34285714285714286)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-14,-9 h28 a4,4 0 0 1 4,4 v15 a4,4 0 0 1 -4,4 h-28 a4,4 0 0 1 -4,-4 v-15 a4,4 0 0 1 4,-4 z M0,-9 v-6 M-5,6 h10 M-22,-2 v6 M22,-2 v6"/><circle cx="-6" cy="1" r="2.6" fill="#ffffff"/><circle cx="6" cy="1" r="2.6" fill="#ffffff"/><circle cx="0" cy="-17" r="2.6" fill="#ffffff"/></g>
+<text x="92" y="1228.14" font-size="11.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="92" dy="0">/release-version</tspan></text>
+<text x="290" y="1228.5" font-size="11.5" fill="#0f172a" font-weight="normal" font-style="normal" text-anchor="start" font-family="SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"><tspan x="290" dy="0">Release vA.B.0 · the annotated tag vA.B.0</tspan></text>
+<text x="760" y="1228.5" font-size="12" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="760" dy="0">main, then that tag alone</tspan></text>
+<rect x="1024" y="792" width="536" height="468" rx="18" fill="#ffffff" stroke="none" stroke-width="0" filter="url(#shadow)"/>
+<text x="1048" y="826" font-size="17" fill="#0f172a" font-weight="bold" font-style="normal" text-anchor="start"><tspan x="1048" dy="0">The rules</tspan></text>
+<circle cx="1060" cy="852" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="855.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">1</tspan></text>
+<text x="1078" y="856" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">One branch, main: no story branch and no pull request.</tspan></text>
+<circle cx="1060" cy="876" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="879.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">2</tspan></text>
+<text x="1078" y="880" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">A fork works only in its worktree; it never pushes and never runs gh.</tspan></text>
+<circle cx="1060" cy="900" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="903.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">3</tspan></text>
+<text x="1078" y="904" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">One commit per task, cherry-picked: a linear history with no merge</tspan><tspan x="1078" dy="16">commit. A conflict sends the task back to the next wave.</tspan></text>
+<circle cx="1060" cy="940" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="943.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">4</tspan></text>
+<text x="1078" y="944" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">Never a commit on a red gate: the gates run in the fork and on main</tspan><tspan x="1078" dy="16">after each pick.</tspan></text>
+<circle cx="1060" cy="980" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="983.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">5</tspan></text>
+<text x="1078" y="984" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">A push after each wave, each step&#x27;s document and the review&#x27;s fixes;</tspan><tspan x="1078" dy="16">a release pushes its tag alone.</tspan></text>
+<circle cx="1060" cy="1020" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="1023.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">6</tspan></text>
+<text x="1078" y="1024" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">The hooks refuse an edit of uv.lock, DECISIONS.md, decisions.jsonl,</tspan><tspan x="1078" dy="16">specification/history/ and the design handoffs.</tspan></text>
+<circle cx="1060" cy="1060" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="1063.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">7</tspan></text>
+<text x="1078" y="1064" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">Not in git: tracking/runs/, the run monitor&#x27;s logs; reconcile.md</tspan><tspan x="1078" dy="16">checks the events against git.</tspan></text>
+<circle cx="1060" cy="1100" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="1103.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">8</tspan></text>
+<text x="1078" y="1104" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">Stable is a tag a person installs; Dev runs from the working copy.</tspan></text>
+<circle cx="1060" cy="1124" r="10" fill="#495057" stroke="#ffffff" stroke-width="2"/>
+<text x="1060" y="1127.78" font-size="10.5" fill="#ffffff" font-weight="bold" font-style="normal" text-anchor="middle"><tspan x="1060" dy="0">9</tspan></text>
+<text x="1078" y="1128" font-size="12.5" fill="#1e293b" font-weight="normal" font-style="normal" text-anchor="start"><tspan x="1078" dy="0">Praxora&#x27;s server never changes the git state of an existing</tspan><tspan x="1078" dy="16">repository (ACCESS.md).</tspan></text>
+</svg>

@@ -6,10 +6,10 @@ It renders the document's Markdown (the subset the document uses: headings, para
 their 1.1. points, tables, fenced code, images, links, bold, italic and code), turns each status mark (✅
 built, 🟡 partly, ⏳ planned, ❌ not planned) into a badge the page can filter by, copies the diagrams and the
 run monitor's screenshots into html/assets/, and writes html/index.html with the data the page's script
-needs: the gates, the loops, the roles and the stations, read from the document's own tables, and the
-clickable areas of the overview, the flow and the roadmap, placed from the diagrams' layout in
-praxora_sdlc_svg.py. The page's behaviour is in html/app.js and its look in html/app.css. It needs no server
-and no network: open html/index.html in a browser.
+needs: the gates, the loops, the roles, the ten stations and the steps of a run, read from the document's
+own tables, and the clickable areas of the overview, the flow, the factory, the process and the roadmap,
+placed from the diagrams' layout in praxora_sdlc_svg.py. The page's behaviour is in html/app.js and its
+look in html/app.css. It needs no server and no network: open html/index.html in a browser.
 
 Draw the diagrams first (praxora_sdlc_svg.py), then build this page, so that it takes the new ones.
 """
@@ -31,6 +31,8 @@ OUT = HERE / "html"
 ASSETS = [
     "praxora-sdlc-overview.svg",
     "praxora-sdlc-flow.svg",
+    "praxora-ui-design.svg",
+    "praxora-git.svg",
     "praxora-software-factory.svg",
     "praxora-sdlc-process.svg",
     "praxora-sdlc-roadmap.svg",
@@ -53,38 +55,57 @@ STATUS_RE = re.compile(r"(✅|🟡|⏳|❌)(?: (Built|Partly|Planned|Not planned
 # Which table is which, by the start of its header row.
 TABLE_KINDS = {
     ("#", "Gate", "Station"): "gates",
-    ("#", "Loop"): "loops",
-    ("#", "Role", "What they own in the target"): "roles",
-    ("#", "Step", "Status", "What Praxora runs"): "steps",
-    ("#", "Station", "Target roles"): "matrix",
+    ("#", "Loop", "From → to"): "loops",
+    ("#", "Role", "What it approves"): "roles",
+    ("#", "Level", "Station"): "stations",
+    ("#", "Step", "Station"): "steps",
+    ("#", "Skill", "Purpose"): "skills",
     ("#", "Document of the target"): "documents",
-    ("#", "Level"): "items",
+    ("#", "Item", "In Praxora"): "items",
     ("#", "Agent of the target"): "agents",
     ("#", "Version"): "versions",
-    ("#", "Part of the target"): "gaps",
-    ("#", "Block of the target"): "blocks",
+    ("#", "Part of the flow"): "gaps",
+    ("#", "Part", "Status"): "blocks",
 }
 ROW_ID = {
     "gates": "gate",
     "loops": "loop",
+    "stations": "st",
+    "steps": "step",
+    "skills": "skill",
     "documents": "doc",
     "items": "item",
-    "matrix": "who",
     "agents": "agent",
     "versions": "ver",
     "gaps": "gap",
     "blocks": "block",
 }
-# The explorer's bands, in the order Praxora runs the stations
-BANDS = [
-    ("project", "The project", ["0"]),
-    ("design", "Specification Design", ["1", "2", "4", "3"]),
-    ("factory", "The factory", ["5"]),
-    ("review", "The owner's trial and the review", ["7", "6a", "6", "6b"]),
-    ("deploy", "Release and deploy", ["8", "9"]),
-    ("after", "After the phase", ["report-and-reconcile", "after-the-run"]),
-    ("change", "At any time", ["CR"]),
+# The explorer's bands: the four levels of the flow, each with its stations
+LEVELS = [
+    ("spec", "SPECIFICATION DESIGN"),
+    ("plan", "PLANNING"),
+    ("factory", "AI SOFTWARE FACTORY"),
+    ("deploy", "DEPLOY & TEST"),
 ]
+# The process diagram's boxes, by the number of their row in the document's table of steps
+PROCESS_STEPS = {
+    "0": 1,
+    "4": 2,
+    "5": 3,
+    "6.1": 4,
+    "6.2": 5,
+    "6.4": 6,
+    "7": 7,
+    "8": 8,
+    "8a": 9,
+    "6.6": 10,
+    "6.6e": 11,
+    "9": 12,
+    "10": 13,
+    "report": 14,
+    "next": 15,
+    "cr-filed": 16,
+}
 
 
 def load_diagrams():
@@ -125,7 +146,7 @@ def badge(mark: str, word: str | None) -> str:
 # ---------------------------------------------------------------- inline Markdown
 
 TERM_RE = re.compile(
-    r"(?P<gate>(?<![\w-])G[1-9](?![\w-]))"
+    r"(?P<gate>(?<![\w-])G(?:10|[1-9])(?![\w-]))"
     r"|(?P<loop>(?<![\w-])L[1-6](?![\w-]))"
     r"|(?P<abbr>(?<![\w-])(?:PO|SA|ENG|QE)(?![\w-]))"
     r"|(?P<name>(?<![\w-])(?:Product Owner|Solution Architect|Quality Engineer|Engineer)(?!\w))"
@@ -258,14 +279,7 @@ def table_kind(header: list[str]) -> str | None:
     return None
 
 
-def step_key(row: list[str]) -> str:
-    """A row of the step table: its number, or for a row without one the slug of its step's name."""
-    return row[0] if row[0] not in ("—", "-") else slug(row[1].split(" (")[0])
-
-
 def row_id(kind: str | None, row: list[str]) -> str | None:
-    if kind == "steps":
-        return "step-" + step_key(row)
     if kind == "roles":
         m = re.search(r"\((PO|SA|ENG|QE)\)", row[1])
         return "role-" + (m[1] if m else "ai")
@@ -300,7 +314,7 @@ def page_data(tables: dict[str, tuple], inline: Inline) -> dict:
     loops = {
         r[0]: {
             "title": f"{r[0]} · {r[1]}",
-            "start": cell(r[2]),
+            "path": cell(r[2]),
             "status": cell(r[3]),
             "today": cell(r[4]),
         }
@@ -310,34 +324,44 @@ def page_data(tables: dict[str, tuple], inline: Inline) -> dict:
     roles = {}
     for r in role_rows:
         if m := re.search(r"\((PO|SA|ENG|QE)\)", r[1]):
-            roles[m[1]] = {"title": r[1], "owns": cell(r[2]), "status": cell(r[3]), "today": cell(r[4])}
+            roles[m[1]] = {
+                "title": r[1],
+                "approves": cell(r[2]),
+                "where": cell(r[3]),
+                "status": cell(r[4]),
+                "today": cell(r[5]),
+            }
     _, step_rows = tables["steps"]
-    _, matrix_rows = tables["matrix"]
-    matrix = {r[0]: r for r in matrix_rows}
-    band_of = {key: (band, name) for band, name, keys in BANDS for key in keys}
+    _, station_rows = tables["stations"]
+    level_of = {name: key for key, name in LEVELS}
     stations = []
-    for r in step_rows:
-        key = step_key(r)
-        band, band_name = band_of.get(key, ("after", "After the phase"))
-        number = re.match(r"\d+", key)
-        at_station = [
-            g for g in gate_rows if number and re.match(rf"{number[0]}\b", g[2]) and key == number[0]
+    for r in station_rows:
+        n = r[0]
+        name = re.sub(r"^\*\*\d+ (.*)\*\*$", r"\1", r[2])
+        band = level_of[r[1]]
+        steps = [
+            {
+                "n": s[0],
+                "name": cell(s[1], terms=True),
+                "status": cell(s[3]),
+                "runs": cell(s[4], terms=True),
+                "roles": cell(s[6], terms=True),
+            }
+            for s in step_rows
+            if n in {m.split(".")[0] for m in re.findall(r"\d+(?:\.\d+)?", s[2])}
         ]
-        who = matrix.get(key) or (matrix.get(number[0]) if number else None)
         stations.append(
             {
-                "key": key,
-                "label": key if len(key) <= 2 else "",
-                "name": r[1],
+                "key": n,
+                "label": n,
+                "name": cell(name, terms=False),
                 "band": band,
-                "bandName": band_name,
-                "status": cell(r[2]),
-                "statusKey": status_key(r[2]),
-                "runs": cell(r[3], terms=True),
-                "writes": cell(r[4], terms=True),
-                "owner": cell(r[5], terms=True),
-                "target": cell(who[2], terms=True) if who else "",
-                "aiToday": cell(who[5], terms=True) if who else "",
+                "bandName": r[1],
+                "status": cell(r[7]),
+                "statusKey": status_key(r[7]),
+                "writes": cell(r[3], terms=True),
+                "skills": cell(r[4], terms=True),
+                "roles": cell(r[5], terms=True),
                 "gates": [
                     {
                         "id": g[0],
@@ -345,68 +369,89 @@ def page_data(tables: dict[str, tuple], inline: Inline) -> dict:
                         "status": cell(g[4]),
                         "today": cell(g[5]),
                     }
-                    for g in at_station
+                    for g in gate_rows
+                    if re.match(rf"{n}\b", g[2])
                 ],
+                "steps": steps,
             }
         )
-    order = [key for _, _, keys in BANDS for key in keys]
-    stations.sort(key=lambda s: order.index(s["key"]) if s["key"] in order else len(order))
-    bands = [{"id": band, "name": name} for band, name, _ in BANDS]
+    bands = [{"id": key, "name": name} for key, name in LEVELS]
     return {"gates": gates, "loops": loops, "roles": roles, "stations": stations, "bands": bands}
 
 
 def hotspots(g) -> dict[str, list[dict]]:
-    """The clickable areas of the overview, the flow and the roadmap, in the diagrams' own units."""
-    step = g.OV_CARD_H + g.OV_CARD_GAP
-    tracker_top = g.OV_TOP + g.OV_BH + 40
-    loop_y = tracker_top + 74 + 34
-    cr_y = loop_y + 38
-    loop_label = (
-        "L5 · what the owner finds in daily use goes to the bug log, then to an issue of the next phase"
-    )
-    loop_w = g.chip_width(loop_label, 12.5)
+    """The clickable areas of the overview, the flow, the factory, the process and the roadmap, in the
+    diagrams' own units."""
     overview = [
-        (40, g.OV_TOP, 250, g.OV_CARD_H, "#doc-1", "Roadmap: ROADMAP.md, the order of the phases"),
-        (40, g.OV_TOP + step, 250, g.OV_CARD_H, "#doc-2", "Architecture: how to build"),
-        (40, g.OV_TOP + 2 * step, 250, g.OV_CARD_H, "#item-2", "Backlog: partly, no one ordered list"),
-        (g.OV_X0, 112, g.OV_X1 - g.OV_X0, 76, "#15-the-run-monitor", "The run monitor"),
-        (g.OV_X0, tracker_top, g.OV_X1 - g.OV_X0, 74, "#14-the-decision-log", "The decision log"),
-        (40, cr_y, 560, 68, "#6-change-requests", "Change requests"),
-        (40, cr_y + 90, 1520, 44, "#13-logging", "The trace: logging and reconcile"),
-        (900 - loop_w / 2, loop_y - 13, loop_w, 26, "#loop-L5", "Loop L5: back to the backlog"),
+        (x, y, w, h, f"#station-{first}", title.replace("&amp;", "&"))
+        for x, y, w, h, first, title in g.OV_LEVEL_BOXES
     ]
-    for b, first in zip(g.OV_BLOCKS, ("1", "5", "7"), strict=True):
-        overview.append((b["x"], g.OV_TOP, b["w"], g.OV_BH, f"#station-{first}", b["title"]))
-    width = g.BL_X1 - g.BL_X0
-    flow = [
-        (g.BL_X0, g.DEF_TOP, width, g.BAND_H, "#doc-1", "Roadmap: ROADMAP.md"),
-        (g.BL_X0, g.FAC_TOP, width, g.FAC_H, "#doc-2", "Architecture: ARCHITECTURE.md"),
-        (g.BL_X0, g.DEL_TOP, width, g.BAND_H, "#item-2", "Backlog"),
-        (g.BX0, g.FAC_TOP, g.BX1 - g.BX0, g.FAC_H, "#5-inside-the-factory", "The factory"),
-        (g.BL_X0, g.CR_TOP, g.BX1 - g.BL_X0, g.CR_H, "#6-change-requests", "Change requests"),
-        (g.BL_X0, g.CTRL_TOP, 750, g.CTRL_H, "#14-the-decision-log", "The decision log"),
+    overview += [
+        (*g.OV_ARTIFACTS_BOX, "#91-the-project-artifacts", "The project artifacts"),
+        (*g.OV_BACKLOG_BOX, "#92-the-backlog", "The backlog"),
+        (*g.OV_MONITOR_BOX, "#20-the-run-monitor", "The run monitor"),
+        (*g.OV_DECISION_BOX, "#19-the-decision-log", "The decision log"),
+        (*g.OV_CR_BOX, "#11-change-requests", "Change requests"),
+        (*g.OV_LOOP_BOX, "#loop-L5", "Loop L5: back to the backlog"),
+    ]
+    flow = []
+    for xs, cy, stations, lay in (
+        (g.SPEC_X, g.SPEC_Y, g.SPEC, g.SPEC_LAY),
+        (g.PLAN_X, g.PLAN_Y, g.PLAN, g.PLAN_LAY),
+        (g.DEL_X, g.DEL_Y, g.DELIVER, g.DEL_LAY),
+    ):
+        for cx, st in zip(xs, stations, strict=True):
+            top = cy - g.ST_R - 4
+            label = f"Station {st['n']} · {st['title']}"
+            flow.append((cx - 145, top, 290, cy + lay["bottom"] - top, f"#station-{st['n']}", label))
+    x0, x1 = g.X0 + 24, g.BACKLOG_X1
+    flow += [
+        (x0, g.PLAN_TOP + 64, x1 - x0, g.PLAN_H - 84, "#92-the-backlog", "The backlog"),
+        (g.LX0, g.FAC_TOP, g.LX1 - g.LX0, g.FAC_H, "#91-the-project-artifacts", "The project artifacts"),
+        (g.BX0, g.FAC_TOP, g.BX1 - g.BX0, g.FAC_H, "#station-6", "Station 6 · the factory"),
+        (g.LX0, g.CR_TOP, g.BX1 - g.LX0, g.CR_H, "#11-change-requests", "Change requests"),
+        (g.LX0, g.CTRL_TOP, 750, g.CTRL_H, "#19-the-decision-log", "The decision log"),
         (
-            g.BL_X0 + 770,
+            g.LX0 + 770,
             g.CTRL_TOP,
-            g.BX1 - g.BL_X0 - 770,
+            g.BX1 - g.LX0 - 770,
             g.CTRL_H,
-            "#15-the-run-monitor",
+            "#20-the-run-monitor",
             "The run monitor",
         ),
     ]
-    card_w = (g.BX1 - g.BL_X0 - 40) // 3
+    card_w = (g.BX1 - g.LX0 - 40) // 3
     for k, (href, label) in enumerate(
         (
-            ("#7-work-items-on-github", "Work items on GitHub"),
-            ("#16-versions-releases-and-releasetxt", "The release and RELEASE.txt"),
-            ("#13-logging", "Logging"),
+            ("#17-git", "Git"),
+            ("#21-versions-releases-and-releasetxt", "The release and RELEASE.txt"),
+            ("#18-logging", "Logging"),
         )
     ):
-        flow.append((g.BL_X0 + k * (card_w + 20), g.CARDS_TOP, card_w, 300, href, label))
-    for xs, y, stations in ((g.DEF_X, g.DEF_TOP, g.DEFINE), (g.DEL_X, g.DEL_TOP, g.DELIVER)):
-        for cx, st in zip(xs, stations, strict=True):
-            label = f"Station {st['n']} · {st['title']}"
-            flow.append((cx - 150, y + 36, 300, g.BAND_H - 52, f"#station-{st['n']}", label))
+        flow.append((g.LX0 + k * (card_w + 20), g.CARDS_TOP, card_w, 300, href, label))
+    factory = [
+        (x, y, w, h, href, title)
+        for (x, y, w, h, title), href in zip(
+            g.FX_PANEL_BOXES,
+            (
+                "#91-the-project-artifacts",
+                "#81-the-six-steps",
+                "#83-parallel-work",
+                "#84-one-task-step-by-step",
+                "#85-the-storys-review",
+            ),
+            strict=True,
+        )
+    ]
+    process = [
+        (*g.P_STEP_BOXES[key], f"#step-{n}", f"Step {n} of the table of steps")
+        for key, n in PROCESS_STEPS.items()
+        if key in g.P_STEP_BOXES
+    ]
+    process += [
+        (*g.P_STEP_BOXES["decision"], "#19-the-decision-log", "The decision log"),
+        (*g.P_STEP_BOXES["monitor"], "#20-the-run-monitor", "The run monitor"),
+    ]
     versions, gaps, _, _ = g.roadmap_layout()
     roadmap = [
         (g.RM_X0, y, g.RM_W, h, f"#ver-{i + 1}", f"{v[0]} · {v[1]}")
@@ -416,7 +461,7 @@ def hotspots(g) -> dict[str, list[dict]]:
         (g.GAP_X0 + 10, y - 4, g.GAP_W - 20, h, f"#gap-{i + 1}", f"Not planned: {t[0]}")
         for i, ((y, h, _), t) in enumerate(zip(gaps, g.NOT_PLANNED, strict=True))
     ]
-    roadmap.append((40, 104, g.RW - 80, 104, "#18-what-remains-to-be-done", "Built and in use"))
+    roadmap.append((40, 104, g.RW - 80, 104, "#23-what-remains-to-be-done", "Built and in use"))
 
     def to_dicts(spots):
         return [
@@ -427,6 +472,8 @@ def hotspots(g) -> dict[str, list[dict]]:
     return {
         "praxora-sdlc-overview.svg": to_dicts(overview),
         "praxora-sdlc-flow.svg": to_dicts(flow),
+        "praxora-software-factory.svg": to_dicts(factory),
+        "praxora-sdlc-process.svg": to_dicts(process),
         "praxora-sdlc-roadmap.svg": to_dicts(roadmap),
     }
 
@@ -514,9 +561,9 @@ def render_table(header: list[str], rows: list[list[str]], inline: Inline) -> st
 EXPLORER = """
 <h3 id="explore-the-stations"><span class="htext">Explore the stations</span><a class="hlink" \
 href="#explore-the-stations" aria-label="Link to this section">#</a></h3>
-<p class="hint">The stations in the order Praxora runs them. Pick one to see its status, the skill that runs
-it, what it writes, what the owner does there, what the target asks of it, and its gates. A block of the
-overview or a station of the flow opens it here too. The arrow keys move along the stations.</p>
+<p class="hint">The ten stations, level by level. Pick one to see its status, the skills that run it, what
+it writes, the roles that approve it, its gate, and the steps of a run there. A level of the overview or a
+station of the flow opens it here too. The arrow keys move along the stations.</p>
 <div id="explorer" class="explorer" aria-label="The stations"></div>
 """
 
@@ -533,7 +580,7 @@ def render(blocks: list[tuple], inline: Inline, spots: dict[str, list[dict]]) ->
                 continue
             anchor = slug(text)
             if level == 2:
-                if open_section and anchor == "2-the-approach":
+                if open_section and anchor == "6-the-quality-gates":
                     parts.append(EXPLORER)
                 if open_section:
                     parts.append("</section>")
@@ -614,14 +661,14 @@ PAGE = """<!DOCTYPE html>
   </nav>
   <main class="doc" id="top">
     <header class="hero">
-      <div class="kicker">The AI SDLC target, mapped onto Praxora</div>
+      <div class="kicker">Four levels, ten stations: the AI SDLC target, mapped onto Praxora</div>
       <h1>{title}</h1>
       <div class="legend" aria-label="The statuses">{legend}</div>
       <a class="deck-cta" href="presentation.html">▶ The same in six slides: open the presentation</a>
       <div class="tips" id="tips">
         <b>How to use this page.</b>
         <span>Pick a status at the top to see every part built, partly built, planned or not planned.</span>
-        <span>Click a block, a station or a version on a diagram to open it.</span>
+        <span>Click a level, a station, a step or a version on a diagram to open it.</span>
         <span>Point at <span class="term gate" data-term="G7" tabindex="0">G7</span>,
           <span class="term loop" data-term="L5" tabindex="0">L5</span> or
           <span class="term role" data-term="PO" data-role="PO" tabindex="0">PO</span> for what it is in the
@@ -676,7 +723,7 @@ def build(out: Path) -> Path:
     for block in blocks:
         if block[0] == "table" and (kind := table_kind(block[1])):
             tables[kind] = (block[1], block[2])
-    missing = {"gates", "loops", "roles", "steps", "matrix"} - tables.keys()
+    missing = {"gates", "loops", "roles", "stations", "steps"} - tables.keys()
     if missing:
         raise SystemExit(f"PRAXORA-SDLC.md: no table of {', '.join(sorted(missing))}")
     title, body = render(blocks, inline, hotspots(g))

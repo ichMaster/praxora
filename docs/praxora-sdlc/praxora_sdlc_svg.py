@@ -1,29 +1,34 @@
-"""Draw the five diagrams of docs/praxora-sdlc/PRAXORA-SDLC.md, into the same folder.
+"""Draw the seven diagrams of docs/praxora-sdlc/PRAXORA-SDLC.md, into the same folder.
 
-The diagrams are those of docs/ai-sdlc/AI-SDLC-FACTORY.md, the target, with Praxora's own skills, documents
-and runs in them, and every part marked with its status in Praxora: built and in use, partly built, planned in
-the roadmap (with its phase), or not planned. A part that is not built yet is drawn faded.
+Praxora's SDLC in four levels and ten stations: SPECIFICATION DESIGN (1 Vision, 2 Architecture, 3 Use cases &
+UI design), PLANNING (4 Roadmap, 5 Test plan, the backlog), the AI SOFTWARE FACTORY (6, /ship-phase vA.B) and
+DEPLOY & TEST (7 Deploy & Test, 8 Acceptance, 9 Release, 10 Production deploy). Every part is marked with its
+status in Praxora: built and in use, partly built, planned in the roadmap (with its phase), or not planned.
+The four roles (PO, SA, ENG, QE) are drawn in their colours; one person holds all four today (D-004).
+Nothing is faded: a part not built yet has a dashed outline, and a planned skill names the version that
+brings it.
 
-- praxora-sdlc-overview.svg: the summary: the project's inputs and the three blocks a phase goes through, with
-  Praxora's skills, documents, people and gates in each, the run monitor, the decision log, the bug log in
-  place of the change requests, and the trace every step leaves.
-- praxora-sdlc-flow.svg: a phase's way at a glance: the stations, each with the skill that does it today, the
-  document it writes, the role the target gives it and its quality gate, each with its status; the factory as
-  one block; the change requests and their routes; the feedback loops (L1-L6); cards for GitHub, the release
-  and the logging.
-- praxora-software-factory.svg: the factory inside, as phase v0.6 really ran: the documents it takes in, the
-  orchestrating session, the issues in waves of forks on the run's own time line, one issue in detail, and the
-  owner's trial, the review and its fixes.
-- praxora-sdlc-process.svg: the process in detail, in five lanes: the owner, the run's steps (the skills of
-  /ship-phase), the documents and git, GitHub, and the event log; one phase in a frame that repeats; the
-  stations Praxora does not run yet, faded, where the target puts them.
+- praxora-sdlc-overview.svg: the summary: the four levels side by side, each with its stations, skills,
+  documents, roles and gates; the run monitor, the decision log, the loop back to the backlog, the change
+  requests and the trace every step leaves.
+- praxora-sdlc-flow.svg: the flow from the concept to production, level by level: every station with its
+  skills, documents, roles and gate; the factory's six steps; the feedback loops (L1-L6); the change requests,
+  the decision log, the run monitor, and cards for git, the release and the logging.
+- praxora-ui-design.svg: how the page's look is made and kept, the second part of station 3.
+- praxora-git.svg: how one story moves through the repository: story v0.6 as it ran.
+- praxora-software-factory.svg: the factory inside, as story v0.6 really ran: what it takes in, the tasks in
+  waves of forks on the run's own time line, one task through the six steps, and the whole story around it:
+  Deploy & Test, the acceptance, the story review & fixes, the release and the production deploy.
+- praxora-sdlc-process.svg: the process in detail, in five lanes: the roles, the run's steps (the skills of
+  /ship-phase), the documents and git, GitHub, and the event log; one story in a frame that repeats, each step
+  with its level and station.
 - praxora-sdlc-roadmap.svg: what remains: each roadmap version with what it brings to the SDLC, and what no
   version of the roadmap covers yet.
 
 The content is the lists in this file; PRAXORA-SDLC.md describes the same in tables. Change both together and
 draw again:
 
-    uv run python docs/praxora-sdlc/praxora_sdlc_svg.py [--out-dir DIR]
+    uv run python docs/praxora-sdlc/praxora_sdlc_svg.py [--out-dir DIR] [--only NAME]
 
 Text is wrapped by an estimate of the font's character width, so look at the drawings after a change of text:
 open them in a browser, or render them with `rsvg-convert <file>.svg -o <file>.png`.
@@ -90,7 +95,6 @@ ROLES = {
     "SA": ("Solution Architect", C["sa"], C["sa_fill"]),
     "ENG": ("Engineer", C["eng"], C["eng_fill"]),
     "QE": ("Quality Engineer", C["qe"], C["qe_fill"]),
-    "OWN": ("Owner", "#343a40", "#f1f3f5"),  # Praxora's one user, who holds every role (D-004)
 }
 TARGET_ROLES = ("PO", "SA", "ENG", "QE")
 
@@ -318,7 +322,7 @@ def pill_width(label, size=12.0, icon_space=25):
 
 
 def role_text(role, short):
-    return ("Owner" if role == "OWN" else role) if short else ROLES[role][0]
+    return role if short else ROLES[role][0]
 
 
 def avatar(cv, cx, cy, role, r=13.0):
@@ -424,7 +428,6 @@ STATUS = {
     "plan": ("planned", "#1971c2", "#e7f5ff"),
     "none": ("not planned", "#495057", "#f1f3f5"),
 }
-FADED = 0.42  # the opacity of a part that is not built
 
 
 def status_label(status, note=None):
@@ -479,19 +482,6 @@ def tags_right(cv, x1, y, tags, size=11, h=20, gap=6):
     return start
 
 
-def faded(cv, status):
-    """Open a faded group for a part that is not built; close it with unfade."""
-    if status in ("plan", "none"):
-        cv.add(f'<g opacity="{FADED}">')
-        return True
-    return False
-
-
-def unfade(cv, opened):
-    if opened:
-        cv.add("</g>")
-
-
 def status_key(cv, x, y, size=12.5, words=None):
     """The four statuses in a row from x; return the x after the last."""
     words = words or {
@@ -509,889 +499,306 @@ def status_key(cv, x, y, size=12.5, words=None):
 
 # ================================================================ 0. the overview
 
-OV_W, OV_H = 1600, 880
-OV_TOP, OV_BH = 214, 306
-OV_X0, OV_X1 = 330, 1560  # the blocks, right of the project's inputs
-OV_MIDS = (525, 955, 1375)  # the blocks' centres
-MONITOR_VIEWS = [
-    ["where the run is", "what waits for the owner", "burn-down", "velocity", "time"],
-    ["failures", "tests", "review findings", "tokens and cost", "history"],
-]
-TRACKER_TEXT = (
-    "every answer of the owner, waiver and held finding is a record, written through /decision; the skills "
-    "read the answers. A quality gate is not a record yet."
-)
+OV_W = 1600
+OV_MON_TOP, OV_MON_H = 108, 58
+OV_TOP, OV_BH = 202, 352  # the four levels' blocks
+OV_BW, OV_GAP = 352, 37
+OV_XS = [40 + i * (OV_BW + OV_GAP) for i in range(4)]
+OV_LANE_Y = OV_TOP + OV_BH + 44  # under the levels: L5 and the change requests go back to the backlog
+OV_DEC_TOP, OV_DEC_H = OV_LANE_Y + 46, 58
+OV_KEY_Y = OV_DEC_TOP + OV_DEC_H + 26
+OV_H = OV_KEY_Y + 24 + 30
+OV_CARD_H = 92  # the project artifacts and the backlog, at the foot of levels 1 and 2
+OV_CARD_TOP = OV_TOP + OV_BH - 18 - OV_CARD_H
+OV_L5_DROP = OV_XS[3] + 120  # where L5 leaves DEPLOY & TEST
+OV_L5_ENTRY = OV_XS[1] + 250  # where L5 enters the backlog
+OV_CR_ENTRY = OV_XS[1] + 100  # where the change requests enter it
+OV_L5_LABEL = "L5 · what 7 and 8 find → the backlog"
+OV_L5_W = chip_width(OV_L5_LABEL, 12)
+OV_L5_X = (OV_L5_DROP + OV_L5_ENTRY) / 2 - OV_L5_W / 2
 
-
-def ov_monitor(cv, top, h):
-    """The run monitor: it reads every block's events."""
-    cv.rect(OV_X0, top, OV_X1 - OV_X0, h, "#ffffff", C["operate"], rx=14, sw=1.8, shadow=True)
-    cy = top + h / 2
-    cv.circle(OV_X0 + 34, cy, 21, "#ffffff", C["operate"], sw=2.4)
-    icon(cv, "monitor", OV_X0 + 34, cy, C["operate"], scale=0.52, width=3.4)
-    cv.text(OV_X0 + 66, cy - 6, "Run monitor", 16, C["ink"], "bold")
-    cv.text(
-        OV_X0 + 66, cy + 15, "tracking/dashboard: the /ship-phase run live from its events", 12, C["muted"]
-    )
-    for row, views in enumerate(MONITOR_VIEWS):
-        x = 790
-        for view in views:
-            x += cv.chip(x, top + 15 + row * 27, view, C["operate"], C["mon_fill"], size=11, h=22) + 6
-    tags_right(
-        cv, OV_X1 - 18, top - 10, [("done", "built · v0.4 dashboard"), ("plan", "v0.17 in the window")]
-    )
-    for x in OV_MIDS:
-        cv.path(f"M{x},{OV_TOP - 12} V{top + h + 4}", C["operate"], "m-mon", sw=2.2)
-    cv.text(OV_MIDS[0] + 8, OV_TOP - 15, "events", 11.5, C["operate"], "bold")
-
-
-def ov_tracker(cv, top, h):
-    """The decision log: the owner steers the process through it."""
-    cv.rect(OV_X0, top, OV_X1 - OV_X0, h, "#f8f9fa", C["gate"], rx=14, sw=1.8, shadow=True)
-    cy = top + h / 2
-    cv.circle(OV_X0 + 34, cy, 21, C["gate"], "#ffffff", sw=2)
-    icon(cv, "decision", OV_X0 + 34, cy, "#ffffff", scale=0.5, width=3.6)
-    cv.text(OV_X0 + 66, cy - 6, "Decision log", 16, C["ink"], "bold")
-    x = OV_X0 + 66 + text_width("Decision log", 16, True) + 14
-    x += doc_chip(cv, x, cy - 24, ".praxora/decisions.jsonl", h=22, size=10.5, centre=False) + 6
-    doc_chip(cv, x, cy - 24, "DECISIONS.md", h=22, size=10.5, centre=False)
-    cv.text(OV_X0 + 66, cy + 17, TRACKER_TEXT, 12, C["muted"])
-    avatar(cv, 1415, cy - 12, "OWN", r=13)
-    cv.text(1300, cy + 20, "the owner steers the process here", 12.5, C["ink"], "bold")
-    tags_right(
-        cv,
-        OV_X1 - 18,
-        top - 10,
-        [("done", "built · v0.3 log"), ("plan", "v0.15 Decisions tab"), ("plan", "v4 gate records")],
-    )
-    for x in OV_MIDS:
-        cv.path(
-            f"M{x},{OV_TOP + OV_BH + 4} V{top - 12}",
-            C["gate"],
-            "m-ink",
-            dash="5 4",
-            sw=2,
-            marker_start="m-ink",
-        )
-    cv.text(OV_MIDS[0] + 10, OV_TOP + OV_BH + 21, "questions, answers", 11.5, C["gate"], "bold")
-
-
-OV_BLOCKS = [
+# The four levels, left to right: their stations (each with its gate), and the roles that approve them
+OV_LEVELS = [
     {
-        "x": OV_MIDS[0] - 195,
-        "w": 390,
-        "style": "light",
+        "n": 1,
+        "title": "SPECIFICATION DESIGN",
         "color": C["sa"],
-        "icon": "spec",
-        "kicker": "STATIONS 1–4",
-        "title": "Specification Design",
-        "status": ("part", "partly · 2 of 4 built"),
-        "steps": [
-            ("part", "1 Plan"),
-            ("plan", "2 Design · v0.19"),
-            ("done", "3 Issues"),
-            ("done", "4 Test plan"),
-        ],
-        "agent": "/test-plan, /generate-issues, /upload-issues",
-        "docs": ["ROADMAP.md", "vA.B-testing.md", "vA.B-issues.md", "GitHub issues"],
-        "gates": [("part", "G1 · decisions due"), ("none", "G2–G4 not planned")],
+        "roles": ["PO", "SA", "QE"],
+        "stations": [(1, "Vision"), (2, "Architecture"), (3, "Use cases & UI design")],
     },
     {
-        "x": OV_MIDS[1] - 195,
-        "w": 390,
-        "style": "dark",
-        "color": C["ai_soft"],
-        "icon": "robot",
-        "kicker": "STATIONS 5–6",
-        "title": "AI Software Factory",
-        "status": ("part", "partly · 1 of 2 built"),
-        "steps": [("part", "5 Build: an issue per fork, in waves"), ("done", "6 Review of the phase")],
-        "agent": "/execute-issues, /review-and-fix-issues",
-        "docs": ["one commit per issue", "execution-report.md", "code-review.md"],
-        "gates": [("none", "G5–G6 not planned")],
-        "gate_note": "lint and tests are the gates",
+        "n": 2,
+        "title": "PLANNING",
+        "color": "#f08c00",
+        "roles": ["PO", "QE"],
+        "stations": [(4, "Roadmap"), (5, "Test plan")],
     },
     {
-        "x": OV_MIDS[2] - 185,
-        "w": 370,
-        "style": "light",
+        "n": 3,
+        "title": "AI SOFTWARE FACTORY",
+        "dark": True,
+        "roles": ["ENG"],
+        "stations": [(6, "/ship-phase vA.B")],
+    },
+    {
+        "n": 4,
+        "title": "DEPLOY & TEST",
         "color": C["release"],
-        "icon": "rocket",
-        "kicker": "STATIONS 7–9",
-        "title": "Deploy & Test",
-        "status": ("part", "partly · 2 of 3 built"),
-        "steps": [("done", "7 Owner's trial"), ("done", "8 Release"), ("plan", "9 Deploy & Test · v7")],
-        "agent": "/owner-trial, /release-version",
-        "docs": ["vA.B-testing.md", "RELEASE.txt", "tag vA.B.0"],
-        "gates": [("done", "G7"), ("part", "G8"), ("plan", "G9 · v7")],
+        "roles": ["PO", "ENG", "QE"],
+        "stations": [(7, "Deploy & Test"), (8, "Acceptance"), (9, "Release"), (10, "Production deploy")],
     },
 ]
-
-
-OV_PROJECT = [  # the project's inputs, top to bottom: icon, title, where, what, status, colour
-    ("map", "Roadmap", "ROADMAP.md", "the versions v0–v7, phase by phase", ("done", "built"), C["project"]),
-    (
-        "architecture",
-        "Architecture",
-        "ARCHITECTURE.md",
-        "with CONTRACTS, ACCESS, UX",
-        ("done", "built"),
-        C["project"],
-    ),
-    (
-        "kanban",
-        "Backlog",
-        "no Jira: GitHub (D-003)",
-        "bug logs, open decisions, features/",
-        ("part", "partly"),
-        C["jira"],
-    ),
+OV_LEVEL_BOXES = [
+    (x, OV_TOP, OV_BW, OV_BH, first, lv["title"])
+    for x, first, lv in zip(OV_XS, (1, 4, 6, 7), OV_LEVELS, strict=True)
 ]
-OV_CARD_H, OV_CARD_GAP = 88, 21
+OV_MONITOR_BOX = (40, OV_MON_TOP, 1520, OV_MON_H)
+OV_ARTIFACTS_BOX = (OV_XS[0] + 18, OV_CARD_TOP, OV_BW - 36, OV_CARD_H)
+OV_BACKLOG_BOX = (OV_XS[1] + 18, OV_CARD_TOP, OV_BW - 36, OV_CARD_H)
+OV_LOOP_BOX = (OV_L5_X, OV_LANE_Y - 13, OV_L5_W, 26)
+OV_CR_BOX = (40, OV_LANE_Y - 22, OV_BW, 44)
+OV_DECISION_BOX = (40, OV_DEC_TOP, 1520, OV_DEC_H)
+
+OV_ROW_TOP, OV_ROW_STEP = 104, 42  # the first station's centre, from its level's top, and the next one's
 
 
-def ov_project(cv, x, w):
-    """The project's three inputs, stacked: the roadmap, the architecture, the backlog."""
-    for i, (name, title, where, what, (st, label), color) in enumerate(OV_PROJECT):
-        y = OV_TOP + i * (OV_CARD_H + OV_CARD_GAP)
-        cv.rect(x, y, w, OV_CARD_H, "#ffffff", rx=14, sw=0, shadow=True)
-        cv.rect(x, y, 5, OV_CARD_H, color, rx=2.5, sw=0)
-        cv.circle(x + 32, y + 44, 21, "#ffffff", color, sw=2.4)
-        icon(cv, name, x + 32, y + 44, color, scale=0.52, width=3.4)
-        cv.text(x + 62, y + 29, title, 15, C["ink"], "bold")
-        if where.endswith(".md"):
-            doc_chip(cv, x + 62, y + 38, where, h=22, size=10.5, centre=False)
-        else:
-            cv.text(x + 62, y + 54, where, 12, C["jira"], "bold")
-        cv.text(x + 62, y + 77, what, 11.5, C["muted"])
-        status_tag(cv, x + w - 10, y - 10, st, right=True, text=label)
+def ov_bar(cv, top, h, name, line, icon_name, color, fill):
+    """A bar across the four levels: its icon, its name and one line."""
+    cv.rect(40, top, 1520, h, fill, color, rx=14, sw=1.8, shadow=True)
+    cy = top + h / 2
+    cv.circle(72, cy, 18, "#ffffff", color, sw=2.4)
+    icon(cv, icon_name, 72, cy, color, scale=0.45, width=3.4)
+    cv.text(100, cy + 5.5, name, 16, C["ink"], "bold")
+    cv.text(100 + text_width(name, 16, True) + 16, cy + 5, line, 13, C["muted"])
 
 
-def ov_block(cv, b):
-    x, w, top, h = b["x"], b["w"], OV_TOP, OV_BH
-    dark = b["style"] == "dark"
-    ink, kc = ("#ffffff", b["color"]) if dark else (C["ink"], b["color"])
+def ov_card(cv, box, icon_name, color, title, lines):
+    """The project artifacts or the backlog, at the foot of its level."""
+    x, y, w, h = box
+    cv.rect(x, y, w, h, "#f8f9fa", color, rx=12, sw=1.4)
+    cv.circle(x + 24, y + 24, 14, "#ffffff", color, sw=2)
+    icon(cv, icon_name, x + 24, y + 24, color, scale=0.36, width=3.4)
+    cv.text(x + 46, y + 29, title, 14, C["ink"], "bold")
+    cv.text(x + 16, y + 58, lines, 12, C["text"], lh=16)
+
+
+def ov_station(cv, x, cy, w, n, name, dark):
+    """A station: its number, its name and, at the right, its gate."""
+    if dark:
+        cv.circle(x + 34, cy, 15, "#ffffff", "#ffffff", sw=2)
+        cv.text(x + 34, cy + 5, str(n), 14, C["ai_dark"], "bold", anchor="middle")
+    else:
+        cv.badge(x + 34, cy, n, STATION_COLOR[n], r=15, size=14)
+    cv.text(x + 60, cy + 5.5, name, 15, "#ffffff" if dark else C["ink"], "bold")
+    if n == 10:
+        cv.text(x + 60, cy + 22, "the last step: no arrow leaves it", 12, C["muted"])
+    gate = f"G{n}"
+    gate_pill(cv, x + w - 18 - pill_width(gate, 12), cy - 12, gate, light=dark)
+
+
+def ov_steps(cv, x, y, w):
+    """The factory's six steps; a step not built yet has a dashed outline."""
+    cv.text(x, y, "ITS SIX STEPS", 11, C["ai_soft"], "bold")
+    for i, (_, title, _, _, status, _) in enumerate(FAC_TILES):
+        ry = y + 12 + i * 28
+        if status in NOT_YET:
+            cv.rect(x - 4, ry, w + 8, 24, "none", "#ffffff", rx=8, sw=1.2, dash="5 4")
+        cv.text(x + 6, ry + 16.5, f"6.{i + 1}", 12, C["ai_soft"], "bold")
+        cv.text(x + 36, ry + 16.5, title, 13, "#ffffff", "bold")
+
+
+def ov_block(cv, x, lv):
+    """A level: its name, the roles that approve its work, its stations with their gates."""
+    top, w, h = OV_TOP, OV_BW, OV_BH
+    dark = lv.get("dark", False)
     if dark:
         cv.rect(x, top, w, h, "url(#fac)", rx=18, sw=0, shadow=True)
+        cv.chip(x + 18, top + 16, f"LEVEL {lv['n']}", "#ffffff", C["ai_dark"], size=11, h=22)
     else:
         cv.rect(x, top, w, h, "#ffffff", rx=18, sw=0, shadow=True)
-        cv.rect(x, top, w, 6, b["color"], rx=3, sw=0)
-    st, label = b["status"]
-    status_tag(cv, x + w - 16, top - 11, st, right=True, text=label, size=11.5, h=22)
-    cv.text(x + 18, top + 32, b["kicker"], 11.5, kc, "bold")
-    icon(cv, b["icon"], x + w - 34, top + 40, kc, scale=0.7, width=3)
-    cv.text(x + 18, top + 60, b["title"], 19, ink, "bold")
-    sx, sy = x + 18, top + 74
-    for st, label in b["steps"]:
-        tw = tag_width(st, label, 11)
-        if sx + tw > x + w - 60:
-            sx, sy = x + 18, sy + 26
-        if dark:
-            cv.rect(sx - 1.5, sy - 1.5, tw + 3, 23, "#ffffff", rx=11.5, sw=0)
-        sx += status_tag(cv, sx, sy, st, text=label) + 6
-    aw = ai_chip(cv, x + 18, top + 132, b["agent"], size=12, h=26)
-    if dark:  # an outline, so the chip shows on the dark block
-        cv.rect(x + 18, top + 132, aw, 26, "none", C["ai_soft"], rx=13, sw=1.4)
-    dx, dy = x + 18, top + 170
-    for doc in b["docs"]:
-        dw = 34 + len(doc) * 11 * 0.61
-        if dx + dw > x + w - 18:
-            dx, dy = x + 18, dy + 30
-        dx += doc_chip(cv, dx, dy, doc, h=24, size=11, centre=False) + 8
-    py = top + h - 34
-    avatar(cv, x + 32, py, "OWN", r=14)
-    cv.text(x + 52, py + 4.5, "owner", 12.5, ink, "bold")
-    gx = x + 52 + text_width("owner", 12.5, True) + 10
-    for st, label in b["gates"]:
-        if dark:
-            cv.rect(gx - 1.5, py - 11.5, tag_width(st, label) + 3, 23, "#ffffff", rx=11.5, sw=0)
-        gx += status_tag(cv, gx, py - 10, st, text=label) + 6
-    if b.get("gate_note"):
-        cv.text(gx + 2, py + 4.5, b["gate_note"], 12, "#dbe4ff" if dark else C["muted"])
+        cv.rect(x, top, w, 6, lv["color"], rx=3, sw=0)
+        cv.chip(x + 18, top + 16, f"LEVEL {lv['n']}", C["ink"], "#ffffff", size=11, h=22)
+    ink = "#ffffff" if dark else C["ink"]
+    cv.text(x + 18 + chip_width(f"LEVEL {lv['n']}", 11) + 10, top + 33, lv["title"], 17, ink, "bold")
+    cv.text(x + 18, top + 63, "approved by", 12.5, C["ai_soft"] if dark else C["muted"], "bold")
+    rx = x + 18 + text_width("approved by", 12.5, True) + 8
+    for role in lv["roles"]:
+        rx += role_pill(cv, rx, top + 46, role, short=True) + 5
+    cv.path(f"M{x + 18},{top + 80} H{x + w - 18}", "#5c6bc0" if dark else C["line"], sw=1.2)
+    for i, (n, name) in enumerate(lv["stations"]):
+        ov_station(cv, x, top + OV_ROW_TOP + i * OV_ROW_STEP, w, n, name, dark)
+    if lv["n"] == 1:
+        ov_card(
+            cv,
+            OV_ARTIFACTS_BOX,
+            "doc",
+            C["sa"],
+            "Project artifacts",
+            ["The vision, architecture, contracts, use cases", "and design, in git: /ship-phase reads them."],
+        )
+    elif lv["n"] == 2:
+        ov_card(
+            cv,
+            OV_BACKLOG_BOX,
+            "kanban",
+            C["jira"],
+            "Backlog",
+            ["Bugs, new features, new stories and deferred", "findings: what waits for a story."],
+        )
+    elif lv["n"] == 3:
+        ov_steps(cv, x + 22, top + OV_ROW_TOP + 40, w - 44)
 
 
-def ov_key(cv, x, ky):
-    x += ai_chip(cv, x, ky, "/skill") + 8
-    cv.text(x, ky + 16.5, "a skill does the work", 12.5, C["text"])
-    x += text_width("a skill does the work", 12.5) + 24
-    avatar(cv, x + 12, ky + 12, "OWN", r=13)
-    cv.text(x + 32, ky + 16.5, "the owner approves", 12.5, C["text"])
-    x += 32 + text_width("the owner approves", 12.5) + 24
-    x += gate_pill(cv, x, ky, "G1", size=12) + 8
-    cv.text(x, ky + 16.5, "a quality gate", 12.5, C["text"])
-    x += text_width("a quality gate", 12.5) + 24
-    x += doc_chip(cv, x, ky, "vA.B-issues.md", h=24, size=11, centre=False) + 8
-    cv.text(x, ky + 16.5, "a document", 12.5, C["text"])
+def ov_key(cv, x, y):
+    """The marks of the overview, in one row."""
+    for mark, words in (
+        ("gate", "a quality gate: a role approves the station's work"),
+        ("roles", "the four roles; one person holds them today (D-004)"),
+        ("dash", "not built yet"),
+        ("loop", "a feedback loop"),
+    ):
+        if mark == "gate":
+            x += gate_pill(cv, x, y, "G1") + 8
+        elif mark == "roles":
+            for role in TARGET_ROLES:
+                x += role_pill(cv, x, y, role, short=True) + 4
+            x += 4
+        elif mark == "dash":
+            cv.rect(x, y + 1, 34, 22, "#f8f9fa", "#adb5bd", rx=6, sw=1.3, dash="5 4")
+            x += 42
+        else:
+            x += cv.chip(x, y, "L5", C["loop"], C["loop_fill"], size=12, h=24) + 8
+        cv.text(x, y + 16.5, words, 13, C["text"])
+        x += text_width(words, 13) + 30
 
 
 def overview_svg():
     cv = Canvas()
     cv.rect(0, 0, OV_W, OV_H, "url(#bg)", rx=0, sw=0)
-    cv.text(40, 50, "Praxora's SDLC at a glance: the target, and where Praxora stands", 30, C["ink"], "bold")
+    cv.text(40, 50, "Praxora's SDLC at a glance: four levels, ten stations", 30, C["ink"], "bold")
     cv.text(
         40,
         80,
-        "The target of docs/ai-sdlc, each part marked as Praxora has it on 2026-12-10 (v0.6.0 released, v0.7 "
-        "in its trial). The skills of /ship-phase do the work; the owner, who holds every role, steers it.",
+        "From a product's concept to a story in production: AI agents do the work at every station, and the "
+        "four roles approve it at the gates G1–G10.",
         14.5,
         C["muted"],
     )
-    ov_monitor(cv, 112, 76)
-    ov_project(cv, 40, 250)
-    for b in OV_BLOCKS:
-        ov_block(cv, b)
-    tracker_top = OV_TOP + OV_BH + 40
-    ov_tracker(cv, tracker_top, 74)
-    mid = OV_TOP + OV_BH / 2
-    for x1, x2 in ((720, 760), (1150, 1190)):
-        cv.path(f"M{x1 + 3},{mid} H{x2 - 5}", C["text"], "m-ink", sw=3)
-    # the roadmap gives the next phase; the architecture says how to build it
-    step = OV_CARD_H + OV_CARD_GAP
-    cv.path(f"M293,{OV_TOP + OV_CARD_H / 2} H325", C["text"], "m-ink", sw=3)
-    cv.path(f"M293,{OV_TOP + step + OV_CARD_H / 2} H325", C["project"], "m-ink", sw=2, dash="6 4")
-    # the owner plans the backlog's items into the roadmap
-    by, ry = OV_TOP + 2 * step + OV_CARD_H / 2, OV_TOP + OV_CARD_H / 2
-    cv.path(f"M38,{by} H24 V{ry} H37", ROLES["OWN"][1], "m-OWN", dash="6 4", sw=2)
-    rotated_chip(cv, 24, (by + ry) / 2, "owner plans", ROLES["OWN"][1], ROLES["OWN"][2], size=10.5, h=18)
-    # what the owner finds in daily use goes back to the backlog
-    bot, ry = OV_TOP + OV_BH, tracker_top + 74 + 34
-    cv.path(f"M{OV_X1 + 2},{mid} H1584 V{ry} H230 V{bot + 5}", C["loop"], "m-loop", dash="8 5", sw=2.4)
-    label = "L5 · what the owner finds in daily use goes to the bug log, then to an issue of the next phase"
-    lw = chip_width(label, 12.5)
-    lx = 900 - lw / 2
-    cv.chip(lx, ry - 13, label, C["loop"], C["loop_fill"], size=12.5, h=26)
-    status_tag(cv, lx + lw + 8, ry - 11, "part", text="partly: no tests in an environment")
-    # change requests come in at any time
-    cy = ry + 38
-    cv.rect(40, cy, 560, 68, C["po_fill"], C["po"], rx=12, sw=1.6)
-    avatar(cv, 66, cy + 34, "OWN", r=14)
-    cv.text(90, cy + 22, "Change requests, at any time", 13.5, C["po"], "bold")
-    cv.text(
-        90,
-        cy + 41,
-        [
-            "a bug: vA.B-bugs.md, then an issue of the next phase; a missing function:",
-            "an open decision. Not built: the Impact agent, the triage and its routes.",
-        ],
-        12,
-        C["text"],
-        lh=16,
+    ov_bar(
+        cv,
+        OV_MON_TOP,
+        OV_MON_H,
+        "Run monitor",
+        "shows the /ship-phase run live, from the events every level writes",
+        "monitor",
+        C["operate"],
+        "#ffffff",
     )
-    status_tag(cv, 590, cy - 10, "part", right=True, text="partly")
-    cv.path(f"M120,{cy - 2} V{bot + 5}", C["po"], "m-PO", dash="6 4", sw=2)
-    # the key: the marks, then the statuses
-    ov_key(cv, 650, cy - 2)
-    status_key(cv, 650, cy + 36, size=12.5)
-    # every step leaves a trace
-    ty = cy + 90
-    cv.rect(40, ty, 1520, 44, "#ffffff", "#dee2e6", rx=12, sw=1)
-    cv.text(58, ty + 27, "Every step leaves a trace:", 13, C["ink"], "bold")
-    x = 58 + text_width("Every step leaves a trace:", 13, True) + 18
-    x += doc_chip(cv, x, ty + 10, "a document in git", h=24, size=11, centre=False) + 14
-    x += cv.chip(x, ty + 10, "an issue on GitHub", C["jira"], C["jira_fill"], size=11.5, h=24) + 14
-    lw = len("an event in the run's log") * 11 * 0.61 + 18
-    cv.rect(x, ty + 10, lw, 24, C["code_bg"], rx=6, sw=0)
-    cv.text(x + 9, ty + 26.5, "an event in the run's log", 11, C["code_head"], family=MONO)
-    x += lw + 14
-    x += gate_pill(cv, x, ty + 10, "a decision record per answer", size=11.5) + 14
-    cv.text(
-        x,
-        ty + 27,
-        "The monitor shows the run live; reconcile checks it against git and the hooks' events.",
-        12.5,
-        C["muted"],
+    for x, lv in zip(OV_XS, OV_LEVELS, strict=True):
+        ov_block(cv, x, lv)
+    for x in OV_XS[:-1]:  # the flow: from each level to the next
+        cv.path(f"M{x + OV_BW + 4},{OV_TOP + 27} H{x + OV_BW + OV_GAP - 6}", C["text"], "m-ink", sw=3)
+    # L5: what the deploy and the acceptance find goes back to the backlog
+    ly, into = OV_LANE_Y, OV_CARD_TOP + OV_CARD_H + 4
+    lane = f"M{OV_L5_DROP},{OV_TOP + OV_BH + 2} V{ly} H{OV_L5_ENTRY} V{into}"
+    cv.path(lane, C["loop"], "m-loop", dash="8 5", sw=2.4)
+    cv.chip(OV_L5_X, ly - 13, OV_L5_LABEL, C["loop"], C["loop_fill"], size=12, h=26)
+    # change requests come in at any time, and go to the backlog too
+    x, y, w, h = OV_CR_BOX
+    cv.rect(x, y, w, h, C["po_fill"], C["po"], rx=12, sw=1.6)
+    avatar(cv, x + 24, ly, "PO", r=11)
+    avatar(cv, x + 48, ly, "SA", r=11)
+    cv.text(x + 68, ly + 5, "Change requests, at any time", 14, C["po"], "bold")
+    cv.path(f"M{x + w},{ly} H{OV_CR_ENTRY} V{into}", C["po"], "m-PO", dash="6 4", sw=2.2)
+    ov_bar(
+        cv,
+        OV_DEC_TOP,
+        OV_DEC_H,
+        "Decision log",
+        "every answer of a role is a record, written through /decision; the skills read the answers",
+        "decision",
+        C["gate"],
+        "#f8f9fa",
     )
-    return svg_document(OV_W, OV_H, "Praxora's SDLC at a glance", cv.items)
+    ax = 1560 - 22 - text_width("the four roles", 13, True) - 4 * 24
+    for k, role in enumerate(TARGET_ROLES):
+        avatar(cv, ax + k * 24, OV_DEC_TOP + OV_DEC_H / 2, role, r=11)
+    cv.text(ax + 4 * 24 - 2, OV_DEC_TOP + OV_DEC_H / 2 + 5, "the four roles", 13, C["ink"], "bold")
+    ov_key(cv, 40, OV_KEY_Y)
+    return svg_document(OV_W, OV_H, "Praxora's SDLC at a glance: four levels, ten stations", cv.items)
 
 
-# ================================================================ 1. the flow
+# ================================================================ 1. the flow, in four levels
 
-FL_W = 1600
-ST_R = 40
-BX0, BX1 = 240, 1560  # the bands, right of the backlog
-BL_X0, BL_X1 = 40, 220  # the backlog
-DEF_TOP, BAND_H = 160, 420
-FAC_TOP, FAC_H = DEF_TOP + BAND_H + 52, 372
-DEL_TOP = FAC_TOP + FAC_H + 52
-CR_TOP, CR_H = DEL_TOP + BAND_H + 24, 262
-CTRL_TOP, CTRL_H = CR_TOP + CR_H + 24, 300
-CARDS_TOP = CTRL_TOP + CTRL_H + 24
-FL_H = CARDS_TOP + 300 + 112
-DEF_Y, DEL_Y = DEF_TOP + 92, DEL_TOP + 92
-DEF_X = [405, 735, 1065, 1395]
-DEL_X = [1320, 920, 520]
+ICONS["bulb"] = "M-7,12 h14 M-5,18 h10 M-7,12 v-5 a12,12 0 1 1 14,0 v5"
+ICONS["screen"] = "M-19,-15 h38 v30 h-38 z M-19,-8 h38 M-13,-2 h11 v11 h-11 z M3,-2 h10 M3,4 h10 M3,9 h6"
+ICONS["brush"] = "M12,-18 l6,6 l-16,16 l-6,-6 z M-4,2 c-6,0 -10,4 -10,10 c0,3 -3,5 -6,6 c8,2 16,0 18,-8"
 
-STATION_COLOR = {
-    1: C["po"],
-    2: C["sa"],
-    3: C["sa"],
-    4: C["qe"],
-    5: C["ai_dark"],
-    6: C["ai_epic"],
-    7: C["po"],
-    8: C["release"],
-    9: C["operate"],
-}
 
-# A station: the skill that does it in Praxora, the document it writes, the target's roles, which the owner
-# holds, and its quality gate; each with its status.
-DEFINE = [
-    {
-        "n": 1,
-        "icon": "spec",
-        "title": "Plan",
-        "skill": "the owner, with Claude",
-        "doc": "ROADMAP.md § vA.B",
-        "roles": ["PO"],
-        "status": ("part", "partly · written by hand"),
-        "gate": "G1 · Scope",
-        "gate_status": ("part", "decisions due"),
-    },
-    {
-        "n": 2,
-        "icon": "architecture",
-        "title": "Design",
-        "skill": "/design-options",
-        "doc": "*-design.md",
-        "roles": ["SA"],
-        "status": ("plan", "v0.19 Design options"),
-        "gate": "G2 · Design",
-        "gate_status": ("plan", "v4.4"),
-    },
-    {
-        "n": 3,
-        "icon": "split",
-        "title": "Issues (stories)",
-        "skill": "/generate-issues · /upload-issues",
-        "doc": "vA.B-issues.md · GitHub",
-        "roles": ["PO", "SA"],
-        "status": ("done", "built · no tasks inside"),
-        "gate": "G3 · Story map",
-        "gate_status": ("none", "not planned"),
-    },
-    {
-        "n": 4,
-        "icon": "checklist",
-        "title": "Test plan",
-        "skill": "/test-plan",
-        "doc": "vA.B-testing.md § plan",
-        "roles": ["QE"],
-        "status": ("done", "built · runs before 3"),
-        "gate": "G4 · Test plan",
-        "gate_status": ("none", "not planned"),
-    },
-]
-DELIVER = [
-    {
-        "n": 7,
-        "icon": "accept",
-        "title": "Owner's trial",
-        "skill": "/owner-trial",
-        "doc": "vA.B-testing.md § trial",
-        "roles": ["PO", "QE"],
-        "status": ("done", "built · before 6"),
-        "gate": "G7 · Accepted",
-        "gate_status": ("done", "built"),
-    },
-    {
-        "n": 8,
-        "icon": "tag",
-        "title": "Release",
-        "skill": "/release-version",
-        "doc": "RELEASE.txt · v0.6.0",
-        "roles": ["PO", "ENG"],
-        "status": ("done", "built"),
-        "gate": "G8 · Release",
-        "gate_status": ("part", "partly · v4.3"),
-    },
-    {
-        "n": 9,
-        "icon": "rocket",
-        "title": "Deploy & Test",
-        "skill": "Deploy agent",
-        "doc": "deploy report",
-        "roles": ["ENG", "QE"],
-        "status": ("plan", "v7 Deployment"),
-        "gate": "G9 · Verified",
-        "gate_status": ("plan", "v7.2"),
-    },
-]
-BACKLOG_ITEMS = [
-    ("Phase outlines", "#7048e8"),
-    ("Bug logs", "#e03131"),
-    ("Open decisions", "#212529"),
-    ("features/", "#e8590c"),
-]
+def doc_w(label, size=11.0):
+    return 34 + len(label) * size * 0.61
 
-# The factory as one block: (icon or role, title, text, gate or None, status)
-FAC_TILES = [
-    (
-        "split",
-        "Waves",
-        "the issues with no open dependency run at the same time",
-        None,
-        ("done", "built"),
-    ),
-    (
-        "robot",
-        "A fork per issue",
-        "a forked session for each issue, in its own git worktree; no agents per task",
-        None,
-        ("part", "partly"),
-    ),
-    (
-        "checklist",
-        "Gates",
-        "ruff and pytest on each issue and after each merge; two attempts",
-        None,
-        ("done", "built"),
-    ),
-    (
-        "magnifier",
-        "Review 1 · AI",
-        "a fresh reviewer for each issue: criteria, design, security, tests",
-        None,
-        ("plan", "v5.3"),
-    ),
-    (
-        "ENG",
-        "Review 2 · person",
-        "a pull request for each issue; today each issue is merged to main",
-        ("G5", "none", "not planned"),
-        ("none", "not planned"),
-    ),
-    (
-        "layers",
-        "Phase review",
-        "/review-and-fix-issues after the owner's trial; /test-audit on a full check",
-        ("G6", "none", "not planned"),
-        ("done", "built"),
-    ),
-]
-FAC_DOCS = [
-    "commit PRAX-### per issue",
-    "vA.B-execution-report.md",
-    "vA.B-code-review.md",
-    "vA.B-testing.md § audit",
-]
 
-# Change requests: where one comes from, and its routes (type, where it belongs, what happens, stations,
-# status)
-CR_SOURCE = "a bug the owner finds in daily use, or a function that is missing"
-CR_IMPACT = "the issues, design, contracts and tests it touches; its size; a bug or a new story"
-CR_TRIAGE = "the owner chooses alone: the next phase, a named phase, or a patch"
-CR_ROUTES = [
-    (
-        "BUG",
-        "in the phase being built",
-        "a failed check of the owner's trial, fixed in the trial as F1, F2 …",
-        [5],
-        "part",
-    ),
-    (
-        "BUG",
-        "in a released version",
-        "vA.B-bugs.md: an issue of the next phase, or a patch A.B.C (D-050)",
-        [5, 8],
-        "part",
-    ),
-    (
-        "STORY",
-        "inside the current phase",
-        "not built: G1 and G3 again, the test plan updated, the next wave",
-        [1, 3, 4, 5],
-        "none",
-    ),
-    (
-        "STORY",
-        "for a later phase",
-        "an open decision or a features/ file, until a roadmap phase names it",
-        ["Backlog"],
-        "part",
-    ),
-]
+def doc_rows(docs, width=270, size=11.0, gap=6):
+    """Split document chips into rows that fit width."""
+    rows, row, used = [], [], 0.0
+    for doc in docs:
+        w = doc_w(doc, size)
+        if row and used + gap + w > width:
+            rows.append(row)
+            row, used = [], 0.0
+        used += (gap if row else 0) + w
+        row.append(doc)
+    if row:
+        rows.append(row)
+    return rows
 
-GITHUB_LINES = [
-    ([3], "/upload-issues creates them, with labels and dependency comments"),
-    ([5], "/execute-issues closes each one once its commit is merged"),
-    ([7], "a failed check of the trial is a failure record, not an issue"),
-    ([8], "the release is a git tag and RELEASE.txt, not a GitHub release"),
-]
+
+def docs_centred(cv, cx, y, docs, size=11.0, width=270, step=30):
+    """Document chips centred on cx, in rows; return the y after the last row."""
+    for row in doc_rows(docs, width, size):
+        x = cx - (sum(doc_w(d, size) for d in row) + 6 * (len(row) - 1)) / 2
+        for d in row:
+            x += doc_chip(cv, x, y, d, h=24, size=size, centre=False) + 6
+        y += step
+    return y
+
+
+def roles_row(cv, cx, cy, roles, r=9.0, size=11.0, gap=10):
+    """The roles' avatars and names in a row, centred on cx; cy is the row's middle."""
+    widths = [2 * r + 5 + text_width(ROLES[role][0], size, True) for role in roles]
+    x = cx - (sum(widths) + gap * (len(widths) - 1)) / 2
+    for role, w in zip(roles, widths, strict=True):
+        avatar(cv, x + r, cy, role, r)
+        cv.text(x + 2 * r + 5, cy + size * 0.36, ROLES[role][0], size, ROLES[role][1], "bold")
+        x += w + gap
+
+
+def tags_centred(cv, cx, y, tags):
+    total = sum(tag_width(s, t) for s, t in tags) + 6 * (len(tags) - 1)
+    x = cx - total / 2
+    for s, t in tags:
+        x += status_tag(cv, x, y, s, text=t) + 6
+
+
+def loop_chip(cv, x, y, label, status, size=12, h=24):
+    """A feedback loop's chip with its status's mark at its right end, never faded; return its width."""
+    w = chip_width(label, size) + 16
+    cv.rect(x, y, w, h, C["loop_fill"], C["loop"], rx=h / 2, sw=1.4)
+    cv.text(x + (w - 16) / 2, y + h / 2 + size * 0.36, label, size, C["loop"], "bold", anchor="middle")
+    status_mark(cv, x + w - 13, y + h / 2, status, STATUS[status][1], r=h * 0.3)
+    return w
+
+
 CHANGELOG = [  # the head of RELEASE.txt's 0.6.0 entry, shortened
     ("head", "Version 0.6.0 (2026-12-08)"),
     ("text", "- Phase v0.6 Chat: text only (PRAX-021)"),
     ("text", "- Markdown and highlighted code (PRAX-022)"),
     ("text", "- The Chat tab connected (PRAX-023)"),
     ("key", "- Code review fixes (D-067, D-068)"),
-    ("text", "- The owner's trial: checks 1-7 confirmed"),
+    ("text", "- The trial: checks 1-7 confirmed"),
     ("text", "- Format change: ~/.praxora/settings.json"),
 ]
-
-
-def loop_chip(cv, x, y, label, status, size=12, h=24):
-    """A feedback loop's chip with its status's mark at its right end; return its width."""
-    w = chip_width(label, size) + 16
-    opened = faded(cv, status)
-    cv.rect(x, y, w, h, C["loop_fill"], C["loop"], rx=h / 2, sw=1.4)
-    cv.text(x + (w - 16) / 2, y + h / 2 + size * 0.36, label, size, C["loop"], "bold", anchor="middle")
-    unfade(cv, opened)
-    status_mark(cv, x + w - 13, y + h / 2, status, STATUS[status][1], r=h * 0.3)
-    return w
-
-
-def station(cv, cx, cy, st):
-    """The station's circle, its status, then its skill, the document it writes, the people and the gate."""
-    color = STATION_COLOR[st["n"]]
-    status, label = st["status"]
-    opened = faded(cv, status)
-    cv.rect(cx - 140, cy + 78, 280, 232, "#f8fafc", "#e9ecef", rx=14, sw=1)
-    cv.circle(cx, cy, ST_R, "#ffffff", color, sw=4, shadow=True)
-    icon(cv, st["icon"], cx, cy, color, scale=0.9)
-    cv.badge(cx + 30, cy - 30, st["n"], color)
-    cv.text(cx, cy + 64, st["title"], 16, C["ink"], "bold", anchor="middle")
-    w = pill_width(st["skill"], 12, icon_space=29)
-    ai_chip(cv, cx - w / 2, cy + 118, st["skill"], h=26)
-    cv.path(f"M{cx},{cy + 146} V{cy + 155}", C["faint"], "m-slate", sw=1.8)
-    doc_chip(cv, cx, cy + 158, st["doc"])
-    cv.path(f"M{cx},{cy + 186} V{cy + 195}", C["faint"], "m-slate", sw=1.8)
-    person_row(cv, cx, cy + 212, "OWN")
-    lead = "holds the target's role:"
-    total = text_width(lead, 11.5) + 6 + len(st["roles"]) * 22
-    x = cx - total / 2
-    cv.text(x, cy + 240, lead, 11.5, C["muted"])
-    x += text_width(lead, 11.5) + 6
-    for role in st["roles"]:
-        avatar(cv, x + 9, cy + 236, role, r=9)
-        x += 22
-    gs, gl = st["gate_status"]
-    gw = pill_width(st["gate"], 12)
-    gx = cx - (gw + 6 + tag_width(gs, gl)) / 2
-    gate_pill(cv, gx, cy + 264, st["gate"])
-    unfade(cv, opened)
-    status_tag(cv, gx + gw + 6, cy + 266, gs, text=gl)
-    status_tag(cv, cx - tag_width(status, label) / 2, cy + 88, status, text=label)
-
-
-def band(cv, top, label):
-    cv.rect(BX0, top, BX1 - BX0, BAND_H, "#ffffff", rx=20, sw=0, shadow=True)
-    cv.text(BX0 + 24, top + 30, label, 12, C["muted"], "bold")
-
-
-def flow_svg():
-    cv = Canvas()
-    cv.rect(0, 0, FL_W, FL_H, "url(#bg)", rx=0, sw=0)
-    cv.text(
-        40, 52, "Praxora's SDLC: a phase's way through the factory, station by station", 30, C["ink"], "bold"
-    )
-    cv.text(
-        40,
-        80,
-        "The target's stations, each with the skill of /ship-phase that does it in Praxora, the document it "
-        "writes and its quality gate, and the status of each: built, partly built, planned or not planned.",
-        15,
-        C["muted"],
-    )
-    x = 40
-    cv.text(x, 122, "Roles", 13, C["muted"], "bold")
-    x += 50
-    cv.add(f'<g opacity="{FADED}">')
-    for role in TARGET_ROLES:
-        x += role_pill(cv, x, 105, role) + 8
-    cv.add("</g>")
-    x += status_tag(cv, x, 107, "none", text="four roles: not planned (D-004)") + 16
-    x += role_pill(cv, x, 105, "OWN") + 8
-    x += ai_chip(cv, x, 105, "/ship-phase skills") + 10
-    cv.text(x, 122, "do the stations; the owner holds every role", 13, C["muted"])
-
-    project_column(cv)
-
-    # define the phase: stations 1-4, left to right
-    band(cv, DEF_TOP, "SPECIFICATION DESIGN  ·  STATIONS 1–4  ·  A SKILL DRAFTS, THE OWNER APPROVES")
-    cv.path(f"M{BL_X1 + 2},{DEF_Y} H{DEF_X[0] - ST_R - 8}", C["text"], "m-ink", sw=3)
-    cv.text(
-        (BL_X1 + DEF_X[0] - ST_R) / 2, DEF_Y - 10, "the next phase", 12, C["muted"], "bold", anchor="middle"
-    )
-    cv.text((BL_X1 + DEF_X[0] - ST_R) / 2, DEF_Y + 22, "in order", 12, C["muted"], "bold", anchor="middle")
-    for a, b in zip(DEF_X, DEF_X[1:], strict=False):
-        cv.path(f"M{a + ST_R + 6},{DEF_Y} H{b - ST_R - 8}", C["faint"], "m-slate", sw=3.5)
-    for cx, st in zip(DEF_X, DEFINE, strict=True):
-        station(cv, cx, DEF_Y, st)
-
-    # into the factory, and out of it
-    cv.path(f"M{DEF_X[3]},{DEF_TOP + BAND_H + 2} V{FAC_TOP - 4}", C["text"], "m-ink", sw=3)
-    cv.text(
-        DEF_X[3] - 12,
-        DEF_TOP + BAND_H + 31,
-        "ready: ROADMAP.md § vA.B, vA.B-testing.md, vA.B-issues.md, the issues on GitHub",
-        12.5,
-        C["muted"],
-        "bold",
-        anchor="end",
-    )
-    factory_block(cv, BX0, FAC_TOP, BX1 - BX0, FAC_H)
-    cv.path(f"M{DEL_X[0]},{FAC_TOP + FAC_H + 2} V{DEL_Y - ST_R - 8}", C["text"], "m-ink", sw=3)
-    cv.text(
-        DEL_X[0] - 12,
-        FAC_TOP + FAC_H + 31,
-        "the phase's build, merged to main; the review (6) follows the trial (7)",
-        12.5,
-        C["muted"],
-        "bold",
-        anchor="end",
-    )
-
-    # deliver: stations 7-9, right to left, back into the backlog
-    band(cv, DEL_TOP, "DEPLOY & TEST  ·  STATIONS 7–9  ·  A SKILL PREPARES, THE OWNER APPROVES")
-    for a, b in zip(DEL_X, DEL_X[1:], strict=False):
-        cv.path(f"M{a - ST_R - 6},{DEL_Y} H{b + ST_R + 8}", C["faint"], "m-slate", sw=3.5)
-    for cx, st in zip(DEL_X, DELIVER, strict=True):
-        station(cv, cx, DEL_Y, st)
-    cv.path(f"M{DEL_X[2] - ST_R - 6},{DEL_Y} H{BL_X1 + 4}", C["loop"], "m-loop", dash="9 6", sw=3)
-    loop_chip(cv, BX0 + 8, DEL_Y - 44, "L5 · bugs, new needs", "part")
-
-    # L4: a failed check of the trial goes back into the factory
-    cv.path(
-        f"M{DEL_X[0] + ST_R + 4},{DEL_Y} H1535 V{FAC_TOP + FAC_H + 5}",
-        C["loop"],
-        "m-loop",
-        dash="8 5",
-        sw=2.6,
-    )
-    loop_chip(cv, 1356, DEL_Y + 10, "L4 · failed check → fix", "done")
-
-    change_band(cv, CR_TOP)
-    tracker_card(cv, BL_X0, CTRL_TOP, 750, CTRL_H)
-    monitor_card(cv, BL_X0 + 770, CTRL_TOP, BX1 - BL_X0 - 770, CTRL_H)
-
-    # the cards
-    w = (BX1 - BL_X0 - 40) // 3
-    github_card(cv, BL_X0, CARDS_TOP, w)
-    release_card(cv, BL_X0 + w + 20, CARDS_TOP, w)
-    logging_card(cv, BL_X0 + 2 * (w + 20), CARDS_TOP, w)
-
-    flow_key(cv, CARDS_TOP + 340)
-    status_key(cv, BL_X0, CARDS_TOP + 366)
-    return svg_document(FL_W, FL_H, "Praxora's SDLC: a phase's way through the factory", cv.items)
-
-
-ROADMAP_PHASES = [
-    ("v0.6 Chat: text only", "PRAX-021 · 022 · 023", "released"),
-    ("v0.7 Chat: tools", "PRAX-024 … 029", "in its trial"),
-    ("v0.8 Files", None, None),
-]
-ARCH_TEXT = "the components, the contracts, the access table, and the pipeline's rules in .claude/pipeline/"
-ROADMAP_TEXT = "the versions v0–v7 and their phases, in order; a phase is written in full before its version"
-
-
-def project_card(cv, top, h, color, name, title, sub, status=("done", "built")):
-    """A card of the project column: its icon, title and document; return the column's x, width, centre."""
-    x0, w = BL_X0, BL_X1 - BL_X0
-    cx = x0 + w / 2
-    cv.rect(x0, top, w, h, "#ffffff", rx=20, sw=0, shadow=True)
-    cv.rect(x0, top, w, 6, color, rx=3, sw=0)
-    cv.circle(cx, top + 52, 28, "#ffffff", color, sw=3.2, shadow=True)
-    icon(cv, name, cx, top + 52, color, scale=0.72, width=3)
-    cv.text(cx, top + 104, title, 17, C["ink"], "bold", anchor="middle")
-    if sub.endswith(".md"):
-        doc_chip(cv, cx, top + 116, sub, h=24, size=11)
-    else:
-        cv.text(cx, top + 124, sub, 12.5, C["muted"], anchor="middle")
-    status_tag(cv, x0 + w - 10, top - 10, status[0], right=True, text=status[1])
-    return x0, w, cx
-
-
-def project_column(cv):
-    """The project's inputs beside the bands: the roadmap, the architecture and the backlog."""
-    # the roadmap: what comes next, at the level of the define band
-    top, h = DEF_TOP, BAND_H
-    x0, w, cx = project_card(cv, top, h, C["project"], "map", "Roadmap", "ROADMAP.md")
-    cv.text(cx, top + 166, wrap(ROADMAP_TEXT, w - 28, 12), 12, C["text"], anchor="middle", lh=15)
-    y = top + 246
-    for phase, issues, state in ROADMAP_PHASES:
-        rh = 52 if issues else 27
-        cv.rect(x0 + 14, y, w - 28, rh, "#ffffff", "#dee2e6", rx=8, sw=1.2)
-        cv.text(x0 + 24, y + 18.5, phase, 12, C["ink"], "bold")
-        if issues:
-            cv.text(x0 + 24, y + 33, issues, 11, C["muted"])
-            cv.text(x0 + 24, y + 46, state, 11, C["release"] if state == "released" else C["po"], "bold")
-        y += rh + 5
-    avatar(cv, x0 + 30, top + h - 24, "OWN", r=12)
-    cv.text(x0 + 50, top + h - 19.5, "keeps its order", 12, C["muted"], "bold")
-
-    # the architecture: how to build, at the level of the factory
-    top, h = FAC_TOP, FAC_H
-    x0, w, cx = project_card(cv, top, h, C["project"], "architecture", "Architecture", "ARCHITECTURE.md")
-    cv.text(cx, top + 166, wrap(ARCH_TEXT, w - 28, 12), 12, C["text"], anchor="middle", lh=15)
-    person_row(cv, cx, top + h - 26, "OWN", size=12)
-    cv.path(f"M{x0 + w + 2},{top + h / 2} H{BX0 - 3}", C["project"], "m-ink", sw=2.4)
-
-    # the backlog: everything not yet planned, at the level of the deliver band
-    top, h = DEL_TOP, BAND_H
-    x0, w, cx = project_card(
-        cv, top, h, C["jira"], "kanban", "Backlog", "no Jira (D-003)", ("part", "partly")
-    )
-    y = top + 142
-    for label, color in BACKLOG_ITEMS:
-        cv.rect(x0 + 16, y, w - 32, 28, "#ffffff", "#dee2e6", rx=8, sw=1.2)
-        cv.rect(x0 + 16, y, 6, 28, color, rx=3, sw=0)
-        cv.text(x0 + 32, y + 19, label, 12.5, color, "bold")
-        y += 35
-    person_row(cv, cx, y + 22, "OWN")
-    cv.text(
-        cx,
-        y + 54,
-        ["orders it, and plans", "its items into the roadmap"],
-        12,
-        C["muted"],
-        anchor="middle",
-        lh=15,
-    )
-
-    # the owner plans the backlog's items into the roadmap
-    by, ry = DEL_TOP + 70, DEF_TOP + 300
-    own, own_fill = ROLES["OWN"][1], ROLES["OWN"][2]
-    cv.path(f"M{BL_X0 - 2},{by} H22 V{ry} H{BL_X0 - 3}", own, "m-OWN", dash="7 5", sw=2.2)
-    rotated_chip(cv, 22, (by + ry) / 2, "the owner plans the next phases", own, own_fill, size=12, h=24)
-
-
-def change_band(cv, top):
-    x0 = BL_X0
-    cv.rect(x0, top, BX1 - x0, CR_H, "#ffffff", rx=20, sw=0, shadow=True)
-    cv.text(
-        x0 + 24, top + 30, "CHANGE REQUESTS  ·  AT ANY TIME: A BUG OR A WHOLE STORY", 12, C["muted"], "bold"
-    )
-    pc, bw, bh = top + 146, 210, 124
-    by = pc - bh / 2
-    xs = [x0 + 24, x0 + 264, x0 + 504]
-    # the request: from the owner
-    x = xs[0]
-    cv.rect(x, by, bw, bh, C["po_fill"], C["po"], rx=14, sw=1.6, shadow=True)
-    avatar(cv, x + 22, by + 28, "OWN", r=12)
-    cv.text(x + 44, by + 33, "Change request", 14, C["ink"], "bold")
-    cv.text(x + 14, by + 60, wrap(CR_SOURCE, bw - 28, 12), 12, C["text"], lh=15)
-    status_tag(cv, x + bw - 10, by - 10, "part", right=True, text="partly · the bug log")
-    # the impact, analysed by an agent: not planned
-    x = xs[1]
-    cv.add(f'<g opacity="{FADED}">')
-    cv.rect(x, by, bw, bh, "url(#fac)", C["ai_dark"], rx=14, sw=0, shadow=True)
-    icon(cv, "robot", x + 26, by + 29, "#ffffff", scale=0.55, width=3.6)
-    cv.text(x + 48, by + 33, "Impact agent", 14, "#ffffff", "bold")
-    cv.text(x + 14, by + 60, wrap(CR_IMPACT, bw - 28, 12), 12, "#dbe4ff", lh=15)
-    cv.add("</g>")
-    status_tag(cv, x + bw - 10, by - 10, "none", right=True)
-    # the triage: the owner alone, with no record of its own
-    x = xs[2]
-    cv.add(f'<g opacity="{FADED}">')
-    cv.rect(x, by, bw, bh, C["sa_fill"], C["sa"], rx=14, sw=1.6, shadow=True)
-    avatar(cv, x + 22, by + 28, "OWN", r=12)
-    cv.text(x + 44, by + 33, "Triage", 14, C["ink"], "bold")
-    cv.text(x + 14, by + 60, wrap(CR_TRIAGE, bw - 28, 12), 12, C["text"], lh=15)
-    cv.add("</g>")
-    status_tag(cv, x + bw - 10, by - 10, "none", right=True)
-    for a, b in zip(xs, xs[1:], strict=False):
-        cv.path(f"M{a + bw},{pc} H{b - 3}", C["text"], "m-ink", sw=2)
-    # a change request is a backlog item
-    cv.path(f"M{xs[0]},{by + 22} H{x0 + 12} V{top - 22}", C["po"], "m-PO", dash="6 4", sw=1.8)
-    # the routes
-    rx0, rh = x0 + 760, 40
-    rw = BX1 - 24 - rx0
-    for i, (kind, where, what, stations, status) in enumerate(CR_ROUTES):
-        y = top + 50 + i * 50
-        cv.path(f"M{xs[2] + bw},{pc} H{rx0 - 24} V{y + rh / 2} H{rx0 - 3}", C["sa"], "m-SA", sw=1.6)
-        opened = faded(cv, status)
-        cv.rect(rx0, y, rw, rh, "#f8f9fa", "#dee2e6", rx=10, sw=1.2)
-        color, fill = (C["red"], "#fff5f5") if kind == "BUG" else (C["check"], C["check_fill"])
-        cv.chip(rx0 + 10, y + 9, kind, color, fill, size=11, h=22)
-        cv.text(rx0 + 74, y + 17, where, 13, C["ink"], "bold")
-        cv.text(rx0 + 74, y + 33, what, 12, C["muted"])
-        bx = rx0 + rw - 18
-        for s in reversed(stations):
-            if s == "Backlog":
-                w = chip_width(s, 11)
-                cv.chip(bx + 10 - w, y + 9, s, C["jira"], C["jira_fill"], size=11, h=22)
-                bx -= w + 6
-            else:
-                cv.badge(bx, y + rh / 2, s, STATION_COLOR[s], r=10, size=11)
-                bx -= 24
-        unfade(cv, opened)
-        status_tag(cv, bx - 2, y + 10, status, right=True)
-
-
-def factory_block(cv, x0, y0, w, h):
-    cv.rect(x0, y0, w, h, "url(#fac)", rx=22, sw=0, shadow=True)
-    cv.circle(x0 + 48, y0 + 46, 26, "#ffffff")
-    icon(cv, "robot", x0 + 48, y0 + 48, C["ai_dark"], scale=0.8, width=3)
-    cv.text(x0 + 88, y0 + 42, "AI Software Factory: /execute-issues and the review", 24, "#ffffff", "bold")
-    cv.text(
-        x0 + 88,
-        y0 + 66,
-        [
-            "Each issue runs in a forked session in its own git worktree, in waves; the issues are merged "
-            "one at a time and the gates",
-            "run again. No person passes G5 or G6: lint and the tests are the gates, and the review of the "
-            "phase comes after the owner's trial.",
-        ],
-        13,
-        C["ai_soft"],
-        lh=17,
-    )
-    cv.text(
-        x0 + w - 24, y0 + 42, "stations 5 and 6  ·  inside: diagram 2", 13, C["ai_soft"], "bold", anchor="end"
-    )
-    n = len(FAC_TILES)
-    gap, ty, th = 20, y0 + 134, 150
-    tw = (w - 48 - (n - 1) * gap) // n
-    xs = [x0 + 24 + i * (tw + gap) for i in range(n)]
-    for (lo, hi), label in (((0, 4), "5 · BUILD EACH ISSUE, IN PARALLEL"), ((5, 5), "6 · PHASE REVIEW")):
-        a, b = xs[lo] + 4, xs[hi] + tw - 4
-        cv.path(f"M{a},{ty - 18} V{ty - 24} H{b} V{ty - 18}", "#8c9eff", sw=1.4)
-        cv.text((a + b) / 2, ty - 30, label, 11.5, C["ai_soft"], "bold", anchor="middle")
-    for i, (x, (name, title, body, gate, (status, label))) in enumerate(zip(xs, FAC_TILES, strict=True)):
-        opened = faded(cv, status)
-        cv.add(
-            f'<rect x="{x}" y="{ty}" width="{tw}" height="{th}" rx="14" fill="#ffffff" fill-opacity="0.09" '
-            f'stroke="#ffffff" stroke-opacity="0.3" stroke-width="1.2"/>'
-        )
-        if name in ROLES:
-            avatar(cv, x + 26, ty + 30, name, r=14)
-        else:
-            icon(cv, name, x + 26, ty + 30, "#ffffff", scale=0.6, width=3.4)
-        cv.text(x + 48, ty + 35, title, 13, "#ffffff", "bold")
-        cv.text(x + 14, ty + 60, wrap(body, tw - 28, 12), 12, "#dbe4ff", lh=15)
-        gw = 0
-        if gate:
-            gw = gate_pill(cv, x + 14, ty + th - 32, gate[0], size=11, h=22, light=True)
-        unfade(cv, opened)
-        if gate:
-            status_tag(cv, x + 14 + gw + 6, ty + th - 31, gate[1], text=gate[2])
-        status_tag(cv, x + tw - 10, ty - 10, status, right=True, text=label)
-        if i:
-            gx = x - gap / 2
-            cv.path(
-                f"M{gx - 3},{ty + th / 2 - 7} L{gx + 4},{ty + th / 2} L{gx - 3},{ty + th / 2 + 7}",
-                "#ffffff",
-                sw=2.4,
-            )
-    cy = ty + th + 10
-    mid = (xs[0] + xs[1] + tw) / 2
-    label = "blocked → the owner answers"
-    cw = 30 + chip_width(label, 12) - 4
-    cv.rect(mid - cw / 2, cy, cw, 24, C["po_fill"], C["po"], rx=12, sw=1.4)
-    avatar(cv, mid - cw / 2 + 13, cy + 12, "OWN", r=10)
-    cv.text(mid - cw / 2 + 28, cy + 16.3, label, 12, C["po"], "bold")
-    loops = [
-        ((2, 2), "L1 · red check → fix", "done"),
-        ((3, 4), "L2 · review findings → rework", "none"),
-        ((5, 5), "L3 · finding → fix", "done"),
-    ]
-    for (lo, hi), label, status in loops:
-        mid = (xs[lo] + xs[hi] + tw) / 2
-        loop_chip(cv, mid - (chip_width(label, 12) + 16) / 2, cy, label, status)
-    dy = cy + 38
-    cv.text(xs[0], dy + 16, "WRITES", 11, C["ai_soft"], "bold")
-    dx = xs[0] + 62
-    for label in FAC_DOCS:
-        dx += doc_chip(cv, dx, dy, label, h=24, centre=False) + 10
 
 
 def card_head(cv, x, y, w, name, color, title, sub, status=None):
@@ -1405,54 +812,6 @@ def card_head(cv, x, y, w, name, color, title, sub, status=None):
         status_tag(cv, x + w - 14, y - 10, status[0], right=True, text=status[1])
 
 
-def github_card(cv, x, y, w):
-    card_head(
-        cv,
-        x,
-        y,
-        w,
-        "kanban",
-        C["jira"],
-        "GitHub: issues and labels",
-        "Issues on GitHub, not in Jira (D-003); code in git",
-        ("done", "built · GitHub, not Jira"),
-    )
-    cx = x + 20
-    for label, color in (
-        ("vA.B::phase", "#2f9e44"),
-        ("vA.B::size:L", "#e03131"),
-        ("vA.B::area:web", C["jira"]),
-        ("PRAX-###", "#495057"),
-    ):
-        cx += cv.chip(cx, y + 78, label, color, "#ffffff", size=11.5) + 6
-    cx = x + 20
-    for i, (label, color, fill) in enumerate(
-        (("Open", "#495057", "#f1f3f5"), ("Closed", C["release"], "#ebfbee"))
-    ):
-        if i:
-            cv.path(f"M{cx - 2},{y + 129} h14", C["faint"], "m-slate", sw=2)
-            cx += 18
-        cx += cv.chip(cx, y + 116, label, color, fill, size=12) + 4
-    cv.add(f'<g opacity="{FADED}">')
-    cx += 22
-    for label, color, fill in (
-        ("In Progress", C["jira"], C["jira_fill"]),
-        ("AI review", C["ai_dark"], C["ai_fill"]),
-        ("Code review", C["eng"], C["eng_fill"]),
-    ):
-        cx += cv.chip(cx, y + 116, label, color, fill, size=12) + 4
-    cv.add("</g>")
-    cv.text(x + 20, y + 168, "An issue's progress is in the run's events, not in its status.", 12, C["muted"])
-    ly = y + 204
-    for stations, line in GITHUB_LINES:
-        bx = x + 30
-        for s in stations:
-            cv.badge(bx, ly - 4, s, STATION_COLOR[s], r=10, size=11)
-            bx += 24
-        cv.text(bx - 6, ly, line, 12, C["text"])
-        ly += 23
-
-
 def release_card(cv, x, y, w):
     card_head(
         cv,
@@ -1462,11 +821,11 @@ def release_card(cv, x, y, w):
         "tag",
         C["release"],
         "Release: version and release notes",
-        "Every phase ships as its own version, after its trial",
+        "Every story ships as its own version",
         ("done", "built"),
     )
     cx = x + 20
-    for label in ("phase v0.6 → 0.6.0", "fix → 0.6.1"):
+    for label in ("story v0.6 → 0.6.0", "fix → 0.6.1"):
         cx += cv.chip(cx, y + 78, label, C["release"], "#ebfbee", size=12) + 8
     bx, by, bw = x + 20, y + 116, w - 40
     cv.rect(bx, by, bw, 132, C["code_bg"], rx=10, sw=0)
@@ -1480,7 +839,7 @@ def release_card(cv, x, y, w):
 
 
 TRACKER_KINDS = [  # the kind, what it records, its status and its roadmap phase
-    ("GATE", "a gate G1–G9 passed, and why", "plan", "v4.4"),
+    ("GATE", "a gate G1–G10 passed, and why", "plan", "v4.4"),
     ("QUESTION", "a fork's question, answered", "done", None),
     ("TRIAGE", "a change request's route", "none", None),
     ("WAIVER", "a waived check, a held finding", "done", None),
@@ -1489,58 +848,11 @@ TRACKER_KINDS = [  # the kind, what it records, its status and its roadmap phase
 ]
 
 
-def tracker_card(cv, x0, top, w, h):
-    """The decision log: the owner steers the process through it."""
-    cv.rect(x0, top, w, h, "#ffffff", rx=20, sw=0, shadow=True)
-    cv.rect(x0, top, w, 6, C["gate"], rx=3, sw=0)
-    cv.text(x0 + 24, top + 32, "DECISION LOG  ·  THE OWNER STEERS THE PROCESS HERE", 12, C["muted"], "bold")
-    tags_right(cv, x0 + w - 18, top - 10, [("done", "built · v0.3"), ("plan", "v0.15 Decisions tab")])
-    bx, by, bw, bh = x0 + 192, top + 56, 200, 172
-    y = top + 82
-    avatar(cv, x0 + 40, y, "OWN", r=14)
-    cv.text(x0 + 62, y + 4.5, "Owner", 12.5, ROLES["OWN"][1], "bold")
-    cv.path(f"M{x0 + 120},{y} H{bx - 4}", ROLES["OWN"][1], "m-OWN", dash="5 4", sw=1.8, marker_start="m-OWN")
-    cv.add(f'<g opacity="{FADED}">')
-    for i, role in enumerate(TARGET_ROLES):
-        ry = top + 122 + i * 28
-        name, color, _ = ROLES[role]
-        avatar(cv, x0 + 40, ry, role, r=11)
-        cv.text(x0 + 58, ry + 4.5, name, 12, color, "bold")
-    cv.add("</g>")
-    status_tag(cv, x0 + 24, top + 122 + 4 * 28 - 6, "none", text="four roles (D-004)")
-    cv.rect(bx, by, bw, bh, C["gate"], rx=14, sw=0, shadow=True)
-    icon(cv, "decision", bx + 28, by + 30, C["gate_icon"], scale=0.55, width=3.6)
-    cv.text(bx + 52, by + 35, "Decision log", 15, "#ffffff", "bold")
-    doc_chip(cv, bx + 6, by + 56, ".praxora/decisions.jsonl", h=24, size=10.5, centre=False)
-    doc_chip(cv, bx + 6, by + 88, "DECISIONS.md", h=24, size=10.5, centre=False)
-    cv.text(bx + 16, by + 136, ["append-only; only /decision", "writes it"], 11.5, "#dee2e6", lh=15)
-    lx = bx + bw + 24
-    cv.path(f"M{bx + bw + 2},{by + bh / 2} H{lx - 4}", C["text"], "m-ink", sw=2)
-    for i, (kind, text, status, phase) in enumerate(TRACKER_KINDS):
-        y = top + 50 + i * 34
-        _, color, _ = STATUS[status]
-        opened = faded(cv, status)
-        cv.rect(lx, y, x0 + w - 20 - lx, 28, "#f8f9fa", "#dee2e6", rx=7, sw=1.1)
-        cv.chip(lx + 6, y + 4.5, kind, C["gate"], "#ffffff", size=9.5, h=19)
-        cv.text(lx + 84, y + 18.5, text, 11.5, C["text"])
-        unfade(cv, opened)
-        status_mark(cv, x0 + w - 36, y + 14, status, color, r=7)
-        if phase:
-            cv.text(x0 + w - 48, y + 18.5, phase, 11, color, "bold", anchor="end")
-    cv.text(
-        x0 + 24,
-        top + h - 18,
-        "The run waits on an open decision; the skills read each answer and go on.",
-        12.5,
-        C["muted"],
-    )
-
-
-# The run monitor's page in small, with phase v0.6's run (run-20261208-174852): its figures, its burn-down
-# (the issues left, by minute), the minutes from each issue's start to its end, and its review's findings.
+# The run monitor's page in small, with story v0.6's run (run-20261208-174852): its figures, its burn-down
+# (the tasks left, by minute), the minutes from each task's start to its end, and its review's findings.
 MON_RUN = ("/ship-phase 0.6 › released v0.6.0", "3h 57m working")
 MON_TILES = [
-    ("3 / 3", "issues"),
+    ("3 / 3", "tasks"),
     ("0", "sent back"),
     ("964", "tests"),
     ("8 / 18", "findings open"),
@@ -1577,7 +889,7 @@ def monitor_card(cv, x0, top, w, h):
         cv.text(tx + 8, py + 49, value, 13, C["ink"], "bold")
         cv.text(tx + 8, py + 62, label, 10, C["muted"])
     cw, cy0, ch = (pw - 24 - 2 * 8) / 3, py + 78, 100
-    charts = ("burn-down: issues left", "minutes per issue", "review findings")
+    charts = ("burn-down: tasks left", "minutes per task", "review findings")
     for i, name in enumerate(charts):
         cx = px + 12 + i * (cw + 8)
         cv.rect(cx, cy0, cw, ch, "#ffffff", "#dee2e6", rx=6, sw=1)
@@ -1605,7 +917,7 @@ def monitor_card(cv, x0, top, w, h):
     cv.text(
         x0 + 24,
         top + h - 18,
-        "Phase v0.6's real run. Also: where the run is · what waits for the owner · failures · tests · "
+        "Story v0.6's real run. Also: where the run is · what waits for a person · failures · tests · "
         "tokens · history",
         12,
         C["muted"],
@@ -1638,84 +950,1329 @@ def logging_card(cv, x, y, w):
         cv.text(cx, y + 160, title, 13, C["ink"], "bold", anchor="middle")
         cv.text(cx, y + 177, sub, 11.5, C["muted"], anchor="middle", lh=14)
     icon(cv, "decision", x + 34, y + 226, C["operate"], scale=0.5, width=3.4)
-    cv.text(x + 52, y + 231, "Decision log: every answer of the owner, with its reason", 12, C["text"])
+    cv.text(x + 52, y + 231, "Decision log: every answer, with its reason", 12, C["text"])
     cv.rect(x + 20, y + 250, w - 40, 32, C["loop_fill"], C["loop"], rx=16, sw=1.4)
     icon(cv, "loop", x + 40, y + 266, C["loop"], scale=0.5, width=3.6)
-    cv.text(x + 56, y + 271, "L6 · the owner tunes the pipeline's rules by hand", 12.5, C["loop"], "bold")
+    cv.text(x + 56, y + 271, "L6 · the rules change by the roles' decisions", 12.5, C["loop"], "bold")
     status_mark(cv, x + w - 38, y + 266, "part", STATUS["part"][1], r=8)
 
 
+FL_W = 1600
+X0, X1 = 40, 1560  # the levels' bands
+LX0, LX1 = 40, 240  # the left column, beside the factory
+BX0, BX1 = 260, 1560  # the factory
+ST_R = 40
+LEVEL_Y = 110  # a station's centre, from its band's top
+TRUNK_X = 22  # the feedback loops' way up to the backlog, left of every band
+
+ICONS["code"] = "M-9,-11 L-19,0 L-9,11 M9,-11 L19,0 L9,11 M4,-15 L-4,15"
+
+STATION_COLOR = {
+    1: C["po"],
+    2: C["sa"],
+    3: "#ae3ec9",
+    4: "#f08c00",
+    5: C["qe"],
+    6: C["ai_dark"],
+    7: C["operate"],
+    8: C["po"],
+    9: C["release"],
+    10: "#364fc7",
+}
+NOT_YET = ("plan", "none")
+
+# Each station: the skills that run it (built, or planned with the version that brings them), the documents
+# it writes, the roles that approve its work, and its gate, with their statuses.
+SPEC = [  # level 1, SPECIFICATION DESIGN: stations 1-3 write the project artifacts
+    {
+        "n": 1,
+        "icon": "bulb",
+        "title": "Vision",
+        "status": ("done", "documents built"),
+        "skills": [("/spec-from-concept", "plan", "from v0.20")],
+        "docs": ["VISION.md"],
+        "roles": ["PO"],
+        "gate": "G1 · Vision",
+        "gate_status": ("part", "partly · v4.4"),
+    },
+    {
+        "n": 2,
+        "icon": "architecture",
+        "title": "Architecture",
+        "status": ("done", "documents built"),
+        "skills": [("/spec-from-concept", "plan", "from v0.20"), ("/design-options", "plan", "from v0.19")],
+        "docs": ["ARCHITECTURE.md", "CONTRACTS.md", "ACCESS.md", "DEPLOYMENT.md", "TESTING.md", "CLAUDE.md"],
+        "roles": ["SA", "QE"],
+        "gate": "G2 · Architecture",
+        "gate_status": ("part", "partly · v4.4"),
+    },
+    {
+        "n": 3,
+        "icon": "screen",
+        "title": "Use cases & UI design",
+        "status": ("done", "documents built"),
+        "skills": [("/spec-from-concept", "plan", "from v0.20"), ("Claude Design", "done", None)],
+        "docs": ["UX.md", "design/ BRIEF", "design/ HANDOFF"],
+        "roles": ["PO"],
+        "gate": "G3 · Use cases",
+        "gate_status": ("part", "partly · v4.4"),
+    },
+]
+PLAN = [  # level 2, PLANNING: the roadmap and each story's test plan, beside the backlog
+    {
+        "n": 4,
+        "icon": "map",
+        "title": "Roadmap",
+        "status": ("done", "documents built"),
+        "skills": [("/design-options", "plan", "from v0.19"), ("/spec-from-concept", "plan", "from v0.20")],
+        "docs": ["ROADMAP.md"],
+        "roles": ["PO", "QE"],
+        "gate": "G4 · Roadmap",
+        "gate_status": ("part", "partly · v4.4"),
+    },
+    {
+        "n": 5,
+        "icon": "checklist",
+        "title": "Test plan",
+        "status": ("done", "built · for each story"),
+        "skills": [("/test-plan", "done", None)],
+        "docs": ["vA.B-testing.md § plan"],
+        "roles": ["QE"],
+        "gate": "G5 · Test plan",
+        "gate_status": ("none", "not planned"),
+    },
+]
+DELIVER = [  # level 4, DEPLOY & TEST, drawn from right to left: 7, 8, 9, 10; production is the last step
+    {
+        "n": 7,
+        "icon": "monitor",
+        "title": "Deploy & Test",
+        "status": ("part", "partly · Dev by hand"),
+        "skills": [("Deploy agent", "plan", "from v7.1")],
+        "docs": ["deploy report"],
+        "roles": ["ENG", "QE"],
+        "gate": "G7 · Verified",
+        "gate_status": ("none", "not planned"),
+    },
+    {
+        "n": 8,
+        "icon": "accept",
+        "title": "Acceptance",
+        "status": ("done", "built"),
+        "skills": [("/owner-trial", "done", None), ("/test-audit", "done", None)],
+        "docs": ["vA.B-testing.md § trial", "vA.B-testing.md § audit"],
+        "roles": ["QE"],
+        "gate": "G8 · Accepted",
+        "gate_status": ("part", "partly"),
+    },
+    {
+        "n": 9,
+        "icon": "tag",
+        "title": "Release",
+        "status": ("done", "built"),
+        "skills": [("/release-version", "done", None)],
+        "docs": ["RELEASE.txt", "tag vA.B.0"],
+        "roles": ["PO", "ENG"],
+        "gate": "G9 · Release",
+        "gate_status": ("part", "partly · v4.3"),
+    },
+    {
+        "n": 10,
+        "icon": "rocket",
+        "title": "Production deploy",
+        "status": ("part", "partly · Stable by hand"),
+        "skills": [("Deploy agent", "plan", "from v7.2")],
+        "docs": ["deploy report"],
+        "roles": ["PO", "ENG"],
+        "gate": "G10 · Production",
+        "gate_status": ("plan", "v7.2"),
+    },
+]
+
+# The project artifacts: what stations 1-4 write, in specification/ and at the root; "all" for the log
+ARTIFACTS = [
+    ("VISION.md", 1),
+    ("ARCHITECTURE.md", 2),
+    ("CONTRACTS.md", 2),
+    ("ACCESS.md", 2),
+    ("DEPLOYMENT.md", 2),
+    ("TESTING.md", 2),
+    ("CLAUDE.md", 2),
+    ("UX.md", 3),
+    ("design/ HANDOFF", 3),
+    ("ROADMAP.md", 4),
+    ("DECISIONS.md", "all"),
+]
+BACKLOG = [  # what waits for a story: its kind, where it is kept, its colour
+    ("Bugs", "vA.B-bugs.md", C["red"]),
+    ("New features", "features/ · a decision", C["po"]),
+    ("New stories", "open decisions", C["sa"]),
+    ("Deferred findings", "the reviews' LOW ones", "#495057"),
+]
+# The factory, station 6: (icon or role, title, text, gate or None, status, its text)
+FAC_TILES = [
+    (
+        "split",
+        "Tasks and waves",
+        "/generate-issues, /upload-issues: the story's tasks as GitHub issues, in waves",
+        None,
+        "done",
+        "built",
+    ),
+    (
+        "code",
+        "Code and autotest generation",
+        "/execute-issues: a fork for each task, in its own git worktree, writes the code and the autotests "
+        "the test plan gives the task; one commit",
+        None,
+        "done",
+        "built",
+    ),
+    (
+        "git",
+        "Validation, autotests, fixes",
+        "in the fork: ruff validates the code, pytest runs the autotests, each failure is fixed (L1); then "
+        "picked onto main, the gates again, push",
+        None,
+        "done",
+        "built",
+    ),
+    (
+        "magnifier",
+        "Automated review & fixes",
+        "a fresh AI reviewer for each task: its criteria, design, security, tests; each finding is fixed "
+        "in the task's fork (L2)",
+        None,
+        "plan",
+        "v5.3",
+    ),
+    (
+        "ENG",
+        "Manual Validation",
+        "an engineer validates each task by its validation plan, the test plan's manual checks; today "
+        "they run at 8",
+        ("G6", "none", "not planned"),
+        "part",
+        "partly · at 8",
+    ),
+    (
+        "layers",
+        "Story review & fixes",
+        "/review-and-fix-issues vA.B: HIGH and MEDIUM fixed, each with a regression test; today after "
+        "the acceptance (8)",
+        None,
+        "done",
+        "built",
+    ),
+]
+FAC_DOCS = [
+    "vA.B-issues.md",
+    "commit PRAX-### per task",
+    "vA.B-execution-report.md",
+    "vA.B-code-review.md",
+]
+CR_SOURCE = "a bug found in daily use, or a function that is missing"
+CR_IMPACT = "the tasks, design, contracts and tests it touches; its size; a bug, a task or a story"
+CR_TRIAGE = "the PO and the SA choose its route; today one person, with no record of its own"
+CR_ROUTES = [
+    (
+        "BUG",
+        "in the story being built",
+        "a failed check of the acceptance, fixed at once as F1, F2 …",
+        [8, 6],
+        "part",
+    ),
+    (
+        "BUG",
+        "in a released version",
+        "vA.B-bugs.md: a task of the next story, or a patch A.B.C (D-050)",
+        [6, 9],
+        "part",
+    ),
+    ("TASK", "inside the story being built", "not built: a new task joins the next wave", [6], "none"),
+    (
+        "STORY",
+        "a new story or feature",
+        "an open decision or a features/ file, until ROADMAP.md names its phase",
+        ["Backlog", 4],
+        "part",
+    ),
+]
+GIT_LINES = [
+    ("a task", "its worktree, one commit, picked onto main; gates; push; closed"),
+    ("a step", "its document, one commit on main; DECISIONS.md only by /decision"),
+    ("a release", "a commit, the annotated tag vA.B.0, pushed; Stable installs it"),
+]
+
+
+def station_layout(stations):
+    """The y of each part of a band's station cards, from the station's centre."""
+    skills = 118
+    y = skills + max(len(st["skills"]) for st in stations) * 30 + 4
+    docs = y
+    y += max(len(doc_rows(st["docs"])) for st in stations) * 30 + 2
+    roles = y + 12
+    y += 28
+    return {"skills": skills, "docs": docs, "roles": roles, "gate": y, "bottom": y + 38}
+
+
+SPEC_LAY = station_layout(SPEC)
+PLAN_LAY = station_layout(PLAN)
+DEL_LAY = station_layout(DELIVER)
+SPEC_TOP = 204
+SPEC_H = LEVEL_Y + SPEC_LAY["bottom"] + 24
+PLAN_TOP = SPEC_TOP + SPEC_H + 64
+PLAN_H = LEVEL_Y + PLAN_LAY["bottom"] + 24
+FAC_TOP = PLAN_TOP + PLAN_H + 64
+FAC_H = 450
+DEL_TOP = FAC_TOP + FAC_H + 64
+DEL_H = LEVEL_Y + DEL_LAY["bottom"] + 78
+CR_TOP, CR_H = DEL_TOP + DEL_H + 24, 262
+CTRL_TOP, CTRL_H = CR_TOP + CR_H + 24, 300
+CARDS_TOP = CTRL_TOP + CTRL_H + 24
+FL_H = CARDS_TOP + 300 + 116
+SPEC_Y, PLAN_Y, DEL_Y = SPEC_TOP + LEVEL_Y, PLAN_TOP + LEVEL_Y, DEL_TOP + LEVEL_Y
+CONCEPT_X1 = 264  # the concept card, inside level 1
+SPEC_X = [CONCEPT_X1 + (X1 - 20 - CONCEPT_X1) * (i + 0.5) / 3 for i in range(3)]
+BACKLOG_X1 = 324  # the backlog card, inside level 2
+PLAN_X = [780, 1250]
+DEL_X = [1395, 1065, 735, 405]
+
+
+def skill_chip(cv, x, y, label, status, h=26, size=12):
+    """A skill that runs a station: dark when built; a dashed outline when it is planned. Return its width."""
+    if status == "done":
+        return ai_chip(cv, x, y, label, size=size, h=h)
+    w = pill_width(label, size, icon_space=29)
+    cv.rect(x, y, w, h, "#ffffff", C["ai_dark"], rx=h / 2, sw=1.4, dash="5 3")
+    icon(cv, "robot", x + 15, y + h / 2 + 0.5, C["ai_dark"], scale=h / 70, width=5)
+    cv.text(x + 28, y + h / 2 + size * 0.36, label, size, C["ai_dark"], "bold")
+    return w
+
+
+def skills_centred(cv, cx, y, skills):
+    """One row for each skill: its chip and, when it is planned, the version that brings it."""
+    for label, status, note in skills:
+        w = pill_width(label, 12, icon_space=29)
+        total = w + (6 + tag_width("plan", note) if note else 0)
+        x = cx - total / 2
+        skill_chip(cv, x, y, label, status)
+        if note:
+            status_tag(cv, x + w + 6, y + 3, "plan", text=note)
+        y += 30
+
+
+def station(cv, cx, cy, st, lay):
+    """A station: its circle, status, the skills that run it, its documents, its roles and its gate."""
+    color = STATION_COLOR[st["n"]]
+    if st["status"][0] in NOT_YET:  # not built yet: a dashed outline in the station's colour
+        cv.rect(cx - 145, cy + 78, 290, lay["bottom"] - 78, "#f8fafc", color, rx=14, sw=1.4, dash="6 4")
+    else:
+        cv.rect(cx - 145, cy + 78, 290, lay["bottom"] - 78, "#f8fafc", "#e9ecef", rx=14, sw=1)
+    cv.circle(cx, cy, ST_R, "#ffffff", color, sw=4, shadow=True)
+    icon(cv, st["icon"], cx, cy, color, scale=0.9)
+    cv.badge(cx + 30, cy - 30, st["n"], color)
+    cv.text(cx, cy + 64, st["title"], 16, C["ink"], "bold", anchor="middle")
+    status, label = st["status"]
+    status_tag(cv, cx - tag_width(status, label) / 2, cy + 88, status, text=label)
+    skills_centred(cv, cx, cy + lay["skills"], st["skills"])
+    docs_centred(cv, cx, cy + lay["docs"], st["docs"])
+    roles_row(cv, cx, cy + lay["roles"], st["roles"])
+    gs, gl = st["gate_status"]
+    gw = pill_width(st["gate"], 12)
+    gx = cx - (gw + 6 + tag_width(gs, gl)) / 2
+    gate_pill(cv, gx, cy + lay["gate"], st["gate"])
+    status_tag(cv, gx + gw + 6, cy + lay["gate"] + 2, gs, text=gl)
+
+
+def level_band(cv, top, h, n, title, sub, note=None):
+    """A level of the flow: its name in capitals, what it holds, and a note on the right."""
+    cv.rect(X0, top, X1 - X0, h, "#ffffff", rx=20, sw=0, shadow=True)
+    cv.chip(X0 + 20, top + 16, f"LEVEL {n}", C["ink"], "#ffffff", size=11, h=22)
+    cv.text(X0 + 98, top + 35, title, 21, C["ink"], "bold")
+    cv.text(X0 + 116 + text_width(title, 21, True) * 1.12, top + 34, sub, 12.5, C["muted"], "bold")
+    if note:
+        cv.text(X1 - 24, top + 34, note, 12.5, C["ai"], "bold", anchor="end")
+
+
+def arrows_between(cv, xs, y, right=True):
+    for a, b in zip(xs, xs[1:], strict=False):
+        if right:
+            cv.path(f"M{a + ST_R + 6},{y} H{b - ST_R - 8}", C["faint"], "m-slate", sw=3.5)
+        else:
+            cv.path(f"M{a - ST_R - 6},{y} H{b + ST_R + 8}", C["faint"], "m-slate", sw=3.5)
+
+
+def concept_card(cv):
+    """The concept: a new product's idea, which station 1 takes in."""
+    x0, top, w = X0 + 24, SPEC_TOP + 64, CONCEPT_X1 - X0 - 44
+    h = SPEC_H - 64 - 20
+    cx = x0 + w / 2
+    cv.rect(x0, top, w, h, "#f8f9fa", "#dee2e6", rx=16, sw=1.2)
+    cv.circle(cx, top + 40, 24, "#ffffff", C["project"], sw=3, shadow=True)
+    icon(cv, "bulb", cx, top + 40, C["project"], scale=0.66, width=3)
+    cv.text(cx, top + 88, "Concept", 17, C["ink"], "bold", anchor="middle")
+    cv.text(cx, top + 107, "a new product's idea", 12, C["muted"], anchor="middle")
+    cv.text(
+        cx,
+        top + 136,
+        wrap("whom the product serves and what it does, in any language", w - 24, 12),
+        12,
+        C["text"],
+        anchor="middle",
+        lh=15,
+    )
+    cv.text(cx, top + 196, "Praxora's own:", 11, C["muted"], anchor="middle")
+    cv.text(cx, top + 211, "specification/history/", 11, C["muted"], anchor="middle", family=MONO)
+    cv.path(f"M{x0 + 16},{top + 232} H{x0 + w - 16}", C["line"], sw=1.4)
+    cv.text(
+        cx,
+        top + 256,
+        wrap(
+            "a backlog item that changes a project artifact goes back to its station",
+            w - 24,
+            12,
+        ),
+        12,
+        C["text"],
+        anchor="middle",
+        lh=15,
+    )
+    person_row(cv, cx, top + h - 24, "PO", size=12)
+    cv.path(f"M{x0 + w + 2},{SPEC_Y} H{SPEC_X[0] - ST_R - 8}", C["text"], "m-ink", sw=3)
+
+
+def backlog_card(cv):
+    """The backlog, in level 2: what waits for a story; the acceptance and the deploy feed it (L5)."""
+    x0, top, w = X0 + 24, PLAN_TOP + 64, BACKLOG_X1 - X0 - 24
+    h = PLAN_H - 64 - 20
+    cv.rect(x0, top, w, h, "#ffffff", C["jira"], rx=16, sw=1.6)
+    cv.circle(x0 + 34, top + 34, 20, "#ffffff", C["jira"], sw=2.6)
+    icon(cv, "kanban", x0 + 34, top + 34, C["jira"], scale=0.52, width=3.2)
+    cv.text(x0 + 64, top + 32, "Backlog", 17, C["ink"], "bold")
+    cv.text(x0 + 64, top + 50, "no Jira (D-003)", 12, C["muted"])
+    status_tag(cv, x0 + w - 10, top - 10, "part", right=True, text="partly")
+    y = top + 70
+    for label, where, color in BACKLOG:
+        cv.rect(x0 + 14, y, w - 28, 42, "#ffffff", "#dee2e6", rx=8, sw=1.2)
+        cv.rect(x0 + 14, y, 6, 42, color, rx=3, sw=0)
+        cv.text(x0 + 30, y + 18, label, 12.5, color, "bold")
+        cv.text(x0 + 30, y + 34, where, 11, C["muted"], family=MONO if "/" in where or "." in where else None)
+        y += 48
+    person_row(cv, x0 + w / 2, y + 16, "PO", size=12)
+    # the PO orders it into the next stories: into the roadmap
+    ax = PLAN_X[0] - ST_R - 8
+    cv.path(f"M{x0 + w + 2},{PLAN_Y} H{ax}", C["po"], "m-PO", sw=3)
+    cv.text((x0 + w + ax) / 2, PLAN_Y - 12, "the PO orders it", 12.5, C["po"], "bold", anchor="middle")
+    cv.text((x0 + w + ax) / 2, PLAN_Y + 22, "into the next stories", 12.5, C["po"], "bold", anchor="middle")
+    return top + 60
+
+
+def artifacts_card(cv):
+    """The project artifacts, which stations 1-4 write and the factory reads."""
+    top, h = FAC_TOP, FAC_H
+    x0, w = LX0, LX1 - LX0
+    cx = x0 + w / 2
+    cv.rect(x0, top, w, h, "#ffffff", rx=20, sw=0, shadow=True)
+    cv.rect(x0, top, w, 6, C["gate"], rx=3, sw=0)
+    cv.circle(cx, top + 40, 22, "#ffffff", C["gate"], sw=3, shadow=True)
+    icon(cv, "spec", cx, top + 40, C["gate"], scale=0.6, width=3.2)
+    cv.text(cx, top + 84, "Project artifacts", 16, C["ink"], "bold", anchor="middle")
+    cv.text(cx, top + 101, "written at stations 1–4", 11.5, C["muted"], anchor="middle")
+    status_tag(cv, x0 + w - 10, top - 10, "done", right=True, text="built")
+    y = top + 114
+    for label, n in ARTIFACTS:
+        doc_chip(cv, x0 + 10, y, label, h=22, size=10.5, centre=False)
+        if n == "all":
+            cv.chip(x0 + w - 50, y + 1, "1–10", C["gate"], "#ffffff", size=10, h=20)
+        else:
+            cv.badge(x0 + w - 22, y + 11, n, STATION_COLOR[n], r=10, size=11)
+        y += 27
+    cv.text(cx, top + h - 16, "/ship-phase reads them  →", 12, C["muted"], "bold", anchor="middle")
+    cv.path(f"M{x0 + w + 2},{top + h / 2} H{BX0 - 3}", C["gate"], "m-ink", sw=2.4)
+
+
+def factory_block(cv, x0, y0, w, h):
+    cv.rect(x0, y0, w, h, "url(#fac)", rx=22, sw=0, shadow=True)
+    cv.circle(x0 + 46, y0 + 48, 26, "#ffffff")
+    icon(cv, "robot", x0 + 46, y0 + 50, C["ai_dark"], scale=0.8, width=3)
+    cv.badge(x0 + 70, y0 + 26, 6, C["ai_epic"])
+    cv.chip(x0 + 94, y0 + 16, "LEVEL 3", "#ffffff", C["ai_dark"], size=11, h=22)
+    cv.text(x0 + 172, y0 + 35, "AI SOFTWARE FACTORY", 21, "#ffffff", "bold")
+    cv.text(
+        x0 + 190 + text_width("AI SOFTWARE FACTORY", 21, True) * 1.12,
+        y0 + 34,
+        "station 6  ·  /ship-phase vA.B builds one story at a time",
+        12.5,
+        C["ai_soft"],
+        "bold",
+    )
+    cv.text(
+        x0 + 94,
+        y0 + 64,
+        [
+            "A story is a phase of ROADMAP.md, with its test plan. /ship-phase splits it into tasks, the "
+            "GitHub issues, and builds them in waves:",
+            "a fork of the session for each task, in its own git worktree, writes the code and its "
+            "autotests; the tasks are picked onto main one at a time and the gates run again.",
+        ],
+        13,
+        C["ai_soft"],
+        lh=17,
+    )
+    n = len(FAC_TILES)
+    gap, ty, th = 16, y0 + 150, 170
+    tw = (w - 48 - (n - 1) * gap) // n
+    xs = [x0 + 24 + i * (tw + gap) for i in range(n)]
+    for (lo, hi), label in (
+        ((0, 4), "EACH TASK, IN PARALLEL"),
+        ((5, 5), "THE WHOLE STORY"),
+    ):
+        a, b = xs[lo] + 4, xs[hi] + tw - 4
+        cv.path(f"M{a},{ty - 18} V{ty - 24} H{b} V{ty - 18}", "#8c9eff", sw=1.4)
+        cv.text((a + b) / 2, ty - 30, label, 11.5, C["ai_soft"], "bold", anchor="middle")
+    for i, (x, (name, title, body, gate, status, label)) in enumerate(zip(xs, FAC_TILES, strict=True)):
+        dash = ' stroke-dasharray="6 5"' if status in NOT_YET else ""
+        cv.add(
+            f'<rect x="{x}" y="{ty}" width="{tw}" height="{th}" rx="14" fill="#ffffff" fill-opacity="0.09" '
+            f'stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.3"{dash}/>'
+        )
+        if name in ROLES:
+            avatar(cv, x + 24, ty + 30, name, r=13)
+        else:
+            icon(cv, name, x + 24, ty + 30, "#ffffff", scale=0.56, width=3.4)
+        title_lines = wrap(title, tw - 56, 13, True)
+        cv.text(x + 44, ty + 35, title_lines, 13, "#ffffff", "bold", lh=16)
+        by = ty + 60 + 16 * (len(title_lines) - 1)
+        cv.text(x + 12, by, wrap(body, tw - 22, 12), 12, "#dbe4ff", lh=15)
+        if gate:
+            gw = gate_pill(cv, x + 12, ty + th - 32, gate[0], size=11, h=22, light=True)
+            status_tag(cv, x + 12 + gw + 6, ty + th - 31, gate[1], text=gate[2])
+        status_tag(cv, x + tw - 10, ty - 10, status, right=True, text=label)
+        if i:
+            gx = x - gap / 2
+            cv.path(
+                f"M{gx - 3},{ty + th / 2 - 7} L{gx + 4},{ty + th / 2} L{gx - 3},{ty + th / 2 + 7}",
+                "#ffffff",
+                sw=2.4,
+            )
+    cy = ty + th + 12
+    mid = xs[1] + tw / 2
+    label = "blocked → a role answers"
+    cw = 30 + chip_width(label, 12) - 4
+    cv.rect(mid - cw / 2, cy, cw, 24, C["po_fill"], C["po"], rx=12, sw=1.4)
+    avatar(cv, mid - cw / 2 + 13, cy + 12, "PO", r=10)
+    cv.text(mid - cw / 2 + 28, cy + 16.3, label, 12, C["po"], "bold")
+    for (lo, hi), label, status in (
+        ((2, 2), "L1 · red check → fix", "done"),
+        ((3, 4), "L2 · findings → rework", "plan"),
+        ((5, 5), "L3 · finding → fix", "done"),
+    ):
+        mid = (xs[lo] + xs[hi] + tw) / 2
+        loop_chip(cv, mid - (chip_width(label, 12) + 16) / 2, cy, label, status)
+    dy = cy + 40
+    cv.text(xs[0], dy + 16, "WRITES", 11, C["ai_soft"], "bold")
+    dx = xs[0] + 62
+    for label in FAC_DOCS:
+        dx += doc_chip(cv, dx, dy, label, h=24, centre=False) + 10
+
+
+def change_band(cv, top):
+    x0 = LX0
+    cv.rect(x0, top, BX1 - x0, CR_H, "#ffffff", rx=20, sw=0, shadow=True)
+    cv.text(
+        x0 + 24, top + 30, "CHANGE REQUESTS  ·  AT ANY TIME: A BUG, A TASK OR A STORY", 12, C["muted"], "bold"
+    )
+    pc, bw, bh = top + 146, 210, 124
+    by = pc - bh / 2
+    xs = [x0 + 24, x0 + 264, x0 + 504]
+    boxes = [
+        (C["po_fill"], C["po"], ["PO"], "Change request", CR_SOURCE, ("part", "partly · the bug log")),
+        ("url(#fac)", C["ai_dark"], [], "Impact agent", CR_IMPACT, ("none", "not planned")),
+        (C["sa_fill"], C["sa"], ["PO", "SA"], "Triage", CR_TRIAGE, ("none", "not planned")),
+    ]
+    for x, (fill, stroke, roles, title, text, (status, label)) in zip(xs, boxes, strict=True):
+        dash = "6 5" if status in NOT_YET else None
+        cv.rect(x, by, bw, bh, fill, stroke, rx=14, sw=1.6, shadow=True, dash=dash)
+        dark = fill.startswith("url")
+        if roles:
+            for k, role in enumerate(roles):
+                avatar(cv, x + 22 + k * 20, by + 28, role, r=11)
+            tx = x + 30 + 20 * len(roles)
+        else:
+            icon(cv, "robot", x + 26, by + 29, "#ffffff", scale=0.55, width=3.6)
+            tx = x + 48
+        cv.text(tx, by + 33, title, 14, "#ffffff" if dark else C["ink"], "bold")
+        cv.text(x + 14, by + 60, wrap(text, bw - 28, 12), 12, "#dbe4ff" if dark else C["text"], lh=15)
+        status_tag(cv, x + bw - 10, by - 10, status, right=True, text=label)
+    for a, b in zip(xs, xs[1:], strict=False):
+        cv.path(f"M{a + bw},{pc} H{b - 3}", C["text"], "m-ink", sw=2)
+    rx0, rh = x0 + 760, 40
+    rw = BX1 - 24 - rx0
+    for i, (kind, where, what, stations, status) in enumerate(CR_ROUTES):
+        y = top + 50 + i * 50
+        cv.path(f"M{xs[2] + bw},{pc} H{rx0 - 24} V{y + rh / 2} H{rx0 - 3}", C["sa"], "m-SA", sw=1.6)
+        dash = "6 5" if status in NOT_YET else None
+        cv.rect(rx0, y, rw, rh, "#f8f9fa", "#adb5bd" if dash else "#dee2e6", rx=10, sw=1.2, dash=dash)
+        color, fill = {
+            "BUG": (C["red"], "#fff5f5"),
+            "TASK": (C["ai"], C["ai_fill"]),
+            "STORY": (C["check"], C["check_fill"]),
+        }[kind]
+        cv.chip(rx0 + 10, y + 9, kind, color, fill, size=11, h=22)
+        cv.text(rx0 + 74, y + 17, where, 13, C["ink"], "bold")
+        cv.text(rx0 + 74, y + 33, what, 12, C["muted"])
+        bx = rx0 + rw - 18
+        for s in reversed(stations):
+            if s == "Backlog":
+                w = chip_width(s, 11)
+                cv.chip(bx + 10 - w, y + 9, s, C["jira"], C["jira_fill"], size=11, h=22)
+                bx -= w + 6
+            else:
+                cv.badge(bx, y + rh / 2, s, STATION_COLOR[s], r=10, size=11)
+                bx -= 24
+        status_tag(cv, bx - 2, y + 10, status, right=True)
+
+
+def tracker_card(cv, x0, top, w, h):
+    """The decision log: every role steers the process through it."""
+    cv.rect(x0, top, w, h, "#ffffff", rx=20, sw=0, shadow=True)
+    cv.rect(x0, top, w, 6, C["gate"], rx=3, sw=0)
+    cv.text(x0 + 24, top + 32, "DECISION LOG  ·  THE ROLES STEER THE PROCESS HERE", 12, C["muted"], "bold")
+    tags_right(cv, x0 + w - 18, top - 10, [("done", "built · v0.3"), ("plan", "v0.15 Decisions tab")])
+    bx, by, bw, bh = x0 + 192, top + 56, 200, 172
+    for i, role in enumerate(TARGET_ROLES):
+        ry = top + 78 + i * 32
+        name, color, _ = ROLES[role]
+        avatar(cv, x0 + 40, ry, role, r=12)
+        cv.text(x0 + 58, ry + 4.5, name, 12, color, "bold")
+        cv.path(
+            f"M{x0 + 172},{ry} H{bx - 4}", color, f"m-{role}", dash="5 4", sw=1.6, marker_start=f"m-{role}"
+        )
+    cv.text(x0 + 24, top + 218, ["one person holds", "all four today (D-004)"], 12, C["muted"], lh=15)
+    cv.rect(bx, by, bw, bh, C["gate"], rx=14, sw=0, shadow=True)
+    icon(cv, "decision", bx + 28, by + 30, C["gate_icon"], scale=0.55, width=3.6)
+    cv.text(bx + 52, by + 35, "Decision log", 15, "#ffffff", "bold")
+    doc_chip(cv, bx + 6, by + 56, ".praxora/decisions.jsonl", h=24, size=10.5, centre=False)
+    doc_chip(cv, bx + 6, by + 88, "DECISIONS.md", h=24, size=10.5, centre=False)
+    cv.text(bx + 16, by + 136, ["append-only; only /decision", "writes it"], 11.5, "#dee2e6", lh=15)
+    lx = bx + bw + 24
+    cv.path(f"M{bx + bw + 2},{by + bh / 2} H{lx - 4}", C["text"], "m-ink", sw=2)
+    for i, (kind, text, status, phase) in enumerate(TRACKER_KINDS):
+        y = top + 50 + i * 34
+        _, color, _ = STATUS[status]
+        dash = "5 4" if status in NOT_YET else None
+        cv.rect(
+            lx, y, x0 + w - 20 - lx, 28, "#f8f9fa", "#adb5bd" if dash else "#dee2e6", rx=7, sw=1.1, dash=dash
+        )
+        cv.chip(lx + 6, y + 4.5, kind, C["gate"], "#ffffff", size=9.5, h=19)
+        cv.text(lx + 84, y + 18.5, text, 11.5, C["text"])
+        status_mark(cv, x0 + w - 36, y + 14, status, color, r=7)
+        if phase:
+            cv.text(x0 + w - 48, y + 18.5, phase, 11, color, "bold", anchor="end")
+    cv.text(
+        x0 + 24,
+        top + h - 18,
+        "The run waits on an open decision; the skills read each answer and go on.",
+        12.5,
+        C["muted"],
+    )
+
+
+def git_card(cv, x, y, w):
+    """Git and GitHub: one branch, a worktree for each task, a tag for each story."""
+    cv.rect(x, y, w, 300, "#ffffff", rx=18, sw=0, shadow=True)
+    color = "#495057"
+    cv.rect(x, y, w, 6, color, rx=3, sw=0)
+    cv.circle(x + 36, y + 42, 24, "#ffffff", color, sw=2.2)
+    icon(cv, "git", x + 36, y + 42, color, scale=0.72, width=3.2)
+    cv.text(x + 70, y + 38, "Git and GitHub: one branch, a worktree per task", 16, C["ink"], "bold")
+    cv.text(x + 70, y + 58, "The code and every document in git; the tasks on GitHub (D-003)", 12, C["muted"])
+    status_tag(cv, x + w - 14, y - 10, "done", right=True, text="built · the git diagram")
+    # main, with a story's commits; two tasks come from their worktrees
+    my = y + 106
+    x1, x2 = x + 24, x + w - 60
+    cv.path(f"M{x1},{my} H{x2}", C["text"], "m-ink", sw=2.4)
+    cv.text(x1, my - 14, "main", 11.5, C["ink"], "bold")
+    dots = [
+        (0.1, "plan", "#495057"),
+        (0.2, "tasks", "#495057"),
+        (0.42, "021", C["ai"]),
+        (0.52, "022", C["ai"]),
+        (0.66, "trial", "#495057"),
+        (0.8, "fixes", C["red"]),
+        (0.95, "v0.6.0", C["release"]),
+    ]
+    for f, label, col in dots:
+        dx = x1 + 40 + f * (x2 - x1 - 60)
+        cv.circle(dx, my, 6 if label not in ("021", "022") else 7, col, "#ffffff", sw=2)
+        cv.text(dx, my - 13, label, 10.5, col, "bold", anchor="middle")
+    base = x1 + 40 + 0.2 * (x2 - x1 - 60)
+    for f, depth in ((0.42, 26), (0.52, 44)):
+        dx = x1 + 40 + f * (x2 - x1 - 60)
+        cv.path(
+            f"M{base},{my + 6} C{base},{my + depth} {base + 20},{my + depth} {base + 40},{my + depth} "
+            f"H{dx - 30} C{dx - 8},{my + depth} {dx},{my + depth - 10} {dx},{my + 10}",
+            C["ai"],
+            "m-ai",
+            dash="5 4",
+            sw=1.6,
+        )
+    tx = x1 + 40 + 0.95 * (x2 - x1 - 60)
+    cv.chip(tx + 12, my - 11, "tag", C["release"], C["check_fill"], size=10, h=20)
+    cv.text(base + 46, my + 64, "worktrees: one fork each, picked onto main", 10.5, C["ai"], "bold")
+    cx = x + 20
+    for label, col in (
+        ("vA.B::phase", "#2f9e44"),
+        ("vA.B::size:L", "#e03131"),
+        ("vA.B::area:web", C["jira"]),
+        ("PRAX-###", "#495057"),
+    ):
+        cx += cv.chip(cx, y + 184, label, col, "#ffffff", size=10.5, h=22) + 6
+    ly = y + 228
+    for head, line in GIT_LINES:
+        cv.text(x + 22, ly, head, 12, C["ink"], "bold")
+        cv.text(x + 88, ly, line, 12, C["text"])
+        ly += 22
+
+
 def flow_key(cv, y):
-    x = BL_X0
+    x = LX0
     cv.badge(x + 12, y, 1, C["ai_dark"], r=12, size=12)
     cv.text(x + 30, y + 4.5, "a station", 13, C["text"])
     x += 110
     x += ai_chip(cv, x, y - 12, "/skill") + 8
-    cv.text(x, y + 4.5, "does the station", 13, C["text"])
-    x += text_width("does the station", 13) + 26
-    x += doc_chip(cv, x, y - 12, "a document", h=24, centre=False) + 26
-    avatar(cv, x + 13, y, "OWN")
-    avatar(cv, x + 40, y, "PO", r=10)
-    cv.text(x + 58, y + 4.5, "the owner; a target role, in its colour", 13, C["text"])
-    x += 58 + text_width("the owner; a target role, in its colour", 13) + 26
-    x += gate_pill(cv, x, y - 12, "G", size=12) + 8
-    label = "a quality gate: approved, or back to its step"
+    cv.text(x, y + 4.5, "runs the station", 13, C["text"])
+    x += text_width("runs the station", 13) + 24
+    x += doc_chip(cv, x, y - 12, "A DOCUMENT", h=24, centre=False) + 24
+    for k, role in enumerate(TARGET_ROLES):
+        avatar(cv, x + 12 + k * 22, y, role, r=10)
+    x += 4 * 22 + 8
+    label = "a role, in its colour"
     cv.text(x, y + 4.5, label, 13, C["text"])
-    x += text_width(label, 13) + 26
+    x += text_width(label, 13) + 24
+    x += gate_pill(cv, x, y - 12, "G", size=12) + 8
+    label = "a quality gate: approved, or back"
+    cv.text(x, y + 4.5, label, 13, C["text"])
+    x += text_width(label, 13) + 24
     x += cv.chip(x, y - 12, "L", C["loop"], C["loop_fill"], size=12, h=24) + 8
     cv.text(x, y + 4.5, "a feedback loop", 13, C["text"])
+    x += text_width("a feedback loop", 13) + 24
+    cv.rect(x, y - 11, 34, 22, "#f8f9fa", "#adb5bd", rx=6, sw=1.3, dash="5 4")
+    cv.text(x + 42, y + 4.5, "dashed: not built yet", 13, C["text"])
+
+
+def flow_svg():
+    cv = Canvas()
+    cv.rect(0, 0, FL_W, FL_H, "url(#bg)", rx=0, sw=0)
+    cv.text(40, 52, "Praxora's SDLC: from the concept to a story that ships", 30, C["ink"], "bold")
+    cv.text(
+        40,
+        80,
+        [
+            "Four levels: SPECIFICATION DESIGN writes the project artifacts; PLANNING orders the backlog "
+            "into stories and plans their tests;",
+            "the FACTORY, /ship-phase, builds one story at a time; DEPLOY & TEST deploys it to a test "
+            "environment, accepts it, releases it and deploys it to production.",
+        ],
+        14.5,
+        C["muted"],
+    )
+    x = 40
+    cv.text(x, 142, "Roles", 13, C["muted"], "bold")
+    x += 50
+    for role in TARGET_ROLES:
+        x += role_pill(cv, x, 125, role) + 8
+    cv.text(x + 4, 142, "four roles; today one person holds all four (D-004)", 13, C["text"], "bold")
+    x += 4 + text_width("four roles; today one person holds all four (D-004)", 13, True) + 22
+    x += ai_chip(cv, x, 125, "skills and forks") + 10
+    cv.text(x, 142, "do the AI's work at every station", 13, C["muted"])
+    x = 40
+    cv.text(x, 178, "Work items", 13, C["muted"], "bold")
+    x += 86
+    for label, color, fill in (
+        ("EPIC = a version, v0 … v7", "#5f3dc4", "#f3f0ff"),
+        ("STORY = a phase, vA.B", C["ai"], C["ai_fill"]),
+        ("TASK = an issue, PRAX-###, on GitHub", "#0b7285", "#e3fafc"),
+    ):
+        x += cv.chip(x, 161, label, color, fill, size=12, h=24) + 8
+    cv.text(x + 4, 178, "/ship-phase vA.B builds one story: its tasks, in waves", 13, C["muted"])
+
+    # level 1: stations 1-3 write the project artifacts
+    level_band(
+        cv,
+        SPEC_TOP,
+        SPEC_H,
+        1,
+        "SPECIFICATION DESIGN",
+        "stations 1–3  ·  the project artifacts  ·  a skill drafts, a role approves",
+    )
+    concept_card(cv)
+    arrows_between(cv, SPEC_X, SPEC_Y)
+    for cx, st in zip(SPEC_X, SPEC, strict=True):
+        station(cv, cx, SPEC_Y, st, SPEC_LAY)
+    ax = PLAN_X[0]
+    cv.path(f"M{ax},{SPEC_TOP + SPEC_H + 2} V{PLAN_TOP - 4}", C["text"], "m-ink", sw=3)
+    cv.text(
+        ax + 14,
+        SPEC_TOP + SPEC_H + 37,
+        "the roadmap is built on the project artifacts",
+        12.5,
+        C["muted"],
+        "bold",
+    )
+
+    # level 2: the roadmap and each story's test plan, beside the backlog
+    level_band(
+        cv,
+        PLAN_TOP,
+        PLAN_H,
+        2,
+        "PLANNING",
+        "stations 4–5 and the backlog  ·  the stories, in order, and their tests",
+        "/ship-phase vA.B runs station 5 as its first step",
+    )
+    backlog_y = backlog_card(cv)
+    arrows_between(cv, PLAN_X, PLAN_Y)
+    cv.text(
+        (PLAN_X[0] + PLAN_X[1]) / 2,
+        PLAN_Y - 12,
+        "a story, written in full",
+        12,
+        C["muted"],
+        "bold",
+        anchor="middle",
+    )
+    for cx, st in zip(PLAN_X, PLAN, strict=True):
+        station(cv, cx, PLAN_Y, st, PLAN_LAY)
+    ax = PLAN_X[1]
+    cv.path(f"M{ax},{PLAN_TOP + PLAN_H + 2} V{FAC_TOP - 4}", C["text"], "m-ink", sw=3)
+    cv.text(
+        ax - 14,
+        PLAN_TOP + PLAN_H + 37,
+        "the next story, with its test plan",
+        12.5,
+        C["muted"],
+        "bold",
+        anchor="end",
+    )
+
+    # level 3: the factory, station 6, beside the project artifacts it reads
+    artifacts_card(cv)
+    factory_block(cv, BX0, FAC_TOP, BX1 - BX0, FAC_H)
+    cv.path(f"M{DEL_X[0]},{FAC_TOP + FAC_H + 2} V{DEL_Y - ST_R - 8}", C["text"], "m-ink", sw=3)
+    cv.text(
+        DEL_X[0] - 14,
+        FAC_TOP + FAC_H + 37,
+        "the story's build, on main",
+        12.5,
+        C["muted"],
+        "bold",
+        anchor="end",
+    )
+
+    # level 4: 7 deploy & test, 8 acceptance, 9 release, 10 production deploy, the last step
+    level_band(
+        cv,
+        DEL_TOP,
+        DEL_H,
+        4,
+        "DEPLOY & TEST",
+        "stations 7–10  ·  a skill prepares, a role approves",
+        "/ship-phase vA.B runs 8 and 9 too; the deploy agent of v7 runs 7 and 10",
+    )
+    arrows_between(cv, DEL_X, DEL_Y, right=False)
+    for cx, st in zip(DEL_X, DELIVER, strict=True):
+        station(cv, cx, DEL_Y, st, DEL_LAY)
+    ex, label = X0 + 20, "the last step: in production"
+    pw = 46 + text_width(label, 12.5, True)
+    cv.rect(ex, DEL_Y - 16, pw, 32, C["rel_fill"], C["release"], rx=16, sw=1.4)
+    icon(cv, "accept", ex + 20, DEL_Y + 1, C["release"], scale=0.42, width=4)
+    cv.text(ex + 38, DEL_Y + 5, label, 12.5, C["release"], "bold")
+    cv.path(f"M{DEL_X[3] - ST_R - 6},{DEL_Y} H{ex + pw + 4}", C["faint"], "m-slate", sw=3.5)
+    # L4: a failed check of the acceptance is fixed at once, back in the factory
+    lx = DEL_X[1]
+    cv.path(f"M{lx},{DEL_Y - ST_R - 4} V{FAC_TOP + FAC_H + 5}", C["loop"], "m-loop", dash="8 5", sw=2.6)
+    label = "L4 · failed check → fix at once"
+    loop_chip(cv, lx - 12 - (chip_width(label, 12) + 16), FAC_TOP + FAC_H + 20, label, "done")
+    # L5: what the deploy and the acceptance find goes to the backlog: bugs, new features, new stories
+    ly = DEL_Y + DEL_LAY["bottom"] + 30
+    for sx in DEL_X[:2]:
+        cv.path(f"M{sx},{DEL_Y + DEL_LAY['bottom']} V{ly}", C["loop"], dash="9 6", sw=3)
+    cv.path(
+        f"M{DEL_X[0]},{ly} H{TRUNK_X} V{backlog_y} H{X0 + 22}",
+        C["loop"],
+        "m-loop",
+        dash="9 6",
+        sw=3,
+    )
+    label = "L5 · bugs, new features, new stories → the backlog"
+    loop_chip(cv, DEL_X[1] - 40 - (chip_width(label, 12) + 16), ly - 12, label, "part")
+
+    change_band(cv, CR_TOP)
+    tracker_card(cv, LX0, CTRL_TOP, 750, CTRL_H)
+    monitor_card(cv, LX0 + 770, CTRL_TOP, BX1 - LX0 - 770, CTRL_H)
+
+    w = (BX1 - LX0 - 40) // 3
+    git_card(cv, LX0, CARDS_TOP, w)
+    release_card(cv, LX0 + w + 20, CARDS_TOP, w)
+    logging_card(cv, LX0 + 2 * (w + 20), CARDS_TOP, w)
+
+    flow_key(cv, CARDS_TOP + 344)
+    status_key(cv, LX0, CARDS_TOP + 370)
+    return svg_document(FL_W, FL_H, "Praxora's SDLC: from the concept to a story that ships", cv.items)
+
+
+# ================================================================ 1a. UI design: the second part of station 3
+
+UI_W, UI_H = 1600, 800
+UI_STEPS = [  # icon, title, text, documents, role, gate, status
+    (
+        "screen",
+        "Use cases",
+        "UX.md: every screen, what a person can do on it, and its states",
+        ["UX.md"],
+        "PO",
+        None,
+    ),
+    (
+        "doc",
+        "The brief",
+        "written from UX.md for Claude Design: the screens, the states, the look wanted (PRAX-001)",
+        ["design/brief.md"],
+        "PO",
+        None,
+    ),
+    (
+        "brush",
+        "The mocks",
+        "made in Claude Design, screen by screen, in the dark and the light theme (PRAX-002)",
+        ["Claude Design"],
+        "PO",
+        None,
+    ),
+    (
+        "layers",
+        "The handoff",
+        "its README, 71 screenshots per theme, the tokens, the Nocturne sheet, the clickable mocks; "
+        "no skill may edit it",
+        ["design_handoff_*/"],
+        "PO",
+        "G3 · the look",
+    ),
+    (
+        "split",
+        "Adoption",
+        "the adoption notes; tokens.css byte for byte; the static page app/web/ on sample data (PRAX-003)",
+        ["design/README.md", "app/web/"],
+        "ENG",
+        None,
+    ),
+    (
+        "checklist",
+        "The design checks",
+        "in every uv run pytest: tokens, sheet, colours, fonts, icons, sizes, and 202 screens' drift (D-028)",
+        ["drift.json"],
+        "QE",
+        None,
+    ),
+]
+UI_NOTES = [
+    (
+        "A later change of the look",
+        "brief-update-v0_18.md, then the second handoff, design_handoff_praxora_v0_18: the Pipeline and Spec "
+        "panels. It adds screens and changes none of the first handoff's (2026-12-06).",
+        "PO",
+    ),
+    (
+        "The drift report",
+        "uv run python -m tests.design.report: each screen beside its screenshot, for a person to look at; "
+        "--lower when the page beats a baseline; a baseline is raised only by a decision (--raise D-###).",
+        "QE",
+    ),
+    (
+        "Where UX.md and the handoff disagree",
+        "UX.md says what the page does and wins, unless an adoption note accepts the handoff's version into "
+        "UX.md (D-023: the docked panels).",
+        "PO",
+    ),
+]
+
+
+def ui_design_svg():
+    cv = Canvas()
+    cv.rect(0, 0, UI_W, UI_H, "url(#bg)", rx=0, sw=0)
+    cv.text(40, 52, "UI design: how the page's look is made and kept", 30, C["ink"], "bold")
+    cv.text(
+        40,
+        80,
+        "The second part of station 3. UX.md says what the page does; the design says how it looks. Built in "
+        "v0.1 and v0.2, by hand with Claude and Claude Design; spec-from-concept makes the brief in v0.20.",
+        15,
+        C["muted"],
+    )
+    n = len(UI_STEPS)
+    gap, top, h = 34, 140, 330
+    bw = (UI_W - 80 - (n - 1) * gap) / n
+    color = STATION_COLOR[3]
+    for i, (name, title, text, docs, role, gate) in enumerate(UI_STEPS):
+        x = 40 + i * (bw + gap)
+        cv.rect(x, top, bw, h, "#ffffff", rx=18, sw=0, shadow=True)
+        cv.rect(x, top, bw, 6, color, rx=3, sw=0)
+        cv.circle(x + 34, top + 42, 22, "#ffffff", color, sw=2.4)
+        icon(cv, name, x + 34, top + 42, color, scale=0.6, width=3.2)
+        cv.badge(x + 52, top + 24, i + 1, color, r=11, size=11)
+        cv.text(x + 66, top + 48, title, 15, C["ink"], "bold")
+        status_tag(cv, x + bw - 12, top - 10, "done", right=True, text="built")
+        cv.text(x + 16, top + 90, wrap(text, bw - 32, 12.5), 12.5, C["text"], lh=17)
+        y = top + 200
+        for d in docs:
+            doc_chip(cv, x + 16, y, d, h=24, size=11, centre=False)
+            y += 30
+        roles_row(cv, x + bw / 2, top + h - 58, [role])
+        if gate:
+            gw = pill_width(gate, 12)
+            gate_pill(cv, x + bw / 2 - gw / 2, top + h - 36, gate)
+        if i:
+            ax = x - gap
+            cv.path(f"M{ax + 4},{top + h / 2} H{x - 6}", C["text"], "m-ink", sw=2.4)
+    # the loop: a later brief starts again from step 2
+    lx1 = 40 + 1 * (bw + gap) + bw / 2
+    lx2 = 40 + 5 * (bw + gap) + bw / 2
+    ly = top + h + 30
+    cv.path(f"M{lx2},{top + h + 2} V{ly} H{lx1} V{top + h + 6}", C["loop"], "m-loop", dash="8 5", sw=2.4)
+    label = "a change of the look: a new brief, a new handoff, the checks again"
+    loop_chip(cv, (lx1 + lx2) / 2 - (chip_width(label, 12) + 16) / 2, ly - 12, label, "done")
+    # the notes
+    ny, nh = top + h + 76, 150
+    nw = (UI_W - 80 - 2 * 24) / 3
+    for i, (title, text, role) in enumerate(UI_NOTES):
+        x = 40 + i * (nw + 24)
+        cv.rect(x, ny, nw, nh, "#ffffff", rx=16, sw=0, shadow=True)
+        avatar(cv, x + 28, ny + 30, role, r=12)
+        cv.text(x + 48, ny + 35, title, 14.5, C["ink"], "bold")
+        cv.text(x + 20, ny + 62, wrap(text, nw - 40, 12.5), 12.5, C["text"], lh=17)
+    # what the old diagram's grey "Design" station was
+    by = ny + nh + 24
+    cv.rect(40, by, UI_W - 80, 64, "#f3f0ff", C["sa"], rx=14, sw=1.4)
+    icon(cv, "architecture", 72, by + 32, C["sa"], scale=0.55, width=3.4)
+    cv.text(
+        100,
+        by + 27,
+        "Not the grey “Design” station of the earlier diagram: that was the target's solution design, "
+        "an epic checked against ARCHITECTURE.md.",
+        13.5,
+        C["ink"],
+        "bold",
+    )
+    cv.text(
+        100,
+        by + 47,
+        "It is station 2, Architecture, now; /design-options (v0.19) will change it one design question at a "
+        "time, with options and a recorded choice.",
+        13,
+        C["text"],
+    )
+    return svg_document(UI_W, UI_H, "UI design: how the page's look is made and kept", cv.items)
+
+
+# ================================================================ 1b. Git: one story through the repository
+
+GW, GH = 1600, 1290
+MAIN_Y = 440
+COMMIT_COLORS = {
+    "doc": "#495057",
+    "task": C["ai"],
+    "fix": C["red"],
+    "decision": C["gate"],
+    "other": "#adb5bd",
+    "release": C["release"],
+}
+GIT_COMMITS = [  # x on main, the short sha, its subject (shortened), its kind: phase v0.6 as it ran
+    (300, "ced8759", "docs: v0.6 test plan", "doc"),
+    (360, "188e176", "docs: upload v0.6 issues", "doc"),
+    (650, "fbc5e69", "PRAX-021: the chat session", "task"),
+    (700, "b51b690", "PRAX-022: Markdown, code", "task"),
+    (900, "9a9e99e", "PRAX-023: the Chat tab", "task"),
+    (960, "0ae6a45", "docs: v0.6 owner trial", "doc"),
+    (1000, "631e13b", "docs: execution report", "doc"),
+    (1040, "798185d", "docs: v0.6 test audit", "doc"),
+    (1080, "3cd1632", "docs: v0.6 code review", "doc"),
+    (1112, "fcdbad7", "fix(server) · review #2", "fix"),
+    (1140, "bda4b7e", "fix(server) · review #3", "fix"),
+    (1168, "014ff23", "fix(server) · review #2", "fix"),
+    (1196, "e0841b9", "fix(server) · review #4", "fix"),
+    (1224, "9e61ef0", "fix(chat) · review #1", "fix"),
+    (1254, "556c01d", "docs: fixes applied", "doc"),
+    (1284, "b4fdc15", "docs(decisions): D-069", "decision"),
+    (1314, "b9598d4", "fix(chat) · #13–#15", "fix"),
+    (1342, "9838c0a", "docs: #13–#15 fixed", "doc"),
+    (1370, "bc79547", "fix(chat) · #16–#18", "fix"),
+    (1398, "7b79c84", "docs: #16–#18 fixed", "doc"),
+    (1426, "e225ba3", "feat(tracking) · other work", "other"),
+    (1454, "78fae26", "feat(tracking) · other work", "other"),
+    (1488, "92d32ab", "Release v0.6.0", "release"),
+]
+GIT_STEPS = [  # from x, to x, the skill that wrote them
+    (300, 300, "/test-plan"),
+    (360, 360, "/upload-issues"),
+    (650, 900, "/execute-issues · 2 waves"),
+    (960, 960, "/owner-trial"),
+    (1000, 1000, "/execute-issues"),
+    (1040, 1040, "/test-audit"),
+    (1080, 1398, "/review-and-fix-issues, with /decision"),
+    (1426, 1454, "other work"),
+    (1488, 1488, "/release-version"),
+]
+STEP_LABEL_AT = {  # a step label placed off its bracket's centre, clear of the fork lines
+    "/upload-issues": (352, "end"),
+    "/execute-issues · 2 waves": (712, "start"),
+}
+GIT_FORKS = [  # the task, the main commit it starts from, its fork commits, the main commit it becomes, depth
+    ("PRAX-021", 360, [(560, "15d89a6")], 650, 560),
+    ("PRAX-022", 360, [(450, "32a5438 · attempt 1"), (590, "3a3f960 · attempt 2")], 700, 620),
+    ("PRAX-023", 700, [(830, "fbd6b5e")], 900, 560),
+]
+GIT_PUSHES = [  # x, row, what the push carries
+    (330, 0, "push · #21 #22 #23 opened, labelled"),
+    (700, 0, "push · wave 1 · #22 closed"),
+    (900, 1, "push · wave 2 · #21 #23 wait: Refs #N"),
+    (1000, 0, "push · trial · #21 #23 closed"),
+    (1240, 1, "push · the review's fixes, together"),
+    (1556, 0, "push main, then the tag v0.6.0 alone"),
+]
+GIT_WRITERS = [  # the skill, the commit it makes, when it pushes
+    ("/test-plan", "docs: vA.B test plan", "at once"),
+    ("/upload-issues", "docs: upload vA.B issues to GitHub", "at once; the issues are on GitHub"),
+    ("a fork", "PRAX-###: title · Closes #N, or Refs #N", "never: a fork does not push"),
+    ("/execute-issues", "the fork's commit, cherry-picked onto main", "after each wave, the gates green"),
+    ("/owner-trial", "docs: vA.B owner trial · a fix: its own commit", "at once"),
+    ("/test-audit", "docs: vA.B test audit", "at once"),
+    (
+        "/review-and-fix-issues",
+        "docs: vA.B code review · fix(area): … (code review #N)",
+        "the fixes together",
+    ),
+    ("/decision", "docs(decisions): D-### …, or in its step's commit", "at once"),
+    ("/release-version", "Release vA.B.0 · the annotated tag vA.B.0", "main, then that tag alone"),
+]
+GIT_RULES = [
+    "One branch, main: no story branch and no pull request.",
+    "A fork works only in its worktree; it never pushes and never runs gh.",
+    "One commit per task, cherry-picked: a linear history with no merge commit. A conflict sends the task "
+    "back to the next wave.",
+    "Never a commit on a red gate: the gates run in the fork and on main after each pick.",
+    "A push after each wave, each step's document and the review's fixes; a release pushes its tag alone.",
+    "The hooks refuse an edit of uv.lock, DECISIONS.md, decisions.jsonl, specification/history/ and the "
+    "design handoffs.",
+    "Not in git: tracking/runs/, the run monitor's logs; reconcile.md checks the events against git.",
+    "Stable is a tag a person installs; Dev runs from the working copy.",
+    "Praxora's server never changes the git state of an existing repository (ACCESS.md).",
+]
+
+
+def rotated_text(cv, x, y, text, size, fill, angle=-60, weight="normal", family=None):
+    fam = f' font-family="{family}"' if family else ""
+    cv.add(
+        f'<text x="{x}" y="{y}" font-size="{size}" fill="{fill}" font-weight="{weight}"{fam} '
+        f'transform="rotate({angle} {x} {y})">{escape(text)}</text>'
+    )
+
+
+def lane(cv, top, h, title, sub, fill):
+    cv.rect(40, top, GW - 80, h, fill, rx=14, sw=0)
+    cv.text(56, top + 28, title, 14, C["ink"], "bold")
+    cv.text(56, top + 46, wrap(sub, 170, 11.5), 11.5, C["muted"], lh=15)
+
+
+def git_svg():
+    cv = Canvas()
+    cv.rect(0, 0, GW, GH, "url(#bg)", rx=0, sw=0)
+    cv.text(40, 52, "Git: how one story moves through the repository", 30, C["ink"], "bold")
+    cv.text(
+        40,
+        80,
+        "Story v0.6 as it ran on 2026-12-08: one branch, main. Each task is built in a worktree of its own "
+        "and picked onto main as one commit; each step's document is a commit;",
+        15,
+        C["muted"],
+    )
+    cv.text(
+        40,
+        100,
+        "the release is a commit and an annotated tag. GitHub holds the remote, the tasks and the tag; a "
+        "person installs the tag as Stable.",
+        15,
+        C["muted"],
+    )
+    # GitHub
+    lane(cv, 130, 120, "GitHub · origin", "the remote, the tasks as issues, the tags", C["jira_fill"])
+    for x, row, label in GIT_PUSHES:
+        w = chip_width(label, 11.5)
+        bx = min(x - w / 2, GW - 44 - w)
+        by = 150 + row * 44
+        cv.chip(bx, by, label, C["jira"], "#ffffff", size=11.5, h=24)
+        cv.path(f"M{x},{262} V{by + 28}", C["jira"], "m-ai", dash="3 3", sw=1.4)
+    # main
+    lane(cv, 262, 236, "main", "the one branch: every commit of the story, in order", "#ffffff")
+    cv.path(f"M270,{MAIN_Y} H1478", C["text"], sw=3)
+    for x, sha, subject, kind in GIT_COMMITS:
+        col = COMMIT_COLORS[kind]
+        r = 8 if kind in ("task", "release") else 6
+        cv.circle(x, MAIN_Y, r, col, "#ffffff", sw=2)
+        rotated_text(cv, x + 3, MAIN_Y - 14, sha, 10.5, col, weight="bold", family=MONO)
+        rotated_text(cv, x + 3 + 26, MAIN_Y - 14 - 45, subject, 10.5, C["text"])
+    cv.chip(1500, MAIN_Y - 11, "v0.6.0", C["release"], C["check_fill"], size=10.5, h=22)
+    for k, (a, b, label) in enumerate(GIT_STEPS):
+        y = MAIN_Y + 18
+        cv.path(f"M{a - 8},{y - 5} V{y} H{b + 8} V{y - 5}", "#868e96", sw=1.3)
+        ty = y + (17 if k % 2 == 0 else 33)
+        if label in STEP_LABEL_AT:
+            lx, anchor = STEP_LABEL_AT[label]
+            cv.text(lx, ty, label, 11, C["muted"], "bold", anchor=anchor)
+        elif b >= 1480:
+            cv.text(b + 8, ty, label, 11, C["muted"], "bold", anchor="end")
+        else:
+            cv.text((a + b) / 2, ty, label, 11, C["muted"], "bold", anchor="middle")
+    # the worktrees
+    lane(
+        cv,
+        510,
+        150,
+        "Worktrees",
+        "a fork's own branch, made from main's commit; removed after the pick",
+        "#f1f5ff",
+    )
+    for task, base, commits, target, depth in GIT_FORKS:
+        first = commits[0][0]
+        last = commits[-1][0]
+        cv.path(
+            f"M{base},{MAIN_Y + 8} C{base},{depth - 30} {base + 10},{depth} {base + 40},{depth} H{first - 8}",
+            C["ai"],
+            sw=2,
+        )
+        for (x, label), nxt in zip(commits, commits[1:] + [None], strict=True):
+            cv.circle(x, depth, 6, C["ai"], "#ffffff", sw=2)
+            cv.text(
+                x, depth + 20, label.split(" · "), 10.5, C["ai"], "bold", anchor="middle", family=MONO, lh=14
+            )
+            if nxt:
+                cv.path(f"M{x + 7},{depth} H{nxt[0] - 8}", C["ai"], sw=2)
+        cv.path(
+            f"M{last + 7},{depth} H{target - 40} C{target - 12},{depth} {target},{depth - 30} "
+            f"{target},{MAIN_Y + 12}",
+            C["ai"],
+            "m-ai",
+            dash="6 4",
+            sw=2,
+        )
+        cv.text(first, depth - 12, task, 11, C["ink"], "bold", anchor="middle")
+    cv.text(380, 530, "wave 1 · two forks at once, from 188e176", 11.5, C["ai"], "bold")
+    cv.text(735, 530, "wave 2 · from b51b690", 11.5, C["ai"], "bold")
+    cv.text(975, 560, "the dashed lines: cherry-pick onto main;", 11.5, C["muted"])
+    cv.text(975, 576, "the gates run again after each pick", 11.5, C["muted"])
+    # the copies a person runs
+    lane(cv, 672, 96, "The copies a person runs", "Dev from the working copy; Stable from a tag", "#f4fbf6")
+    cv.path(f"M914,{MAIN_Y + 10} V{690}", C["release"], "m-ai", dash="4 3", sw=1.6)
+    cv.rect(700, 692, 400, 60, "#ffffff", C["release"], rx=12, sw=1.4)
+    cv.text(716, 716, "Dev · uv run praxora in this working copy", 12.5, C["ink"], "bold")
+    cv.text(716, 736, "the acceptance tried 9a9e99e, the build after the last wave", 12, C["text"])
+    cv.path(f"M1528,{MAIN_Y + 12} V{690}", C["release"], "m-ai", dash="4 3", sw=1.6)
+    cv.rect(1150, 692, 406, 60, "#ffffff", C["release"], rx=12, sw=1.4)
+    cv.text(1166, 716, "Stable · uv tool install --force …/praxora@v0.6.0", 12.5, C["ink"], "bold")
+    cv.text(1166, 736, "from the tag, installed by a person when they choose", 12, C["text"])
+    # who writes to git
+    top = 792
+    cv.rect(40, top, 960, GH - top - 30, "#ffffff", rx=18, sw=0, shadow=True)
+    cv.text(64, top + 34, "Who writes to git, step by step", 17, C["ink"], "bold")
+    for col, x in (("Skill", 64), ("Its commit", 290), ("Pushed", 760)):
+        cv.text(x, top + 66, col.upper(), 11, C["muted"], "bold")
+    y = top + 84
+    for skill, commit, push in GIT_WRITERS:
+        cv.path(f"M64,{y - 6} H976", C["line"], sw=1)
+        if skill.startswith("/"):
+            ai_chip(cv, 64, y, skill, size=11.5, h=24)
+        else:
+            avatar(cv, 76, y + 12, "ENG", r=11)
+            cv.text(94, y + 16.5, "a fork (a task)", 12, C["eng"], "bold")
+        cv.text(290, y + 16.5, commit, 11.5, C["ink"], family=MONO)
+        cv.text(760, y + 16.5, push, 12, C["text"])
+        y += 42
+    # the rules
+    x0, w = 1024, GW - 40 - 1024
+    cv.rect(x0, top, w, GH - top - 30, "#ffffff", rx=18, sw=0, shadow=True)
+    cv.text(x0 + 24, top + 34, "The rules", 17, C["ink"], "bold")
+    y = top + 64
+    for i, rule in enumerate(GIT_RULES, 1):
+        lines = wrap(rule, w - 74, 12.5)
+        cv.badge(x0 + 36, y - 4, i, "#495057", r=10, size=10.5)
+        y += cv.text(x0 + 54, y, lines, 12.5, C["text"], lh=16) + 8
+    return svg_document(GW, GH, "Git: how one story moves through the repository", cv.items)
 
 
 # ================================================================ 2. the factory inside
 
-FW, FH = 1560, 1852
-GANTT_H, STORY_H, EPIC_H = 392, 520, 300
+FW = 1560
 FX0, FX1 = 40, 1520
+FAC_IN_TOP, FAC_IN_H = 156, 150  # the inputs row
+FAC_SESSION_TOP = FAC_IN_TOP + FAC_IN_H + 42  # the orchestrating session's bar
+FAC_SESSION_H = 120
+GANTT_H, STORY_H, EPIC_H = 412, 540, 436
+GANTT_TOP = FAC_SESSION_TOP + FAC_SESSION_H + 40
+STORY_TOP = GANTT_TOP + GANTT_H + 32
+EPIC_TOP = STORY_TOP + STORY_H + 32
+FAC_KEY_Y = EPIC_TOP + EPIC_H + 30
+FH = FAC_KEY_Y + 116
+# The clickable areas of the diagram, for the HTML page: x, y, width, height, what it is
+FX_PANEL_BOXES = [
+    (
+        FX0,
+        FAC_IN_TOP,
+        FX1 - FX0,
+        FAC_IN_H,
+        "The inputs: the story, its test plan, the project artifacts, the factory rules, the bugs",
+    ),
+    (
+        FX0,
+        FAC_SESSION_TOP,
+        FX1 - FX0,
+        FAC_SESSION_H,
+        "The orchestrating session: /ship-phase vA.B, station 6",
+    ),
+    (FX0, GANTT_TOP, FX1 - FX0, GANTT_H, "1 · Waves: story v0.6's tasks on the run's own time line"),
+    (FX0, STORY_TOP, FX1 - FX0, STORY_H, "2 · One task in detail: PRAX-022, from its fork to main"),
+    (FX0, EPIC_TOP, FX1 - FX0, EPIC_H, "3 · The whole story: deploy, acceptance, story review, release"),
+]
 
-FAC_INPUTS = [  # icon, title, note, gate and its status, colour, document, status
+FAC_INPUTS = [  # icon, title, note, its station, its gate (label, status, text), colour, document, status
     (
-        "spec",
-        "Phase",
-        "Goal, Tasks, DoD and Tests, written in full",
-        ("G1", "part"),
-        C["ai"],
+        "map",
+        "The story",
+        "a phase of ROADMAP.md: its Goal, Tasks, DoD and Tests, written in full",
+        4,
+        ("G4", "part", "partly · v4.4"),
+        STATION_COLOR[4],
         "ROADMAP.md § vA.B",
-        ("part", "partly"),
-    ),
-    (
-        "architecture",
-        "Design",
-        "the options, their comparison, the owner's choice",
-        ("G2", "plan"),
-        C["ai"],
-        "*-design.md",
-        ("plan", "v0.19"),
-    ),
-    (
-        "split",
-        "Issues",
-        "each issue's files and tests, the dependencies, the waves",
-        ("G3", "none"),
-        C["ai"],
-        "vA.B-issues.md",
         ("done", "built"),
     ),
     (
         "checklist",
-        "Test plan",
-        "each DoD item mapped to a test or an owner check",
-        ("G4", "none"),
-        C["ai"],
-        "vA.B-testing.md",
+        "The test plan",
+        "each DoD item mapped to an autotest or to a manual check",
+        5,
+        ("G5", "none", "not planned"),
+        STATION_COLOR[5],
+        "vA.B-testing.md § Test plan",
         ("done", "built"),
     ),
     (
-        "architecture",
-        "Architecture",
-        "the components, the contracts, the access table",
+        "spec",
+        "Project artifacts",
+        "ARCHITECTURE.md, CONTRACTS.md, ACCESS.md, UX.md, TESTING.md and the rest",
+        "1–3",
         None,
-        C["ai"],
-        "ARCHITECTURE.md",
+        C["gate"],
+        "specification/",
         ("done", "built"),
     ),
     (
@@ -1723,36 +2280,37 @@ FAC_INPUTS = [  # icon, title, note, gate and its status, colour, document, stat
         "Factory rules",
         "config.yaml and guide.md: the gates, the forks, the review checklist",
         None,
+        None,
         C["ai"],
         ".claude/pipeline/",
         ("done", "built"),
     ),
     (
-        "spec",
-        "Bugs",
-        "the bugs of the release in use, each an issue of the next phase",
+        "kanban",
+        "The backlog's bugs",
+        "the bugs of the release in use: each open bug becomes a task of the next story",
         None,
-        C["po"],
+        None,
+        C["jira"],
         "vA.B-bugs.md",
         ("part", "partly"),
     ),
 ]
-FAC_IN_H = 136
 
-# Phase v0.6's run (run-20261208-174852), in minutes from its start. The skills of /ship-phase:
+# Story v0.6's run (run-20261208-174852), in minutes from its start. The skills of /ship-phase:
 GANTT_STEPS = [
     ("s", 0.1, 4.3, ""),
     ("s", 4.4, 10.4, ""),
     ("s", 10.4, 11.3, ""),
-    ("x", 11.3, 96.7, "/execute-issues: 3 issues in 2 waves"),
+    ("x", 11.3, 96.7, "/execute-issues: 3 tasks in 2 waves"),
     ("trial", 96.7, 108.5, ""),
     ("audit", 108.5, 116.9, "audit"),
-    ("er", 118.7, 171.4, "/review-and-fix-issues: 18 found"),
+    ("er", 118.7, 171.4, "6 · /review-and-fix-issues: 18 found"),
     ("er", 187.4, 189.0, ""),
     ("er", 196.2, 197.8, ""),
     ("rel", 229.6, 232.0, ""),
 ]
-# The issues: (issue, size and area, wave, [(stage, start, end)], the times of its commits)
+# The tasks: (task, size and area, wave, [(stage, start, end)], the times of its commits)
 GANTT = [
     ("PRAX-021", "L · server", 1, [("f", 15.7, 38.7), ("g", 38.7, 43.7), ("m", 43.8, 48.8)], [43.8]),
     (
@@ -1765,140 +2323,231 @@ GANTT = [
     ("PRAX-023", "L · web", 2, [("f", 53.6, 86.8), ("g", 86.8, 91.1), ("m", 91.3, 96.7)], [91.3]),
 ]
 GANTT_MERGES = [48.8, 53.1, 96.7]
-GANTT_FIXES = [130.5, 140.6, 146.2, 171.1, 188.0, 196.8]  # the review's fix commits on main
-GANTT_MARKS = [(53.2, "wave 1 merged"), (96.7, "wave 2 merged"), (230.8, "v0.6.0 tagged")]
+GANTT_FIXES = [130.5, 140.6, 146.2, 171.1, 188.0, 196.8]  # the story review's fix commits on main
+GANTT_MARKS = [(53.2, "wave 1 on main"), (96.7, "wave 2 on main"), (230.8, "v0.6.0 tagged")]
 STAGE = {  # fill, stroke, label colour, label
     "s": (C["ai_fill"], C["ai"], C["ai"], None),
     "x": (C["ai_dark"], C["ai_dark"], "#ffffff", None),
-    "trial": (C["po_fill"], C["po"], C["po"], None),
+    "trial": (C["po_fill"], STATION_COLOR[8], STATION_COLOR[8], None),
     "audit": (C["ai_epic"], C["ai_epic"], "#ffffff", None),
     "er": (C["ai_epic"], C["ai_epic"], "#ffffff", None),
     "rel": (C["release"], C["release"], "#ffffff", None),
     "f": (C["ai_fill"], C["ai_light"], None, None),
     "g": (C["check"], C["check"], "#ffffff", "gates"),
-    "sec": (C["po_fill"], C["po"], C["po"], "amended"),
+    "sec": ("#fff5f5", C["red"], C["red"], "amended"),
     "wait": ("#ffffff", C["faint"], None, None),
-    "m": (C["gate"], C["gate"], "#ffffff", "merge"),
+    "m": (C["gate"], C["gate"], "#ffffff", "pick"),
 }
 GANTT_KEY = [
-    ("f", "a fork works on the issue"),
+    ("f", "a fork works on the task"),
     ("g", "gates: ruff, pytest"),
     ("sec", "security review → amended"),
-    ("wait", "waits for its merge"),
-    ("m", "merged to main, gates again"),
-    ("trial", "the owner's trial (held)"),
-    ("er", "test audit, review, fixes"),
+    ("wait", "waits for its pick"),
+    ("m", "picked onto main, gates again"),
+    ("trial", "8 · the acceptance's manual checks, held for a person"),
+    ("er", "8 · test audit; 6 · story review, fixes"),
 ]
 GX0, GX1, GUNITS = 250, 1494, 240
 
-# One issue in detail: the boxes after the fork's work. x, w, style, kicker, title, text, icon, gate, status
-STORY_BOXES = [
+# One task in detail, the factory's steps for it: style, kicker, title, text, icon or roles, gate, status
+TASK_BOXES = [
     (
-        600,
-        165,
         "ai",
-        "COMMIT",
-        "One commit",
-        "the fork commits its issue in its worktree: PRAX-022 in the subject",
-        "git",
+        "FORK",
+        "Forked session",
+        "the session's full context, in its own git worktree from main: the task, its planned tests, "
+        "the code",
+        "robot",
         None,
         ("done", "built"),
     ),
     (
-        791,
-        165,
+        "ai",
+        "STEP 2",
+        "Code and autotest generation",
+        "the code, the autotests the test plan gives the task, its documents; one commit: PRAX-022",
+        "code",
+        None,
+        ("done", "built"),
+    ),
+    (
         "check",
-        "GATES",
-        "ruff and pytest",
-        "in the worktree: 911 passed; a plugin's security review of the commit",
+        "STEP 3",
+        "Validation, autotests, fixes",
+        "ruff and pytest in the worktree, 911 passed; a plugin's security review; each failure fixed",
         "checklist",
         None,
         ("done", "built"),
     ),
     (
-        982,
-        165,
-        "dark",
-        "REVIEW 1",
-        "AI reviewer",
-        "a fresh agent for each issue: the criteria, the design, security, the tests",
+        "plan",
+        "STEP 4",
+        "Automated review & fixes",
+        "a fresh AI reviewer: the criteria, the design, security, the tests; each finding fixed in the fork",
         "magnifier",
         None,
         ("plan", "v5.3"),
     ),
     (
-        1173,
-        165,
         "eng",
-        "REVIEW 2",
-        "Engineer",
-        "a pull request for each issue: approve, or ask for changes",
+        "STEP 5",
+        "Manual Validation",
+        "an engineer checks the task by its validation plan, the test plan's manual checks; today at 8",
         ("ENG",),
-        "G5 · Issue",
-        ("none", "not planned"),
+        ("G6", "none", "not planned"),
+        ("part", "partly · at 8"),
     ),
     (
-        1364,
-        132,
         "merge",
-        "MERGE",
-        "main",
-        "one issue at a time; the gates again; the issue closed",
+        "ONTO MAIN",
+        "Picked onto main",
+        "cherry-picked one task at a time; the gates run again; issue #22 closed",
         "git",
         None,
         ("done", "built"),
     ),
 ]
-TASKS = ["Code agent", "Test agent", "Docs agent"]
-STORY_GITHUB = [(215, "issue #22: open"), (1430, "issue #22: closed")]
+TASK_BW, TASK_GAP = 212, 32
+TASK_X = [64 + i * (TASK_BW + TASK_GAP) for i in range(len(TASK_BOXES))]
+TASK_MID = [x + TASK_BW / 2 for x in TASK_X]
+SUB_AGENTS = ["code agent", "test agent", "docs agent"]
+TASK_GITHUB = [(0, "issue #22: open"), (5, "issue #22: closed")]
+TASK_DOCS = [
+    (0, "vA.B-issues.md · testing.md"),
+    (1, "code · autotests · docs"),
+    (2, "commit 3a3f960 · 911 passed"),
+    (4, "testing.md § Owner trial"),
+    (5, "execution-report.md"),
+]
+TASK_LOG = [
+    (0, "issue.start"),
+    (1, "issue.implement.end · issue.commit"),
+    (2, "issue.validate.end"),
+    (5, "issue.merged"),
+]
+
+# The whole story, in the order of a run today: 7, 8, the story review of 6, 9, 10
+STORY_STATIONS = [
+    {
+        "n": 7,
+        "kicker": "STATION 7",
+        "title": "Deploy & Test",
+        "text": "Dev from the working copy, by hand: uv run praxora at 9a9e99e, the build after the last "
+        "wave",
+        "roles": ("ENG", "QE"),
+        "skills": [("Deploy agent", "plan", "from v7.1")],
+        "gate": ("G7", "none", "not planned"),
+        "status": ("part", "partly · by hand"),
+    },
+    {
+        "n": 8,
+        "kicker": "STATION 8",
+        "title": "Acceptance",
+        "text": "the manual checks of every task, 1–7 confirmed; the tests audited, 8 min; the QE reads the "
+        "testing report against TESTING.md",
+        "roles": ("QE",),
+        "skills": [("/owner-trial", "done", None), ("/test-audit", "done", None)],
+        "gate": ("G8", "part", "partly"),
+        "status": ("done", "built"),
+    },
+    {
+        "n": 6,
+        "kicker": "STATION 6 · STEP 6",
+        "title": "Story review & fixes",
+        "text": "18 findings: 2 HIGH and 7 MEDIUM fixed, each a commit with its regression test; "
+        "9 LOW ranked, 8 of them deferred",
+        "roles": ("SA",),
+        "skills": [("/review-and-fix-issues", "done", None)],
+        "gate": None,
+        "status": ("done", "built"),
+    },
+    {
+        "n": 9,
+        "kicker": "STATION 9",
+        "title": "Release",
+        "text": "every gate on the release commit; RELEASE.txt, the tag v0.6.0, pushed",
+        "roles": ("PO", "ENG"),
+        "skills": [("/release-version", "done", None)],
+        "gate": ("G9", "part", "partly · v4.3"),
+        "status": ("done", "built"),
+    },
+    {
+        "n": 10,
+        "kicker": "STATION 10 · THE LAST STEP",
+        "title": "Production deploy",
+        "text": "Stable installed by hand from the tag: uv tool install --force …@v0.6.0",
+        "roles": ("PO", "ENG"),
+        "skills": [("Deploy agent", "plan", "from v7.2")],
+        "gate": ("G10", "plan", "v7.2"),
+        "status": ("part", "partly · by hand"),
+    },
+]
+STORY_BW, STORY_GAP = 264, 28
+STORY_X = [64 + i * (STORY_BW + STORY_GAP) for i in range(len(STORY_STATIONS))]
+STORY_MID = [x + STORY_BW / 2 for x in STORY_X]
 STORY_DOCS = [
-    (215, "vA.B-issues.md · testing.md"),
-    (455, "code · tests · docs"),
-    (682, "commit 3a3f960"),
-    (873, "pytest: 911 passed"),
-    (1430, "execution-report.md"),
+    (1, "testing.md § Owner trial · § Audit"),
+    (2, "vA.B-code-review.md · fix commits"),
+    (3, "RELEASE.txt · tag v0.6.0"),
 ]
-PHASE_DOCS = [
-    (215, "vA.B-testing.md § trial"),
-    (490, "vA.B-code-review.md · testing.md § audit"),
-    (795, "fix commit + regression test"),
-    (1393, "RELEASE.txt · tag v0.6.0"),
-]
-STORY_LOG = [
-    (215, "issue.start"),
-    (455, "issue.implement.end · tool.used"),
-    (682, "issue.commit"),
-    (873, "issue.validate.end"),
-    (1430, "issue.merged"),
-]
+
 BOX_STYLE = {  # fill, stroke, title, text, kicker
     "ai": (C["ai_fill"], C["ai"], C["ink"], C["text"], C["ai"]),
     "check": (C["check_fill"], C["check"], C["ink"], C["text"], C["check"]),
-    "dark": ("url(#fac)", C["ai_dark"], "#ffffff", "#dbe4ff", C["ai_soft"]),
+    "plan": ("#ffffff", C["ai_dark"], C["ink"], C["text"], C["ai_dark"]),
     "eng": (C["eng_fill"], C["eng"], C["ink"], C["text"], C["eng"]),
-    "own": (C["po_fill"], C["po"], C["ink"], C["text"], C["po"]),
     "merge": ("#ffffff", C["gate"], C["ink"], C["text"], C["gate"]),
-    "gate": ("#ffffff", C["gate"], C["ink"], C["text"], C["gate"]),
 }
 
 
-def fbox(cv, x, y, w, h, style, kicker, title, body, name=None, gate=None, status=None):
-    opened = faded(cv, status[0]) if status else False
+def fx_box(cv, x, y, w, h, style, kicker, title, body, name=None, gate=None, status=None):
+    """A step's box: its kicker, title and text, an icon or the roles that act, its gate; dashed when it is
+    not built yet."""
     fill, stroke, tcolor, bcolor, kcolor = BOX_STYLE[style]
-    cv.rect(x, y, w, h, fill, stroke, rx=12, sw=1.6, shadow=True)
+    dashed = bool(status) and status[0] in NOT_YET
+    cv.rect(x, y, w, h, fill, stroke, rx=12, sw=1.6, shadow=not dashed, dash="6 4" if dashed else None)
     cv.text(x + 12, y + 22, kicker, 10.5, kcolor, "bold")
-    if isinstance(name, tuple):  # the people who pass this box
+    if isinstance(name, tuple):  # the roles that act here
         for k, role in enumerate(reversed(name)):
             avatar(cv, x + w - 22 - k * 31, y + 26, role, r=14)
-    elif name:
+        right = 14 + 31 * len(name)
+    else:
         icon(cv, name, x + w - 20, y + 24, kcolor, scale=0.45, width=3.8)
-    cv.text(x + 12, y + 44, title, 14, tcolor, "bold")
-    cv.text(x + 12, y + 64, wrap(body, w - 24, 12), 12, bcolor, lh=15)
+        right = 36
+    lines = wrap(title, w - 12 - right, 14, True)
+    cv.text(x + 12, y + 44, lines, 14, tcolor, "bold", lh=17)
+    cv.text(x + 12, y + 64 + 17 * (len(lines) - 1), wrap(body, w - 24, 12), 12, bcolor, lh=15)
     if gate:
-        gate_pill(cv, x + 12, y + h - 32, gate, size=11, h=22)
-    unfade(cv, opened)
+        gw = gate_pill(cv, x + 12, y + h - 32, gate[0], size=11, h=22)
+        status_tag(cv, x + 12 + gw + 6, y + h - 31, gate[1], text=gate[2])
     if status:
         status_tag(cv, x + w - 8, y - 10, status[0], right=True, text=status[1])
+
+
+def fx_station(cv, x, y, w, h, st):
+    """A station around the factory: its number, title and text, the roles that act, the skills that run it
+    (built, or planned with their version) and its gate."""
+    color = STATION_COLOR[st["n"]]
+    dashed = st["status"][0] in NOT_YET
+    cv.rect(x, y, w, h, "#ffffff", color, rx=12, sw=1.6, shadow=not dashed, dash="6 4" if dashed else None)
+    cv.rect(x + 1, y + 1, w - 2, 6, color, rx=3, sw=0)
+    cv.text(x + 12, y + 26, st["kicker"], 10.5, color, "bold")
+    roles = st["roles"]
+    for k, role in enumerate(reversed(roles)):
+        avatar(cv, x + w - 22 - k * 31, y + 30, role, r=14)
+    lines = wrap(st["title"], w - 26 - 31 * len(roles), 14, True)
+    cv.text(x + 12, y + 48, lines, 14, C["ink"], "bold", lh=17)
+    cv.text(x + 12, y + 70 + 17 * (len(lines) - 1), wrap(st["text"], w - 24, 12), 12, C["text"], lh=15)
+    sx = x + 12
+    for label, status, note in st["skills"]:
+        sx += skill_chip(cv, sx, y + h - 68, label, status, h=24, size=11) + 6
+        if note:
+            sx += status_tag(cv, sx, y + h - 66, "plan", text=note) + 6
+    if st["gate"]:
+        label, gst, gtext = st["gate"]
+        gw = gate_pill(cv, x + 12, y + h - 34, label, size=11, h=22)
+        status_tag(cv, x + 12 + gw + 6, y + h - 33, gst, text=gtext)
+    status_tag(cv, x + w - 8, y - 10, st["status"][0], right=True, text=st["status"][1])
 
 
 def card(cv, top, h, n, title, status=None):
@@ -1909,84 +2558,106 @@ def card(cv, top, h, n, title, status=None):
         status_tag(cv, FX1 - 16, top - 10, status[0], right=True, text=status[1], size=11.5, h=22)
 
 
-def factory_svg():
-    cv = Canvas()
-    cv.rect(0, 0, FW, FH, "url(#bg)", rx=0, sw=0)
-    cv.text(40, 50, "Inside Praxora's factory: phase v0.6 as it ran", 30, C["ink"], "bold")
-    cv.text(
-        40,
-        78,
-        "Stations 5 and 6 of the flow in Praxora: the issues in waves, one forked session for each, the "
-        "gates and the merge, then the owner's trial and the review of the phase. The time line is the real "
-        "run.",
-        14.5,
-        C["muted"],
-    )
-
-    # what comes in
-    cv.text(
-        40,
-        118,
-        "IN: THE PHASE, ITS ISSUES AND TEST PLAN, THE ARCHITECTURE AND THE PIPELINE'S RULES, THE BUG LOG",
-        12,
-        C["muted"],
-        "bold",
-    )
-    n, ch = len(FAC_INPUTS), FAC_IN_H
-    w, top = (FX1 - FX0 - (n - 1) * 16) // n, 134
-    for i, (name, title, note, gate, color, doc, status) in enumerate(FAC_INPUTS):
+def fx_inputs(cv):
+    """What the factory takes in, each card with the station that writes it and that station's gate."""
+    n, top, ch = len(FAC_INPUTS), FAC_IN_TOP, FAC_IN_H
+    w = (FX1 - FX0 - (n - 1) * 16) // n
+    for i, (name, title, note, at, gate, color, doc, status) in enumerate(FAC_INPUTS):
         x = FX0 + i * (w + 16)
-        opened = faded(cv, status[0])
-        cv.rect(
-            x,
-            top,
-            w,
-            ch,
-            "#ffffff" if color == C["ai"] else C["po_fill"],
-            color if color != C["ai"] else "none",
-            rx=14,
-            sw=1.4,
-            shadow=True,
-        )
-        icon(cv, name, x + 28, top + 34, color, scale=0.6, width=3.4)
-        cv.text(x + 54, top + 39, title, 14, C["ink"], "bold")
-        cv.text(x + 16, top + 64, wrap(note, w - 32, 12), 12, C["muted"], lh=15)
-        doc_chip(cv, x + 16, top + ch - 32, doc, h=24, size=11, centre=False)
-        unfade(cv, opened)
+        cv.rect(x, top, w, ch, "#ffffff", rx=14, sw=0, shadow=True)
+        cv.rect(x, top, w, 6, color, rx=3, sw=0)
+        icon(cv, name, x + 28, top + 36, color, scale=0.6, width=3.4)
+        cv.text(x + 54, top + 41, title, 14, C["ink"], "bold")
+        if isinstance(at, int):
+            cv.badge(x + w - 26, top + 36, at, STATION_COLOR[at], r=12, size=12)
+        elif at:
+            cw = chip_width(at, 11)
+            cv.chip(x + w - 14 - cw, top + 25, at, C["gate"], "#ffffff", size=11, h=22)
+        cv.text(x + 16, top + 66, wrap(note, w - 32, 12), 12, C["muted"], lh=15)
         if gate:
-            gopen = faded(cv, gate[1])
-            gate_pill(cv, x + w - 12 - pill_width(gate[0], 11), top + 18, gate[0], size=11, h=22)
-            unfade(cv, gopen)
+            gw = gate_pill(cv, x + 16, top + ch - 64, gate[0], size=11, h=22)
+            status_tag(cv, x + 16 + gw + 6, top + ch - 63, gate[1], text=gate[2])
+        doc_chip(cv, x + 16, top + ch - 34, doc, h=24, size=11, centre=False)
         status_tag(cv, x + w - 10, top - 10, status[0], right=True, text=status[1])
         cv.path(f"M{x + w / 2},{top + ch + 2} V{top + ch + 20}", C["faint"], sw=2)
     cv.path(f"M{FX0 + w / 2},{top + ch + 20} H{FX0 + (n - 1) * (w + 16) + w / 2}", C["faint"], sw=2)
     cv.path(f"M{(FX0 + FX1) / 2},{top + ch + 20} V{top + ch + 38}", C["faint"], "m-slate", sw=2)
 
-    # the orchestrating session
-    oy = top + ch + 42
-    cv.rect(FX0, oy, FX1 - FX0, 72, "url(#fac)", rx=16, sw=0, shadow=True)
-    cv.circle(80, oy + 36, 22, "#ffffff")
-    icon(cv, "robot", 80, oy + 38, C["ai_dark"], scale=0.66, width=3.4)
-    cv.text(114, oy + 30, "The orchestrating session: /execute-issues", 17, "#ffffff", "bold")
+
+def fx_session(cv, oy):
+    """The orchestrating session, station 6, with the factory's six steps."""
+    cv.rect(FX0, oy, FX1 - FX0, FAC_SESSION_H, "url(#fac)", rx=16, sw=0, shadow=True)
+    cv.circle(80, oy + 38, 22, "#ffffff")
+    icon(cv, "robot", 80, oy + 40, C["ai_dark"], scale=0.66, width=3.4)
+    cv.badge(100, oy + 18, 6, C["ai_epic"], r=11, size=11)
+    title = "The orchestrating session: /ship-phase vA.B runs /execute-issues"
+    cv.text(120, oy + 32, title, 17, "#ffffff", "bold")
     cv.text(
-        114,
-        oy + 52,
-        "orders the issues into waves by the issues file's dependency table  ·  forks one session per issue, "
-        "each in its own git worktree, at most three at once  ·  merges them one at a time and runs the "
-        "gates again  ·  closes the issues on GitHub  ·  logs every event",
+        120,
+        oy + 54,
+        wrap(
+            "orders the tasks into waves by the issues file's dependency table  ·  forks one session per "
+            "task, each in its own git worktree, at most three at once  ·  picks them onto main one at a "
+            "time and runs the gates again  ·  closes the GitHub issues  ·  logs every event",
+            FX1 - 40 - 120,
+            12,
+        ),
         12,
         C["ai_soft"],
+        lh=16,
     )
+    x, y, h = 120, oy + FAC_SESSION_H - 36, 24
+    for i, tile in enumerate(FAC_TILES):
+        title, status = tile[1], tile[4]
+        label = f"{i + 1} · {title}"
+        w = text_width(label, 11.5, True) + 36
+        dash = ' stroke-dasharray="5 4"' if status in NOT_YET else ""
+        cv.add(
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{h / 2}" fill="#ffffff" fill-opacity="0.1" '
+            f'stroke="#ffffff" stroke-opacity="0.55" stroke-width="1.2"{dash}/>'
+        )
+        cv.text(x + 12, y + h / 2 + 4.2, label, 11.5, "#ffffff", "bold")
+        status_mark(cv, x + w - 13, y + h / 2, status, STATUS[status][1], r=7)
+        x += w
+        if i < len(FAC_TILES) - 1:
+            cv.path(f"M{x + 6},{y + h / 2 - 5} l5,5 l-5,5", C["ai_soft"], sw=1.8)
+            x += 18
     status_tag(cv, FX1 - 16, oy - 10, "done", right=True, text="built", size=11.5, h=22)
-    cv.path(f"M{(FX0 + FX1) / 2},{oy + 74} V{oy + 108}", C["text"], "m-ink", sw=2.4)
+    cv.path(f"M{(FX0 + FX1) / 2},{oy + FAC_SESSION_H + 2} V{GANTT_TOP - 4}", C["text"], "m-ink", sw=2.4)
 
-    gantt(cv, oy + 112)
-    story_top = oy + 112 + GANTT_H + 32
-    epic_top = story_top + STORY_H + 36
-    factory_key(cv, epic_top + EPIC_H + 30)
-    story_detail(cv, story_top)
-    phase_review(cv, epic_top)
-    return svg_document(FW, FH, "Inside Praxora's factory: phase v0.6 as it ran", cv.items)
+
+def factory_svg():
+    cv = Canvas()
+    cv.rect(0, 0, FW, FH, "url(#bg)", rx=0, sw=0)
+    cv.text(40, 50, "Inside Praxora's factory: story v0.6 as it ran", 30, C["ink"], "bold")
+    cv.text(
+        40,
+        78,
+        [
+            "Station 6, /ship-phase vA.B: the tasks in waves, a fork for each, the gates and the pick onto "
+            "main; around it, 7 Deploy & Test, 8 Acceptance, 9 Release",
+            "and 10 Production deploy. The time line is the real run; the four roles are in their colours, "
+            "and one person holds all four today (D-004).",
+        ],
+        14.5,
+        C["muted"],
+        lh=19,
+    )
+    cv.text(
+        40,
+        FAC_IN_TOP - 22,
+        "IN: THE STORY AND ITS TEST PLAN, THE PROJECT ARTIFACTS, THE FACTORY RULES, THE BACKLOG'S BUGS",
+        12,
+        C["muted"],
+        "bold",
+    )
+    fx_inputs(cv)
+    fx_session(cv, FAC_SESSION_TOP)
+    gantt(cv, GANTT_TOP)
+    story_detail(cv, STORY_TOP)
+    story_around(cv, EPIC_TOP)
+    factory_key(cv, FAC_KEY_Y)
+    return svg_document(FW, FH, "Inside Praxora's factory: story v0.6 as it ran", cv.items)
 
 
 def gx(t):
@@ -2013,17 +2684,21 @@ def lane_label(cv, y, h, label, color, fill):
 
 
 def gantt(cv, top):
-    card(cv, top, GANTT_H, 1, "Waves: phase v0.6's issues on the run's own time line", ("done", "built"))
+    card(cv, top, GANTT_H, 1, "Waves: story v0.6's tasks on the run's own time line", ("done", "built"))
     cv.text(
         88,
         top + 55,
-        "run-20261208-174852, in minutes from its start. Each issue runs in a fork of its own; the issues "
-        "merge one at a time, and a wave starts when the one before it is merged. The time counts work only.",
+        "run-20261208-174852, in minutes from its start. Each task runs in a fork of its own; the tasks are "
+        "picked onto main one at a time, and a wave starts when the one before it is on main. Working time "
+        "only.",
         12.5,
         C["muted"],
     )
-    x, ky = 88, top + 68
+    x, ky = 88, top + 70
     for kind, label in GANTT_KEY:
+        width = 30 + text_width(label, 11.5) + 18
+        if x + width > FX1 - 20:  # the key wraps onto a second row
+            x, ky = 88, ky + 22
         fill, stroke, _, _ = STAGE[kind]
         if kind == "wait":
             cv.path(f"M{x},{ky + 7} h24", C["faint"], dash="4 3", sw=1.6)
@@ -2032,20 +2707,20 @@ def gantt(cv, top):
         if kind == "f":
             cv.rect(x + 3, ky + 5.4, 18, 3.2, C["ai_light"], rx=1, sw=0)
         cv.text(x + 30, ky + 11.5, label, 11.5, C["text"])
-        x += 30 + text_width(label, 11.5) + 18
-    lanes_top = top + 122
+        x += width
+    lanes_top = ky + 54
     # the skills of /ship-phase
     y = lanes_top
     lane_label(cv, y, 22, "STEPS", C["ai"], C["ai_fill"])
     cv.text(146, y + 15.5, "/ship-phase 0.6", 12, C["ink"], "bold")
     for kind, t1, t2, label in GANTT_STEPS:
         segment(cv, kind, t1, t2, y, label=label)
-    pause_mark(cv, gx(100.5), y + 5, C["po"])
-    cv.text(gx(0), y + 38, "test plan · issues · upload", 10.5, C["muted"], "bold")
-    cv.text(gx(97), y + 38, "the owner's trial", 10.5, C["po"], "bold")
-    cv.text(gx(186), y + 38, "two more rounds", 10.5, C["muted"], "bold")
-    cv.text(gx(232.5), y + 15.5, "release", 10.5, C["release"], "bold")
-    # the issues, grouped by wave
+    pause_mark(cv, gx(100.5), y + 5, STATION_COLOR[8])
+    cv.text(gx(0), y + 38, "5 test plan · 6 tasks, upload", 10.5, C["muted"], "bold")
+    cv.text(gx(97), y + 38, "8 acceptance: held for a person", 10.5, STATION_COLOR[8], "bold")
+    cv.text(gx(186), y + 38, "6 · two more rounds", 10.5, C["muted"], "bold")
+    cv.text(gx(232.5), y + 15.5, "9 release", 10.5, C["release"], "bold")
+    # the tasks, grouped by wave
     y += 54
     groups, prev_wave = {}, None
     for label, sub, wave, segments, commits in GANTT:
@@ -2062,7 +2737,7 @@ def gantt(cv, top):
         prev_wave = wave
     for wave, (g1, g2) in groups.items():
         lane_label(cv, g1, g2 - g1, f"WAVE {wave}", C["ai"], C["ai_fill"])
-    # main: the merges, the review's fixes and the tag
+    # main: the picks, the story review's fixes and the tag
     ey = y + 16
     lane_label(cv, ey, 22, "MAIN", C["check"], C["check_fill"])
     cv.text(146, ey + 15.5, "main branch", 12, C["ink"], "bold")
@@ -2076,7 +2751,7 @@ def gantt(cv, top):
         f'<path d="M{tx},{ey + 2} l9,9 l-9,9 l-9,-9 z" fill="{C["release"]}" stroke="#ffffff" '
         'stroke-width="1.5"/>'
     )
-    cv.text(gx(150), ey + 36, "the review's fix commits", 10.5, C["ai_epic"], "bold", anchor="middle")
+    cv.text(gx(150), ey + 36, "the story review's fix commits", 10.5, C["ai_epic"], "bold", anchor="middle")
     for t, label in GANTT_MARKS:
         cv.add(
             f'<line x1="{gx(t)}" y1="{lanes_top - 4}" x2="{gx(t)}" y2="{ey + 26}" stroke="{C["faint"]}" '
@@ -2092,264 +2767,204 @@ def gantt(cv, top):
 
 
 def story_detail(cv, top):
-    card(
-        cv,
-        top,
-        STORY_H,
-        2,
-        "One issue, in detail: PRAX-022, its fork, its gates, its merge",
-        ("part", "partly"),
-    )
-    pc = top + 214
-    bh = 136
-    by = pc - bh / 2
+    card(cv, top, STORY_H, 2, "One task, in detail: PRAX-022, from its fork to main", ("part", "partly"))
+    bh = 150
+    by = top + 124
+    pc = by + bh / 2
     # whom a blocked fork asks
-    ex, ey, ew = 840, top + 52, 600
-    cv.rect(ex, ey, ew, 40, C["po_fill"], C["po"], rx=12, sw=1.6)
-    cv.text(ex + 12, ey + 25, "A fork with a question stops; it asks", 12.5, C["text"], "bold")
-    px = ex + 12 + text_width("A fork with a question stops; it asks", 12.5, True) + 10
-    px += role_pill(cv, px, ey + 9, "OWN", size=11, h=22) + 8
-    cv.text(px, ey + 25, "the answer is a decision record", 12.5, C["text"])
-    cv.path(f"M{ex - 2},{ey + 20} H215 V{by - 14}", C["po"], "m-PO", dash="6 4", sw=1.8, marker_start="m-PO")
-    cv.text(230, ey + 14, "question / answer, through the orchestrator", 11, C["po"], "bold")
-    # the fork
-    fbox(
-        cv,
-        120,
-        by,
-        190,
-        bh,
-        "ai",
-        "FORK",
-        "Forked session",
-        "the orchestrator's full context; reads the issue, its planned tests and the code",
-        "robot",
-        status=("done", "built"),
+    t1, t2 = "A fork with a question stops; the", "answers; the answer is a decision record"
+    pw = role_pill_width(ROLES["ENG"][0], 11, 22)
+    w1 = text_width(t1, 12.5, True) * 0.94  # the estimate runs a little wide for bold text
+    ew = 24 + w1 + 8 + pw + 8 + text_width(t2, 12.5) + 12
+    ex, ey = FX1 - 24 - ew, top + 52
+    cv.rect(ex, ey, ew, 40, C["eng_fill"], C["eng"], rx=12, sw=1.6)
+    cv.text(ex + 12, ey + 25, t1, 12.5, C["text"], "bold")
+    px = ex + 12 + w1 + 8
+    px += role_pill(cv, px, ey + 9, "ENG", size=11, h=22) + 8
+    cv.text(px, ey + 25, t2, 12.5, C["text"])
+    cv.path(
+        f"M{ex - 2},{ey + 20} H{TASK_MID[0]} V{by - 14}",
+        C["eng"],
+        "m-ENG",
+        dash="6 4",
+        sw=1.8,
+        marker_start="m-ENG",
     )
-    # the work: one fork, not an agent per task
-    tx, tw = 340, 230
-    fbox(
-        cv,
-        tx,
-        pc - 98,
-        tw,
-        112,
-        "ai",
-        "IMPLEMENT",
-        "The fork does it all",
-        "the code, the planned tests and the documents, in its own git worktree",
-        "split",
-        status=("done", "built"),
-    )
-    cv.add(f'<g opacity="{FADED}">')
-    cv.text(tx, pc + 34, "TASK AGENTS AT ONCE", 10.5, C["ai"], "bold")
-    for i, name in enumerate(TASKS):
-        x = tx + i * 74
-        cv.rect(x, pc + 42, 70, 26, C["ai_fill"], C["ai_light"], rx=8, sw=1.2)
-        cv.text(x + 35, pc + 59, name, 10.5, C["ink"], "bold", anchor="middle")
-    cv.add("</g>")
-    status_tag(cv, tx + tw, pc + 22, "none", right=True)
-    cv.path(f"M310,{pc} H{tx - 3}", C["ai"], "m-ai", sw=1.6)
-    cv.path(f"M{tx + tw},{pc - 42} H585 V{pc} H{STORY_BOXES[0][0] - 3}", C["ai"], "m-ai", sw=1.6)
-    # commit, gates, two reviews, merge
-    for i, (x, w, style, kicker, title, body, name, gate, status) in enumerate(STORY_BOXES):
-        fbox(cv, x, by, w, bh, style, kicker, title, body, name, gate, status)
+    cv.text(TASK_MID[0] + 14, ey + 14, "question / answer, through the orchestrator", 11, C["eng"], "bold")
+    # the steps for one task, from its fork to main
+    for i, (x, box) in enumerate(zip(TASK_X, TASK_BOXES, strict=True)):
+        fx_box(cv, x, by, TASK_BW, bh, *box)
         if i:
-            px = STORY_BOXES[i - 1][0] + STORY_BOXES[i - 1][1]
-            cv.path(f"M{px},{pc} H{x - 3}", C["text"], "m-ink", sw=1.8)
-    # the loops back to the work
-    bottom, work_bot = by + bh, pc + 14
-    c_mid, d_mid, e_mid = (STORY_BOXES[k][0] + STORY_BOXES[k][1] / 2 for k in (1, 2, 3))
-    l1, l2 = bottom + 40, bottom + 72
-    cv.path(f"M{c_mid},{bottom} V{l1} H564 V{work_bot + 4}", C["loop"], "m-loop", dash="7 4", sw=2)
-    cv.add(f'<g opacity="{FADED}">')
-    cv.path(f"M{d_mid},{bottom} V{l2}", C["loop"], dash="7 4", sw=2)
-    cv.path(f"M{e_mid},{bottom} V{l2} H{tx + 10}", C["loop"], dash="7 4", sw=2)
-    cv.add("</g>")
-    label = "L1 · a red gate or the security review → the fork fixes it, at most two attempts"
-    loop_chip(cv, 700 - chip_width(label, 12) / 2, l1 - 12, label, "done")
-    label = "L2 · review findings or changes asked → rework"
-    loop_chip(cv, 900 - chip_width(label, 12) / 2, l2 - 12, label, "none")
-    # the documents, GitHub and the log under the boxes
-    dy, jy, ly = top + 402, top + 438, top + 472
+            cv.path(f"M{TASK_X[i - 1] + TASK_BW},{pc} H{x - 3}", C["text"], "m-ink", sw=1.8)
+    # the loops back into the fork's work (step 2)
+    bottom = by + bh
+    l1, l2 = bottom + 36, bottom + 70
+    up1, up2 = TASK_MID[1] + 50, TASK_MID[1] - 40  # where L1 and L2 come back into the work
+    loop = {"stroke": C["loop"], "dash": "7 4", "sw": 2}
+    cv.path(f"M{TASK_MID[2]},{bottom} V{l1} H{up1} V{bottom + 5}", marker="m-loop", **loop)
+    label = "L1 · a red check → fixed in the fork, at most two attempts"
+    loop_chip(cv, up2 + 18, l1 - 12, label, "done")
+    cv.path(f"M{TASK_MID[3]},{bottom} V{l2}", **loop)
+    cv.path(f"M{TASK_MID[4]},{bottom} V{l2} H{up2} V{bottom + 5}", marker="m-loop", **loop)
+    label = "L2 · a finding or a failed manual check → rework in the fork"
+    loop_chip(cv, (TASK_MID[3] + TASK_MID[4]) / 2 - (chip_width(label, 12) + 16) / 2, l2 - 12, label, "plan")
+    # the target's sub-agents inside a task: not planned, one fork does a task's whole work
+    sy, sx = bottom + 98, TASK_X[1]
+    head = "THE TARGET'S SUB-AGENTS INSIDE A TASK"
+    widths = [text_width(name, 10.5, True) + 16 for name in SUB_AGENTS]
+    sw = 12 + text_width(head, 10.5, True) + 10 + sum(w + 6 for w in widths) + tag_width("none", None) + 14
+    cv.rect(sx, sy, sw, 32, "#f8f9fa", "#adb5bd", rx=10, sw=1.2, dash="5 4")
+    cv.text(sx + 12, sy + 20.5, head, 10.5, C["muted"], "bold")
+    ax = sx + 12 + text_width(head, 10.5, True) + 10
+    for name, cw in zip(SUB_AGENTS, widths, strict=True):
+        cv.rect(ax, sy + 6, cw, 20, "#ffffff", "#adb5bd", rx=7, sw=1.1, dash="4 3")
+        cv.text(ax + cw / 2, sy + 20, name, 10.5, C["muted"], "bold", anchor="middle")
+        ax += cw + 6
+    status_tag(cv, sx + sw - 8, sy + 6, "none", right=True)
+    cv.text(sx + sw + 14, sy + 20.5, "one fork does a task's whole work", 12, C["muted"])
+    # the documents, GitHub and the log under the steps
+    dy, jy, ly = sy + 50, sy + 86, sy + 120
     cv.text(64, dy + 16, "DOCS", 10.5, C["ink"], "bold")
-    for cx, label in STORY_DOCS:
-        doc_chip(cv, cx, dy, label, h=24, size=11)
+    for k, label in TASK_DOCS:
+        doc_chip(cv, TASK_MID[k], dy, label, h=24, size=11)
     cv.text(64, jy + 15, "GITHUB", 10.5, C["jira"], "bold")
     cv.text(64, ly + 14, "LOG", 10.5, C["muted"], "bold")
-    for cx, label in STORY_GITHUB:
+    for k, label in TASK_GITHUB:
+        cx = TASK_MID[k]
         cv.chip(cx - chip_width(label, 11) / 2, jy, label, C["jira"], C["jira_fill"], size=11, h=22)
-    for cx, label in STORY_LOG:
+    for k, label in TASK_LOG:
+        cx = TASK_MID[k]
         w = len(label) * 10.5 * 0.61 + 16
         cv.rect(cx - w / 2, ly, w, 20, C["code_bg"], rx=5, sw=0)
         cv.text(cx, ly + 14, label, 10.5, C["code_head"], anchor="middle", family=MONO)
 
 
-def phase_review(cv, top):
-    card(
-        cv,
-        top,
-        EPIC_H,
-        3,
-        "The whole phase: the owner's trial first, then the review and its fixes",
-        ("done", "built"),
-    )
-    pc = top + 140
-    fbox(
-        cv,
-        120,
-        pc - 58,
-        190,
-        116,
-        "own",
-        "STATION 7, FIRST",
-        "Owner's trial",
-        "the owner tries the merged build: checks 1–7 confirmed",
-        ("OWN",),
-        status=("done", "built"),
-    )
-    bx, bw, bh = 340, 300, 76
-    for y, title, note, icon_name in (
-        (
-            pc - 84,
-            "Test audit · AI",
-            "the tests against the plan and the strategy: 8 min, on a full check",
-            "checklist",
-        ),
-        (
-            pc + 8,
-            "Phase review · AI",
-            "/review-and-fix-issues: 18 findings, 2 HIGH, 7 MEDIUM, 9 LOW",
-            "layers",
-        ),
-    ):
-        cv.rect(bx, y, bw, bh, "url(#fac)", C["ai_dark"], rx=10, sw=1.4, shadow=True)
-        icon(cv, icon_name, bx + 24, y + 34, "#ffffff", scale=0.55, width=3.6)
-        cv.text(bx + 48, y + 27, title, 13, "#ffffff", "bold")
-        cv.text(bx + 48, y + 46, wrap(note, bw - 60, 11.5), 11.5, "#dbe4ff", lh=14)
-        mid = y + bh / 2
-        cv.path(f"M310,{pc} H325 V{mid} H{bx - 3}", C["ai"], "m-ai", sw=1.6)
-        cv.path(f"M{bx + bw},{mid} H655 V{pc} H667", C["ai"], "m-ai", sw=1.6)
-    fbox(
-        cv,
-        670,
-        pc - 58,
-        250,
-        116,
-        "ai",
-        "FIX",
-        "Fix the findings",
-        "HIGH and MEDIUM: a fix commit with a regression test each (10); LOW: deferred to its phase (8)",
-        "loop",
-        status=("done", "built"),
-    )
-    fbox(
-        cv,
-        950,
-        pc - 58,
-        270,
-        116,
-        "gate",
-        "QUALITY GATE",
-        "G6 · Phase approved",
-        "the Architect: the code against the design; the Quality Engineer: the tests and the audit",
-        ("SA", "QE"),
-        status=("none", "not planned"),
-    )
-    cv.path(f"M920,{pc} H947", C["text"], "m-ink", sw=1.8)
-    cv.path(f"M1220,{pc} H1287", C["text"], "m-ink", sw=1.8)
-    cv.rect(1290, pc - 52, 206, 104, "url(#fac)", C["ai_dark"], rx=12, sw=0, shadow=True)
-    cv.text(1302, pc - 30, "TO STATION 8", 10.5, C["ai_soft"], "bold")
-    cv.text(1302, pc - 8, "Release", 14, "#ffffff", "bold")
+def story_around(cv, top):
+    card(cv, top, EPIC_H, 3, "The whole story: deploy, acceptance, story review, release", ("part", "partly"))
     cv.text(
-        1302,
-        pc + 12,
-        wrap("/release-version: RELEASE.txt, the tag v0.6.0, pushed", 182, 12),
-        12,
-        "#dbe4ff",
-        lh=15,
+        88,
+        top + 55,
+        "In the order of a run today: the acceptance comes before the story review, so that the build is "
+        "tried as soon as its last wave is on main.",
+        12.5,
+        C["muted"],
     )
-    # L3: each fix is a commit with its own test
-    cv.path(f"M760,{pc - 58} V{top - 4}", C["loop"], "m-loop", dash="7 4", sw=2)
-    loop_chip(cv, 772, top - 25, "L3 · each fix: a commit with its regression test, on main", "done", h=22)
-    dy = top + 252
+    by, bh = top + 124, 210
+    pc = by + bh / 2
+    for i, (x, st) in enumerate(zip(STORY_X, STORY_STATIONS, strict=True)):
+        fx_station(cv, x, by, STORY_BW, bh, st)
+        if i:
+            cv.path(f"M{STORY_X[i - 1] + STORY_BW},{pc} H{x - 3}", C["text"], "m-ink", sw=1.8)
+    # L4 at the acceptance and L3 at the story review: each loop goes back into its station
+    loops = ((1, "L4 · failed check → fix at once", "done"), (2, "L3 · finding → fix", "done"))
+    for k, label, status in loops:
+        mid = STORY_MID[k]
+        ly = top + 84
+        cv.path(f"M{mid + 50},{by} V{ly + 12} H{mid - 50} V{by - 4}", C["loop"], "m-loop", dash="7 4", sw=2)
+        loop_chip(cv, mid - (chip_width(label, 12) + 16) / 2, ly, label, status)
+    # L5: what the deploy and the acceptance find goes to the backlog
+    bottom = by + bh
+    l5 = bottom + 30
+    label = "L5 · bugs, new features, new stories → the backlog"
+    lw = chip_width(label, 12) + 16
+    cv.path(f"M{STORY_MID[0]},{bottom} V{l5}", C["loop"], dash="7 4", sw=2)
+    cv.path(f"M{STORY_MID[1]},{bottom} V{l5} H{64 + lw}", C["loop"], dash="7 4", sw=2)
+    loop_chip(cv, 64, l5 - 12, label, "part")
+    dy = l5 + 30
     cv.text(64, dy + 16, "DOCS", 10.5, C["ink"], "bold")
-    for cx, label in PHASE_DOCS:
-        doc_chip(cv, cx, dy, label, h=24, size=11)
+    for k, label in STORY_DOCS:
+        doc_chip(cv, STORY_MID[k], dy, label, h=24, size=11)
 
 
 def factory_key(cv, y):
     x = 40
     cv.text(x, y + 16, "Key", 13, C["ink"], "bold")
     x += 40
-    x += role_pill(cv, x, y, "OWN") + 8
-    cv.add(f'<g opacity="{FADED}">')
-    for role in ("SA", "QE"):
-        x += role_pill(cv, x, y, role) + 8
-    cv.add("</g>")
-    x += 8
-    x += ai_chip(cv, x, y, "AI session") + 14
-    x += gate_pill(cv, x, y, "G5", size=12) + 8
-    cv.text(x, y + 16.5, "a quality gate", 12.5, C["text"])
-    x += text_width("a quality gate", 12.5) + 18
-    x += cv.chip(x, y, "L1", C["loop"], C["loop_fill"], size=12, h=24) + 8
-    cv.text(x, y + 16.5, "a feedback loop", 12.5, C["text"])
-    x += text_width("a feedback loop", 12.5) + 18
-    x += doc_chip(cv, x, y, "file.md", h=24, size=11, centre=False) + 8
-    cv.text(x, y + 16.5, "a document", 12.5, C["text"])
-    status_key(cv, 80, y + 36)
+    for role in TARGET_ROLES:
+        x += role_pill(cv, x, y, role) + 6
+    label = "the four roles; one person holds all four today (D-004)"
+    cv.text(x + 6, y + 16.5, label, 12.5, C["text"])
+    x += 6 + text_width(label, 12.5) + 22
+    x += ai_chip(cv, x, y, "/skill") + 8
+    cv.text(x, y + 16.5, "a skill, an AI session", 12.5, C["text"])
+    y2 = y + 36
+    x = 80
+    x += gate_pill(cv, x, y2, "G6", size=12) + 8
+    cv.text(x, y2 + 16.5, "a quality gate", 12.5, C["text"])
+    x += text_width("a quality gate", 12.5) + 22
+    x += cv.chip(x, y2, "L1", C["loop"], C["loop_fill"], size=12, h=24) + 8
+    cv.text(x, y2 + 16.5, "a feedback loop", 12.5, C["text"])
+    x += text_width("a feedback loop", 12.5) + 22
+    x += doc_chip(cv, x, y2, "file.md", h=24, size=11, centre=False) + 8
+    cv.text(x, y2 + 16.5, "a document", 12.5, C["text"])
+    x += text_width("a document", 12.5) + 22
+    cv.rect(x, y2 + 1, 34, 22, "#f8f9fa", "#adb5bd", rx=6, sw=1.3, dash="5 4")
+    cv.text(x + 42, y2 + 16.5, "dashed: not built yet", 12.5, C["text"])
+    x += 42 + text_width("dashed: not built yet", 12.5) + 22
+    cv.rect(x, y2 + 1, 34, 22, "#ffffff", STATION_COLOR[8], rx=6, sw=1.6)
+    cv.rect(x + 1, y2 + 2, 32, 4, STATION_COLOR[8], rx=2, sw=0)
+    cv.text(x + 42, y2 + 16.5, "a station, in its colour", 12.5, C["text"])
+    status_key(cv, 80, y + 72)
 
 
 # ================================================================ 3. the process
 
 PW = 1560
 LANES = [  # x, width, background, title, subtitle
-    (20, 270, "#fff9f2", "OWNER", "the target's role held, and its gate"),
-    (305, 440, "#f4f6fe", "THE RUN", "the steps of /ship-phase"),
-    (760, 350, "#f6f7f9", "DOCUMENTS AND GIT", "what each step writes"),
-    (1125, 240, "#eef4ff", "GITHUB", "issues and labels"),
+    (20, 290, "#fff9f2", "ROLES", "the role that acts, and its gate"),
+    (325, 440, "#f4f6fe", "THE RUN", "the steps of /ship-phase"),
+    (780, 330, "#f6f7f9", "DOCUMENTS AND GIT", "what each step writes"),
+    (1125, 240, "#eef4ff", "GITHUB", "the tasks, as issues and labels"),
     (1380, 160, "#f1f3f5", "EVENT LOG", "what each step appends"),
 ]
-OWNER_X, OWNER_W = 34, 242
-STEP_X, STEP_W = 345, 360
+ROLE_X, ROLE_W = 34, 262  # a role's box
+STEP_X, STEP_W = 365, 380
 STEP_CX = STEP_X + STEP_W // 2
-DOC_X, DOC_W = 790, 305
-BUS_X = 750
+DOC_X, DOC_W = 800, 290
+BUS_X = 772
 JIRA_X, JIRA_W = 1137, 216
 LOG_X, LOG_W = 1392, 136
-LOOP_COL, SKIP_X = 325, 725
+LOOP_COL, SKIP_X, SIDE_X = 345, 755, 316
 PAD, VGAP = 12, 36
 DIA_W, DIA_H = 290, 70
 LANES_TOP, TOP = 110, 186
-LEGEND_H = 236
+LEGEND_H = 300
 
 STEP_STYLE = {
     "step": (C["ai_fill"], C["ai"], None),
     "check": (C["full_fill"], C["full"], None),
     "release": (C["rel_fill"], C["release"], None),
-    "note": ("#ffffff", C["ai"], "6 4"),
+    "note": ("#ffffff", C["ai"], None),
     "monitor": (C["mon_fill"], C["operate"], None),
     "decision": ("#f8f9fa", C["gate"], None),
 }
+P_LEVELS = {  # the level of a station's step: its chip and colour, as in the flow
+    "plan": ("LEVEL 2 · PLANNING", STATION_COLOR[4]),
+    "factory": ("LEVEL 3 · FACTORY", C["ai_dark"]),
+    "deploy": ("LEVEL 4 · DEPLOY & TEST", C["operate"]),
+}
 
-# A row: its status in Praxora; the owner's box (roles; as: the target's roles the owner holds; gate and its
-# status; dir: to, from or both; wait: what waits), the run's step (kind: step, check (only the full check
-# runs it), release, note, monitor), the documents (kind: doc, git, log, code), the GitHub boxes and the
-# event-log lines. "diamond" adds a decision after the row.
+# A row: its id, its status in Praxora, its level, the roles' box (roles: the roles that act; color: the role
+# whose colour the box takes, else the first; gates: (label, status, text); dir: to, from or both; wait: what
+# waits), the run's step (kind: step, check (only the full check runs it), release, note, monitor, decision;
+# skills: (name, status, the version that brings it)), the documents (kind: doc, git, log (a file outside
+# git), code; pending: not built yet), the GitHub boxes and the event-log lines (log_pending: not built yet).
+# "diamond" adds a decision after the row. A row not built yet is drawn with a dashed outline, never faded.
 P_PRE = [
     {
+        "id": "0",
         "status": ("done", "built"),
-        "owner": {
-            "roles": ["OWN"],
-            "text": "Types /ship-phase with a phase, a version or a range, and a preset; logs gh in when "
-            "it is missing.",
+        "roles": {
+            "roles": ["PO"],
+            "text": "Types /ship-phase with a story, an epic or a range, and a preset; logs gh in when it is "
+            "missing.",
             "dir": "to",
         },
         "step": {
             "kind": "step",
             "title": "0 · Intake",
-            "agent": "/ship-phase",
-            "body": "Adds the earlier phases not yet released, sorts the plan into roadmap order, skips the "
+            "skills": [("/ship-phase", "done", None)],
+            "body": "Adds the earlier stories not yet released, sorts the plan into roadmap order, skips the "
             "released ones; checks that the tree is clean and gh logged in; looks for an unfinished run.",
             "reads": "config.yaml (the preset), ROADMAP.md, the git tags, tracking/runs/",
         },
@@ -2358,10 +2973,11 @@ P_PRE = [
         "log": [],
     },
     {
+        "id": "0-plan",
         "status": ("done", "built"),
-        "owner": {
-            "roles": ["OWN"],
-            "text": "Confirms the ordered phases, the preset and the checks of each phase, and the pauses "
+        "roles": {
+            "roles": ["PO"],
+            "text": "Confirms the ordered stories, the preset and the checks of each story, and the pauses "
             "to expect; resumes an unfinished run or starts a new one.",
             "wait": "The run waits",
             "dir": "both",
@@ -2369,7 +2985,7 @@ P_PRE = [
         "step": {
             "kind": "step",
             "title": "Run plan recorded, run log opened",
-            "agent": "/ship-phase",
+            "skills": [("/ship-phase", "done", None), ("/decision", "done", None)],
             "body": "The confirmed plan is a decision record, committed alone; the run's log starts with "
             "its estimate from the roadmap.",
             "reads": None,
@@ -2382,100 +2998,87 @@ P_PRE = [
 
 P_EPIC = [
     {
+        "id": "4",
         "key": "plan",
+        "level": "plan",
         "status": ("part", "partly · by hand"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["PO"],
-            "gate": ("G1", "part"),
-            "text": "Writes the phase in full with Claude before its version starts; answers the decisions "
-            "due at it.",
-            "wait": "The phase waits for them",
+        "roles": {
+            "roles": ["PO", "QE"],
+            "gates": [("G4 · Roadmap", "part", "partly · v4.4")],
+            "text": "The PO writes the story's Goal, Tasks and DoD, the QE its Tests lines, before its epic "
+            "starts; the decisions due at it are answered first.",
+            "wait": "The story waits for them",
             "dir": "both",
         },
         "step": {
             "kind": "step",
-            "title": "1 · Plan the phase",
-            "agent": "the chat",
-            "body": "Not a step of the run: the phase's Goal, Tasks, DoD and Tests are written before the "
-            "version starts. generate-issues holds the phase while a decision due at it is open.",
+            "title": "4 · The story, written in full",
+            "skills": [
+                ("/design-options", "plan", "from v0.19"),
+                ("/spec-from-concept", "plan", "from v0.20"),
+            ],
+            "body": "Not a step of the run: the story is written in ROADMAP.md before its epic starts. "
+            "/generate-issues holds the story while a decision due at it is open.",
             "reads": "ROADMAP.md, the decision log, the bug logs",
         },
         "docs": [
             {"kind": "doc", "title": "ROADMAP.md § vA.B", "note": "Goal, Tasks, DoD, Tests"},
-            {"kind": "doc", "title": "decision log", "note": "the answers due at the phase"},
+            {"kind": "doc", "title": "decision log", "note": "the answers due at the story"},
         ],
         "github": [],
         "log": ["phase.start"],
     },
     {
-        "status": ("plan", "v0.19"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["SA"],
-            "gate": ("G2", "plan"),
-            "text": "Chooses one of the options the skill compares; the choice is a decision record.",
-            "wait": "The skill waits for the choice",
+        "id": "5",
+        "level": "plan",
+        "status": ("done", "built · the first step"),
+        "roles": {
+            "roles": ["QE"],
+            "gates": [("G5 · Test plan", "none", "not planned")],
+            "text": "Only when the story already has a test plan: replaces it or keeps it.",
             "dir": "both",
         },
         "step": {
             "kind": "step",
-            "title": "2 · Design",
-            "agent": "/design-options",
-            "body": "Fresh read-only architects design two or three options; the session rates them on seven "
-            "criteria and recommends one; the owner chooses.",
-            "reads": "the question, ARCHITECTURE.md, the code",
-        },
-        "docs": [{"kind": "doc", "title": "*-design.md", "note": "the options, the comparison, the choice"}],
-        "github": [],
-        "log": ["step.held", "step.end"],
-    },
-    {
-        "status": ("done", "built · first"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["QE"],
-            "gate": ("G4", "none"),
-            "text": "Only when the phase already has a test plan: replaces it or keeps it.",
-            "dir": "both",
-        },
-        "step": {
-            "kind": "step",
-            "title": "4 · Test plan, before the issues",
-            "agent": "/test-plan",
-            "body": "Maps every DoD item and every Tests line of the phase to an automated test (layer, "
-            "file, name, fixtures) or to a numbered owner check.",
+            "title": "5 · Test plan",
+            "skills": [("/test-plan", "done", None)],
+            "body": "Maps every DoD item and every Tests line of the story to an autotest (layer, file, "
+            "name, fixtures) or to a numbered manual check: each task's validation plan.",
             "reads": "ROADMAP.md § vA.B, CONTRACTS.md, ACCESS.md, UX.md, TESTING.md, tests/",
         },
         "docs": [
-            {"kind": "doc", "title": "vA.B-testing.md § Test plan", "note": "tests, fixtures, owner checks"},
+            {
+                "kind": "doc",
+                "title": "vA.B-testing.md § Test plan",
+                "note": "autotests, fixtures, manual checks",
+            },
             {"kind": "git", "title": "git: docs: vA.B test plan", "note": None},
         ],
         "github": [],
         "log": ["step.start", "step.end"],
     },
     {
+        "id": "6.1",
+        "level": "factory",
         "status": ("done", "built"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["PO", "SA"],
-            "gate": ("G3", "none"),
-            "text": "Answers each decision due at the phase; settles a task the roadmap leaves unclear; says "
-            "which owner tasks are done.",
-            "wait": "The phase waits for each answer",
+        "roles": {
+            "roles": ["PO", "SA"],
+            "text": "The PO answers each decision due at the story and settles a task the story leaves "
+            "unclear; the SA answers a design question.",
+            "wait": "The story waits for each answer",
             "dir": "both",
         },
         "step": {
             "kind": "step",
-            "title": "3 · Issues, then upload",
-            "agent": "/generate-issues",
-            "body": "Splits the phase into issues grounded in the real code, with a dependency table and "
-            "waves; each open bug becomes an issue; /upload-issues creates them on GitHub.",
+            "title": "6.1 · Tasks, then upload",
+            "skills": [("/generate-issues", "done", None), ("/upload-issues", "done", None)],
+            "body": "Splits the story into tasks grounded in the real code, with a dependency table and "
+            "waves; each open bug becomes a task; /upload-issues makes each task a GitHub issue.",
             "reads": "ROADMAP.md § vA.B, VISION.md, the specification, the test plan, the code, the bug logs",
         },
         "docs": [
-            {"kind": "doc", "title": "vA.B-issues.md", "note": "issues, dependencies, waves"},
-            {"kind": "doc", "title": "vA.B-github-report.md", "note": "each PRAX-### → its #N"},
+            {"kind": "doc", "title": "vA.B-issues.md", "note": "tasks, dependencies, waves"},
+            {"kind": "doc", "title": "vA.B-github-report.md", "note": "each PRAX-### → its issue #N"},
         ],
         "github": [
             {"title": "Issues and labels", "note": "vA.B::phase, ::size, ::area; dependency comments"}
@@ -2483,55 +3086,106 @@ P_EPIC = [
         "log": ["phase.decomposed", "issue.uploaded"],
     },
     {
-        "status": ("part", "partly"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["ENG"],
-            "gate": ("G5", "none"),
-            "text": "Says whether each owner (ops) step is done; answers a fork's question; after a failed "
-            "issue, goes on or stops.",
-            "wait": "A question holds its issue",
+        "id": "6.2",
+        "level": "factory",
+        "status": ("done", "built"),
+        "roles": {
+            "roles": ["ENG"],
+            "text": "Answers a fork's question; after a failed task, goes on with the tasks that do not "
+            "depend on it, or stops.",
+            "wait": "A question holds its task",
             "dir": "both",
         },
         "step": {
             "kind": "step",
-            "title": "5 · Build the issues (diagram 2)",
-            "agent": "/execute-issues",
-            "body": "Waves of issues, each in a forked session in its own worktree, at most three at once; "
-            "ruff and pytest in each fork, two attempts; merged one at a time with the gates again. No "
-            "review per issue, no pull request.",
-            "reads": "the issues, the GitHub report, the specification, CLAUDE.md, guide.md",
+            "title": "6.2 · Code and autotests, validation and fixes",
+            "skills": [("/execute-issues", "done", None)],
+            "body": "Waves of tasks, at most three at once: a fork per task, in its own worktree, writes the "
+            "code and its autotests; ruff and pytest in the fork, each failure fixed, two attempts (L1); "
+            "picked onto main one at a time, the gates again.",
+            "reads": "the tasks, the GitHub report, the specification, CLAUDE.md, guide.md",
         },
         "docs": [
-            {"kind": "git", "title": "git: one commit per issue", "note": "PRAX-###: title"},
-            {"kind": "doc", "title": "vA.B-execution-report.md", "note": "written after the owner's trial"},
+            {"kind": "git", "title": "git: one commit per task", "note": "PRAX-###: title"},
+            {"kind": "doc", "title": "vA.B-execution-report.md", "note": "written after the acceptance"},
         ],
         "github": [
-            {"title": "Issue closed", "note": "once its commit is merged"},
-            {"title": "awaiting owner", "note": "an ops issue, left open"},
+            {"title": "Issue closed", "note": "once its task's commit is on main"},
+            {"title": "Refs #N, left open", "note": "while a manual check of the task waits"},
         ],
         "log": ["wave.*", "issue.*", "tool.used"],
     },
     {
+        "id": "6.4",
+        "level": "factory",
+        "status": ("plan", "v5.3"),
+        "step": {
+            "kind": "step",
+            "title": "6.4 · Automated review & fixes",
+            "skills": [("Independent reviewer", "plan", "from v5.3")],
+            "body": "A fresh AI reviewer for each task checks its acceptance criteria, design, security and "
+            "tests; each finding is fixed in the task's fork, and the validation runs again (L2).",
+            "reads": "the task, its commit, the specification",
+        },
+        "docs": [],
+        "github": [],
+        "log": [],
+    },
+    {
+        "id": "7",
+        "level": "deploy",
+        "status": ("part", "partly · Dev by hand"),
+        "roles": {
+            "roles": ["ENG", "QE"],
+            "gates": [("G7 · Verified", "none", "not planned")],
+            "text": "The ENG starts Dev from the working copy at the commit the acceptance names: uv run "
+            "praxora. No tests in an environment yet.",
+            "dir": "both",
+        },
+        "step": {
+            "kind": "step",
+            "title": "7 · Deploy & Test",
+            "skills": [("Deploy agent", "plan", "from v7.1")],
+            "body": "Today by hand: Dev runs this repository's build. From v7.1 the deploy agent puts a "
+            "green main into the dev environment; tests in the environment are not planned.",
+            "reads": "the commit named; from v7.1, the environments",
+        },
+        "docs": [
+            {
+                "kind": "doc",
+                "title": "deploy report",
+                "note": "v7.1: environment, version, result",
+                "pending": True,
+            }
+        ],
+        "github": [],
+        "log": ["deploy.*"],
+        "log_pending": True,
+    },
+    {
+        "id": "8",
         "key": "acceptance",
-        "status": ("done", "built · before 6"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["PO", "QE"],
-            "gate": ("G7", "done"),
-            "text": "Starts Dev at the commit named and runs each check; answers confirmed, failed (what "
-            "happened) or waived (why); tries again after a fix.",
+        "level": "deploy",
+        "status": ("done", "built"),
+        "roles": {
+            "roles": ["ENG", "QE"],
+            "color": "QE",
+            "gates": [("G6 · Validated", "none", "not planned"), ("G8 · Accepted", "part", "partly")],
+            "text": "The ENG runs each manual check, the Manual Validation of every task, and answers "
+            "confirmed, failed or waived; the QE reads the testing report against TESTING.md and accepts "
+            "the story.",
             "wait": "The run waits for every answer",
             "dir": "both",
             "strong": True,
         },
         "step": {
             "kind": "step",
-            "title": "7 · Owner's trial",
-            "agent": "/owner-trial",
+            "title": "8 · Acceptance",
+            "skills": [("/owner-trial", "done", None)],
             "body": "Hands over the numbered checklist with the commit to try; a failed check gets a failure "
-            "record F{n}, a fix with its test, and another try.",
-            "reads": "the owner checks of the test plan, the DoD's Manual (owner) items",
+            "record F{n}, a fix with its test, and another try (L4). Today the Manual Validation of every "
+            "task runs here, for the whole story.",
+            "reads": "the manual checks of the test plan, the DoD's Manual (owner) items",
         },
         "docs": [
             {"kind": "doc", "title": "vA.B-testing.md § Owner trial", "note": "answers, failures F{n}"},
@@ -2541,26 +3195,28 @@ P_EPIC = [
         "log": ["step.held", "step.end"],
     },
     {
+        "id": "8a",
+        "level": "deploy",
         "status": ("done", "built"),
         "step": {
             "kind": "check",
-            "title": "6a · Test audit",
-            "agent": "/test-audit",
+            "title": "8 · Test audit",
+            "skills": [("/test-audit", "done", None)],
             "body": "Checks the tests against the strategy and the plan: every DoD item covered, every "
-            "contract pinned, no network, no skip.",
-            "reads": "the testing document, the phase's commits, TESTING.md",
+            "contract pinned, no network, no skip; a part of the testing report the QE reads.",
+            "reads": "the testing document, the story's commits, TESTING.md",
         },
         "docs": [{"kind": "doc", "title": "vA.B-testing.md § Audit", "note": "the ranked findings"}],
         "github": [],
         "log": ["step.start", "step.end"],
     },
     {
+        "id": "6.6",
         "key": "review",
+        "level": "factory",
         "status": ("done", "built"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["SA", "QE"],
-            "gate": ("G6", "none"),
+        "roles": {
+            "roles": ["SA"],
             "text": "Decides a HIGH or MEDIUM finding that cannot be fixed now, and a borderline call; the "
             "held finding is an open decision.",
             "wait": "Only for such a finding",
@@ -2568,11 +3224,12 @@ P_EPIC = [
         },
         "step": {
             "kind": "step",
-            "title": "6 · Phase review and fixes",
-            "agent": "/review-and-fix-issues",
-            "body": "Reviews the whole files the phase changed against the specification; fixes each HIGH "
-            "and MEDIUM finding with a regression test; ranks a LOW one and defers it (D-068).",
-            "reads": "the phase's commits and files, the audit, guide.md (Review, Security)",
+            "title": "6.6 · Story review & fixes",
+            "skills": [("/review-and-fix-issues", "done", None)],
+            "body": "/review-and-fix-issues vA.B reviews the whole files the story changed against the "
+            "specification; fixes each HIGH and MEDIUM finding with a regression test (L3); ranks a LOW one "
+            "and defers it (D-068). Today after the acceptance.",
+            "reads": "the story's commits and files, the audit, guide.md (Review, Security)",
         },
         "docs": [
             {"kind": "doc", "title": "vA.B-code-review.md", "note": "findings, fixes, architecture impact"},
@@ -2580,38 +3237,41 @@ P_EPIC = [
         ],
         "github": [],
         "log": ["finding.*"],
-        "diamond": {"text": "Last phase of its version in the plan?", "key": "milestone", "down": "yes"},
+        "diamond": {"text": "Last story of its epic in the plan?", "key": "epic", "down": "yes"},
     },
     {
-        "key": "milestone-review",
+        "id": "6.6e",
+        "key": "epic-review",
+        "level": "factory",
         "status": ("done", "built"),
         "step": {
             "kind": "check",
-            "title": "6b · Version review",
-            "agent": "/review-and-fix-issues",
-            "body": "Reviews every phase of the version built so far as one whole, with the earlier "
-            "reviews' open findings; fixes HIGH and MEDIUM.",
-            "reads": "every review of the version, the code of its phases",
+            "title": "6.6 · Epic review",
+            "skills": [("/review-and-fix-issues", "done", None)],
+            "body": "/review-and-fix-issues vA reviews every story of the epic built so far as one whole, "
+            "with the earlier reviews' open findings; fixes HIGH and MEDIUM.",
+            "reads": "every review of the epic, the code of its stories",
         },
         "docs": [{"kind": "doc", "title": "vA.B-version-code-review.md", "note": None}],
         "github": [],
         "log": ["finding.*"],
     },
     {
+        "id": "9",
         "key": "release",
+        "level": "deploy",
         "status": ("done", "built"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["PO", "ENG"],
-            "gate": ("G8", "part"),
-            "text": "Only when a manual check is not confirmed: waives it or stops. Installs the release as "
-            "Stable when they choose.",
+        "roles": {
+            "roles": ["PO", "ENG"],
+            "gates": [("G9 · Release", "part", "partly · v4.3")],
+            "text": "Only when a manual check is not confirmed: the PO waives it, named in RELEASE.txt, or "
+            "stops the release.",
             "dir": "both",
         },
         "step": {
             "kind": "release",
-            "title": "8 · Release A.B.0",
-            "agent": "/release-version",
+            "title": "9 · Release A.B.0",
+            "skills": [("/release-version", "done", None)],
             "body": "Runs every gate on the release commit; bumps the version; writes the RELEASE.txt entry; "
             "updates CLAUDE.md and the roadmap's Status; commits, tags vA.B.0 and pushes.",
             "reads": "the execution report, the bug logs, git log since the last tag, CONTRACTS.md",
@@ -2625,48 +3285,61 @@ P_EPIC = [
                     "- Phase v0.6 Chat: text only",
                     "- The Chat tab connected",
                     "- Code review fixes (D-067)",
-                    "- The owner's trial: 1-7",
+                    "- The trial: checks 1-7",
                 ],
             },
-            {"kind": "git", "title": "git: Release v0.6.0, tag v0.6.0", "note": "pushed; Stable: the owner"},
+            {"kind": "git", "title": "git: Release v0.6.0, tag v0.6.0", "note": "pushed"},
         ],
         "github": [{"title": "No GitHub release", "note": "the tag is the release"}],
         "log": ["release.tagged", "release.pushed"],
     },
     {
+        "id": "10",
         "key": "deploy",
-        "status": ("plan", "v7"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["ENG", "QE"],
-            "gate": ("G9", "plan"),
-            "text": "Confirms a deployment to production; a red check: a rollback.",
+        "level": "deploy",
+        "status": ("part", "partly · Stable by hand"),
+        "roles": {
+            "roles": ["PO", "ENG"],
+            "color": "ENG",
+            "gates": [("G10 · Production", "plan", "v7.2")],
+            "text": "The PO chooses when; the ENG installs the tag as Stable: uv tool install --force "
+            "…@vA.B.0. The last step.",
             "dir": "both",
         },
         "step": {
             "kind": "step",
-            "title": "9 · Deploy & Test",
-            "agent": "Deploy agent",
-            "body": "Deploys green main to dev, and a release to production with the owner's confirmation; "
-            "rolls back on a red check (v7.1, v7.2). Tests in the environment: not planned.",
-            "reads": "the tag, the environments",
+            "title": "10 · Production deploy",
+            "skills": [("Deploy agent", "plan", "from v7.2")],
+            "body": "Today by hand, after the run: Stable is the tag, installed with uv tool. From v7.2 the "
+            "deploy agent puts a release into production with a person's confirmation, and rolls back on a "
+            "red check.",
+            "reads": "the tag; from v7.2, the environments",
         },
-        "docs": [{"kind": "doc", "title": "deploy report", "note": "environment, version, result"}],
+        "docs": [
+            {
+                "kind": "doc",
+                "title": "deploy report",
+                "note": "v7.2: environment, version, result",
+                "pending": True,
+            }
+        ],
         "github": [],
         "log": ["deploy.*"],
+        "log_pending": True,
     },
     {
+        "id": "report",
         "status": ("done", "built"),
-        "owner": {
-            "roles": ["OWN"],
-            "text": "Reads the phase's report in the chat: issues, commits, checks, findings, the tag, the "
+        "roles": {
+            "roles": ["PO"],
+            "text": "Reads the story's report in the chat: tasks, commits, checks, findings, the tag, the "
             "reconcile result.",
             "dir": "from",
         },
         "step": {
             "kind": "step",
             "title": "Report and reconcile",
-            "agent": "/ship-phase",
+            "skills": [("/ship-phase", "done", None)],
             "body": "Compares what the skills' events claim with the hooks' tool.used events and git: "
             "commits, tags, issues. A report, never a gate.",
             "reads": "the event log, the hooks' events, git",
@@ -2674,23 +3347,24 @@ P_EPIC = [
         "docs": [{"kind": "log", "title": "tracking/runs/RUN/reconcile.md", "note": None}],
         "github": [],
         "log": ["phase.end"],
-        "diamond": {"text": "Another phase in the plan?", "key": "next", "down": "no"},
+        "diamond": {"text": "Another story in the plan?", "key": "next", "down": "no"},
     },
 ]
 
 P_POST = [
     {
+        "id": "end",
         "status": ("done", "built"),
-        "owner": {
-            "roles": ["OWN"],
-            "text": "Reads the run's summary: the phases released, the findings fixed and held, what is "
+        "roles": {
+            "roles": ["PO"],
+            "text": "Reads the run's summary: the stories released, the findings fixed and held, what is "
             "next.",
             "dir": "from",
         },
         "step": {
             "kind": "step",
             "title": "End of the run",
-            "agent": "/ship-phase",
+            "skills": [("/ship-phase", "done", None)],
             "body": "Closes the run log; reconciles the whole run; the summary in the chat.",
             "reads": "the event log, git",
         },
@@ -2699,18 +3373,20 @@ P_POST = [
         "log": ["run.end"],
     },
     {
+        "id": "next",
         "after": "dotted",
         "status": ("part", "partly"),
-        "owner": {
-            "roles": ["OWN"],
+        "roles": {
+            "roles": ["PO"],
             "text": "Uses the release as Stable; a failure becomes a bug in the bug log, a missing function "
-            "an open decision.",
+            "an open decision: the backlog (L5).",
             "dir": "to",
         },
         "step": {
             "kind": "note",
-            "title": "The next phase",
-            "body": "Its generate-issues takes in the bug log: each open bug becomes an issue with a "
+            "title": "The next story",
+            "skills": [("/generate-issues", "done", None)],
+            "body": "Its /generate-issues takes in the bug log: each open bug becomes a task with a "
             "regression test (L5). No tests in an environment yet.",
             "reads": None,
         },
@@ -2725,18 +3401,19 @@ P_POST = [
 
 P_CHANGE = [
     {
+        "id": "cr-filed",
         "status": ("part", "partly · the bug log"),
-        "owner": {
-            "roles": ["OWN"],
-            "text": "Reports a failure met in daily use, or a function they miss.",
+        "roles": {
+            "roles": ["PO"],
+            "text": "Reports a failure met in daily use, or a function that is missing.",
             "dir": "to",
         },
         "step": {
             "kind": "step",
             "title": "CR · Filed",
-            "agent": "the chat",
-            "body": "A failure becomes a bug in vA.B-bugs.md of the release in use; a missing function "
-            "becomes an open decision record.",
+            "skills": [("/decision", "done", None)],
+            "body": "A failure becomes a bug in vA.B-bugs.md of the release in use, with its steps; a "
+            "missing function becomes an open decision record.",
             "reads": None,
         },
         "docs": [
@@ -2747,57 +3424,67 @@ P_CHANGE = [
         "log": [],
     },
     {
+        "id": "cr-impact",
         "status": ("none", "not planned"),
         "step": {
             "kind": "step",
             "title": "CR · Impact analysis",
-            "agent": "Impact agent",
-            "body": "Reads the request against the code and the documents: the issues, design, contracts and "
+            "skills": [("Impact agent", "none", "not planned")],
+            "body": "Reads the request against the code and the documents: the tasks, design, contracts and "
             "tests it touches, its size; proposes a route.",
-            "reads": "the request, the phase in progress, the code, the releases",
+            "reads": "the request, the story in progress, the code, the releases",
         },
-        "docs": [{"kind": "doc", "title": "changes.md", "note": "each request: its impact and its route"}],
+        "docs": [
+            {
+                "kind": "doc",
+                "title": "changes.md",
+                "note": "each request: its impact and its route",
+                "pending": True,
+            }
+        ],
         "github": [],
         "log": ["change.analysed"],
+        "log_pending": True,
     },
     {
+        "id": "cr-route",
         "status": ("part", "partly"),
-        "owner": {
-            "roles": ["OWN"],
-            "as": ["PO", "SA"],
-            "text": "Chooses: the next phase, a named phase, or a patch A.B.C between phases (D-050).",
+        "roles": {
+            "roles": ["PO", "SA"],
+            "text": "Choose: the next story, a named story, or a patch A.B.C between stories (D-050).",
             "dir": "both",
         },
         "step": {
             "kind": "step",
             "title": "CR · Route",
-            "agent": "/generate-issues",
-            "body": "Each open bug becomes an issue of the next phase, unless the owner carries it to a "
-            "named phase. A new story inside the phase being built: not planned.",
+            "skills": [("/generate-issues", "done", None)],
+            "body": "Each open bug becomes a task of the next story, unless the PO carries it to a named "
+            "story. A new task inside the story being built: not planned.",
             "reads": None,
         },
-        "docs": [
-            {"kind": "doc", "title": "vA.B-issues.md", "note": "the bug's issue, marked in the bug log"}
-        ],
-        "github": [{"title": "Issue", "note": "with the next phase's labels"}],
+        "docs": [{"kind": "doc", "title": "vA.B-issues.md", "note": "the bug's task, marked in the bug log"}],
+        "github": [{"title": "Issue", "note": "with the next story's labels"}],
         "log": ["phase.decomposed"],
     },
 ]
 
 P_DECISION = {
+    "id": "decision",
     "status": ("done", "built · v0.3"),
-    "owner": {
-        "roles": ["OWN"],
-        "text": "The owner steers the run here: confirms the plan, answers a question, waives a check, holds "
-        "a finding, resumes a run or starts a new one.",
+    "roles": {
+        "roles": ["PO", "SA", "ENG", "QE"],
+        "color": "PO",
+        "text": "The roles steer the run here: confirm a plan, answer a question, waive a check, hold a "
+        "finding, resume a run or start a new one.",
         "dir": "both",
         "strong": True,
     },
     "step": {
         "kind": "decision",
         "title": "The decision log",
-        "body": "Only /decision writes it, through its command; the skills record the owner's answers; a "
-        "phase waits while a record due at it is open. Gate records: v4.4; the Decisions tab: v0.15.",
+        "skills": [("/decision", "done", None)],
+        "body": "Only /decision writes it, through its command; the skills record each answer; a story waits "
+        "while a record due at it is open. Gate records: v4.4; the Decisions tab: v0.15.",
         "reads": None,
     },
     "docs": [
@@ -2808,15 +3495,18 @@ P_DECISION = {
             "note": "generated from the log, never edited",
         },
     ],
-    "github": [{"title": "Linked to its issue", "note": "a record names its phase, issue or commit"}],
+    "github": [{"title": "Linked to its issue", "note": "a record names its story, task or commit"}],
     "log": [],
 }
 P_MONITOR = {
+    "id": "monitor",
     "feeds": True,
     "status": ("done", "built · v0.4"),
-    "owner": {
-        "roles": ["OWN"],
-        "text": "The owner watches the run live, and opens an earlier run from the Run menu or History.",
+    "roles": {
+        "roles": ["PO", "SA", "ENG", "QE"],
+        "color": "ENG",
+        "text": "A person in any role watches the run live, and opens an earlier run from the Run menu or "
+        "History.",
         "dir": "both",
     },
     "step": {
@@ -2832,44 +3522,96 @@ P_MONITOR = {
             "title": "tracking/runs/RUN/events.jsonl",
             "note": "every step's events, every tool call",
         },
-        {"kind": "log", "title": "~/.claude/projects/ transcripts", "note": "tokens per step and per issue"},
+        {"kind": "log", "title": "~/.claude/projects/ transcripts", "note": "tokens per step and per task"},
     ],
     "github": [],
     "log": [],
 }
 MONITOR_SHOWS = [
-    ("Now", "the node running: version › phase › step › wave › issue; the estimate to finish."),
+    ("Now", "the node running: epic › story › step › wave › task; the estimate to finish."),
     (
-        "Waiting for the owner",
-        "each held step, each question and each owner check, with how long it has waited.",
+        "Waiting for a person",
+        "each held step, each question and each manual check, with how long it has waited.",
     ),
-    ("Time", "the working time, with the time held for the owner and between sessions shown apart."),
+    ("Time", "the working time, with the time held for a person and between sessions shown apart."),
     (
         "Run tree",
-        "every phase, step, wave and issue with its status, fork, attempts and commit; each review with its "
+        "every story, step, wave and task with its status, fork, attempts and commit; each review with its "
         "findings.",
     ),
-    ("Burn-down and velocity", "issues left and done over time; time per issue; the first-pass rate."),
+    ("Burn-down and velocity", "tasks left and done over time; time per task; the first-pass rate."),
     ("Failure surface", "what was sent back, failed, blocked or asked, with where and why."),
-    ("Quality", "tests per phase, red and green; the review's findings and their progress."),
-    ("Cost", "the tokens of each step, issue and review, priced at the API's list price."),
+    ("Quality", "tests per story, red and green; the review's findings and their progress."),
+    ("Cost", "the tokens of each step, task and review, priced at the API's list price."),
 ]
+
+
+def p_pending(row):
+    """Whether a row is not built yet: it is drawn with a dashed outline."""
+    status = row.get("status")
+    return bool(status) and status[0] in NOT_YET
+
+
+FULL_CHECK = ("full check only", "check", None)  # a chip of the skills row: only the full check runs it
+
+
+def p_skill_width(skill):
+    label, status, note = skill
+    if status == "check":
+        return chip_width(label, 11)
+    w = pill_width(label, 11, icon_space=29)
+    return w + (6 + tag_width("plan", note, 10.5) if note else 0)
+
+
+def p_skill_rows(skills):
+    """The skills of a step in rows that fit the step's box."""
+    rows, row, used = [], [], 0.0
+    for skill in skills:
+        w = p_skill_width(skill)
+        if row and used + 8 + w > STEP_W - 2 * PAD:
+            rows.append(row)
+            row, used = [], 0.0
+        used += (8 if row else 0) + w
+        row.append(skill)
+    if row:
+        rows.append(row)
+    return rows
+
+
+def p_roles_offsets(box):
+    """The y of the roles box's wait line and gate rows from its top, and its height."""
+    after = PAD + 40 + len(box["_lines"]) * 16.5
+    end = after - 12 + (22 if box.get("wait") else 0)
+    gates = []
+    gy = end + 8
+    for _ in box.get("gates", []):
+        gates.append(gy)
+        gy += 28
+    if gates:
+        end = gy - 6
+    return after, gates, int(end + PAD)
 
 
 def p_measure(row):
     step = row["step"]
-    tag = pill_width(step["agent"], 11, icon_space=29) + 10 if step.get("agent") else 0
-    step["_title"] = wrap(step["title"], STEP_W - 2 * PAD - tag, 15, True)
+    step["_title"] = wrap(step["title"], STEP_W - 2 * PAD, 15, True)
+    skills = list(step.get("skills", []))
+    if step["kind"] == "check":
+        skills.append(FULL_CHECK)
+    step["_skills"] = p_skill_rows(skills)
     step["_body"] = wrap(step["body"], STEP_W - 2 * PAD, 12.5)
-    step["_reads"] = wrap("Reads: " + step["reads"], STEP_W - 2 * PAD, 11.5) if step.get("reads") else []
+    reads_w = STEP_W - 2 * PAD - 16  # italic runs wider than the estimate
+    step["_reads"] = wrap("Reads: " + step["reads"], reads_w, 11.5) if step.get("reads") else []
     h = PAD + len(step["_title"]) * 19.5 + 4 + len(step["_body"]) * 16.5
+    if step["_skills"]:
+        h += 4 + len(step["_skills"]) * 28
     if step["_reads"]:
         h += 6 + len(step["_reads"]) * 15
     step["_h"] = int(h + PAD)
-    owner = row.get("owner")
-    if owner:
-        owner["_lines"] = wrap(owner["text"], OWNER_W - 2 * PAD, 12.5)
-        owner["_h"] = int(PAD + 28 + len(owner["_lines"]) * 16.5 + (22 if owner.get("wait") else 0) + PAD)
+    box = row.get("roles")
+    if box:
+        box["_lines"] = wrap(box["text"], ROLE_W - 2 * PAD, 12.5)
+        box["_h"] = p_roles_offsets(box)[2]
     for doc in row["docs"]:
         doc["_title"] = wrap(doc["title"], DOC_W - 2 * PAD - 14, 12, True)
         if doc["kind"] == "code":
@@ -2885,52 +3627,57 @@ def p_measure(row):
     row["_log_h"] = int(16 + len(row["log"]) * 15) if row["log"] else 0
 
 
-def p_step(cv, step, y):
+def p_step(cv, row, y):
+    step = row["step"]
     fill, stroke, dash = STEP_STYLE[step["kind"]]
+    if p_pending(row):  # not built yet: a dashed outline, the text in full colour
+        fill, dash = "#ffffff", "7 5"
     cv.rect(STEP_X, y, STEP_W, step["_h"], fill, stroke, rx=10, dash=dash, sw=1.8)
-    if step.get("agent"):  # the agent that does the step
-        w = pill_width(step["agent"], 11, icon_space=29)
-        ai_chip(cv, STEP_X + STEP_W - PAD - w, y + 12, step["agent"], size=11, h=22)
-    if step["kind"] == "check":  # a tag on the top border
-        tx = STEP_X + PAD
-        cv.rect(tx, y - 10, 106, 20, C["full"], C["full"], rx=10, sw=1)
-        cv.text(tx + 53, y + 4, "full check only", 11, "#ffffff", "bold", anchor="middle")
+    if row.get("level"):  # the level of the station's step, on the top border
+        label, color = P_LEVELS[row["level"]]
+        cv.chip(STEP_X + PAD, y - 10, label, "#ffffff", color, size=10, h=20)
     cy = y + PAD + 15
-    cy += cv.text(STEP_X + PAD, cy, step["_title"], 15, C["ink"], "bold", lh=19.5) + 4
+    cy += cv.text(STEP_X + PAD, cy, step["_title"], 15, C["ink"], "bold", lh=19.5)
+    if step["_skills"]:
+        sy = cy - 8
+        for skills in step["_skills"]:
+            sx = STEP_X + PAD
+            for label, status, note in skills:
+                if status == "check":
+                    sx += cv.chip(sx, sy, label, "#ffffff", C["full"], size=11, h=22) + 8
+                    continue
+                w = skill_chip(cv, sx, sy, label, status, h=22, size=11)
+                if note:
+                    w += 6 + status_tag(cv, sx + w + 6, sy + 1, status, size=10.5, text=note)
+                sx += w + 8
+            sy += 28
+        cy += 4 + len(step["_skills"]) * 28
+    cy += 4
     cy += cv.text(STEP_X + PAD, cy, step["_body"], 12.5, C["text"], lh=16.5)
     if step["_reads"]:
         cv.text(STEP_X + PAD, cy + 6, step["_reads"], 11.5, C["muted"], style="italic", lh=15)
 
 
-def owner_role(owner):
-    """The role whose colour the owner's box takes: the first target role held, else the owner's."""
-    return (owner.get("as") or owner["roles"])[0]
+def p_color_role(box):
+    """The role whose colour the box and its arrow take."""
+    return box.get("color") or box["roles"][0]
 
 
-def p_owner(cv, owner, y):
-    _, color, fill = ROLES[owner_role(owner)]
-    cv.rect(OWNER_X, y, OWNER_W, owner["_h"], fill, color, rx=16, sw=2.6 if owner.get("strong") else 1.8)
-    px = OWNER_X + PAD
-    for role in owner["roles"]:
+def p_roles(cv, box, y):
+    _, color, fill = ROLES[p_color_role(box)]
+    cv.rect(ROLE_X, y, ROLE_W, box["_h"], fill, color, rx=16, sw=2.6 if box.get("strong") else 1.8)
+    px = ROLE_X + PAD
+    for role in box["roles"]:
         px += role_pill(cv, px, y + PAD, role, short=True, size=11, h=22) + 5
-    if owner.get("as"):  # the target's roles the owner holds at this step
-        cv.text(px + 1, y + PAD + 15.5, "as", 11.5, C["muted"], "bold")
-        px += 20
-        for role in owner["as"]:
-            avatar(cv, px + 10, y + PAD + 11, role, r=10)
-            px += 23
-    if owner.get("gate"):
-        label, gst = owner["gate"]
-        gx = OWNER_X + OWNER_W - PAD - pill_width(label, 11)
-        opened = faded(cv, gst)
-        gate_pill(cv, gx, y + PAD, label, size=11, h=22)
-        unfade(cv, opened)
-        status_mark(cv, gx - 11, y + PAD + 11, gst, STATUS[gst][1], r=7)
-    cy = y + PAD + 40
-    cy += cv.text(OWNER_X + PAD, cy, owner["_lines"], 12.5, C["text"], lh=16.5)
-    if owner.get("wait"):
-        pause_mark(cv, OWNER_X + PAD, cy - 4, color)
-        cv.text(OWNER_X + PAD + 14, cy + 6, owner["wait"], 11.5, color, "bold")
+    after, gates, _ = p_roles_offsets(box)
+    cv.text(ROLE_X + PAD, y + PAD + 40, box["_lines"], 12.5, C["text"], lh=16.5)
+    if box.get("wait"):
+        cy = y + after
+        pause_mark(cv, ROLE_X + PAD, cy - 4, color)
+        cv.text(ROLE_X + PAD + 14, cy + 6, box["wait"], 11.5, color, "bold")
+    for gy, (label, status, text) in zip(gates, box.get("gates", []), strict=True):
+        gw = gate_pill(cv, ROLE_X + PAD, y + gy, label, size=11, h=22)
+        status_tag(cv, ROLE_X + PAD + gw + 6, y + gy + 1, status, size=10.5, text=text)
 
 
 def p_doc(cv, doc, y):
@@ -2940,19 +3687,15 @@ def p_doc(cv, doc, y):
         cv.text(x + PAD, y + 20, doc["title"], 12, C["code_key"], "bold", family=MONO)
         ty = y + 38
         for line in doc["_note"]:
-            color = (
-                C["code_head"]
-                if line.startswith("##")
-                else (C["code_key"] if line in ("Added", "Fixed", "Changed") else C["code_text"])
-            )
-            cv.text(x + PAD, ty, line, 11.5, color, family=MONO)
+            cv.text(x + PAD, ty, line, 11.5, C["code_text"], family=MONO)
             ty += 15
         return
     if doc["kind"] == "doc":
         fold = 14
+        dash = ' stroke-dasharray="6 4"' if doc.get("pending") else ""
         cv.add(
             f'<path d="M{x},{y} h{w - fold} l{fold},{fold} v{h - fold} h{-w} z" fill="#ffffff" '
-            f'stroke="{C["doc_stroke"]}" stroke-width="1.4"/>'
+            f'stroke="{C["doc_stroke"]}" stroke-width="1.4"{dash}/>'
         )
         cv.add(
             f'<path d="M{x + w - fold},{y} v{fold} h{fold}" fill="none" stroke="{C["doc_stroke"]}" '
@@ -2960,8 +3703,8 @@ def p_doc(cv, doc, y):
         )
     elif doc["kind"] == "git":
         cv.rect(x, y, w, h, C["git_fill"], C["release"], rx=h / 2 if h < 40 else 14, sw=1.4)
-    else:
-        cv.rect(x, y, w, h, C["log_fill"], C["faint"], rx=4, dash="5 4", sw=1.4)
+    else:  # a file outside git: tracking/runs/, the transcripts
+        cv.rect(x, y, w, h, "#eef1f4", C["faint"], rx=4, sw=1.4)
     cy = y + 21
     cy += cv.text(x + PAD, cy, doc["_title"], 12, C["ink"], "bold", lh=16)
     if doc["_note"]:
@@ -2976,20 +3719,22 @@ def p_jira(cv, box, y):
         cv.text(JIRA_X + PAD, cy, box["_note"], 11.5, C["muted"], lh=15)
 
 
-def p_log(cv, lines, y):
+def p_log(cv, lines, y, pending=False):
     h = int(16 + len(lines) * 15)
-    cv.rect(LOG_X, y, LOG_W, h, C["code_bg"], rx=8, sw=0)
-    cv.text(LOG_X + 10, y + 20, lines, 11, C["code_head"], lh=15, family=MONO)
+    if pending:  # not built yet: the lines a future step will append
+        cv.rect(LOG_X, y, LOG_W, h, "#ffffff", C["code_bg"], rx=8, sw=1.4, dash="6 4")
+        cv.text(LOG_X + 10, y + 20, lines, 11, C["code_bg"], lh=15, family=MONO)
+    else:
+        cv.rect(LOG_X, y, LOG_W, h, C["code_bg"], rx=8, sw=0)
+        cv.text(LOG_X + 10, y + 20, lines, 11, C["code_head"], lh=15, family=MONO)
     return h
 
 
 def p_row(cv, row, y):
-    """Draw the row's boxes and their arrows from y down, faded when Praxora has not built it, with its
-    status on the step's top border; return the row's height."""
-    status = row.get("status")
-    opened = faded(cv, status[0]) if status else False
+    """Draw the row's boxes and their arrows from y down, with its status on the step's top border; a row
+    not built yet is dashed, never faded. Return the row's height."""
     h = p_row_boxes(cv, row, y)
-    unfade(cv, opened)
+    status = row.get("status")
     if status:
         status_tag(cv, STEP_X + STEP_W - 10, y - 10, status[0], right=True, text=status[1])
     return h
@@ -2997,20 +3742,20 @@ def p_row(cv, row, y):
 
 def p_row_boxes(cv, row, y):
     step = row["step"]
-    p_step(cv, step, y)
+    p_step(cv, row, y)
     s_top, s_bot = y, y + step["_h"]
     row["_y"], row["_bot"] = y, s_bot
     heights = [step["_h"]]
-    owner = row.get("owner")
-    if owner:
-        p_owner(cv, owner, y)
-        heights.append(owner["_h"])
-        row["_owner_bot"] = y + owner["_h"]
-        ay = (y + min(row["_owner_bot"], s_bot)) / 2
-        x1, x2 = OWNER_X + OWNER_W, STEP_X
-        first = owner_role(owner)
+    box = row.get("roles")
+    if box:
+        p_roles(cv, box, y)
+        heights.append(box["_h"])
+        row["_roles_bot"] = y + box["_h"]
+        ay = (y + min(row["_roles_bot"], s_bot)) / 2
+        x1, x2 = ROLE_X + ROLE_W, STEP_X
+        first = p_color_role(box)
         color, marker = ROLES[first][1], f"m-{first}"
-        d = owner["dir"]
+        d = box["dir"]
         if d == "to":
             cv.path(f"M{x1},{ay} H{x2 - 2}", color, marker, dash="7 4", sw=2)
         elif d == "from":
@@ -3029,16 +3774,17 @@ def p_row_boxes(cv, row, y):
             cv.path(f"M{DOC_X},{mid} {route}", C["operate"], "m-mon", sw=1.6)
         else:
             route = f"H{DOC_X - 3}" if straight else f"H{BUS_X} V{mid} H{DOC_X - 3}"
-            cv.path(f"M{STEP_X + STEP_W},{sy} {route}", "#868e96", "m-gray", sw=1.4)
+            dash = "6 4" if doc.get("pending") else None
+            cv.path(f"M{STEP_X + STEP_W},{sy} {route}", "#868e96", "m-gray", dash=dash, sw=1.4)
         dy += doc["_h"] + 8
     heights.append(dy - 8 - y)
     jy = y
-    for box in row["github"]:
-        p_jira(cv, box, jy)
-        jy += box["_h"] + 8
+    for gh in row["github"]:
+        p_jira(cv, gh, jy)
+        jy += gh["_h"] + 8
     heights.append(jy - 8 - y)
     if row["log"]:
-        heights.append(p_log(cv, row["log"], y))
+        heights.append(p_log(cv, row["log"], y, row.get("log_pending", False)))
     return max(heights)
 
 
@@ -3057,12 +3803,14 @@ def down(cv, x, y1, y2):
 
 def frame(cv, top, bottom, color, heading, sub):
     cv.rect(28, top, PW - 56, bottom - top, "none", color, rx=14, dash="10 6", sw=2)
-    cv.rect(40, top + 10, 250, 44, color, rx=10, sw=0)
+    cv.rect(40, top + 10, 270, 44, color, rx=10, sw=0)
     cv.text(52, top + 28, heading, 11.5, "#ffffff", "bold")
     cv.text(52, top + 46, sub, 11.5, "#ffffff")
 
 
-def process_svg():
+def p_build():
+    """Lay out and draw the process; return its items, its height, the run lane's boxes by step id, and the
+    frames' tops and bottoms."""
     pre, epic, post, change, decision, monitor = copy.deepcopy(
         (P_PRE, P_EPIC, P_POST, P_CHANGE, P_DECISION, P_MONITOR)
     )
@@ -3097,7 +3845,7 @@ def process_svg():
     epic_bot = diamonds["next"] + DIA_H / 2 + 40
     by_key = {row["key"]: row for row in epic if "key" in row}
 
-    d = diamonds["milestone"]
+    d = diamonds["epic"]
     join = by_key["release"]["_y"] - 16
     body.path(f"M{STEP_CX + DIA_W / 2},{d} H{SKIP_X} V{join} H{STEP_CX}", C["text"], None, sw=1.8)
     body.text(STEP_CX + DIA_W / 2 + 8, d - 8, "no", 12, C["text"], "bold")
@@ -3105,10 +3853,11 @@ def process_svg():
     join = by_key["plan"]["_y"] - 16
     body.path(f"M{STEP_CX - DIA_W / 2},{d} H{LOOP_COL} V{join} H{STEP_CX}", C["ai"], None, sw=2, dash="8 4")
     body.text(LOOP_COL + 8, d - 8, "yes", 12, C["ai"], "bold")
-    milestone = by_key["milestone-review"]
-    mid = milestone["_y"] + milestone["step"]["_h"] / 2
+    # the SA decides a held finding of the epic's review too
+    epic_review = by_key["epic-review"]
+    mid = epic_review["_y"] + epic_review["step"]["_h"] / 2
     body.path(
-        f"M{OWNER_X + OWNER_W},{by_key['review']['_owner_bot'] - 16} H{300} V{mid} H{STEP_X - 3}",
+        f"M{ROLE_X + ROLE_W},{by_key['review']['_roles_bot'] - 16} H{SIDE_X} V{mid} H{STEP_X - 3}",
         C["sa"],
         "m-SA",
         dash="7 4",
@@ -3166,12 +3915,16 @@ def process_svg():
     bg.text(20, 44, "Praxora's SDLC: the process in detail", 26, C["ink"], "bold")
     bg.text(
         20,
-        72,
-        "One phase of /ship-phase is shown; the frame repeats for each phase of the plan. The target's steps "
-        "Praxora does not run yet are faded where the target puts them. Issues are on GitHub; code, "
-        "documents and tags in git; every step appends to the event log.",
+        70,
+        [
+            "One story of /ship-phase is shown, in a frame that repeats for each story of the plan. The "
+            "tasks are GitHub issues; code, documents and tags are in git;",
+            "every step appends to the event log. The steps not built yet are dashed where they belong; each "
+            "station's step carries its level.",
+        ],
         13,
         C["muted"],
+        lh=17,
     )
     for x, w, fill, title, sub in LANES:
         bg.rect(x, LANES_TOP, w, bottom - LANES_TOP, fill, "#dee2e6", rx=12, sw=1)
@@ -3179,15 +3932,30 @@ def process_svg():
         bg.text(x + w / 2, LANES_TOP + 44, sub, 11.5, C["muted"], anchor="middle")
     bg.add(f'<line x1="20" y1="{LANES_TOP + 56}" x2="{PW - 20}" y2="{LANES_TOP + 56}" stroke="#dee2e6"/>')
     frame(
-        bg, epic_top, epic_bot, C["ai"], "FOR EACH PHASE OF THE PLAN", "the next starts after this one ships"
+        bg, epic_top, epic_bot, C["ai"], "FOR EACH STORY OF THE PLAN", "the next starts after this one ships"
     )
-    frame(bg, cr_top, cr_bot, C["po"], "CHANGE REQUESTS", "at any time: a bug or a whole story")
-    frame(bg, dec_top, dec_bot, C["gate"], "THE DECISION LOG", "the owner steers the process here")
+    frame(bg, cr_top, cr_bot, C["po"], "CHANGE REQUESTS", "at any time: a bug, a task or a story")
+    frame(bg, dec_top, dec_bot, C["gate"], "THE DECISION LOG", "the roles steer the process here")
     frame(bg, mon_top, mon_bot, C["operate"], "THE RUN MONITOR", "reads the event log, writes nothing")
 
     legend = Canvas()
     p_legend(legend, bottom + 30)
-    items = bg.items + body.items + legend.items
+    boxes = {
+        row["id"]: (STEP_X, row["_y"], STEP_W, row["step"]["_h"])
+        for row in pre + epic + post + change + [decision, monitor]
+    }
+    frames = {
+        "story": (epic_top, epic_bot),
+        "change": (cr_top, cr_bot),
+        "decision": (dec_top, dec_bot),
+        "monitor": (mon_top, mon_bot),
+        "legend": (bottom + 30, bottom + 30 + LEGEND_H),
+    }
+    return bg.items + body.items + legend.items, height, boxes, frames
+
+
+def process_svg():
+    items, height, _, _ = p_build()
     return svg_document(PW, height, "Praxora's SDLC: the process in detail", items)
 
 
@@ -3220,45 +3988,59 @@ def monitor_shows(cv, top):
 def p_legend(cv, top):
     cv.rect(20, top, PW - 40, LEGEND_H, "#ffffff", "#ced4da", rx=12, sw=1)
     cv.text(40, top + 30, "Legend", 15, C["ink"], "bold")
-    boxes = [
-        (C["po_fill"], C["po"], 12, "the owner's action, in the colour"),
-        (C["ai_fill"], C["ai"], 6, "a step of the run, with its skill"),
-        (C["full_fill"], C["full"], 6, "a step only the full check runs"),
-        (C["rel_fill"], C["release"], 6, "the release"),
-        ("#ffffff", C["doc_stroke"], 2, "a document in the repository"),
-        (C["git_fill"], C["release"], 12, "git: commits and tags"),
-        (C["jira_fill"], C["jira"], 6, "GitHub: issues and labels"),
-        (C["code_bg"], C["code_bg"], 6, "event log lines; the release notes"),
+    boxes = [  # fill, stroke, corner, dash, label
+        (C["eng_fill"], C["eng"], 12, None, "a role's action, in its colour;"),
+        (C["ai_fill"], C["ai"], 6, None, "a step of the run, with its skills"),
+        (C["full_fill"], C["full"], 6, None, "a step only the full check runs"),
+        (C["rel_fill"], C["release"], 6, None, "the release"),
+        ("#ffffff", C["ai"], 6, "7 5", "dashed: not built yet"),
+        ("#ffffff", C["doc_stroke"], 2, None, "a document in the repository"),
+        ("#eef1f4", C["faint"], 2, None, "a file outside git"),
+        (C["git_fill"], C["release"], 12, None, "git: commits and tags"),
+        (C["jira_fill"], C["jira"], 6, None, "GitHub: the tasks, as issues"),
+        (C["code_bg"], C["code_bg"], 6, None, "event log lines; release notes"),
     ]
-    for i, (fill, stroke, rx, label) in enumerate(boxes):
-        x, y = 40 + (i % 4) * 375, top + 48 + (i // 4) * 38
-        cv.rect(x, y, 44, 24, fill, stroke, rx=rx, sw=1.6)
+    for i, (fill, stroke, rx, dash, label) in enumerate(boxes):
+        x, y = 40 + (i % 5) * 300, top + 48 + (i // 5) * 40
+        cv.rect(x, y, 44, 24, fill, stroke, rx=rx, sw=1.6, dash=dash)
         cv.add(
             f'<text x="{x + 54}" y="{y + 17}" font-size="12.5" fill="{C["text"]}" xml:space="preserve">'
             f"{escape(label)}</text>"
         )
         if i == 0:
-            cv.text(x + 54, y + 33, "of the target role held;", 12.5, C["text"])
-            pause_mark(cv, x + 210, y + 23, C["po"])
-            cv.text(x + 224, y + 33, "waits", 12.5, C["text"])
-    x, y = 40, top + 132
-    x += role_pill(cv, x, y, "OWN", short=True, size=11, h=22) + 6
-    label = "the owner, who holds every role; the target's:"
-    cv.text(x, y + 15.5, label, 12.5, C["text"])
-    x += text_width(label, 12.5) + 12
+            pause_mark(cv, x + 54, y + 23, C["eng"])
+            cv.text(x + 68, y + 33, "it waits for the role", 12.5, C["text"])
+    x, y = 40, top + 140
     for role in TARGET_ROLES:
-        x += role_pill(cv, x, y, role, short=True, size=11, h=22) + 4
+        x += role_pill(cv, x, y, role, short=True, size=11, h=22) + 6
         label = ROLES[role][0]
         cv.text(x, y + 15.5, label, 12.5, C["text"])
-        x += text_width(label, 12.5) + 18
-    x += gate_pill(cv, x, y, "G1–G9", size=11, h=22) + 8
-    cv.text(x, y + 15.5, "a quality gate; its mark: its status", 12.5, C["text"])
-    status_key(cv, 40, top + 166)
+        x += text_width(label, 12.5) + 20
+    cv.text(x, y + 15.5, "one person holds all four roles today (D-004)", 12.5, C["text"], "bold")
+    x, y = 40, top + 178
+    x += ai_chip(cv, x, y, "/skill", size=11, h=22) + 8
+    cv.text(x, y + 15.5, "a skill, built", 12.5, C["text"])
+    x += text_width("a skill, built", 12.5) + 22
+    w = skill_chip(cv, x, y, "/skill", "plan", h=22, size=11)
+    x += w + 6
+    x += status_tag(cv, x, y + 1, "plan", size=10.5, text="from vA.B") + 8
+    cv.text(x, y + 15.5, "a planned skill and the version that brings it", 12.5, C["text"])
+    x += text_width("a planned skill and the version that brings it", 12.5) + 22
+    x += gate_pill(cv, x, y, "G1–G10", size=11, h=22) + 8
+    cv.text(x, y + 15.5, "a quality gate, with its status", 12.5, C["text"])
+    x += text_width("a quality gate, with its status", 12.5) + 22
+    x += cv.chip(x, y + 1, "LEVEL 3 · FACTORY", "#ffffff", C["ai_dark"], size=10, h=20) + 8
+    cv.text(x, y + 15.5, "the level of a station's step", 12.5, C["text"])
+    status_key(cv, 40, top + 214)
     note = (
         "A failed step or a red gate stops the run: nothing is released, the run log stays open, and at the "
-        "next /ship-phase the owner chooses to resume it or to start a new one."
+        "next /ship-phase a person chooses to resume it or to start a new one."
     )
-    cv.text(40, top + 218, note, 12.5, C["fail"], "bold")
+    cv.text(40, top + 272, note, 12.5, C["fail"], "bold")
+
+
+# The run lane's boxes by step id, (x, y, width, height), and the frames' (top, bottom), for the HTML page.
+_, P_HEIGHT, P_STEP_BOXES, P_FRAMES = p_build()
 
 
 # ================================================================ 4. what remains
@@ -3267,19 +4049,18 @@ RW = 1600
 RM_X0, RM_W = 40, 1010  # the roadmap's versions
 GAP_X0, GAP_W = 1074, 486  # what no version covers
 BUILT_NOW = [
-    "/ship-phase and its three presets",
-    "3 Issues on GitHub",
-    "4 Test plan",
-    "5 Build: waves of forks",
-    "6 Phase review and fixes",
-    "7 Owner's trial · G7",
-    "8 Release",
+    "1–4 the project artifacts",
+    "5 Test plan",
+    "6 /ship-phase: tasks, code and autotests, validation, story review",
+    "8 Acceptance · G8",
+    "9 Release",
+    "13 skills and three presets",
     "decision log · v0.3",
     "run monitor · v0.4",
     "event log and reconcile",
     "bug log",
 ]
-# A version of the roadmap: its id, its name, its phases, what it brings to the SDLC
+# A version of the roadmap: its id, its name, its stories, what it brings to the SDLC
 ROADMAP_VERSIONS = [
     (
         "v0.7–v0.13",
@@ -3297,7 +4078,7 @@ ROADMAP_VERSIONS = [
         [
             "documents in two clicks",
             "Decisions tab",
-            "issues and releases",
+            "tasks and releases",
             "Run panel",
             "install the pipeline",
         ],
@@ -3305,16 +4086,16 @@ ROADMAP_VERSIONS = [
     (
         "v0.19",
         "Design options",
-        "one design question becomes two or three options, a comparison, a recommendation and the owner's "
+        "one design question becomes two or three options, a comparison, a recommendation and the role's "
         "recorded choice, from the Spec panel",
-        ["station 2 Design", "G2 as the owner's recorded choice"],
+        ["/design-options at stations 2 and 4", "G2 as a recorded choice"],
     ),
     (
         "v0.20",
         "Spec from concept",
         "a concept, in any language, becomes the specification the pipeline builds from: six steps, from the "
         "vision to the design brief",
-        ["the inputs of a new product"],
+        ["/spec-from-concept at stations 1–4"],
     ),
     (
         "v1",
@@ -3328,7 +4109,7 @@ ROADMAP_VERSIONS = [
         "Specification flow, visualized",
         "the flow model from the project's configuration (v2.1); the Spec panel: each step's documents and "
         "their history (v2.2)",
-        ["stations 1–4 as a flow in the window"],
+        ["levels 1 and 2 as a flow in the window"],
     ),
     (
         "v3",
@@ -3342,45 +4123,45 @@ ROADMAP_VERSIONS = [
         "Decisions and validation",
         "decision events and the queue (v4.1); criteria with evidence (v4.2); the release gate and waivers "
         "(v4.3); approvals, the approval gate and change proposals (v4.4)",
-        ["GATE records", "G8 as a release gate", "G1 and G2 as approvals"],
+        ["gate records", "G9 as a release gate", "G1–G4 as approvals"],
     ),
     (
         "v5",
         "Farm",
         "worktrees and the session manager (v5.1); the scheduler and the merge queue (v5.2); agent identity, "
-        "the independent reviewer and blocking per issue (v5.3)",
-        ["Review 1 for each issue", "a merge queue"],
+        "the independent reviewer and blocking per task (v5.3)",
+        ["6.4 automated review & fixes", "a merge queue"],
     ),
     (
         "v6",
         "Server",
         "the Linux box and the containers (v6.1); several projects in one server (v6.2); other machines and "
         "users (v6.3); isolation per user (v6.4)",
-        ["several users, each with every right (D-004)"],
+        ["several people, each with every right (D-004)"],
     ),
     (
         "v7",
         "Deployment",
-        "the deploy agent, the environments, green main to dev (v7.1); production with the owner's "
+        "the deploy agent, the environments, green main to dev (v7.1); production with a person's "
         "confirmation, rollback and the Deploy panel (v7.2)",
-        ["station 9 Deploy", "G9 as the owner's confirmation"],
+        ["the deploy agent at 7 and 10", "G10 as a person's confirmation"],
     ),
 ]
-# What no version of the roadmap covers: the part of the target, and why or what it waits for
+# What no version of the roadmap covers: the part of the flow, and why or what it waits for
 NOT_PLANNED = [
+    ("Several people in the four roles", "D-004: one person holds all four; to reopen with other users (v6)"),
+    ("G5–G7 as approvals with records", "no version names them; v4.4 covers G1–G4"),
+    ("Task agents inside a task", "one fork writes a task's code, autotests and documents"),
     (
-        "Four roles, each with its gates",
-        "D-004: every user can do everything; to reopen with several users (v6)",
+        "The Manual Validation of each task before its pick",
+        "the manual checks run at 8, for the whole story, in /owner-trial",
     ),
-    ("G3–G6 as approvals with records", "no version names them; v4.4 covers the specification's approvals"),
-    ("Task agents inside an issue", "one fork writes an issue's code, tests and documents"),
-    ("Review 2 by a person", "no pull request per issue and no phase branch: issues merge to main"),
-    ("The review before the owner's trial", "Praxora runs the trial first, then the phase review"),
-    ("The Impact agent and the triage", "a bug goes to the bug log, a missing function to the decision log"),
-    ("A new story inside the phase being built", "a phase is fixed once its issues are generated"),
+    ("The story review before the acceptance", "Praxora runs 7 and 8 first, then the story review"),
+    ("The impact agent and the triage", "a bug goes to the bug log, a missing function to the decision log"),
+    ("A new task inside the story being built", "a story is fixed once its tasks are generated"),
     ("Jira", "D-003: GitHub only"),
     ("Tests in an environment, the deploy report", "v7 names the deploy and the rollback, not these tests"),
-    ("L6 from the monitor's figures", "the rules change by the owner's decisions (D-073, D-082)"),
+    ("L6 from the monitor's figures", "the rules change by the roles' decisions (D-073, D-082)"),
 ]
 
 
@@ -3429,7 +4210,7 @@ def roadmap_svg():
         40,
         80,
         "What Praxora's SDLC has today; then each version of ROADMAP.md with what it brings to the SDLC; on "
-        "the right, the parts of the target no version covers, each with the decision or the fact behind it.",
+        "the right, the parts of the flow no version covers, each with the decision or the fact behind it.",
         14.5,
         C["muted"],
     )
@@ -3439,7 +4220,7 @@ def roadmap_svg():
     cv.text(
         64,
         132,
-        "BUILT AND IN USE · 2026-12-10 · v0.6.0 RELEASED, v0.7 IN ITS TRIAL",
+        "BUILT AND IN USE · 2026-12-11 · v0.6.0 RELEASED, v0.7 IN ITS TRIAL",
         12,
         C["release"],
         "bold",
@@ -3476,7 +4257,7 @@ def roadmap_svg():
         GAP_X0 + 22,
         top + 30,
         wrap(
-            "The target's parts Praxora has no phase for; each needs the owner's decision first.",
+            "The parts of the flow Praxora has no phase for; each needs a role's decision first.",
             GAP_W - 44,
             12.5,
         ),
@@ -3511,6 +4292,8 @@ def main():
     for name, build in (
         ("praxora-sdlc-overview.svg", overview_svg),
         ("praxora-sdlc-flow.svg", flow_svg),
+        ("praxora-ui-design.svg", ui_design_svg),
+        ("praxora-git.svg", git_svg),
         ("praxora-software-factory.svg", factory_svg),
         ("praxora-sdlc-process.svg", process_svg),
         ("praxora-sdlc-roadmap.svg", roadmap_svg),
