@@ -310,6 +310,42 @@ def test_a_recording_stops_on_an_api_key_and_writes_nothing(fake_sdk, tmp_path):
     assert list(tmp_path.iterdir()) == []  # no script, and each temporary copy is removed
 
 
+def test_what_a_script_must_not_hold_is_the_owners():
+    """Code review v0.7 #3: the login name (with `_` and `-` swapped), the home folder's name, the host name,
+    the git user and the environment values that look private; never a path, a short value or a plain
+    word."""
+    environ = {"GH_TOKEN": "ghp_abc123def456", "API_PASSWORD": "opensesame", "PATH": "/usr/bin:/bin",
+               "SHORT": "a1", "EDITOR": "codeeditor", "TMPDIR": "/var/folders/x1/T/"}
+    found = record.private_texts(environ, Path("/Users/jane_doe"), login="jane_doe", host="janes-mac.local",
+                                 git=[("the git user's e-mail", "jane@example.com")])
+    texts = {text: what for what, text in found}
+    assert {"jane_doe", "jane-doe", "janes-mac.local", "janes-mac", "jane@example.com"} <= set(texts)
+    assert texts["ghp_abc123def456"] == "the value of $GH_TOKEN"
+    assert texts["opensesame"] == "the value of $API_PASSWORD"
+    assert not {"/usr/bin:/bin", "a1", "codeeditor", "/var/folders/x1/T/"} & set(texts)
+
+
+def test_a_recording_that_holds_a_private_text_writes_nothing(fake_sdk, tmp_path):
+    """Code review v0.7 #3 (`tool_calls`): a tool's output holds what the path replacement misses (here a
+    text of its result, standing for the login name in an `ls -la`, and a token's value): the command names
+    what it found and where, never the value, and writes nothing."""
+
+    async def owner(request: dict[str, Any]) -> dict[str, Any]:
+        return {"decision": "allow"}
+
+    fake_sdk.script("tool_calls")
+    private = [("the login name", "bad"), ("the value of $GH_TOKEN", "revision")]
+    with pytest.raises(record.Refused) as refused:
+        asyncio.run(record.record(
+            "leaky", "Hi", factory=fake_sdk.factory, answer=owner, scripts=tmp_path / "scripts",
+            temp=tmp_path, home=Path.home(), say=lambda line: None, private=private,
+        ))
+    message = str(refused.value)
+    assert "the login name in step" in message and "the value of $GH_TOKEN in step" in message
+    assert "revision" not in message
+    assert list(tmp_path.iterdir()) == []  # no script, and the temporary copy is removed
+
+
 def test_a_typed_answer_is_read_as_the_owners_answer():
     rule = {"type": "addRules", "rules": [{"toolName": "Bash", "ruleContent": "npm test:*"}],
             "behavior": "allow", "destination": "localSettings"}

@@ -22,6 +22,10 @@ the session sent as a script the fake client plays, `tests/fakes/scripts/recorde
   `answered` step where the CLI went on before it. The prompt is the script's `prompt`. The session id is
   dropped, and every absolute path of the copy, of the temporary folder and of the home folder is replaced by
   `{cwd}`, `{tmp}` and `{home}`. A message the fake cannot play is left out, and named when the command ends.
+- **What the scrubbing cannot replace is refused.** The script is written only when it holds none of the
+  owner's login name, home folder's name, host name, git user name or e-mail, or environment values that
+  look private (`private_texts`); else the command names what it found, and where, and writes nothing
+  (code review v0.7 #3).
 
 The client factory is a parameter (`record(..., factory=...)`), so a test drives the command with the fake
 client; no test runs it with the real one. The owner reads the file it writes before it is committed.
@@ -31,14 +35,17 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import json
 import os
 import re
 import shutil
+import socket
+import subprocess
 import sys
 import tempfile
 from collections import Counter
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -163,6 +170,64 @@ def scrubbed(value: Any, paths: list[tuple[str, str]], dropped: list[str]) -> An
     if isinstance(value, dict):
         return {scrubbed(key, paths, dropped): scrubbed(item, paths, dropped) for key, item in value.items()}
     return value
+
+
+#: A variable whose name says it holds a secret: its value is private, however it looks.
+SECRET_NAME = re.compile(r"TOKEN|SECRET|PASSWORD|PASSWD|KEY|AUTH|CREDENTIAL|COOKIE|SESSION", re.IGNORECASE)
+
+
+def git_user() -> list[tuple[str, str]]:
+    """The global git user's name and e-mail, which a `git log` or `git config` in the session would print."""
+    found = []
+    for key, what in (("user.name", "the git user's name"), ("user.email", "the git user's e-mail")):
+        try:
+            done = subprocess.run(["git", "config", "--global", "--get", key], capture_output=True, text=True,
+                                  timeout=5, check=False)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if done.returncode == 0 and done.stdout.strip():
+            found.append((what, done.stdout.strip()))
+    return found
+
+
+def private_texts(
+    environ: Mapping[str, str], home: Path, *, login: str | None = None, host: str | None = None,
+    git: list[tuple[str, str]] | None = None,
+) -> list[tuple[str, str]]:
+    """What a script must not hold, each with what it is: the login name (also with `_` and `-` swapped, as
+    the CLI writes a folder's path), the home folder's name, the host name, the git user's name and e-mail,
+    and every environment value of 8 characters or more that is not a path and holds a digit, or whose
+    variable's name says it is a secret. An environment value is named by its variable, never shown."""
+    login = login if login is not None else getpass.getuser()
+    host = host if host is not None else socket.gethostname()
+    found: list[tuple[str, str]] = []
+    for name in {login, login.replace("_", "-"), login.replace("-", "_"), home.name}:
+        if len(name) >= 3:
+            found.append(("the login name", name))
+    for name in {host, host.split(".")[0]}:
+        if len(name) >= 3 and name.lower() != "localhost":
+            found.append(("the host name", name))
+    found += git if git is not None else git_user()
+    for variable, value in environ.items():
+        if len(value) < 8 or value.startswith(("/", "~")) or os.sep in value:
+            continue
+        if any(ch.isdigit() for ch in value) or SECRET_NAME.search(variable):
+            found.append((f"the value of ${variable}", value))
+    return found
+
+
+def private_hits(script: dict[str, Any], private: list[tuple[str, str]]) -> list[str]:
+    """Where `script` holds a text of `private`: what it is and the step (or the prompt), once each."""
+    places = [("the prompt", script.get("prompt", ""))]
+    places += [(f"step {number}", step) for number, step in enumerate(script["turns"][0], 1)]
+    hits = []
+    for what, text in private:
+        pattern = re.compile(r"(?<![A-Za-z0-9])" + re.escape(text) + r"(?![A-Za-z0-9])", re.IGNORECASE)
+        for where, value in places:
+            if pattern.search(json.dumps(value, ensure_ascii=False)):
+                hits.append(f"{what} in {where}")
+                break
+    return hits
 
 
 def above(root: Path) -> list[Path]:
@@ -323,6 +388,7 @@ async def record(
     temp: Path | None = None,
     home: Path | None = None,
     say: Callable[[str], None] = print,
+    private: list[tuple[str, str]] | None = None,
 ) -> Path:
     """Record one turn of a session started with `factory` on a copy of `sample`, answering its calls with
     `answer`, as `<scripts>/recorded/<name>.json`; return its path. `Refused` when it stops: nothing is
@@ -334,6 +400,7 @@ async def record(
     scripts = scripts if scripts is not None else sdk.SCRIPTS
     temp = Path(temp if temp is not None else tempfile.gettempdir())
     home = home if home is not None else Path.home()
+    private = private_texts(os.environ, home) if private is None else private
     workdir = Path(tempfile.mkdtemp(prefix="praxora-record-", dir=temp))
     try:
         root = workdir / "sample"
@@ -373,6 +440,12 @@ async def record(
         )
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
+    hits = private_hits(script, private)
+    if hits:
+        raise Refused(
+            "The script holds what must not be published: " + "; ".join(hits) + ". Nothing was written; "
+            "record it again with a prompt whose calls do not print it."
+        )
     path = scripts / RECORDED / f"{name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(script, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

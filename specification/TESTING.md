@@ -117,7 +117,10 @@ its tests give it the same input twice and compare the two results:
     `parent`), each tool-approval call as a `permission` step with the owner's answer under `answer`, in the
     shape of a `permission_response`, and the prompt as the script's `prompt`; the session id is dropped, and
     the absolute paths of the copy, the temporary folder and the home folder are replaced by `{cwd}`, `{tmp}`
-    and `{home}`. A test loads it by name, `recorded/<name>`, through `fake_sdk`. The command takes the client
+    and `{home}`. What the replacement cannot catch stops it: when the script holds the owner's login name,
+    home folder's name, host name, git user name or e-mail, or an environment value that looks private, the
+    command names what it found and where, and writes nothing. A test loads it by name, `recorded/<name>`,
+    through `fake_sdk`. The command takes the client
     factory as a parameter, so `tests/contract/test_sdk_fake.py` drives it with the fake client; no test runs
     it with the real one. The owner reads the file before it is committed. The scripts are recorded again on
     each SDK upgrade.
