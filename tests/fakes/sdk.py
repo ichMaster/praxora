@@ -229,7 +229,7 @@ class FakeClient:
         self.pending: list[dict[str, Any]] | None = None
         self.session_id = f"fake-session-{uuid.uuid4().hex[:8]}"
         self.model: str | None = None
-        self.mode = "default"
+        self.mode = self.options.permission_mode or "default"  # as the CLI starts in its --permission-mode
         self.modes: list[str] = []
         self.permissions: list[dict[str, Any]] = []
         self.played: dict[str, ToolUseBlock] = {}  # this query's tool-use blocks, by id
