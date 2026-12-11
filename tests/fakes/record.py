@@ -473,6 +473,19 @@ async def record(
 # ── The terminal ─────────────────────────────────────────────────────────────────────────────────────
 
 
+def in_full(request: dict[str, Any]) -> list[str]:
+    """The lines that show a call whole, under its one-line summary, which is cut at 120 characters: a Bash
+    call's command, every line of it; any other call without a diff, its input as JSON, as the page shows it
+    (code review v0.7 #6)."""
+    tool_input = request.get("input")
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
+    if request["tool"] == "Bash" and isinstance(command, str):
+        return ["  $ " + line for line in command.splitlines() or [""]]
+    if request["diff"] or tool_input in (None, {}, "", []):
+        return []
+    return ["  " + line for line in json.dumps(tool_input, indent=2, ensure_ascii=False).splitlines()]
+
+
 #: One question in the terminal at a time: two calls asked at once (two subagents) each wait for their turn,
 #: so the line the owner types answers the call shown last (code review v0.7 #5).
 TERMINAL = threading.Lock()
@@ -484,6 +497,8 @@ def ask_in_terminal(
     """Show one call to the owner and read the answer they type, while no other call is asked."""
     with TERMINAL:
         write(f"\n{request['tool']}: {request['summary']}")
+        for line in in_full(request):
+            write(line)
         if request["diff"]:
             write(request["diff"])
         for number, item in enumerate(request["suggestions"], 1):

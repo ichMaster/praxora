@@ -366,6 +366,25 @@ def test_two_calls_asked_at_once_are_asked_one_after_the_other():
     assert answers == {"Bash": {"decision": "allow"}, "Write": {"decision": "deny"}}
 
 
+def test_the_terminal_shows_a_call_in_full():
+    """Code review v0.7 #6: the one-line summary is cut at 120 characters; under it the terminal shows a Bash
+    call's whole command, every line, and any other call without a diff as its input."""
+    command = "npm test && " + "echo " + "x" * 150 + " && cat <<EOF\nsecond line\nEOF"
+    shown: list[str] = []
+    summary = record.summary_of("Bash", {"command": command}, Path("/p"))
+    bash = {"tool": "Bash", "input": {"command": command}, "summary": summary, "diff": None,
+            "suggestions": []}
+    record.ask_in_terminal(bash, read=lambda prompt: "a", write=shown.append)
+    assert len(bash["summary"]) <= 120 and "second line" not in bash["summary"]
+    assert "  $ npm test && echo " + "x" * 150 + " && cat <<EOF" in shown
+    assert "  $ second line" in shown and "  $ EOF" in shown
+    shown.clear()
+    fetch = {"tool": "WebFetch", "input": {"url": "https://example.com", "prompt": "Read it"}, "summary": "…",
+             "diff": None, "suggestions": []}
+    record.ask_in_terminal(fetch, read=lambda prompt: "a", write=shown.append)
+    assert '    "url": "https://example.com",' in shown
+
+
 def test_what_a_script_must_not_hold_is_the_owners():
     """Code review v0.7 #3: the login name (with `_` and `-` swapped), the home folder's name, the host name,
     the git user and the environment values that look private; never a path, a short value or a plain
