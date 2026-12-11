@@ -762,8 +762,10 @@ def project_text(root: Path, path: str, shown: str) -> tuple[str, str]:
 
 def diff_of(name: str, tool_input: Any, root: Path) -> str | None:
     """The change an Edit or a Write makes, as a unified diff; None for any other tool. An Edit's diff is
-    built from its old and new text; a Write's against the file as it is in the project (`project_text`),
-    or an empty file."""
+    built from its old and new text; one with `replace_all`, which changes every occurrence, against the file
+    as it is in the project (`project_text`) with every occurrence replaced, else its old and new text with
+    the old side saying `every occurrence` (code review v0.7 #7); a Write's against the file as it is in the
+    project, or an empty file."""
     if name not in ("Edit", "Write") or not isinstance(tool_input, dict):
         return None
     path = tool_input.get("file_path")
@@ -771,6 +773,11 @@ def diff_of(name: str, tool_input: Any, root: Path) -> str | None:
     shown = shown_path(path, root) if path else "(no path)"
     if name == "Edit":
         before, after = text_of(tool_input.get("old_string")), text_of(tool_input.get("new_string"))
+        if tool_input.get("replace_all") is True and before:
+            text, label = project_text(root, path, shown)
+            if label == f"a/{shown}" and before in text:
+                return unified(text, text.replace(before, after), label, f"b/{shown}")
+            return unified(before, after, f"a/{shown} (every occurrence)", f"b/{shown}")
         return unified(before, after, f"a/{shown}", f"b/{shown}")
     before, label = project_text(root, path, shown)
     return unified(before, text_of(tool_input.get("content")), label, f"b/{shown}")

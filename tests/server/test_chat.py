@@ -858,6 +858,24 @@ def test_the_diff_of_an_edit_and_a_write_is_unified(tmp_path):
     assert (root / "src" / "a.txt").read_text() == "one\ntwo\n"  # a diff writes nothing
 
 
+def test_the_diff_of_an_edit_that_replaces_every_occurrence_shows_each(tmp_path):
+    """Code review v0.7 #7: an Edit with `replace_all` changes every occurrence, so its diff is the file in
+    the project with each one replaced; a file that cannot be read keeps the snippet's diff, saying so."""
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "a.py").write_text("foo = 1\nbar = foo\nprint(foo)\n")
+    edit = {"file_path": str(root / "a.py"), "old_string": "foo", "new_string": "baz", "replace_all": True}
+    diff = chat.diff_of("Edit", edit, root)
+    assert diff is not None
+    assert [line for line in diff.splitlines() if line[:1] in "+-" and line[:3] not in ("---", "+++")] == [
+        "-foo = 1", "-bar = foo", "-print(foo)", "+baz = 1", "+bar = baz", "+print(baz)"]
+    missing = chat.diff_of("Edit", dict(edit, file_path=str(root / "gone.py")), root)
+    assert missing == "--- a/gone.py (every occurrence)\n+++ b/gone.py\n@@ -1 +1 @@\n-foo\n+baz\n"
+    once = chat.diff_of("Edit", dict(edit, replace_all=False), root)
+    assert once == "--- a/a.py\n+++ b/a.py\n@@ -1 +1 @@\n-foo\n+baz\n"
+    assert (root / "a.py").read_text() == "foo = 1\nbar = foo\nprint(foo)\n"  # a diff writes nothing
+
+
 def test_the_diff_never_reads_a_file_outside_the_project(server, stoa, fake_sdk, tmp_path, monkeypatch):
     outside = stoa.parent / "outside.txt"
     outside.write_text("outside secret\n")
